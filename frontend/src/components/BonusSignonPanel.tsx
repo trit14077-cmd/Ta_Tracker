@@ -402,7 +402,7 @@ export const SignonSchemeSettings: React.FC = () => {
   useEffect(load, [load]);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3 max-w-3xl">
+    <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="text-sm font-semibold">Scheme Sign-on</div>
         {!form && <button className={`${btn} border-slate-300`} onClick={() => setForm(toForm(null))}><Plus className="w-3.5 h-3.5" /> Thêm scheme</button>}
