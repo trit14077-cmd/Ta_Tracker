@@ -10,7 +10,9 @@ import {
 import {
   SIGNON_WARNING_LABELS,
   buildSignonPeriod,
+  autoScheme,
   cleanSignonScheme,
+  inSignonScope,
   signonRowsFromLines,
   type SignonFlag,
   type SignonMilestoneRow,
@@ -409,19 +411,21 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
     const eligible = (s: SignonSource) => (sumByRec.get(s.record_id) ?? 0) > 0;
     const retained = (s: SignonSource) => s.emp_status === 'Active'
       || (s.emp_status === 'Resigned' && !!s.ob_date && !!s.attrition_date && daysBetween(s.ob_date, s.attrition_date) >= 60);
-    const dates = sources.map((s) => s.ob_date).filter((d): d is string => !!d).sort();
+    // Như sheet: chỉ tính người có scheme hiệu lực tại ngày vào (hoặc được chọn scheme tay), không phải ai ở site đó cũng được.
+    const scoped = sources.filter((s) => inSignonScope(s, schemes) && (s.scheme_code || autoScheme(s.dc, s.ob_date, schemes)));
+    const dates = scoped.map((s) => s.ob_date).filter((d): d is string => !!d).sort();
     const first = dates.length ? periodOfDate(dates[0]) : thisPeriod;
     const payFrom = monthKeys[0];
     const rows: MomRow[] = monthsBetween(first, thisPeriod).map((k) => {
-      const ss = sources.filter((s) => periodOfDate(s.ob_date) === k);
+      const ss = scoped.filter((s) => periodOfDate(s.ob_date) === k);
       return {
         key: k, hired: ss.length, eligible: ss.filter(eligible).length, retained: ss.filter(retained).length,
         bonus: monthly.totals[k] ?? null, remark: k < payFrom ? `Paid in ${periodShort(payFrom)} Period` : '',
       };
     });
-    const dcs = [...new Set(sources.map((s) => s.dc))].sort((a, b) => a.localeCompare(b, 'vi'));
+    const dcs = [...new Set(scoped.map((s) => s.dc))].sort((a, b) => a.localeCompare(b, 'vi'));
     const dcRows: MomDcRow[] = dcs.map((dc) => {
-      const ss = sources.filter((s) => s.dc === dc);
+      const ss = scoped.filter((s) => s.dc === dc);
       const people = monthly.people.filter((p) => p.dc === dc);
       const byKey: Record<string, number> = {};
       for (const k of monthKeys) byKey[k] = people.reduce((s, p) => s + (p.amounts[k] ?? 0), 0);
@@ -431,7 +435,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
       };
     });
     return { rows, dcRows };
-  }, [sources, monthly, monthKeys, thisPeriod]);
+  }, [sources, schemes, monthly, monthKeys, thisPeriod]);
 
   const run = async (fn: () => Promise<string>) => {
     setBusy(true);
