@@ -511,7 +511,7 @@ export default function App() {
             <UserAdminView currentUserId={user.id} limited={user.role !== 'admin'} />
           ) : activeTab === 'candidates' ? (
             <div className="space-y-3">
-              <div className="flex items-center justify-end gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowApplications(true)}
@@ -525,13 +525,13 @@ export default function App() {
                   )}
                 </button>
                 {showKanban && (
-                  <label className="inline-flex items-center gap-1.5 h-8 px-2.5 bg-white border border-slate-200 rounded-lg shadow-sm">
-                    <Search className="w-3.5 h-3.5 text-slate-400" />
+                  <label className="inline-flex items-center gap-1.5 h-8 px-2.5 bg-white border border-slate-200 rounded-lg shadow-sm min-w-0 w-full sm:w-auto">
+                    <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <input
                       value={kanbanSearch}
                       onChange={(e) => setKanbanSearch(e.target.value)}
                       placeholder="Tìm mã, tên, SĐT…"
-                      className="w-56 text-xs outline-none bg-transparent"
+                      className="w-full sm:w-56 min-w-0 text-xs outline-none bg-transparent"
                     />
                   </label>
                 )}
