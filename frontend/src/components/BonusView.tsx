@@ -68,14 +68,14 @@ const ReferralSettings: React.FC = () => {
     <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3 max-w-xl">
       <div className="text-sm font-semibold">Mức thưởng Referral</div>
       <label className="flex items-center gap-2 text-xs"><span className="w-56">Ứng viên được giới thiệu (đ)</span>
-        <input className={input} value={cand} onChange={(e) => setCand(e.target.value)} /></label>
+        <input className={`${input} w-40`} value={cand} onChange={(e) => setCand(e.target.value)} /></label>
       <label className="flex items-center gap-2 text-xs"><span className="w-56">Người giới thiệu – mức chung (đ)</span>
-        <input className={input} value={def} onChange={(e) => setDef(e.target.value)} /></label>
+        <input className={`${input} w-40`} value={def} onChange={(e) => setDef(e.target.value)} /></label>
       <div className="text-xs text-slate-600">Mức riêng cho người giới thiệu theo DC của ứng viên:</div>
       {byDc.map(([k, v], i) => (
         <div key={i} className="flex items-center gap-2">
           <input className={`${input} w-56`} value={k} placeholder="Tên DC / site" onChange={(e) => setByDc((o) => o.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} />
-          <input className={input} value={v} onChange={(e) => setByDc((o) => o.map((x, j) => (j === i ? [x[0], e.target.value] : x)))} />
+          <input className={`${input} w-40`} value={v} onChange={(e) => setByDc((o) => o.map((x, j) => (j === i ? [x[0], e.target.value] : x)))} />
           <button className="p-1 text-slate-400 hover:text-red-600" title="Xóa" onClick={() => setByDc((o) => o.filter((_, j) => j !== i))}><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
       ))}
