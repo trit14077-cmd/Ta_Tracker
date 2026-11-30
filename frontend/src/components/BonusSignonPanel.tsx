@@ -5,7 +5,7 @@ import { Download, Lock, LockOpen, Pencil, Plus, RefreshCw, Save, Trash2, X } fr
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
 import { vnTodayIso } from '../../../shared/cnbRules.ts';
 import {
-  addDays, displayDateVn, fmtVnd, isIsoDate, periodLabel, periodMonthRange, periodOfDate, periodShort, recentPeriodKeys, shiftPeriod, sumLines,
+  addDays, daysBetween, displayDateVn, fmtVnd, isIsoDate, periodLabel, periodMonthRange, periodOfDate, periodShort, recentPeriodKeys, shiftPeriod, sumLines,
 } from '../../../shared/bonus/period.ts';
 import {
   SIGNON_WARNING_LABELS,
@@ -57,6 +57,53 @@ const MilestoneCells: React.FC<{ m: SignonMilestoneRow | undefined }> = ({ m }) 
       <td className={`${cls} text-right tabular-nums`}>{paid ? fmtVnd(m.bonus) : '—'}</td>
       <td className={cls}>{paymentText(m)}</td>
     </>
+  );
+};
+
+// Khu "Tính thưởng kỳ lương": giống sheet, mỗi kỳ một cột tháng, cộng tổng và Remark.
+interface CalcPerson { record_id: number; candidate_code: string; full_name: string; dc: string; note: string; amounts: Record<string, number>; sum: number }
+const CalcTable: React.FC<{ keys: string[]; people: CalcPerson[]; totals: Record<string, number>; grand: number }> = ({ keys, people, totals, grand }) => {
+  const sorted = [...people].sort((a, b) => a.dc.localeCompare(b.dc, 'vi') || a.full_name.localeCompare(b.full_name, 'vi'));
+  const th = 'px-3 py-2 text-left font-medium whitespace-nowrap';
+  const thR = `${th} text-right`;
+  const td = 'px-3 py-1.5 whitespace-nowrap';
+  const tdR = 'px-3 py-1.5 text-right tabular-nums whitespace-nowrap';
+  return (
+    <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
+      <table className="min-w-full text-xs">
+        <thead className="bg-slate-50 text-slate-600">
+          <tr>
+            <th className={th}>Mã UV</th>
+            <th className={th}>Họ tên</th>
+            <th className={th}>DC</th>
+            {keys.map((k) => <th key={k} className={`${thR} border-l border-slate-200`}>{periodShort(k)}</th>)}
+            <th className={`${thR} border-l border-slate-200`}>Tổng</th>
+            <th className={`${th} border-l border-slate-200`}>Ghi chú (Remark)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {!sorted.length && <tr><td colSpan={keys.length + 5} className="px-3 py-6 text-center text-slate-500">Không có khoản nào.</td></tr>}
+          {sorted.map((p) => (
+            <tr key={p.record_id} className="border-t border-slate-100">
+              <td className={td}>{p.candidate_code}</td>
+              <td className={td}>{p.full_name}</td>
+              <td className={td}>{p.dc}</td>
+              {keys.map((k) => <td key={k} className={`${tdR} border-l border-slate-100`}>{p.amounts[k] ? fmtVnd(p.amounts[k]) : '—'}</td>)}
+              <td className={`${tdR} font-medium border-l border-slate-200`}>{fmtVnd(p.sum)}</td>
+              <td className={`${td} text-slate-600 border-l border-slate-200`}>{p.note}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot className="bg-slate-50 font-semibold">
+          <tr>
+            <td colSpan={3} className="px-3 py-2">Tổng</td>
+            {keys.map((k) => <td key={k} className="px-3 py-2 text-right tabular-nums border-l border-slate-200">{fmtVnd(totals[k] ?? 0)}</td>)}
+            <td className="px-3 py-2 text-right tabular-nums border-l border-slate-200">{fmtVnd(grand)}</td>
+            <td className="border-l border-slate-200" />
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   );
 };
 
@@ -189,6 +236,48 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
     return buildSignonPeriod(sources, bonusService.signonPaid(periods, lines), period, asof, schemes);
   }, [locked, curLines, sources, periods, lines, period, asof, schemes]);
 
+  // Các cột tháng giống sheet: từ kỳ có hồ sơ sớm nhất đến kỳ hiện tại.
+  const monthKeys = useMemo((): string[] => {
+    const dates = sources.map((s) => s.ob_date).filter((d): d is string => !!d).sort();
+    if (!dates.length) return [thisPeriod];
+    const keys: string[] = [];
+    for (let k = periodOfDate(dates[0]); keys.length < 24; k = shiftPeriod(k, 1)) {
+      keys.push(k);
+      if (k === thisPeriod) break;
+    }
+    return keys;
+  }, [sources, thisPeriod]);
+
+  // Tiền vào từng kỳ của từng người: kỳ đã chốt lấy bản đã lưu, kỳ đang mở tính lại.
+  const monthly = useMemo(() => {
+    const paid = bonusService.signonPaid(periods, lines);
+    const info = new Map<number, SignonRow>();
+    const byRec = new Map<number, Record<string, number>>();
+    const totals: Record<string, number> = {};
+    for (const k of monthKeys) {
+      const p = periods.find((x) => x.period_key === k);
+      const rows: SignonRow[] = p?.status === 'da_chot'
+        ? signonRowsFromLines(lines.filter((l) => l.period_id === p.id), k)
+        : k === period
+          ? (result?.rows ?? [])
+          : buildSignonPeriod(sources, paid, k, defaultCutoff(k, today), schemes).rows;
+      totals[k] = 0;
+      for (const r of rows) {
+        if (!(r.period_amount > 0)) continue;
+        totals[k] += r.period_amount;
+        if (!info.has(r.record_id)) info.set(r.record_id, r);
+        const amounts = byRec.get(r.record_id) ?? {};
+        amounts[k] = (amounts[k] ?? 0) + r.period_amount;
+        byRec.set(r.record_id, amounts);
+      }
+    }
+    const people = [...byRec.entries()].map(([id, amounts]) => {
+      const r = info.get(id)!;
+      return { record_id: id, candidate_code: r.candidate_code, full_name: r.full_name, dc: r.dc, note: r.note, amounts, sum: Object.values(amounts).reduce((s, v) => s + v, 0) };
+    });
+    return { people, totals, grand: Object.values(totals).reduce((s, v) => s + v, 0) };
+  }, [monthKeys, periods, lines, period, result, sources, schemes, today]);
+
   const run = async (fn: () => Promise<string>) => {
     setBusy(true);
     setNotice(null);
@@ -221,6 +310,8 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
   });
 
   const n = Math.max(4, ...(result?.all ?? []).map((r) => r.milestones.length));
+  // Ngày mốc "đã qua" tính đến ngày chốt đang xem (kỳ đã chốt thì dùng ngày chốt đã lưu).
+  const dayRef = (locked && cur?.asof_date) || asof;
   const needle = q.trim().toLowerCase();
   const base = !result ? [] : show === 'period' ? result.rows : show === 'all' ? result.all : result.unassigned;
   const list = base.filter((r) => !needle
@@ -276,25 +367,28 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
         <input className="ml-auto border border-slate-300 rounded px-2 py-1 text-xs w-56" placeholder="Tìm mã, tên, Emp ID, DC, scheme…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
+      <div className="flex flex-col xl:flex-row gap-4 items-start">
+      <section className="min-w-0 w-full xl:flex-1 space-y-2">
+      <h3 className="text-sm font-semibold text-slate-800">Theo dõi mốc</h3>
       <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
         <table className="min-w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr className="border-b border-slate-200">
-              <th colSpan={7} className="px-3 py-2 text-left font-semibold text-slate-800">Hồ sơ</th>
+              <th colSpan={8} className="px-3 py-2 text-left font-semibold text-slate-800">Hồ sơ</th>
               {Array.from({ length: n }, (_, i) => <th key={`g${i}`} colSpan={4} className="px-3 py-2 text-left font-semibold text-slate-800 border-l border-slate-200">{`Mốc ${i + 1}`}</th>)}
-              <th colSpan={4} className="px-3 py-2 text-left font-semibold text-slate-800 border-l border-slate-200">Kỳ lương</th>
+              <th colSpan={2} className="px-3 py-2 text-left font-semibold text-slate-800 border-l border-slate-200">Ghi chú</th>
             </tr>
             <tr>
-              {['Mã UV', 'Họ tên', 'Emp ID', 'DC', 'Ngày vào', 'Ngày nghỉ', 'Scheme'].map((h) => <th key={h} className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}
+              {['Mã UV', 'Họ tên', 'Emp ID', 'DC', 'Ngày vào', 'Đã qua (ngày)', 'Ngày nghỉ', 'Scheme'].map((h) => <th key={h} className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}
               {Array.from({ length: n }, (_, i) => ['Ngày đạt', 'Eligible for payment', 'Bonus', 'Payment Status'].map((h) => (
                 <th key={`m${i}${h}`} className={`px-3 py-2 text-left font-medium whitespace-nowrap ${h === 'Ngày đạt' ? 'border-l border-slate-200' : 'border-l border-slate-100'}`}>{h}</th>
               )))}
-              {['Tiền kỳ', 'Tổng Sign-on', 'Lưu ý', ''].map((h, i) => <th key={`t${i}`} className={`px-3 py-2 text-left font-medium whitespace-nowrap ${i === 0 ? 'border-l border-slate-200' : ''}`}>{h}</th>)}
+              {['Lưu ý', ''].map((h, i) => <th key={`t${i}`} className={`px-3 py-2 text-left font-medium whitespace-nowrap ${i === 0 ? 'border-l border-slate-200' : ''}`}>{h}</th>)}
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={11 + 4 * n} className="px-3 py-6 text-center text-slate-500">Đang tải…</td></tr>}
-            {!loading && !list.length && <tr><td colSpan={11 + 4 * n} className="px-3 py-6 text-center text-slate-500">Không có hồ sơ.</td></tr>}
+            {loading && <tr><td colSpan={10 + 4 * n} className="px-3 py-6 text-center text-slate-500">Đang tải…</td></tr>}
+            {!loading && !list.length && <tr><td colSpan={10 + 4 * n} className="px-3 py-6 text-center text-slate-500">Không có hồ sơ.</td></tr>}
             {!loading && list.map((r) => (
               <tr key={r.record_id} className="border-t border-slate-100 align-top">
                 <td className="px-3 py-1.5 whitespace-nowrap">
@@ -304,12 +398,11 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
                 <td className="px-3 py-1.5 font-mono">{r.emp_id || '—'}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap">{r.dc}</td>
                 <td className="px-3 py-1.5 tabular-nums">{displayDateVn(r.ob_date)}</td>
+                <td className="px-3 py-1.5 tabular-nums text-right">{r.ob_date && dayRef ? daysBetween(r.ob_date, dayRef) : '—'}</td>
                 <td className="px-3 py-1.5 tabular-nums">{displayDateVn(r.attrition_date)}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap">{r.scheme || <span className="text-red-600">—</span>}</td>
                 {Array.from({ length: n }, (_, i) => <MilestoneCells key={i} m={r.milestones[i]} />)}
-                <td className="px-3 py-1.5 text-right tabular-nums font-medium border-l border-slate-200">{fmtVnd(r.period_amount)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(r.total_amount)}</td>
-                <td className="px-3 py-1.5 text-amber-700">{r.warnings.map((w) => SIGNON_WARNING_LABELS[w]).join('; ')}</td>
+                <td className="px-3 py-1.5 text-amber-700 border-l border-slate-200">{r.warnings.map((w) => SIGNON_WARNING_LABELS[w]).join('; ')}</td>
                 <td className="px-3 py-1.5">
                   {isAdmin && !locked && <button className="p-1 text-slate-500 hover:text-[#0B5FFF]" title="Sửa" onClick={() => setEditing(r)}><Pencil className="w-3.5 h-3.5" /></button>}
                 </td>
@@ -317,6 +410,12 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
             ))}
           </tbody>
         </table>
+      </div>
+      </section>
+      <section className="min-w-0 w-full xl:flex-1 space-y-2">
+        <h3 className="text-sm font-semibold text-slate-800">Tính thưởng kỳ lương</h3>
+        <CalcTable keys={monthKeys} people={monthly.people} totals={monthly.totals} grand={monthly.grand} />
+      </section>
       </div>
       <p className="text-[11px] text-slate-500">
         Phạm vi: Rank 6 đã Joined tại site có scheme. Mốc = ngày vào + số ngày lịch của scheme; mốc đạt trước hoặc đúng ngày chốt và chưa trả ở kỳ trước thì vào kỳ này. * = cờ admin sửa tay. Scheme đổi ở tab Cấu hình.
