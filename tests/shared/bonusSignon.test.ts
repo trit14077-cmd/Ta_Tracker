@@ -79,9 +79,19 @@ describe('scheme + phạm vi', () => {
 });
 
 describe('gợi ý cờ', () => {
-  it('nghỉ trước ngày mốc → Failed; nghỉ đúng ngày mốc → Passed', () => {
-    expect(suggestFlag({ emp_status: 'Resigned', attrition_date: '2026-10-06' }, '2026-10-07')).toBe('Failed');
-    expect(suggestFlag({ emp_status: 'Resigned', attrition_date: '2026-10-07' }, '2026-10-07')).toBe('Passed');
+  it('phải còn đi làm hết kỳ lương chứa mốc (nghỉ từ ngày 25 trở đi vẫn đủ kỳ)', () => {
+    // mốc 07/10 → kỳ Oct'26, cuối kỳ 25/10
+    expect(suggestFlag({ emp_status: 'Resigned', attrition_date: '2026-10-07' }, '2026-10-07')).toBe('Failed');
+    expect(suggestFlag({ emp_status: 'Resigned', attrition_date: '2026-10-18' }, '2026-10-07')).toBe('Failed');
+    expect(suggestFlag({ emp_status: 'Resigned', attrition_date: '2026-10-24' }, '2026-10-07')).toBe('Failed');
+    expect(suggestFlag({ emp_status: 'Resigned', attrition_date: '2026-10-25' }, '2026-10-07')).toBe('Passed');
+    expect(suggestFlag({ emp_status: 'Resigned', attrition_date: '2026-10-26' }, '2026-10-07')).toBe('Passed');
+    // mốc 28/10 → kỳ Nov'26, cuối kỳ 25/11
+    expect(suggestFlag({ emp_status: 'Resigned', attrition_date: '2026-11-20' }, '2026-10-28')).toBe('Failed');
+    expect(suggestFlag({ emp_status: 'Resigned', attrition_date: '2026-11-26' }, '2026-10-28')).toBe('Passed');
+    // mốc trước Jul'26 gộp vào kỳ Jul'26 (cuối kỳ 25/07)
+    expect(suggestFlag({ emp_status: 'Resigned', attrition_date: '2026-07-20' }, '2026-06-10')).toBe('Failed');
+    expect(suggestFlag({ emp_status: 'Resigned', attrition_date: '2026-07-26' }, '2026-06-10')).toBe('Passed');
     expect(suggestFlag({ emp_status: 'Active', attrition_date: null }, '2026-10-07')).toBe('Passed');
   });
   it('đã nghỉ mà thiếu ngày nghỉ → Hold', () => {
@@ -126,10 +136,10 @@ describe('buildSignonPeriod', () => {
   });
 
   it('nghỉ trước mốc → Failed, tạo khoản 0 đ để không quay lại', () => {
-    const res = buildSignonPeriod([src(1, { emp_status: 'Resigned', attrition_date: '2026-10-10' })], new Map(), P, CUT, S);
-    expect(res.lines.map((l) => [l.part, l.amount])).toEqual([['m1', 500_000], ['m2', 0], ['m3', 0]]);
+    const res = buildSignonPeriod([src(1, { emp_status: 'Resigned', attrition_date: '2026-10-26' })], new Map(), P, CUT, S);
+    expect(res.lines.map((l) => [l.part, l.amount])).toEqual([['m1', 500_000], ['m2', 500_000], ['m3', 0]]);
     expect(res.rows[0].milestones[3].state).toBe('future');
-    expect(res.totals.total).toBe(500_000);
+    expect(res.totals.total).toBe(1_000_000);
   });
 
   it('cờ sửa tay thắng gợi ý; Hold để kỳ sau', () => {
@@ -180,17 +190,17 @@ describe('buildSignonPeriod', () => {
 
 describe('dựng lại kỳ đã chốt + MoM + Excel', () => {
   const P = '2026-11';
-  const res = buildSignonPeriod([src(1), src(2, { emp_status: 'Resigned', attrition_date: '2026-10-10' })], new Map(), P, '2026-11-25', S);
+  const res = buildSignonPeriod([src(1), src(2, { emp_status: 'Resigned', attrition_date: '2026-10-26' })], new Map(), P, '2026-11-25', S);
 
   it('signonRowsFromLines dựng lại tiền kỳ', () => {
     const rows = signonRowsFromLines(res.lines, P);
-    expect(rows.map((r) => [r.record_id, r.period_amount])).toEqual([[1, 2_000_000], [2, 500_000]]);
-    expect(rows[1].milestones.map((m) => m.flag)).toEqual(['Passed', 'Failed', 'Failed']);
+    expect(rows.map((r) => [r.record_id, r.period_amount])).toEqual([[1, 2_000_000], [2, 1_000_000]]);
+    expect(rows[1].milestones.map((m) => m.flag)).toEqual(['Passed', 'Passed', 'Failed']);
   });
 
   it('signonMom', () => {
     const mom = signonMom([{ period: P, lines: res.lines }]);
-    expect(mom).toEqual([{ period: P, people: 2, milestones: 6, passed: 4, total: 2_500_000 }]);
+    expect(mom).toEqual([{ period: P, people: 2, milestones: 6, passed: 5, total: 3_000_000 }]);
   });
 
   it('sheet Details / kỳ / summary', () => {
@@ -200,16 +210,16 @@ describe('dựng lại kỳ đã chốt + MoM + Excel', () => {
     expect(d[1].slice(-4)).toEqual(['TOTAL SIGN-ON BONUS', "Oct'26 Pay Period", "Nov'26 Pay Period", 'Remark']);
     expect(d[2].slice(8, 12)).toEqual(['07/10/2026', 'Passed', 500_000, "Nov'26 Pay Period"]);
     expect(d[2].slice(20, 24)).toEqual(['29/11/2026', '', 0, '']);
-    expect(d[0].slice(-4, -1)).toEqual([2_500_000, 0, 2_500_000]);
+    expect(d[0].slice(-4, -1)).toEqual([3_000_000, 0, 3_000_000]);
 
     expect(signonPeriodSheetName(P)).toBe('112026');
     const ps = signonPeriodSheet(res.rows, P);
-    expect(ps[0].slice(-2)).toEqual(["Nov'26 Pay Period - Total", 2_500_000]);
+    expect(ps[0].slice(-2)).toEqual(["Nov'26 Pay Period - Total", 3_000_000]);
     expect(ps).toHaveLength(4);
     expect(ps[2][8]).toBe(2_000_000);
 
     const sm = signonSummarySheet(signonMom([{ period: '2026-10', lines: [] }, { period: P, lines: res.lines }]));
-    expect(sm.at(-1)).toEqual(['Total', 2_500_000, '', '']);
+    expect(sm.at(-1)).toEqual(['Total', 3_000_000, '', '']);
     expect(sm[2][0]).toBe("Nov'26");
   });
 });
