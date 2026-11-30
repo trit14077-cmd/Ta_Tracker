@@ -13,7 +13,6 @@ import {
   TA_ROW_PROBLEM_LABELS,
   belowBaseStreak,
   buildTaCreditPeriod,
-  cleanTaCreditConfig,
   performanceMonth,
   taCreditRowsFromLines,
   type TaCreditConfig,
@@ -337,69 +336,23 @@ export const TaProfileSettings: React.FC = () => {
   useEffect(load, [load]);
   const list = rows.filter((r) => all || r.pic_active || r.has_profile);
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+    <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-semibold">Hồ sơ bonus TA (TA Credit)</div>
+        <div className="text-lg font-semibold text-slate-900">Hồ sơ bonus của TA</div>
         <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /><span>Hiện cả PIC ngừng dùng</span></label>
       </div>
-      <div className="text-[11px] text-slate-500">Chỉ TA có hồ sơ đang bật, có Region + Level mới được tính TA Credit. Onsite = có phụ cấp onsite (tab Onsite).</div>
+      <div className="text-sm text-slate-600">Chỉ TA đang bật bonus, có Vùng và Cấp độ thì mới được tính TA Credit. Ô "Có phụ cấp onsite" quyết định TA có được tính ở tab Onsite hay không.</div>
       {err && <div className="text-xs text-red-600">{err}</div>}
       <div className="overflow-auto">
         <table className="min-w-full text-xs">
           <thead className="text-slate-500">
-            <tr>{['PIC', 'Tên', 'Emp ID', 'Region', 'Level', 'Title/Scope', 'Bật', 'Onsite', 'Freelancer', ''].map((h, i) => <th key={i} className="px-2 py-1 text-left font-medium whitespace-nowrap">{h}</th>)}</tr>
+            <tr>{['Mã PIC', 'Tên TA', 'Mã nhân viên', 'Vùng', 'Cấp độ', 'Chức danh / phạm vi', 'Đang tính bonus', 'Có phụ cấp onsite', 'Là Freelancer', ''].map((h, i) => <th key={i} className="px-2 py-1 text-left font-medium whitespace-nowrap">{h}</th>)}</tr>
           </thead>
           <tbody>
             {list.map((p) => <ProfileRow key={`${p.pic}:${p.has_profile}:${p.level}:${p.region}:${p.active}`} p={p} onSaved={load} />)}
           </tbody>
         </table>
       </div>
-    </div>
-  );
-};
-
-// ---------------- Cấu hình: mức TA Credit ----------------
-export const TaCreditSettings: React.FC = () => {
-  const [cfg, setCfg] = useState<TaCreditConfig>(TA_CREDIT_DEFAULT_CONFIG);
-  const [text, setText] = useState('');
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const fill = (c: TaCreditConfig) => { setCfg(c); setText(JSON.stringify(c, null, 2)); };
-  useEffect(() => { bonusService.taCreditConfig().then(fill).catch((e: Error) => setNotice({ ok: false, text: e.message })); }, []);
-
-  const save = async () => {
-    let raw: unknown;
-    try { raw = JSON.parse(text); } catch { setNotice({ ok: false, text: 'Cấu hình không phải JSON hợp lệ.' }); return; }
-    const next = cleanTaCreditConfig(raw);
-    if (JSON.stringify(next) !== JSON.stringify(raw)) {
-      fill(next);
-      setNotice({ ok: false, text: 'Có giá trị không hợp lệ, đã thay bằng mặc định. Kiểm tra lại rồi bấm Lưu.' });
-      return;
-    }
-    setBusy(true);
-    try {
-      await bonusService.saveSettings('ta_credit', { ...next });
-      fill(next);
-      setNotice({ ok: true, text: 'Đã lưu mức tiền. Kỳ đã chốt giữ mức cũ.' });
-    } catch (e) {
-      setNotice({ ok: false, text: (e as Error).message });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
-      <div className="text-sm font-semibold">Mức TA Credit</div>
-      <div className="text-[11px] text-slate-600">
-        {`Hiện tại: tối thiểu ${cfg.minDays} ngày · đơn giá ${cfg.rates.map((r) => fmtVnd(r)).join(' / ')} đ · Intern Base ${fmtVnd(cfg.internBaseRate)} đ`}
-      </div>
-      <div className="text-[11px] text-slate-500">
-        minDays: số ngày làm tối thiểu; creditSites: credit theo site; rankCredits: credit theo rank (3BO = Rank 3 Back Office); tiers: cận trên Base / Target / Outperformance theo Region + Level; rates: đơn giá 4 khung; internBaseRate: đơn giá phần Base của Intern (0 = không trả).
-      </div>
-      <textarea className="w-full h-72 font-mono text-[11px] border border-slate-300 rounded p-2" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
-      {notice && <div className={`text-xs ${notice.ok ? 'text-emerald-700' : 'text-red-600'}`}>{notice.text}</div>}
-      <button className={`${btn} border-[#0B5FFF] bg-[#0B5FFF] text-white`} disabled={busy} onClick={save}><Save className="w-3.5 h-3.5" /> Lưu</button>
     </div>
   );
 };

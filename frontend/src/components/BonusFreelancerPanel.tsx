@@ -12,7 +12,6 @@ import {
   FREELANCER_STATE_LABELS,
   FREELANCER_WARNING_LABELS,
   buildFreelancerPeriod,
-  cleanFreelancerConfig,
   freelancerLineViews,
   groupLineViews,
   type Freelancer,
@@ -355,51 +354,6 @@ const FreelancerList: React.FC<{ freelancers: Freelancer[]; isAdmin: boolean; bu
           ))}
         </tbody>
       </table>
-    </div>
-  );
-};
-
-export const FreelancerSettings: React.FC = () => {
-  const [cfg, setCfg] = useState<FreelancerConfig>(FREELANCER_DEFAULT_CONFIG);
-  const [text, setText] = useState('');
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const fill = (c: FreelancerConfig) => { setCfg(c); setText(JSON.stringify(c, null, 2)); };
-  useEffect(() => { bonusService.freelancerConfig().then(fill).catch((e: Error) => setNotice({ ok: false, text: e.message })); }, []);
-
-  const save = async () => {
-    let raw: unknown;
-    try { raw = JSON.parse(text); } catch { setNotice({ ok: false, text: 'Cấu hình không phải JSON hợp lệ.' }); return; }
-    const next = cleanFreelancerConfig(raw);
-    if (JSON.stringify(next) !== JSON.stringify(raw)) {
-      fill(next);
-      setNotice({ ok: false, text: 'Có giá trị không hợp lệ, đã thay bằng mặc định. Kiểm tra lại rồi bấm Lưu.' });
-      return;
-    }
-    setBusy(true);
-    try {
-      await bonusService.saveSettings('freelancer', { ...next });
-      fill(next);
-      setNotice({ ok: true, text: 'Đã lưu mức tiền. Kỳ đã chốt giữ mức cũ.' });
-    } catch (e) {
-      setNotice({ ok: false, text: (e as Error).message });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-2 max-w-3xl">
-      <div className="text-sm font-semibold">Mức Freelancer</div>
-      <div className="text-[11px] text-slate-600">
-        {`Hiện tại: đủ ${cfg.minDays} ngày · ${cfg.tiers.map((t) => `${t.max == null ? 'còn lại' : `≤ ${t.max}`}: ${fmtVnd(t.amount)}`).join(' · ')} · PIT ${Math.round(cfg.pitRate * 100)}%`}
-      </div>
-      <div className="text-[11px] text-slate-500">
-        minDays: số ngày lịch tối thiểu từ OBD; tiers: khung theo số ứng viên của CTV trong kỳ (max tăng dần, khung cuối max = null), amount = mức / ứng viên áp cho cả lô; pitRate: thuế TNCN khấu trừ (0.1 = 10%).
-      </div>
-      <textarea className="w-full h-56 font-mono text-[11px] border border-slate-300 rounded p-2" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
-      {notice && <div className={`text-xs ${notice.ok ? 'text-emerald-700' : 'text-red-600'}`}>{notice.text}</div>}
-      <button className={`${btn} border-[#0B5FFF] bg-[#0B5FFF] text-white`} disabled={busy} onClick={save}><Save className="w-3.5 h-3.5" /> Lưu</button>
     </div>
   );
 };

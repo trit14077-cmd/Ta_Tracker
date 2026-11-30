@@ -402,14 +402,17 @@ export const SignonSchemeSettings: React.FC = () => {
   useEffect(load, [load]);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+    <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-semibold">Scheme Sign-on</div>
+        <div>
+          <div className="text-lg font-semibold text-slate-900">Sign-on – chương trình thưởng ký hợp đồng</div>
+          <div className="text-sm text-slate-600">Mỗi chương trình (scheme) áp dụng cho một số site trong một khoảng thời gian, gồm các mốc thưởng tính từ ngày vào làm.</div>
+        </div>
         {!form && <button className={`${btn} border-slate-300`} onClick={() => setForm(toForm(null))}><Plus className="w-3.5 h-3.5" /> Thêm scheme</button>}
       </div>
       <table className="min-w-full text-xs">
         <thead className="text-slate-500">
-          <tr>{['Mã scheme', 'Site', 'Hiệu lực', 'Các mốc', ''].map((h, i) => <th key={i} className="px-2 py-1 text-left font-medium">{h}</th>)}</tr>
+          <tr>{['Tên chương trình', 'Áp dụng cho site', 'Hiệu lực', 'Tiền thưởng theo mốc', ''].map((h, i) => <th key={i} className="px-2 py-1 text-left font-medium">{h}</th>)}</tr>
         </thead>
         <tbody>
           {schemes.map((s) => (
@@ -417,7 +420,7 @@ export const SignonSchemeSettings: React.FC = () => {
               <td className="px-2 py-1.5 whitespace-nowrap">{s.code}</td>
               <td className="px-2 py-1.5">{s.sites.join(', ')}</td>
               <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{`${displayDateVn(s.effective_from)} → ${s.effective_to ? displayDateVn(s.effective_to) : '…'}`}</td>
-              <td className="px-2 py-1.5 tabular-nums">{s.milestones.map((m) => `+${m.days}: ${m.amount == null ? 'N/A' : fmtVnd(m.amount)}`).join(' · ')}</td>
+              <td className="px-2 py-1.5 tabular-nums">{s.milestones.map((m) => `Ngày +${m.days}: ${m.amount == null ? 'không áp dụng' : fmtVnd(m.amount)}`).join(' · ')}</td>
               <td className="px-2 py-1.5">
                 <button className="p-1 text-slate-500 hover:text-[#0B5FFF]" title="Sửa" onClick={() => setForm(toForm(s))}><Pencil className="w-3.5 h-3.5" /></button>
               </td>
