@@ -681,6 +681,8 @@ export const NEW_EN: Record<string, string> = {
   'Không tải được cờ Sign-on.': 'Could not load the Sign-on flags.',
   'Không lưu được thông tin Sign-on.': 'Could not save the Sign-on details.',
   'Chưa có scheme': 'No scheme',
+  'Chưa đến': 'Not yet',
+  'Ngày đạt': 'Date reached',
   'Thiếu ngày vào': 'Missing join date',
   'Đã nghỉ nhưng thiếu ngày nghỉ': 'Resigned but no resignation date',
   'Scheme chọn tay': 'Scheme set manually',

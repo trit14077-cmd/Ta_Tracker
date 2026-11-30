@@ -31,22 +31,32 @@ const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-[11px] text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
-const MilestoneCell: React.FC<{ m: SignonMilestoneRow | undefined }> = ({ m }) => {
-  if (!m) return <span className="text-slate-300">—</span>;
-  const date = <div className="tabular-nums text-slate-500">{displayDateVn(m.date)}</div>;
-  if (m.state === 'na') return <span className="text-slate-400">N/A</span>;
-  if (m.state === 'future') return <div>{date}<span className="text-slate-400">chưa đến</span></div>;
-  if (m.state === 'hold') return <div>{date}<span className="px-1.5 rounded bg-amber-50 text-amber-700">Hold</span></div>;
-  if (m.state === 'paid_before') {
-    return <div title={periodLabel(m.period)}>{date}<span className="text-slate-400">{`đã trả ${periodShort(m.period)}`}</span></div>;
-  }
-  const ok = m.flag === 'Passed';
+// Bốn cột của mỗi mốc, theo đúng tên cột trong sheet Sign-on.
+const eligibleText = (m: SignonMilestoneRow): string => {
+  if (m.state === 'na') return 'Not Applicable';
+  if (m.state === 'future') return '—';
+  if (m.state === 'hold') return 'Hold';
+  if (m.state === 'paid_before' || m.flag === 'Passed') return 'Yes';
+  return 'No';
+};
+const paymentText = (m: SignonMilestoneRow): string => {
+  if (m.state === 'na') return '—';
+  if (m.state === 'future') return 'Chưa đến';
+  if (m.state === 'hold') return 'Hold';
+  if (m.state === 'paid_before') return `Đã trả ${periodShort(m.period)}`;
+  return `${m.flag}${m.overridden ? '*' : ''}`;
+};
+const MilestoneCells: React.FC<{ m: SignonMilestoneRow | undefined }> = ({ m }) => {
+  const cls = 'px-3 py-1.5 whitespace-nowrap border-l border-slate-100';
+  if (!m) return <><td className={cls}>—</td><td className={cls}>—</td><td className={cls}>—</td><td className={cls}>—</td></>;
+  const paid = m.state === 'due' || m.state === 'paid_before';
   return (
-    <div>
-      {date}
-      <span className={`px-1.5 rounded ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>{`${m.flag}${m.overridden ? '*' : ''}`}</span>
-      {ok && <span className="ml-1 tabular-nums">{fmtVnd(m.bonus)}</span>}
-    </div>
+    <>
+      <td className={`${cls} tabular-nums`}>{displayDateVn(m.date)}</td>
+      <td className={cls}>{eligibleText(m)}</td>
+      <td className={`${cls} text-right tabular-nums`}>{paid ? fmtVnd(m.bonus) : '—'}</td>
+      <td className={cls}>{paymentText(m)}</td>
+    </>
   );
 };
 
@@ -269,15 +279,22 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
       <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
         <table className="min-w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
+            <tr className="border-b border-slate-200">
+              <th colSpan={7} className="px-3 py-2 text-left font-semibold text-slate-800">Hồ sơ</th>
+              {Array.from({ length: n }, (_, i) => <th key={`g${i}`} colSpan={4} className="px-3 py-2 text-left font-semibold text-slate-800 border-l border-slate-200">{`Mốc ${i + 1}`}</th>)}
+              <th colSpan={4} className="px-3 py-2 text-left font-semibold text-slate-800 border-l border-slate-200">Kỳ lương</th>
+            </tr>
             <tr>
               {['Mã UV', 'Họ tên', 'Emp ID', 'DC', 'Ngày vào', 'Ngày nghỉ', 'Scheme'].map((h) => <th key={h} className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}
-              {Array.from({ length: n }, (_, i) => <th key={`m${i}`} className="px-3 py-2 text-left font-medium whitespace-nowrap">{`Mốc ${i + 1}`}</th>)}
-              {['Tiền kỳ', 'Lưu ý', ''].map((h, i) => <th key={`t${i}`} className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}
+              {Array.from({ length: n }, (_, i) => ['Ngày đạt', 'Eligible for payment', 'Bonus', 'Payment Status'].map((h) => (
+                <th key={`m${i}${h}`} className={`px-3 py-2 text-left font-medium whitespace-nowrap ${h === 'Ngày đạt' ? 'border-l border-slate-200' : 'border-l border-slate-100'}`}>{h}</th>
+              )))}
+              {['Tiền kỳ', 'Tổng Sign-on', 'Lưu ý', ''].map((h, i) => <th key={`t${i}`} className={`px-3 py-2 text-left font-medium whitespace-nowrap ${i === 0 ? 'border-l border-slate-200' : ''}`}>{h}</th>)}
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={n + 10} className="px-3 py-6 text-center text-slate-500">Đang tải…</td></tr>}
-            {!loading && !list.length && <tr><td colSpan={n + 10} className="px-3 py-6 text-center text-slate-500">Không có hồ sơ.</td></tr>}
+            {loading && <tr><td colSpan={11 + 4 * n} className="px-3 py-6 text-center text-slate-500">Đang tải…</td></tr>}
+            {!loading && !list.length && <tr><td colSpan={11 + 4 * n} className="px-3 py-6 text-center text-slate-500">Không có hồ sơ.</td></tr>}
             {!loading && list.map((r) => (
               <tr key={r.record_id} className="border-t border-slate-100 align-top">
                 <td className="px-3 py-1.5 whitespace-nowrap">
@@ -289,8 +306,9 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
                 <td className="px-3 py-1.5 tabular-nums">{displayDateVn(r.ob_date)}</td>
                 <td className="px-3 py-1.5 tabular-nums">{displayDateVn(r.attrition_date)}</td>
                 <td className="px-3 py-1.5 whitespace-nowrap">{r.scheme || <span className="text-red-600">—</span>}</td>
-                {Array.from({ length: n }, (_, i) => <td key={i} className="px-3 py-1.5 whitespace-nowrap"><MilestoneCell m={r.milestones[i]} /></td>)}
-                <td className="px-3 py-1.5 text-right tabular-nums font-medium">{fmtVnd(r.period_amount)}</td>
+                {Array.from({ length: n }, (_, i) => <MilestoneCells key={i} m={r.milestones[i]} />)}
+                <td className="px-3 py-1.5 text-right tabular-nums font-medium border-l border-slate-200">{fmtVnd(r.period_amount)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(r.total_amount)}</td>
                 <td className="px-3 py-1.5 text-amber-700">{r.warnings.map((w) => SIGNON_WARNING_LABELS[w]).join('; ')}</td>
                 <td className="px-3 py-1.5">
                   {isAdmin && !locked && <button className="p-1 text-slate-500 hover:text-[#0B5FFF]" title="Sửa" onClick={() => setEditing(r)}><Pencil className="w-3.5 h-3.5" /></button>}
