@@ -849,13 +849,13 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
                 {/* Pinned Candidate Code */}
                 {pinnedFields.map((pf, idx) => {
-                  const leftOffset = idx === 0 ? 'left-[84px]' : 'left-[224px]';
+                  const leftOffset = idx === 0 ? 'md:left-[84px]' : 'md:left-[224px]';
                   const widthCls = idx === 0 ? 'w-[140px] min-w-[140px]' : 'w-[190px] min-w-[190px]';
                   return (
                     <th
                       key={pf.key}
                       onClick={() => handleSort(pf.key)}
-                      className={`sticky ${leftOffset} z-20 bg-slate-100 py-2.5 px-3 border-r border-slate-200 ${widthCls} cursor-pointer hover:bg-slate-200/70 select-none`}
+                      className={`md:sticky ${leftOffset} md:z-20 bg-slate-100 py-2.5 px-3 border-r border-slate-200 ${widthCls} cursor-pointer hover:bg-slate-200/70 select-none`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="truncate">
@@ -946,9 +946,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
                     const stickyClass =
                       isPinnedIdx === 0
-                        ? 'sticky left-[84px] z-10 bg-white group-hover:bg-slate-50 w-[140px] min-w-[140px] font-mono-tabular font-semibold text-slate-900'
+                        ? 'md:sticky md:left-[84px] md:z-10 bg-white group-hover:bg-slate-50 w-[140px] min-w-[140px] font-mono-tabular font-semibold text-slate-900'
                         : isPinnedIdx === 1
-                          ? 'sticky left-[224px] z-10 bg-white group-hover:bg-slate-50 w-[190px] min-w-[190px] font-semibold text-slate-900'
+                          ? 'md:sticky md:left-[224px] md:z-10 bg-white group-hover:bg-slate-50 w-[190px] min-w-[190px] font-semibold text-slate-900'
                           : '';
 
                     if (isEditingThis) {
