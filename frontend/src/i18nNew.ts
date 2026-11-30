@@ -627,8 +627,6 @@ export const NEW_EN: Record<string, string> = {
   "Mã PIC": "PIC code",
   "Tên TA": "TA name",
   "Mã nhân viên": "Employee ID",
-  "Vùng": "Region",
-  "Cấp độ": "Level",
   "Chức danh / phạm vi": "Title / scope",
   "Đang tính bonus": "Bonus on",
   "Có phụ cấp onsite": "Has onsite allowance",
