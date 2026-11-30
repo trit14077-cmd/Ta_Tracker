@@ -383,11 +383,18 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
     const totals: Record<string, number> = {};
     for (const k of monthKeys) {
       const p = periods.find((x) => x.period_key === k);
-      const rows: SignonRow[] = p?.status === 'da_chot'
-        ? signonRowsFromLines(lines.filter((l) => l.period_id === p.id), k)
-        : k === period
-          ? (result?.rows ?? [])
-          : buildSignonPeriod(sources, paid, k, defaultCutoff(k, today), schemes).rows;
+      let rows: SignonRow[];
+      if (p?.status === 'da_chot') {
+        rows = signonRowsFromLines(lines.filter((l) => l.period_id === p.id), k);
+      } else {
+        // Kỳ chưa chốt: tính lần lượt từ cũ đến mới, mốc đã vào kỳ trước thì không tính lại ở kỳ sau (tránh cộng dồn trùng).
+        const cutoff = k === period && isIsoDate(asof) ? asof : defaultCutoff(k, today);
+        const res = buildSignonPeriod(sources, paid, k, cutoff, schemes);
+        rows = res.rows;
+        for (const l of res.lines) {
+          if (l.record_id != null) paid.set(l.record_id, { ...(paid.get(l.record_id) ?? {}), [l.part]: { period: k, amount: l.amount } });
+        }
+      }
       totals[k] = 0;
       for (const r of rows) {
         if (!(r.period_amount > 0)) continue;
@@ -403,7 +410,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
       return { record_id: id, candidate_code: r.candidate_code, full_name: r.full_name, dc: r.dc, note: r.note, amounts, sum: Object.values(amounts).reduce((s, v) => s + v, 0) };
     });
     return { people, totals, grand: Object.values(totals).reduce((s, v) => s + v, 0) };
-  }, [monthKeys, periods, lines, period, result, sources, schemes, today]);
+  }, [monthKeys, periods, lines, period, asof, sources, schemes, today]);
 
   // Bảng MoM (sheet MoM_Sign-on Performance): theo tháng vào làm và theo DC.
   const mom = useMemo(() => {
