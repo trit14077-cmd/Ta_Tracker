@@ -7,7 +7,28 @@ import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
   'Chọn ngày trên lịch': 'Pick a date on the calendar',
+feat/mobile-nav
   'Mở menu': 'Open menu',
+  // ---- Brief ứng viên gửi Hiring Manager (CandidateBriefModal, task #13)
+  'Rank 5 trở lên: gửi anh review trước khi gửi Hiring Manager.': 'Rank 5 and above: send to the manager for review before sending to the Hiring Manager.',
+  'Rank 6: không cần gửi anh review, gửi thẳng Hiring Manager.': 'Rank 6: no review needed, send straight to the Hiring Manager.',
+  'Bước 1 - Ý đầu dòng (mỗi ý một dòng)': 'Step 1 - Key points (one per line)',
+  'Kinh nghiệm': 'Experience',
+  'Công ty, vai trò, thời gian, nhiệm vụ, số liệu chính': 'Company, role, period, duties, key figures',
+  'Nhận xét (điểm mạnh, điểm còn thiếu)': 'Assessment (strengths, gaps)',
+  'Trao đổi khi phỏng vấn': 'Discussed in interview',
+  'Tính chất, khối lượng công việc, thái độ sẵn sàng, cam kết': 'Nature and workload of the job, readiness, commitment',
+  'Thông tin thêm (app tự thêm vào brief, không gửi sang Claude)': 'Extra details (added to the brief by the app, not sent to Claude)',
+  'Độc thân': 'Single',
+  'Lương hiện tại': 'Current salary',
+  'Lương kỳ vọng': 'Expected salary',
+  'Quê quán': 'Hometown',
+  'Bước 2 - Nhờ Claude viết thành đoạn (không bắt buộc)': 'Step 2 - Ask Claude to write it up (optional)',
+  'Lời nhắc chỉ có ý đầu dòng ở bước 1, không có họ tên, năm sinh, địa chỉ hay lương. Dán vào Claude, kiểm tra kết quả rồi dán vào ô dưới.': 'The prompt only has the key points from step 1: no name, birth year, address or salary. Paste it into Claude, check the answer, then paste it below.',
+  'Dán đoạn Claude đã viết (để trống thì dùng nguyên ý đầu dòng ở bước 1)': 'Paste the text Claude wrote (leave empty to use the key points from step 1 as they are)',
+  'Bước 3 - Brief hoàn chỉnh': 'Step 3 - Final brief',
+  'Chưa có nội dung.': 'No content yet.',
+main
   // ---- kiểm trùng mã nhân viên (CandidateFormView, task #14)
   'Không kiểm tra được trùng mã nhân viên — vui lòng kiểm tra thủ công trước khi lưu.': 'Could not check for a duplicate employee ID — please check manually before saving.',
   // ---- Soạn email theo mẫu (EmailComposerModal)
