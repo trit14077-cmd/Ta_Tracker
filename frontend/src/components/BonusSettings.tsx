@@ -109,7 +109,7 @@ export const ReferralSettings: React.FC = () => {
         <div className="max-w-xs"><MoneyInput value={def} onChange={setDef} /></div>
       </Group>
       <Group title="Người giới thiệu – mức riêng theo DC của ứng viên" hint="Ví dụ: DC Hưng Yên có mức riêng 1.500.000 đ.">
-        <div className="space-y-2">
+        <div className="max-w-2xl space-y-2">
           {byDc.map(([k, v], i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-center">
               <input className={INPUT} value={k} placeholder="Tên DC" onChange={(e) => setByDc((o) => o.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} />
@@ -240,7 +240,7 @@ export const TaCreditSettings: React.FC = () => {
       </Group>
 
       <Group title="Credit theo site" hint="Ứng viên OB tại các site này được tính credit cố định.">
-        <div className="space-y-2">
+        <div className="max-w-2xl space-y-2">
           {sites.map(([n, c], i) => (
             <div key={i} className="grid grid-cols-[1fr_9rem_auto] gap-3 items-center">
               <input className={INPUT} value={n} placeholder="Tên site" onChange={(e) => setSites((o) => o.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} />
@@ -358,7 +358,7 @@ export const FreelancerSettings: React.FC = () => {
       </Group>
 
       <Group title="Mức thưởng theo số ứng viên của CTV trong kỳ" hint="Ví dụ: có từ 1 đến 3 ứng viên đủ điều kiện thì mỗi ứng viên được 800.000 đ.">
-        <div className="space-y-2">
+        <div className="max-w-2xl space-y-2">
           {tiers.map(([m, a], i) => {
             const last = i === tiers.length - 1;
             return (
