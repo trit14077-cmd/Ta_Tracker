@@ -94,7 +94,7 @@ export const BonusView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
       {tab === 'freelancer' && isAdmin && <BonusFreelancerPanel isAdmin={isAdmin} onOpenCandidate={onOpenCandidate} />}
       {tab === 'summary' && isAdmin && <BonusSummaryPanel />}
       {tab === 'settings' && isAdmin && (
-        <div className="w-full max-w-5xl space-y-6"><ReferralSettings /><SignonSchemeSettings /><TaProfileSettings /><TaCreditSettings /><OnsiteSettings /><FreelancerSettings /></div>
+        <div className="w-full space-y-6"><ReferralSettings /><SignonSchemeSettings /><TaProfileSettings /><TaCreditSettings /><OnsiteSettings /><FreelancerSettings /></div>
       )}
       {tab === 'mine' && <MyBonusPanel />}
     </div>
