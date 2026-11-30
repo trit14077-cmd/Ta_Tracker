@@ -684,6 +684,8 @@ export const NEW_EN: Record<string, string> = {
   'Chưa đến': 'Not yet',
   'Không có khoản nào trong kỳ.': 'No amounts in this period.',
   'Tổng kỳ': 'Period total',
+  'Ghi dữ liệu': 'Data entry',
+  'Tính toán': 'Calculation',
   'Không có khoản nào.': 'No amounts.',
   'Tổng theo DC': 'Total by DC',
   'Theo dõi mốc': 'Milestone tracking',
