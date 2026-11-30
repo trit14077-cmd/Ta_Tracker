@@ -22,7 +22,7 @@ const BTN_PRIMARY = 'inline-flex items-center gap-2 px-4 py-2 text-sm font-mediu
 const BTN_GHOST = 'inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-md border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50';
 
 const Card: React.FC<{ title: string; desc: string; children: React.ReactNode }> = ({ title, desc, children }) => (
-  <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+  <section className="bg-white border border-slate-200 rounded-xl p-3 sm:p-6 space-y-5">
     <header className="space-y-1">
       <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
       <p className="text-sm text-slate-600">{desc}</p>

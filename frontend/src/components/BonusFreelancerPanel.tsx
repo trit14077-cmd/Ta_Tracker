@@ -362,7 +362,7 @@ const FreelancerList: React.FC<{ freelancers: Freelancer[]; isAdmin: boolean; bu
           <button className={`${btn} border-slate-300`} onClick={() => setEdit(null)}>Hủy</button>
         </div>
       )}
-      <table className="min-w-full text-xs">
+      <div className="overflow-x-auto"><table className="min-w-full text-xs">
         <thead className="text-slate-600"><tr>{['Tên CTV', 'Số điện thoại', 'Region', 'Ghi chú', 'Bật', ''].map((h, i) => <th key={i} className="px-2 py-1 text-left font-medium">{h}</th>)}</tr></thead>
         <tbody>
           {!freelancers.length && <tr><td colSpan={6} className="px-2 py-4 text-center text-slate-500">Chưa có CTV nào.</td></tr>}
@@ -377,7 +377,7 @@ const FreelancerList: React.FC<{ freelancers: Freelancer[]; isAdmin: boolean; bu
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 };
