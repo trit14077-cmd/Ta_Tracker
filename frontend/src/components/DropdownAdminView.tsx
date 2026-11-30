@@ -433,7 +433,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
       {/* TAB 2: Sub_Source -> Source Mapping */}
       {activeTab === 'sub_source' && (
         <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-slate-900">
                 Bảng ánh xạ Nguồn chi tiết (Sub_Source) → Nguồn chính (Source)
@@ -480,7 +480,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
       {activeTab === 'hierarchy' && (
         <div className="space-y-5">
           <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
                   Phân cấp Vùng (Region) → Tỉnh/Thành (Location) → Điểm làm việc (Site)
@@ -581,7 +581,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
 
       {/* TAB 4: PIC Proposed Value Requests */}
       {activeTab === 'requests' && (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">

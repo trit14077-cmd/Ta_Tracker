@@ -692,15 +692,15 @@ export const SignonSchemeSettings: React.FC = () => {
   useEffect(load, [load]);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-lg font-semibold text-slate-900">Sign-on – chương trình thưởng ký hợp đồng</div>
           <div className="text-sm text-slate-600">Mỗi chương trình (scheme) áp dụng cho một số site trong một khoảng thời gian, gồm các mốc thưởng tính từ ngày vào làm.</div>
         </div>
         {!form && <button className={`${btn} border-slate-300`} onClick={() => setForm(toForm(null))}><Plus className="w-3.5 h-3.5" /> Thêm scheme</button>}
       </div>
-      <table className="min-w-full text-xs">
+      <div className="overflow-x-auto"><table className="min-w-full text-xs">
         <thead className="text-slate-500">
           <tr>{['Tên chương trình', 'Áp dụng cho site', 'Hiệu lực', 'Tiền thưởng theo mốc', ''].map((h, i) => <th key={i} className="px-2 py-1 text-left font-medium">{h}</th>)}</tr>
         </thead>
@@ -717,7 +717,7 @@ export const SignonSchemeSettings: React.FC = () => {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       {form && (
         <SchemeEditor key={form.code || 'new'} form={form} onCancel={() => setForm(null)}
           onSaved={() => { setForm(null); setNotice({ ok: true, text: 'Đã lưu scheme. Kỳ đã chốt giữ số tiền cũ.' }); load(); }} />

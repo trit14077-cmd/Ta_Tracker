@@ -341,8 +341,8 @@ export const TaProfileSettings: React.FC = () => {
   useEffect(load, [load]);
   const list = rows.filter((r) => all || r.pic_active || r.has_profile);
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-lg font-semibold text-slate-900">Hồ sơ bonus của TA</div>
         <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /><span>Hiện cả PIC ngừng dùng</span></label>
       </div>
