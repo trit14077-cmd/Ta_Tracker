@@ -668,7 +668,7 @@ export const NEW_EN: Record<string, string> = {
   // ---- Bonus Sign-on (BonusSignonPanel, bonusService, shared/bonus/signon.ts, 0046)
   'Thông tin Sign-on': 'Sign-on details',
   'chưa đến': 'not reached',
-  'Gợi ý: nghỉ việc trước ngày mốc → Failed. Hold = chưa xét, để kỳ sau.': 'Suggestion: resigned before the milestone date → Failed. Hold = not reviewed yet, leave for a later period.',
+  'Gợi ý: nghỉ việc trước hoặc đúng ngày mốc (chưa làm đủ số ngày) → Failed. Hold = chưa xét, để kỳ sau.': 'Suggestion: resigned before or on the milestone date (did not complete the days) → Failed. Hold = not reviewed yet, leave for a later period.',
   'Mốc đã chốt ở kỳ trước không sửa được; scheme chỉ đổi được khi chưa có mốc nào chốt.': 'Milestones closed in an earlier period cannot be changed; the scheme can only change while no milestone is closed.',
   'Người được trả': 'Employees paid',
   'Mốc vào kỳ': 'Milestones in period',

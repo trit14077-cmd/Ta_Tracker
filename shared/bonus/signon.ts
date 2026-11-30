@@ -182,10 +182,24 @@ export function inSignonScope(src: Pick<SignonSource, 'rank' | 'dc' | 'scheme_co
 
 const resigned = (src: Pick<SignonSource, 'emp_status' | 'attrition_date'>) => norm(src.emp_status) === 'Resigned' || Boolean(toIsoDate(src.attrition_date));
 
-/** Gợi ý cờ cho mốc: nghỉ TRƯỚC ngày mốc → Failed; đã nghỉ mà thiếu ngày nghỉ → Hold; còn lại Passed. */
+/**
+ * Ngày cuối kỳ lương chứa mốc: kỳ P = 26 tháng trước → 25 tháng P; mốc trước Jul'26 gộp vào Jul'26.
+ * Mốc ngày 26 trở đi thuộc kỳ tháng sau.
+ */
+export function signonPeriodEnd(milestoneDate: string): string {
+  const [y, m, d] = [Number(milestoneDate.slice(0, 4)), Number(milestoneDate.slice(5, 7)), Number(milestoneDate.slice(8, 10))];
+  const t = y * 12 + (m - 1) + (d >= 26 ? 1 : 0);
+  const end = `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}-25`;
+  return end < '2026-07-25' ? '2026-07-25' : end;
+}
+
+/**
+ * Gợi ý cờ cho mốc: phải làm đủ số ngày của mốc VÀ còn đi làm hết kỳ lương chứa mốc đó mới được thưởng.
+ * Nghỉ trước ngày cuối kỳ (25) → Failed (nghỉ đúng ngày 25 vẫn tính đủ kỳ, khớp sheet); đã nghỉ mà thiếu ngày nghỉ → Hold; còn lại Passed.
+ */
 export function suggestFlag(src: Pick<SignonSource, 'emp_status' | 'attrition_date'>, milestoneDate: string): SignonDecision {
   const att = toIsoDate(src.attrition_date);
-  if (att) return att < milestoneDate ? 'Failed' : 'Passed';
+  if (att) return att < signonPeriodEnd(milestoneDate) ? 'Failed' : 'Passed';
   return norm(src.emp_status) === 'Resigned' ? 'Hold' : 'Passed';
 }
 

@@ -275,7 +275,7 @@ const EditModal: React.FC<{ row: SignonRow; schemes: SignonScheme[]; onClose: ()
           ))}
         </div>
         <Field label="Ghi chú (Remark)"><input className={input} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <div className="text-[11px] text-slate-500">Gợi ý: nghỉ việc trước ngày mốc → Failed. Hold = chưa xét, để kỳ sau.</div>
+        <div className="text-[11px] text-slate-500">Gợi ý: nghỉ việc trước hoặc đúng ngày mốc (chưa làm đủ số ngày) → Failed. Hold = chưa xét, để kỳ sau.</div>
         {anyPaid && <div className="text-xs text-slate-500">Mốc đã chốt ở kỳ trước không sửa được; scheme chỉ đổi được khi chưa có mốc nào chốt.</div>}
         {err && <div className="text-xs text-red-600">{err}</div>}
         <div className="flex justify-end gap-2">
