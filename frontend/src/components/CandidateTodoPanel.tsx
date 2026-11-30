@@ -99,29 +99,29 @@ export const CandidateTodoPanel: React.FC<{ onOpenCandidate: (id: number) => voi
           <table className="w-full text-xs">
             <thead className="bg-slate-50 text-slate-500 sticky top-0 z-10">
               <tr className="border-b border-slate-200">
-                <th className="text-left font-semibold px-4 py-2 w-28">Mã</th>
-                <th className="text-left font-semibold px-4 py-2 w-64">Ứng viên</th>
-                <th className="text-left font-semibold px-4 py-2">{open === 'missing_docs' ? 'Giấy tờ còn thiếu' : 'Việc cần làm'}</th>
+                <th className="text-left font-semibold px-2 md:px-4 py-2 md:w-28">Mã</th>
+                <th className="text-left font-semibold px-2 md:px-4 py-2 md:w-64">Ứng viên</th>
+                <th className="text-left font-semibold px-2 md:px-4 py-2">{open === 'missing_docs' ? 'Giấy tờ còn thiếu' : 'Việc cần làm'}</th>
                 <th className="w-8" />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {list.map((p) => (
                 <tr key={p.candidate_id} className="group cursor-pointer odd:bg-white even:bg-slate-50/50 hover:bg-blue-50/60" onClick={() => onOpenCandidate(p.candidate_id)} data-no-i18n>
-                  <td className="px-4 py-2 font-mono text-slate-600">{p.candidate_code}</td>
-                  <td className="px-4 py-2 font-semibold text-slate-900">{p.full_name}</td>
-                  <td className="px-4 py-2">
+                  <td className="px-2 md:px-4 py-2 font-mono text-slate-600 align-top">{p.candidate_code}</td>
+                  <td className="px-2 md:px-4 py-2 font-semibold text-slate-900 align-top">{p.full_name}</td>
+                  <td className="px-2 md:px-4 py-2 align-top">
                     {open === 'missing_docs' ? (
                       <span className="flex flex-wrap gap-1">
                         {String((p as { detail?: string }).detail ?? '').split(',').map((d) => d.trim()).filter(Boolean).map((d) => (
-                          <span key={d} className={`px-2 py-0.5 rounded-full border text-[11px] font-medium ${sec.chip}`}>{d}</span>
+                          <span key={d} className={`px-2 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap ${sec.chip}`}>{d}</span>
                         ))}
                       </span>
                     ) : (
-                      <span className={`px-2 py-0.5 rounded-full border text-[11px] font-medium ${sec.chip}`}>Nhập thông tin nhân sự</span>
+                      <span className={`px-2 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap ${sec.chip}`}>Nhập thông tin nhân sự</span>
                     )}
                   </td>
-                  <td className="pr-3 text-slate-300 group-hover:text-blue-600"><ChevronRight className="w-4 h-4" /></td>
+                  <td className="pr-2 md:pr-3 text-slate-300 group-hover:text-blue-600"><ChevronRight className="w-4 h-4" /></td>
                 </tr>
               ))}
               {list.length === 0 && (
