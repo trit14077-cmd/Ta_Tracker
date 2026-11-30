@@ -233,6 +233,37 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
           </table>
         </div>
       )}
+      {view === 'period' && !loading && groups.length > 0 && (
+        <div className="bg-white border border-slate-200 rounded-lg overflow-auto max-w-2xl">
+          <div className="px-3 py-2 text-xs font-semibold">{periodLabel(period)}</div>
+          <table className="min-w-full text-xs">
+            <thead className="bg-slate-50 text-slate-600">
+              <tr>{['Cộng tác viên', 'Ứng viên', 'Mức / UV', 'Số tiền chi trả cho CTV', 'Khấu trừ TNCN', 'Thực nhận']
+                .map((h, i) => <th key={i} className={`px-3 py-2 font-medium whitespace-nowrap ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {groups.map((g) => (
+                <tr key={g.freelancer_id} className="border-t border-slate-100">
+                  <td className="px-3 py-1.5 whitespace-nowrap">{g.name}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{g.count}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(g.rate)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(g.amount)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(g.pit)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums font-medium">{fmtVnd(g.net)}</td>
+                </tr>
+              ))}
+              <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
+                <td className="px-3 py-1.5">Grand Total</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{views.length}</td>
+                <td />
+                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.amount)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.pit)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.net)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {view === 'records' && (
         <div className="bg-white border border-slate-200 rounded-lg overflow-auto">

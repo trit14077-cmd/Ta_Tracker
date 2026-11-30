@@ -410,6 +410,7 @@ export const NEW_EN: Record<string, string> = {
   'Số tiền chi trả cho CTV': 'Amount paid to freelancer',
   'Khấu trừ TNCN': 'PIT withheld',
   'Thực nhận': 'Net received',
+  'Cộng tác viên': 'Freelancer',
   'THƯỞNG NVGT': 'REFERRER BONUS',
   'Bị loại': 'Excluded',
   'Chưa gửi TT nhân sự': 'HR info not submitted',
