@@ -169,6 +169,22 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_test.sql 2>&1 | tee bonus.log
           grep -q "BONUS_TEST_PASSED" bonus.log
+      - name: Bonus Sign-on (0046) – scheme, cờ từng mốc, khóa mốc đã chốt (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_signon_test.sql 2>&1 | tee bonus_signon.log
+          grep -q "BONUS_SIGNON_TEST_PASSED" bonus_signon.log
+      - name: Bonus TA Credit (0047) – hồ sơ bonus TA, cấu hình, TA xem khoản của mình (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_ta_credit_test.sql 2>&1 | tee bonus_ta_credit.log
+          grep -q "BONUS_TA_CREDIT_TEST_PASSED" bonus_ta_credit.log
+      - name: Bonus Onsite (0048) – ngày onsite × TA, khóa khi kỳ đã chốt, TA xem ngày của mình (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_onsite_test.sql 2>&1 | tee bonus_onsite.log
+          grep -q "BONUS_ONSITE_TEST_PASSED" bonus_onsite.log
+      - name: Bonus Freelancer (0049) – danh sách CTV, gán CTV cho hồ sơ, khóa khi đã chốt, chỉ admin đọc (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_freelancer_test.sql 2>&1 | tee bonus_freelancer.log
+          grep -q "BONUS_FREELANCER_TEST_PASSED" bonus_freelancer.log
       - name: 20 phiên đồng thời tạo mã cùng PIC không trùng
         run: bash supabase/tests/concurrency_codes.sh
 
