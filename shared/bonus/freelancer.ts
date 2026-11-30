@@ -214,7 +214,7 @@ export function buildFreelancerPeriod(
         detail: {
           freelancer_id: id, region: f?.region ?? '', count: rs.length, rate, candidate_code: r.candidate_code, full_name: r.full_name,
           cand_emp_id: r.emp_id, emp_status: r.emp_status || 'Active', site: r.site, position: r.position, ob_date: r.ob_date,
-          eligible_date: r.eligible_date, flag: r.flag,
+          eligible_date: r.eligible_date, flag: r.flag, pic: r.pic ?? '', note: r.note,
         },
       });
     }
@@ -237,6 +237,8 @@ export interface FreelancerLineView {
   freelancer_name: string;
   region: string;
   count: number;
+  pic: string;
+  note: string;
   candidate_code: string;
   full_name: string;
   cand_emp_id: string;
@@ -256,7 +258,7 @@ export function freelancerLineViews(lines: Pick<BonusLineInput, 'record_id' | 'p
     return {
       record_id: l.record_id, freelancer_id: Number(d.freelancer_id ?? 0), freelancer_name: l.payee_name, region: s(d.region), count: Number(d.count ?? 0),
       candidate_code: s(d.candidate_code), full_name: s(d.full_name), cand_emp_id: s(d.cand_emp_id), emp_status: s(d.emp_status), site: s(d.site),
-      position: s(d.position), ob_date: (d.ob_date as string) ?? null, amount: l.amount, pit: l.pit, net: l.net,
+      position: s(d.position), pic: s(d.pic), note: s(d.note), ob_date: (d.ob_date as string) ?? null, amount: l.amount, pit: l.pit, net: l.net,
     };
   });
 }
