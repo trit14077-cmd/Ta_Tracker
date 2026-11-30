@@ -7,7 +7,6 @@ import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
   'Chọn ngày trên lịch': 'Pick a date on the calendar',
-feat/mobile-nav
   'Mở menu': 'Open menu',
   // ---- Brief ứng viên gửi Hiring Manager (CandidateBriefModal, task #13)
   'Rank 5 trở lên: gửi anh review trước khi gửi Hiring Manager.': 'Rank 5 and above: send to the manager for review before sending to the Hiring Manager.',
@@ -28,7 +27,6 @@ feat/mobile-nav
   'Dán đoạn Claude đã viết (để trống thì dùng nguyên ý đầu dòng ở bước 1)': 'Paste the text Claude wrote (leave empty to use the key points from step 1 as they are)',
   'Bước 3 - Brief hoàn chỉnh': 'Step 3 - Final brief',
   'Chưa có nội dung.': 'No content yet.',
-main
   // ---- kiểm trùng mã nhân viên (CandidateFormView, task #14)
   'Không kiểm tra được trùng mã nhân viên — vui lòng kiểm tra thủ công trước khi lưu.': 'Could not check for a duplicate employee ID — please check manually before saving.',
   // ---- Soạn email theo mẫu (EmailComposerModal)
