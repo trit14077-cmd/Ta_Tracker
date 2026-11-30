@@ -158,7 +158,7 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
   });
   const toggle = (pic: string) => setOpen((o) => { const n = new Set(o); if (n.has(pic)) n.delete(pic); else n.add(pic); return n; });
 
-  const COLS = 13;
+  const COLS = 17;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-2">
@@ -209,14 +209,14 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
-                {['', 'PIC', 'TA', 'Region', 'Level', 'Onboarding', 'Eligible', 'Credit', 'Khung', 'Target', 'Outperf.', 'Bonus', 'Lưu ý']
-                  .map((h, i) => <th key={i} className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}
+                {['', 'No', 'PIC', 'TA Name', 'Region', 'Title/Scope', 'Employee ID', 'Onboarding', 'Eligible for Bonus', 'Credits Achieved', 'Level Achievement', 'Base', 'Target', 'Outperformance', 'Outstanding', 'Bonus', 'Lưu ý']
+                  .map((h, i) => <th key={i} className={`px-3 py-2 font-medium whitespace-nowrap ${i >= 7 && i !== 10 && i !== 16 ? 'text-right' : 'text-left'}`}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
               {loading && <tr><td colSpan={COLS} className="px-3 py-6 text-center text-slate-500">Đang tải…</td></tr>}
               {!loading && !result?.rows.length && <tr><td colSpan={COLS} className="px-3 py-6 text-center text-slate-500">Không có dữ liệu.</td></tr>}
-              {!loading && result?.rows.map((r) => {
+              {!loading && result?.rows.map((r, idx) => {
                 const streak = belowBaseStreak(r.pic, r.tier, history);
                 const notes = [r.problem ? TA_ROW_PROBLEM_LABELS[r.problem] : '', streak >= 3 ? `Dưới Base ${streak} kỳ liền – review performance` : ''].filter(Boolean);
                 return (
@@ -225,16 +225,21 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
                       <td className="px-2 py-1.5">
                         {!locked && <button className="p-0.5 text-slate-500" onClick={() => toggle(r.pic)} aria-label="OB">{open.has(r.pic) ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}</button>}
                       </td>
+                      <td className="px-3 py-1.5 tabular-nums text-slate-500">{idx + 1}</td>
                       <td className="px-3 py-1.5 whitespace-nowrap font-mono">{r.pic}</td>
                       <td className="px-3 py-1.5 whitespace-nowrap">{r.profile?.name ?? ''}</td>
                       <td className="px-3 py-1.5">{r.profile?.region ?? ''}</td>
-                      <td className="px-3 py-1.5">{r.profile?.level ?? ''}</td>
+                      <td className="px-3 py-1.5">{r.profile?.title ?? ''}</td>
+                      <td className="px-3 py-1.5 font-mono">{r.profile?.emp_id ?? ''}</td>
                       <td className="px-3 py-1.5 text-right tabular-nums">{r.onboarded}</td>
                       <td className="px-3 py-1.5 text-right tabular-nums">{r.eligible}</td>
                       <td className="px-3 py-1.5 text-right tabular-nums font-medium">{r.credits}</td>
                       <td className="px-3 py-1.5">{r.tier && <span className={`px-1.5 rounded ${TIER_STYLE[r.tier]}`}>{r.tier}</span>}</td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">{r.tiers[1] ? fmtVnd(r.tiers[1].amount) : ''}</td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">{r.tiers[2] ? fmtVnd(r.tiers[2].amount + (r.tiers[3]?.amount ?? 0)) : ''}</td>
+                      {[0, 1, 2, 3].map((k) => (
+                        <td key={k} className="px-3 py-1.5 text-right tabular-nums">
+                          {r.tiers[k] ? <><div>{r.tiers[k].credits}</div><div className="text-[10px] text-slate-400">{fmtVnd(r.tiers[k].amount)}</div></> : ''}
+                        </td>
+                      ))}
                       <td className="px-3 py-1.5 text-right tabular-nums font-semibold">{fmtVnd(r.amount)}</td>
                       <td className="px-3 py-1.5 text-amber-700">{notes.join('; ')}</td>
                     </tr>
