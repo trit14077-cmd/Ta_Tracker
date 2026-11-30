@@ -389,7 +389,7 @@ export const TaCreditSettings: React.FC = () => {
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-2 max-w-3xl">
+    <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
       <div className="text-sm font-semibold">Mức TA Credit</div>
       <div className="text-[11px] text-slate-600">
         {`Hiện tại: tối thiểu ${cfg.minDays} ngày · đơn giá ${cfg.rates.map((r) => fmtVnd(r)).join(' / ')} đ · Intern Base ${fmtVnd(cfg.internBaseRate)} đ`}

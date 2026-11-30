@@ -65,7 +65,7 @@ const ReferralSettings: React.FC = () => {
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3 max-w-xl">
+    <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
       <div className="text-sm font-semibold">Mức thưởng Referral</div>
       <label className="flex items-center gap-2 text-xs"><span className="w-56">Ứng viên được giới thiệu (đ)</span>
         <input className={`${input} w-40`} value={cand} onChange={(e) => setCand(e.target.value)} /></label>
@@ -165,7 +165,7 @@ export const BonusView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
       {tab === 'freelancer' && isAdmin && <BonusFreelancerPanel isAdmin={isAdmin} onOpenCandidate={onOpenCandidate} />}
       {tab === 'summary' && isAdmin && <BonusSummaryPanel />}
       {tab === 'settings' && isAdmin && (
-        <div className="space-y-3"><ReferralSettings /><SignonSchemeSettings /><TaProfileSettings /><TaCreditSettings /><OnsiteSettings /><FreelancerSettings /></div>
+        <div className="w-full max-w-4xl space-y-3"><ReferralSettings /><SignonSchemeSettings /><TaProfileSettings /><TaCreditSettings /><OnsiteSettings /><FreelancerSettings /></div>
       )}
       {tab === 'mine' && <MyBonusPanel />}
     </div>
