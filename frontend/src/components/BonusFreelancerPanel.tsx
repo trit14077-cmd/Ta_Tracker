@@ -1,7 +1,7 @@
 // Task #10 (4) – Recruitment Bonus cho Freelancer / CTV theo kỳ lương (theo ngày chốt). Thay sheet "Freelancer Bonus"
 // của file TA_Credit_Bonus_<Mon><YY>.xlsx. Admin quản lý danh sách CTV, gán CTV cho hồ sơ, chốt kỳ. Quy tắc: shared/bonus/freelancer.ts.
-import React, { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Download, Lock, LockOpen, Plus, RefreshCw, Save } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Download, Lock, LockOpen, Plus, RefreshCw, Save } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
 import { vnTodayIso } from '../../../shared/cnbRules.ts';
 import { displayDateVn, fmtVnd, isIsoDate, periodLabel, periodMonthRange, periodOfDate, recentPeriodKeys, shiftPeriod } from '../../../shared/bonus/period.ts';
@@ -60,7 +60,6 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [view, setView] = useState<View>('period');
   const [filter, setFilter] = useState<RecordFilter>('open');
-  const [open, setOpen] = useState<Set<number>>(new Set());
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -128,7 +127,6 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
   const exportXlsx = () => void run(async () => { await bonusService.exportFreelancer(period, views); return 'Đã tải file Excel.'; });
   const saveRecord = (id: number, patch: { freelancer_id?: number | null; flag?: FreelancerFlag; note?: string }) =>
     void run(async () => { await bonusService.saveFreelancerRecord(id, patch); return 'Đã lưu.'; });
-  const toggle = (id: number) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const records = useMemo(() => (result?.rows ?? []).filter((r) => {
     if (filter === 'no_freelancer') return r.state === 'no_freelancer';
@@ -196,46 +194,72 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
         <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
-              <tr>{['', 'CTV', 'Region', 'Ứng viên', 'Mức / UV', 'Bonus', 'PIT', 'Net'].map((h, i) => <th key={i} className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}</tr>
+              <tr>{['TA PIC', 'Họ và Tên Cộng tác viên', 'Họ và Tên Ứng viên', 'MSNV (Ứng viên)', 'Kho', 'Vị trí', 'Note', 'Ngày nhận việc', 'Số tiền chi trả cho CTV', 'Khấu trừ TNCN', 'Thực nhận', 'Kỳ lương']
+                .map((h, i) => <th key={i} className={`px-3 py-2 font-medium whitespace-nowrap ${i >= 8 && i <= 10 ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-500">Đang tải…</td></tr>}
-              {!loading && !groups.length && <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-500">Không có dữ liệu.</td></tr>}
-              {!loading && groups.map((g) => (
-                <Fragment key={g.freelancer_id}>
-                  <tr className="border-t border-slate-100 cursor-pointer hover:bg-slate-50" onClick={() => toggle(g.freelancer_id)}>
-                    <td className="px-2 py-1.5">{open.has(g.freelancer_id) ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}</td>
-                    <td className="px-3 py-1.5 font-medium">{g.name}</td>
-                    <td className="px-3 py-1.5">{g.region}</td>
-                    <td className="px-3 py-1.5 tabular-nums">{g.count}</td>
-                    <td className="px-3 py-1.5 tabular-nums">{fmtVnd(g.rate)}</td>
-                    <td className="px-3 py-1.5 tabular-nums">{fmtVnd(g.amount)}</td>
-                    <td className="px-3 py-1.5 tabular-nums text-slate-500">{fmtVnd(g.pit)}</td>
-                    <td className="px-3 py-1.5 tabular-nums font-medium">{fmtVnd(g.net)}</td>
-                  </tr>
-                  {open.has(g.freelancer_id) && (
-                    <tr className="bg-slate-50">
-                      <td colSpan={8} className="px-6 py-2">
-                        <table className="text-[11px]">
-                          <tbody>
-                            {views.filter((v) => v.freelancer_id === g.freelancer_id).map((v) => (
-                              <tr key={v.record_id ?? v.candidate_code}>
-                                <td className="pr-3">{v.candidate_code}</td>
-                                <td className="pr-3">{v.full_name}</td>
-                                <td className="pr-3">{v.cand_emp_id}</td>
-                                <td className="pr-3">{v.site}</td>
-                                <td className="pr-3">{v.position}</td>
-                                <td className="pr-3 tabular-nums">{displayDateVn(v.ob_date)}</td>
-                                <td className="pr-3">{v.emp_status}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
+              {loading && <tr><td colSpan={12} className="px-3 py-6 text-center text-slate-500">Đang tải…</td></tr>}
+              {!loading && !views.length && <tr><td colSpan={12} className="px-3 py-6 text-center text-slate-500">Không có dữ liệu.</td></tr>}
+              {!loading && [...views].sort((a, b) => a.freelancer_name.localeCompare(b.freelancer_name) || String(a.ob_date).localeCompare(String(b.ob_date))).map((v) => (
+                <tr key={v.record_id ?? v.candidate_code} className="border-t border-slate-100">
+                  <td className="px-3 py-1.5 whitespace-nowrap">{v.pic}</td>
+                  <td className="px-3 py-1.5 whitespace-nowrap">{v.freelancer_name}</td>
+                  <td className="px-3 py-1.5 whitespace-nowrap">
+                    {onOpenCandidate && v.record_id ? <button className="text-[#0B5FFF] hover:underline" title={v.candidate_code} onClick={() => onOpenCandidate(v.record_id as number)}>{v.full_name}</button> : v.full_name}
+                  </td>
+                  <td className="px-3 py-1.5 font-mono">{v.cand_emp_id || '—'}</td>
+                  <td className="px-3 py-1.5 whitespace-nowrap">{v.site}</td>
+                  <td className="px-3 py-1.5 whitespace-nowrap">{v.position}</td>
+                  <td className="px-3 py-1.5">{v.note}</td>
+                  <td className="px-3 py-1.5 tabular-nums whitespace-nowrap">{displayDateVn(v.ob_date)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(v.amount)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(v.pit)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums font-medium">{fmtVnd(v.net)}</td>
+                  <td className="px-3 py-1.5 whitespace-nowrap">{periodLabel(period)}</td>
+                </tr>
               ))}
+            </tbody>
+            {!loading && views.length > 0 && (
+              <tfoot className="bg-slate-50 font-semibold">
+                <tr className="border-t border-slate-200">
+                  <td colSpan={8} className="px-3 py-1.5">Tổng</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.amount)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.pit)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.net)}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      )}
+      {view === 'period' && !loading && groups.length > 0 && (
+        <div className="bg-white border border-slate-200 rounded-lg overflow-auto max-w-2xl">
+          <div className="px-3 py-2 text-xs font-semibold">{periodLabel(period)}</div>
+          <table className="min-w-full text-xs">
+            <thead className="bg-slate-50 text-slate-600">
+              <tr>{['Cộng tác viên', 'Ứng viên', 'Mức / UV', 'Số tiền chi trả cho CTV', 'Khấu trừ TNCN', 'Thực nhận']
+                .map((h, i) => <th key={i} className={`px-3 py-2 font-medium whitespace-nowrap ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {groups.map((g) => (
+                <tr key={g.freelancer_id} className="border-t border-slate-100">
+                  <td className="px-3 py-1.5 whitespace-nowrap">{g.name}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{g.count}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(g.rate)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(g.amount)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(g.pit)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums font-medium">{fmtVnd(g.net)}</td>
+                </tr>
+              ))}
+              <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
+                <td className="px-3 py-1.5">Grand Total</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{views.length}</td>
+                <td />
+                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.amount)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.pit)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.net)}</td>
+              </tr>
             </tbody>
           </table>
         </div>

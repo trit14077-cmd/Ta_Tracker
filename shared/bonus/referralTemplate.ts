@@ -46,9 +46,9 @@ export function referralListSheetName(periodKey: string): string {
   return `${periodShort(periodKey).replace("'", '')} Referral List`;
 }
 
-type SummaryLine = Pick<BonusLineInput, 'part' | 'payee_key' | 'payee_name' | 'emp_id' | 'amount' | 'detail'>;
+export type SummaryLine = Pick<BonusLineInput, 'part' | 'payee_key' | 'payee_name' | 'emp_id' | 'amount' | 'detail'>;
 
-function gather(lines: SummaryLine[], part: 'candidate' | 'referrer') {
+export function gather(lines: SummaryLine[], part: 'candidate' | 'referrer') {
   const m = new Map<string, { emp: string; name: string; dc: string; amount: number }>();
   for (const l of lines) {
     if (l.part !== part) continue;

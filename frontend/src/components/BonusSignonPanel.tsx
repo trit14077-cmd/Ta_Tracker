@@ -5,7 +5,7 @@ import { Download, Lock, LockOpen, Pencil, Plus, RefreshCw, Save, Trash2, X } fr
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
 import { vnTodayIso } from '../../../shared/cnbRules.ts';
 import {
-  addDays, daysBetween, displayDateVn, fmtVnd, isIsoDate, periodLabel, periodMonthRange, periodOfDate, periodShort, recentPeriodKeys, shiftPeriod, sumLines,
+  addDays, daysBetween, displayDateVn, fmtVnd, isIsoDate, periodLabel, periodOfDate, periodShort, recentPeriodKeys, shiftPeriod, sumLines,
 } from '../../../shared/bonus/period.ts';
 import {
   SIGNON_WARNING_LABELS,
@@ -107,6 +107,119 @@ const CalcTable: React.FC<{ keys: string[]; people: CalcPerson[]; totals: Record
   );
 };
 
+interface MomRow { key: string; hired: number; eligible: number; retained: number; bonus: number | null; remark: string }
+interface MomDcRow { dc: string; hired: number; eligible: number; retained: number; bonus: number; byKey: Record<string, number> }
+
+const pctOf = (a: number, b: number): string => `${Math.round((b ? a / b : 0) * 100)}%`;
+const th = 'px-3 py-2 text-left font-medium whitespace-nowrap';
+const thR = `${th} text-right`;
+const td = 'px-3 py-1.5 whitespace-nowrap';
+const tdR = 'px-3 py-1.5 text-right tabular-nums whitespace-nowrap';
+
+// Mũi tên so với tháng trước (▲ cao hơn, ▼ thấp hơn, ► bằng nhau hoặc tháng đầu).
+const trendOf = (cur: number, prev: number | null): { sym: string; cls: string } => {
+  if (prev === null) return { sym: '►', cls: 'text-slate-500' };
+  if (cur > prev) return { sym: '▲', cls: 'text-emerald-600' };
+  if (cur < prev) return { sym: '▼', cls: 'text-red-600' };
+  return { sym: '►', cls: 'text-slate-500' };
+};
+
+const MomTable: React.FC<{ rows: MomRow[] }> = ({ rows }) => {
+  const sum = (f: (r: MomRow) => number) => rows.reduce((s, r) => s + f(r), 0);
+  const hired = sum((r) => r.hired);
+  const eligible = sum((r) => r.eligible);
+  const retained = sum((r) => r.retained);
+  const bonus = sum((r) => r.bonus ?? 0);
+  return (
+    <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
+      <table className="min-w-full text-xs">
+        <thead className="bg-slate-50 text-slate-600">
+          <tr>
+            <th className={th}>Tháng</th><th className={thR}>Hired</th><th className={thR}>Eligible for payment</th>
+            <th className={thR}>% Eligible</th><th className={thR}>% Retention</th><th className={thR}>Sign-on Bonus</th><th className={th}>Remark</th>
+          </tr>
+        </thead>
+        <tbody>
+          {!rows.length && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-500">Không có hồ sơ.</td></tr>}
+          {rows.map((r, i) => {
+            const pct = r.hired ? r.eligible / r.hired : 0;
+            const prev = i === 0 ? null : (rows[i - 1].hired ? rows[i - 1].eligible / rows[i - 1].hired : 0);
+            const tr = trendOf(pct, prev);
+            return (
+              <tr key={r.key} className="border-t border-slate-100">
+                <td className={td}>{periodShort(r.key)}</td>
+                <td className={tdR}>{r.hired}</td>
+                <td className={tdR}>{r.eligible}</td>
+                <td className={`${tdR} font-medium`}><span className={tr.cls}>{tr.sym}</span> {pctOf(r.eligible, r.hired)}</td>
+                <td className={tdR}>{`${pctOf(r.retained, r.hired)} (${r.retained}/${r.hired})`}</td>
+                <td className={tdR}>{r.bonus === null ? '' : fmtVnd(r.bonus)}</td>
+                <td className={`${td} italic text-slate-500`}>{r.remark}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot className="bg-slate-50 font-semibold">
+          <tr>
+            <td className={td}>Total Sign-on</td>
+            <td className={tdR}>{hired}</td>
+            <td className={tdR}>{eligible}</td>
+            <td className={tdR}>{pctOf(eligible, hired)}</td>
+            <td className={tdR}>{`${pctOf(retained, hired)} (${retained}/${hired})`}</td>
+            <td className={tdR}>{fmtVnd(bonus)}</td>
+            <td />
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+};
+
+const MomDcTable: React.FC<{ keys: string[]; rows: MomDcRow[] }> = ({ keys, rows }) => {
+  const sum = (f: (r: MomDcRow) => number) => rows.reduce((s, r) => s + f(r), 0);
+  const hired = sum((r) => r.hired);
+  const eligible = sum((r) => r.eligible);
+  const retained = sum((r) => r.retained);
+  const bonus = sum((r) => r.bonus);
+  return (
+    <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
+      <table className="min-w-full text-xs">
+        <thead className="bg-slate-50 text-slate-600">
+          <tr>
+            <th className={th}>DC</th><th className={thR}>Hired</th><th className={thR}>Eligible for payment</th>
+            <th className={thR}>% Eligible</th><th className={thR}>% Retention</th><th className={thR}>Sign-on Bonus</th>
+            {keys.map((k) => <th key={k} className={`${thR} border-l border-slate-200`}>{periodShort(k)}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {!rows.length && <tr><td colSpan={6 + keys.length} className="px-3 py-6 text-center text-slate-500">Không có hồ sơ.</td></tr>}
+          {rows.map((r) => (
+            <tr key={r.dc} className="border-t border-slate-100">
+              <td className={td}>{r.dc}</td>
+              <td className={tdR}>{r.hired}</td>
+              <td className={tdR}>{r.eligible}</td>
+              <td className={tdR}>{pctOf(r.eligible, r.hired)}</td>
+              <td className={tdR}>{`${pctOf(r.retained, r.hired)} (${r.retained}/${r.hired})`}</td>
+              <td className={tdR}>{fmtVnd(r.bonus)}</td>
+              {keys.map((k) => <td key={k} className={`${tdR} border-l border-slate-100`}>{r.byKey[k] ? fmtVnd(r.byKey[k]) : '—'}</td>)}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot className="bg-slate-50 font-semibold">
+          <tr>
+            <td className={td}>Total Sign-on</td>
+            <td className={tdR}>{hired}</td>
+            <td className={tdR}>{eligible}</td>
+            <td className={tdR}>{pctOf(eligible, hired)}</td>
+            <td className={tdR}>{`${pctOf(retained, hired)} (${retained}/${hired})`}</td>
+            <td className={tdR}>{fmtVnd(bonus)}</td>
+            {keys.map((k) => <td key={k} className={`${tdR} border-l border-slate-200`}>{fmtVnd(rows.reduce((s, r) => s + (r.byKey[k] ?? 0), 0))}</td>)}
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+};
+
 const FLAG_OPTIONS: SignonFlag[] = ['Passed', 'Failed', 'Hold'];
 
 const EditModal: React.FC<{ row: SignonRow; schemes: SignonScheme[]; onClose: () => void; onSaved: () => void }> = ({ row, schemes, onClose, onSaved }) => {
@@ -172,9 +285,22 @@ const EditModal: React.FC<{ row: SignonRow; schemes: SignonScheme[]; onClose: ()
   );
 };
 
-/** Ngày chốt mặc định: kỳ hiện tại → hôm nay; kỳ khác → ngày cuối tháng của kỳ. */
+/** Danh sách kỳ từ `from` đến `to` (gồm cả hai đầu). */
+function monthsBetween(from: string, to: string): string[] {
+  if (from > to) return [to];
+  const out: string[] = [];
+  for (let k = from; out.length < 36; k = shiftPeriod(k, 1)) {
+    out.push(k);
+    if (k === to) break;
+  }
+  return out;
+}
+
+/** Ngày chốt mặc định của kỳ P: kỳ P trả mốc từ 26 tháng trước đến 25 tháng P, nên chốt ngày 25 của P.
+ *  Kỳ hiện tại chưa tới 25 → lấy hôm nay (xem trước). */
 function defaultCutoff(period: string, today: string): string {
-  return periodOfDate(today) === period ? today : periodMonthRange(period).to;
+  const onThe25 = `${period}-25`;
+  return periodOfDate(today) === period && today <= onThe25 ? today : onThe25;
 }
 
 type Show = 'period' | 'all' | 'unassigned';
@@ -193,6 +319,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [show, setShow] = useState<Show>('period');
+  const [sub, setSub] = useState<'data' | 'calc'>('data');
   const [editing, setEditing] = useState<SignonRow | null>(null);
   const [q, setQ] = useState('');
 
@@ -236,17 +363,15 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
     return buildSignonPeriod(sources, bonusService.signonPaid(periods, lines), period, asof, schemes);
   }, [locked, curLines, sources, periods, lines, period, asof, schemes]);
 
-  // Các cột tháng giống sheet: từ kỳ có hồ sơ sớm nhất đến kỳ hiện tại.
+  // Các cột tháng giống sheet: cố định từ Jul'26 (tháng bắt đầu bonus) đến kỳ hiện tại.
   const monthKeys = useMemo((): string[] => {
-    const dates = sources.map((s) => s.ob_date).filter((d): d is string => !!d).sort();
-    if (!dates.length) return [thisPeriod];
     const keys: string[] = [];
-    for (let k = periodOfDate(dates[0]); keys.length < 24; k = shiftPeriod(k, 1)) {
+    for (let k = periodOfDate('2026-07-01'); keys.length < 24; k = shiftPeriod(k, 1)) {
       keys.push(k);
       if (k === thisPeriod) break;
     }
     return keys;
-  }, [sources, thisPeriod]);
+  }, [thisPeriod]);
 
   // Tiền vào từng kỳ của từng người: kỳ đã chốt lấy bản đã lưu, kỳ đang mở tính lại.
   const monthly = useMemo(() => {
@@ -277,6 +402,36 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
     });
     return { people, totals, grand: Object.values(totals).reduce((s, v) => s + v, 0) };
   }, [monthKeys, periods, lines, period, result, sources, schemes, today]);
+
+  // Bảng MoM (sheet MoM_Sign-on Performance): theo tháng vào làm và theo DC.
+  const mom = useMemo(() => {
+    const sumByRec = new Map(monthly.people.map((p) => [p.record_id, p.sum]));
+    const eligible = (s: SignonSource) => (sumByRec.get(s.record_id) ?? 0) > 0;
+    const retained = (s: SignonSource) => s.emp_status === 'Active'
+      || (s.emp_status === 'Resigned' && !!s.ob_date && !!s.attrition_date && daysBetween(s.ob_date, s.attrition_date) >= 60);
+    const dates = sources.map((s) => s.ob_date).filter((d): d is string => !!d).sort();
+    const first = dates.length ? periodOfDate(dates[0]) : thisPeriod;
+    const payFrom = monthKeys[0];
+    const rows: MomRow[] = monthsBetween(first, thisPeriod).map((k) => {
+      const ss = sources.filter((s) => periodOfDate(s.ob_date) === k);
+      return {
+        key: k, hired: ss.length, eligible: ss.filter(eligible).length, retained: ss.filter(retained).length,
+        bonus: monthly.totals[k] ?? null, remark: k < payFrom ? `Paid in ${periodShort(payFrom)} Period` : '',
+      };
+    });
+    const dcs = [...new Set(sources.map((s) => s.dc))].sort((a, b) => a.localeCompare(b, 'vi'));
+    const dcRows: MomDcRow[] = dcs.map((dc) => {
+      const ss = sources.filter((s) => s.dc === dc);
+      const people = monthly.people.filter((p) => p.dc === dc);
+      const byKey: Record<string, number> = {};
+      for (const k of monthKeys) byKey[k] = people.reduce((s, p) => s + (p.amounts[k] ?? 0), 0);
+      return {
+        dc, hired: ss.length, eligible: ss.filter(eligible).length, retained: ss.filter(retained).length,
+        bonus: people.reduce((s, p) => s + p.sum, 0), byKey,
+      };
+    });
+    return { rows, dcRows };
+  }, [sources, monthly, monthKeys, thisPeriod]);
 
   const run = async (fn: () => Promise<string>) => {
     setBusy(true);
@@ -367,9 +522,13 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
         <input className="ml-auto border border-slate-300 rounded px-2 py-1 text-xs w-56" placeholder="Tìm mã, tên, Emp ID, DC, scheme…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
-      <div className="flex flex-col xl:flex-row gap-4 items-start">
-      <section className="min-w-0 w-full xl:flex-1 space-y-2">
-      <h3 className="text-sm font-semibold text-slate-800">Theo dõi mốc</h3>
+      <div className="space-y-6">
+      <div className="flex gap-2">
+        {([['data', 'Ghi dữ liệu'], ['calc', 'Tính toán']] as const).map(([id, label]) => (
+          <button key={id} className={`${btn} ${sub === id ? 'border-[#0B5FFF] text-[#0B5FFF]' : 'border-slate-300'}`} onClick={() => setSub(id)}>{label}</button>
+        ))}
+      </div>
+      {sub === 'data' && <section className="min-w-0 w-full space-y-2">
       <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
         <table className="min-w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
@@ -411,14 +570,17 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
           </tbody>
         </table>
       </div>
-      </section>
-      <section className="min-w-0 w-full xl:flex-1 space-y-2">
-        <h3 className="text-sm font-semibold text-slate-800">Tính thưởng kỳ lương</h3>
+      </section>}
+      {sub === 'calc' && <section className="min-w-0 w-full space-y-2">
         <CalcTable keys={monthKeys} people={monthly.people} totals={monthly.totals} grand={monthly.grand} />
-      </section>
+        <h3 className="text-sm font-semibold text-slate-800 pt-2">MoM_Sign-on Performance</h3>
+        <MomTable rows={mom.rows} />
+        <h3 className="text-sm font-semibold text-slate-800 pt-2">MoM_Sign-on Performance by DC</h3>
+        <MomDcTable keys={monthKeys} rows={mom.dcRows} />
+      </section>}
       </div>
       <p className="text-[11px] text-slate-500">
-        Phạm vi: Rank 6 đã Joined tại site có scheme. Mốc = ngày vào + số ngày lịch của scheme; mốc đạt trước hoặc đúng ngày chốt và chưa trả ở kỳ trước thì vào kỳ này. * = cờ admin sửa tay. Scheme đổi ở tab Cấu hình.
+        Phạm vi: Rank 6 đã Joined tại site có scheme. Mốc = ngày vào + số ngày lịch của scheme. Kỳ P trả các mốc từ ngày 26 tháng trước đến ngày 25 tháng P, chưa trả ở kỳ trước. * = cờ admin sửa tay. Scheme đổi ở tab Cấu hình.
       </p>
       {editing && <EditModal row={editing} schemes={schemes} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void reload(); }} />}
     </div>

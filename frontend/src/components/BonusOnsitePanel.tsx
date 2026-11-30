@@ -201,8 +201,8 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600 sticky top-0">
               <tr>
-                <th className="px-3 py-2 text-left font-medium">Ngày</th>
-                <th className="px-2 py-2 text-left font-medium">Thứ</th>
+                <th className="px-3 py-2 text-left font-medium">Onsite Date</th>
+                <th className="px-2 py-2 text-left font-medium">Week day</th>
                 {result.rows.map((r) => (
                   <th key={r.pic} className="px-2 py-2 text-center font-medium whitespace-nowrap">
                     <div>{r.profile?.name || r.pic}</div>
@@ -226,11 +226,15 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
             </tbody>
             <tfoot className="bg-slate-50 font-medium sticky bottom-0">
               <tr className="border-t border-slate-200">
-                <td className="px-3 py-1.5" colSpan={2}>Số ngày</td>
+                <td className="px-3 py-1.5" colSpan={2}>Total Onsite Date</td>
                 {result.rows.map((r) => <td key={r.pic} className="px-2 py-1.5 text-center tabular-nums">{r.count}</td>)}
               </tr>
               <tr>
-                <td className="px-3 py-1.5" colSpan={2}>Tiền</td>
+                <td className="px-3 py-1.5" colSpan={2}>Onsite Allowance per day</td>
+                {result.rows.map((r) => <td key={r.pic} className="px-2 py-1.5 text-center tabular-nums">{fmtVnd(rate)}</td>)}
+              </tr>
+              <tr>
+                <td className="px-3 py-1.5" colSpan={2}>Total Onsite Allowance</td>
                 {result.rows.map((r) => (
                   <td key={r.pic} className="px-2 py-1.5 text-center tabular-nums">
                     {r.problem ? <span className="text-amber-700 font-normal">{ONSITE_PROBLEM_LABELS[r.problem]}</span> : fmtVnd(r.amount)}
