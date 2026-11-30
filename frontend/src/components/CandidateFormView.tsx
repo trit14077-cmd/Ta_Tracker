@@ -1389,7 +1389,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
 
       {/* Bottom Sticky Action Bar */}
       {canEdit && (
-        <div className="bg-white border border-slate-200 rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-slate-600">
             {isDirty ? (
               <span className="text-amber-700 font-medium">
@@ -1422,7 +1422,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               type="button"
               disabled={saving}
               onClick={() => handleSave(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 disabled:opacity-50 transition-colors whitespace-nowrap"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span>Lưu và nhập tiếp</span>
