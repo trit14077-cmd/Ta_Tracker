@@ -250,7 +250,6 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
   // ---------- profile popup with the stage history
   const [opening, setOpening] = useState(0);
   const [detail, setDetail] = useState<CandidateRecord | null>(null);
-  const [detailBusy, setDetailBusy] = useState(false);
   const [detailError, setDetailError] = useState('');
   const [history, setHistory] = useState<StageHistoryItem[] | null>(null);
 
@@ -600,32 +599,10 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
           candidate={detail}
           user={user}
           canEdit={canEditPic(user, detail.pic)}
-          busy={detailBusy}
           error={detailError}
           extra={historyBlock}
           onClose={() => setDetail(null)}
           onEdit={() => onEditCandidate(detail)}
-          onDelete={async () => {
-            const restoring = Boolean(detail.is_archived);
-            if (
-              !restoring &&
-              !window.confirm(
-                `Xóa hồ sơ ${String(detail.candidate_code)} - ${String(detail.full_name)}?\n\nHồ sơ được chuyển vào mục lưu trữ và biến khỏi danh sách. Admin vẫn khôi phục được bằng cách bật "Hiện cả hồ sơ đã lưu trữ".`
-              )
-            )
-              return;
-            setDetailBusy(true);
-            setDetailError('');
-            try {
-              await dataService.toggleArchiveCandidate(detail.id, !restoring, detail.row_version);
-              setDetail(null);
-              load();
-            } catch (e) {
-              setDetailError(errText(e, 'Không thể thực hiện thao tác.'));
-            } finally {
-              setDetailBusy(false);
-            }
-          }}
         />
       )}
     </div>

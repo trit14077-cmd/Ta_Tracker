@@ -185,7 +185,6 @@ export default function App() {
   }, [userId]);
   // Mở hồ sơ từ Công việc / Lịch (hệ cũ: openCandidateById): cửa sổ chi tiết, "Sửa" mở form, "Lưu trữ" như danh sách.
   const [openDetail, setOpenDetail] = useState<CandidateRecord | null>(null);
-  const [openBusy, setOpenBusy] = useState(false);
   const [openError, setOpenError] = useState('');
   const openCandidateById = async (id: number) => {
     if (!id) return;
@@ -652,28 +651,11 @@ export default function App() {
           candidate={openDetail}
           user={user}
           canEdit={canEditPic(user, openDetail.pic)}
-          busy={openBusy}
           error={openError}
           onClose={() => setOpenDetail(null)}
           onEdit={() => {
             setKanbanForm(openDetail);
             setOpenDetail(null);
-          }}
-          onDelete={async () => {
-            const restoring = Boolean(openDetail.is_archived);
-            if (!restoring && !window.confirm(`Xóa hồ sơ ${String(openDetail.candidate_code)} - ${String(openDetail.full_name)}?
-
-Hồ sơ được chuyển vào mục lưu trữ và biến khỏi danh sách.`)) return;
-            setOpenBusy(true);
-            setOpenError('');
-            try {
-              await candidateService.toggleArchiveCandidate(openDetail.id, !restoring, openDetail.row_version);
-              setOpenDetail(null);
-            } catch (e) {
-              setOpenError(e instanceof Error ? e.message : 'Không thể thực hiện thao tác.');
-            } finally {
-              setOpenBusy(false);
-            }
           }}
         />
       )}
