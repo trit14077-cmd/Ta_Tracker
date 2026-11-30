@@ -426,7 +426,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
             </div>
           </div>
           {more && (
-            <div className="grid grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
               <div className={box}><b className="text-slate-500 font-medium text-[13px]">Vùng:</b>
                 <select className={sel} value={fRegion} onChange={(e) => setFRegion(e.target.value)}><option value="">Tất cả</option>{distinct('region').map((v) => <option key={v}>{v}</option>)}</select></div>
               <div className={box}><b className="text-slate-500 font-medium text-[13px]">Phòng/Ban:</b>
@@ -449,7 +449,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
         {T && (
           <>
             {/* 8 flip cards */}
-            <div className="grid grid-cols-8 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
               {cards.map((c, i) => {
                 const [bg, fg] = CARD_COLORS[i];
                 return (
@@ -473,7 +473,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
             </div>
 
             {/* 5 donuts */}
-            <div className="grid grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               {donutData.map((d) => {
                 const non = Math.max(0, d.total - d.pass);
                 const tot = Math.max(d.total, d.pass);

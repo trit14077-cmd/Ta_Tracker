@@ -48,7 +48,7 @@ const MyBonusPanel: React.FC = () => {
       {groups.map(([k, ls]) => {
         const total = ls.reduce((s, l) => s + l.net, 0);
         return (
-          <div key={k} className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <div key={k} className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
             <div className="px-3 py-2 bg-slate-50 flex justify-between text-xs font-semibold">
               <span>{k ? periodLabel(k) : '—'}</span><span className="tabular-nums">{`${fmtVnd(total)} đ`}</span>
             </div>
@@ -79,10 +79,10 @@ export const BonusView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
     : [{ id: 'mine', label: 'Bonus của tôi' }];
   return (
     <div className="space-y-3">
-      <div className="flex gap-1 border-b border-slate-200">
+      <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
         {tabs.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className={`px-3 py-2 text-xs -mb-px border-b-2 ${tab === t.id ? 'border-[#0B5FFF] text-[#0B5FFF] font-semibold' : 'border-transparent text-slate-600'}`}>
+            className={`px-3 py-2 text-xs -mb-px border-b-2 whitespace-nowrap shrink-0 ${tab === t.id ? 'border-[#0B5FFF] text-[#0B5FFF] font-semibold' : 'border-transparent text-slate-600'}`}>
             {t.label}
           </button>
         ))}

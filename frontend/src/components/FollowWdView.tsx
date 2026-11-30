@@ -339,7 +339,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
 
   const Overview = (
     <div className="space-y-4">
-      <div className="grid grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-4">
         {kpis.map((c) => (
           <div key={c.label} className={`${card} border-t-[5px] ${c.top} px-5 py-4`}>
             <div className={`text-[36px] leading-none font-extrabold ${c.num}`}>{c.n}</div>
@@ -348,7 +348,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <GroupCard title="Theo tháng OBD" tint="orange" icon={<Calendar className="w-5 h-5" />} firstCol="Tháng OBD" data={group((r) => s(r, 'ob_month'))} />
         <GroupCard title="Theo người chờ xử lý" tint="violet" icon={<User className="w-5 h-5" />} firstCol="Người xử lý" data={group((r) => s(r, 'pending_at'))} />
         <div className={`${card} border-t-[4px] ${TINT.slate.top} overflow-hidden flex flex-col min-w-0`}>
@@ -395,7 +395,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const Remind = (
     <div className="space-y-3">
       <p className="text-[13px] text-slate-500">Card bên dưới = case In-Progress đang chờ từng người để nhắc (Done và Cut-off không nhắc). Bấm "Copy tin nhắn nhắc" rồi dán vào Zalo hoặc email.</p>
-      <div className="grid grid-cols-4 gap-4 auto-rows-fr">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-fr">
         {reminders.map(([person, list]) => (
           <div key={person} className={`${card} border-t-[4px] border-t-sky-500 p-5 flex flex-col min-w-0`}>
             <div className="flex items-center gap-2">
