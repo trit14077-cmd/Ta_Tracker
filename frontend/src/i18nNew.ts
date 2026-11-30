@@ -7,6 +7,7 @@ import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
   'Chọn ngày trên lịch': 'Pick a date on the calendar',
+  'Mở menu': 'Open menu',
   // ---- Brief ứng viên gửi Hiring Manager (CandidateBriefModal, task #13)
   'Rank 5 trở lên: gửi anh review trước khi gửi Hiring Manager.': 'Rank 5 and above: send to the manager for review before sending to the Hiring Manager.',
   'Rank 6: không cần gửi anh review, gửi thẳng Hiring Manager.': 'Rank 6: no review needed, send straight to the Hiring Manager.',
