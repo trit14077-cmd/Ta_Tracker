@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Edit3, Archive, RotateCcw, FileText, Download, Mail, ClipboardList } from 'lucide-react';
+import { X, Edit3, FileText, Download, Mail, ClipboardList } from 'lucide-react';
 import { FIELD_CATALOG, SECTIONS, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { StageBadge } from './StageBadge.tsx';
 import { dupText } from '../../../shared/dup.ts';
@@ -25,7 +25,6 @@ interface Props {
   busy?: boolean;
   error?: string;
   onEdit: () => void;
-  onDelete: () => void;
   onClose: () => void;
   extra?: React.ReactNode;
 }
@@ -37,7 +36,6 @@ export const CandidateDetailModal: React.FC<Props> = ({
   busy,
   error,
   onEdit,
-  onDelete,
   onClose,
   extra,
 }) => {
@@ -148,21 +146,6 @@ export const CandidateDetailModal: React.FC<Props> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50"
               >
                 <Edit3 className="w-3.5 h-3.5" /> Sửa
-              </button>
-            )}
-            {canEdit && (
-              <button
-                type="button"
-                onClick={onDelete}
-                disabled={busy}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded disabled:opacity-50 ${
-                  archived
-                    ? 'text-emerald-700 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100'
-                    : 'text-amber-700 bg-amber-50 border border-amber-300 hover:bg-amber-100'
-                }`}
-              >
-                {archived ? <RotateCcw className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
-                <span>{archived ? 'Khôi phục' : 'Lưu trữ'}</span>
               </button>
             )}
             <button

@@ -70,7 +70,6 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   const [formModal, setFormModal] = useState<{ candidate: CandidateRecord | null } | null>(null);
   const [formDirty, setFormDirty] = useState(false);
   const [detailRow, setDetailRow] = useState<CandidateRecord | null>(null);
-  const [detailBusy, setDetailBusy] = useState(false);
   const [detailError, setDetailError] = useState('');
   const onCreateNew = () => setFormModal({ candidate: null });
   const onEditCandidate = (c: CandidateRecord) => {
@@ -1226,33 +1225,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           candidate={detailRow}
           user={user}
           canEdit={canUserEditRow(detailRow)}
-          busy={detailBusy}
           error={detailError}
           onClose={() => setDetailRow(null)}
           onEdit={() => onEditCandidate(detailRow)}
-          onDelete={async () => {
-            const restoring = Boolean(detailRow.is_archived);
-            if (
-              !restoring &&
-              !window.confirm(
-                `Xóa hồ sơ ${String(detailRow.candidate_code)} - ${String(detailRow.full_name)}?
-
-Hồ sơ được chuyển vào mục lưu trữ và biến khỏi danh sách. Admin vẫn khôi phục được bằng cách bật "Hiện cả hồ sơ đã lưu trữ".`
-              )
-            )
-              return;
-            setDetailBusy(true);
-            setDetailError('');
-            try {
-              await candidateService.toggleArchiveCandidate(detailRow.id, !restoring, detailRow.row_version);
-              setDetailRow(null);
-              fetchCandidates();
-            } catch (err: unknown) {
-              setDetailError(err instanceof Error ? err.message : 'Không thể thực hiện thao tác.');
-            } finally {
-              setDetailBusy(false);
-            }
-          }}
         />
       )}
 
