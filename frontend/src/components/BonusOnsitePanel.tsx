@@ -4,12 +4,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Lock, LockOpen, RefreshCw, Save } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod, type TaProfileRow } from '../services/bonusService.ts';
 import { vnTodayIso } from '../../../shared/cnbRules.ts';
-import { cleanAmount, displayDateVn, fmtVnd, isIsoDate, periodLabel, periodMonthRange, periodOfDate, recentPeriodKeys, shiftPeriod } from '../../../shared/bonus/period.ts';
+import { displayDateVn, fmtVnd, isIsoDate, periodLabel, periodMonthRange, periodOfDate, recentPeriodKeys, shiftPeriod } from '../../../shared/bonus/period.ts';
 import {
   ONSITE_DEFAULT_CONFIG,
   ONSITE_PROBLEM_LABELS,
   buildOnsitePeriod,
-  cleanOnsiteConfig,
   isWeekend,
   monthDays,
   onsiteRowsFromLines,
@@ -241,44 +240,6 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
             </tfoot>
           </table>
         )}
-      </div>
-    </div>
-  );
-};
-
-export const OnsiteSettings: React.FC = () => {
-  const [cfg, setCfg] = useState<OnsiteConfig>(ONSITE_DEFAULT_CONFIG);
-  const [rate, setRate] = useState('');
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const fill = (c: OnsiteConfig) => { setCfg(c); setRate(String(c.ratePerDay)); };
-  useEffect(() => { bonusService.onsiteConfig().then(fill).catch((e: Error) => setNotice({ ok: false, text: e.message })); }, []);
-
-  const save = async () => {
-    const r = cleanAmount(rate);
-    if (r == null) { setNotice({ ok: false, text: 'Mức tiền phải là số nguyên không âm.' }); return; }
-    const next = cleanOnsiteConfig({ ratePerDay: r });
-    setBusy(true);
-    try {
-      await bonusService.saveSettings('onsite', { ...next });
-      fill(next);
-      setNotice({ ok: true, text: 'Đã lưu mức tiền. Kỳ đã chốt giữ mức cũ.' });
-    } catch (e) {
-      setNotice({ ok: false, text: (e as Error).message });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3 max-w-xl">
-      <div className="text-sm font-semibold">Phụ cấp Onsite</div>
-      <label className="flex items-center gap-2 text-xs"><span className="w-56">Đơn giá một ngày onsite (đ)</span>
-        <input className={input} value={rate} onChange={(e) => setRate(e.target.value)} /></label>
-      {notice && <div className={`text-xs ${notice.ok ? 'text-emerald-700' : 'text-red-600'}`}>{notice.text}</div>}
-      <div className="flex items-center gap-2">
-        <button className={`${btn} border-[#0B5FFF] bg-[#0B5FFF] text-white`} disabled={busy} onClick={save}><Save className="w-3.5 h-3.5" /> Lưu</button>
-        <span className="text-[11px] text-slate-500">{`Hiện tại: ${fmtVnd(cfg.ratePerDay)} đ / ngày`}</span>
       </div>
     </div>
   );
