@@ -3,7 +3,7 @@
 //  - Trong một luồng: "Quy trình" (sơ đồ swimlane + khung chi tiết bước) và "Interview Matrix" (ma trận của luồng đó).
 // Mọi tài khoản xem được; chỉ admin sửa (thêm, sửa, ẩn, xóa, đổi thứ tự bước; thêm/sửa/xóa/dán ma trận từ Google Sheets).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, EyeOff, Paperclip, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
 import { interviewFlowService, type FlowStepInput } from '../services/interviewFlowService.ts';
 import {
@@ -26,12 +26,13 @@ import {
   type MatrixInput,
   type MatrixRow,
 } from '../../../shared/interviewFlow.ts';
+import { FILE_ACCEPT, countByStep, formatSize, type FlowFile } from '../../../shared/interviewFiles.ts';
 import { flowCounts, layoutFlow, metricText, LANE_COLORS } from '../../../shared/interviewSwimlane.ts';
 import { InterviewSwimlane } from './InterviewSwimlane.tsx';
 
 type Tab = 'flow' | 'matrix';
 type Notice = { ok: boolean; text: string } | null;
-interface FlowData { steps: FlowStep[]; edges: FlowEdge[]; matrix: MatrixRow[] }
+interface FlowData { steps: FlowStep[]; edges: FlowEdge[]; matrix: MatrixRow[]; files: FlowFile[] }
 
 const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
 const btnGhost = `${btn} border-slate-300 text-slate-700 hover:bg-slate-50`;
@@ -103,7 +104,7 @@ const StepForm: React.FC<{
 }> = ({ init, busy, onCancel, onSave }) => {
   const [v, setV] = useState<FlowStepInput>(init);
   const set = (k: keyof FlowStepInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
-    setV((s) => ({ ...s, [k]: k === 'step_no' || k === 'attach_count' ? Math.max(0, Number(e.target.value) || 0) : e.target.value }));
+    setV((s) => ({ ...s, [k]: k === 'step_no' ? Math.max(0, Number(e.target.value) || 0) : e.target.value }));
   const valid = v.name.trim().length > 0 && v.step_no > 0;
   return (
     <div className="border border-blue-200 bg-blue-50/40 rounded-lg p-3 space-y-2">
@@ -117,7 +118,7 @@ const StepForm: React.FC<{
         <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Người làm</span>
           <input className={input} value={v.owner} onChange={set('owner')} placeholder="TA, HRD, Admin..." /></label>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Làn trên sơ đồ</span>
           <select className={input} value={v.lane} onChange={set('lane')}>
             {LANE_KEYS.map((k) => <option key={k} value={k}>{LANE_LABELS[k]}</option>)}
@@ -131,8 +132,6 @@ const StepForm: React.FC<{
           <select className={input} value={v.metric} onChange={set('metric')}>
             {METRIC_KEYS.map((k) => <option key={k} value={k}>{METRIC_LABELS[k]}</option>)}
           </select></label>
-        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Số file đính kèm</span>
-          <input type="number" min={0} className={input} value={v.attach_count} onChange={set('attach_count')} /></label>
       </div>
       <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Mô tả công việc</span>
         <textarea rows={4} className={input} value={v.detail} onChange={set('detail')} /></label>
@@ -177,7 +176,13 @@ const FlowTab: React.FC<{
     return data.edges.filter((e) => ids.has(e.from_id) && ids.has(e.to_id));
   }, [data.edges, steps]);
   const counts = useMemo(() => flowCounts(data.matrix, flow), [data.matrix, flow]);
-  const layout = useMemo(() => layoutFlow(steps, edges, counts), [steps, edges, counts]);
+  const fileCounts = useMemo(() => countByStep(data.files), [data.files]);
+  const layout = useMemo(
+    () => layoutFlow(steps.map((s) => ({ ...s, attach_count: fileCounts.get(s.id) ?? 0 })), edges, counts),
+    [steps, edges, counts, fileCounts],
+  );
+  const selFiles = useMemo(() => data.files.filter((f) => f.step_id === selected), [data.files, selected]);
+  const fileInput = React.useRef<HTMLInputElement>(null);
 
   const sel = steps.find((s) => s.id === selected) ?? null;
   const shown = isAdmin ? steps : steps.filter((s) => s.active);
@@ -259,7 +264,6 @@ const FlowTab: React.FC<{
                 <Field label="Làn">{LANE_LABELS[sel.lane]}</Field>
                 <Field label="Giai đoạn">{PHASE_LABELS[sel.phase]}</Field>
                 <Field label="Người làm">{sel.owner || '-'}</Field>
-                {sel.attach_count > 0 && <Field label="File đính kèm">{`${sel.attach_count} file đính kèm`}</Field>}
               </div>
               {metric && (
                 <div className="flex items-center justify-between gap-2 text-xs bg-blue-50 border border-blue-200 rounded px-2 py-1.5">
@@ -275,6 +279,55 @@ const FlowTab: React.FC<{
                 </div>
               )}
               {sel.note && <p className="text-[11px] text-slate-500 whitespace-pre-line">Tracking: {sel.note}</p>}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-medium text-slate-500">File đính kèm</div>
+                  {isAdmin && (
+                    <>
+                      <input ref={fileInput} type="file" multiple accept={FILE_ACCEPT} className="hidden"
+                        onChange={(e) => {
+                          const list = Array.from(e.target.files ?? []);
+                          e.target.value = '';
+                          if (list.length === 0) return;
+                          void run(async () => {
+                            for (const f of list) await interviewFlowService.uploadFile(sel.id, f);
+                            return list.length === 1 ? 'Đã tải file lên.' : `Đã tải ${list.length} file lên.`;
+                          });
+                        }} />
+                      <button className={btnGhost} disabled={busy} onClick={() => fileInput.current?.click()}><Upload className="w-3.5 h-3.5" /> Tải file lên</button>
+                    </>
+                  )}
+                </div>
+                {selFiles.length === 0 ? (
+                  <p className="text-xs text-slate-400 italic">Chưa có file đính kèm.</p>
+                ) : (
+                  <ul className="space-y-1">
+                    {selFiles.map((f) => (
+                      <li key={f.id} className="flex items-center gap-2 text-xs border border-slate-200 rounded-md px-2 py-1.5">
+                        <Paperclip className="w-3.5 h-3.5 shrink-0 text-slate-500" />
+                        <button className="min-w-0 flex-1 text-left text-blue-700 hover:underline truncate" title={f.name}
+                          onClick={() => void interviewFlowService.fileUrl(f).then((u) => window.open(u, '_blank', 'noopener'))
+                            .catch((e: Error) => setNotice({ ok: false, text: e.message }))}>{f.name}</button>
+                        <span className="shrink-0 text-[11px] text-slate-500">{formatSize(f.size)}</span>
+                        {isAdmin && (
+                          <>
+                            <button title="Đổi tên" disabled={busy} className="p-1 text-slate-600 hover:text-blue-700"
+                              onClick={() => {
+                                const n = window.prompt('Tên file mới', f.name)?.trim();
+                                if (n && n !== f.name) void run(async () => { await interviewFlowService.renameFile(f.id, n); return 'Đã đổi tên file.'; });
+                              }}><Pencil className="w-3.5 h-3.5" /></button>
+                            <button title="Xóa" disabled={busy} className="p-1 text-slate-600 hover:text-red-700"
+                              onClick={() => {
+                                if (!window.confirm(`Xóa file ${f.name}?`)) return;
+                                void run(async () => { await interviewFlowService.removeFile(f); return 'Đã xóa file.'; });
+                              }}><Trash2 className="w-3.5 h-3.5" /></button>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
               {!hasContent && <p className="text-xs text-slate-400 italic">Chưa có nội dung chi tiết cho bước này.</p>}
               {isAdmin && (
                 <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-100">
@@ -515,17 +568,17 @@ const MatrixTab: React.FC<{
 export const InterviewFlowView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const [flow, setFlow] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('flow');
-  const [data, setData] = useState<FlowData>({ steps: [], edges: [], matrix: [] });
+  const [data, setData] = useState<FlowData>({ steps: [], edges: [], matrix: [], files: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const isAdmin = user.role === 'admin';
 
   const reload = useCallback(async () => {
     try {
-      const [steps, edges, matrix] = await Promise.all([
-        interviewFlowService.listSteps(), interviewFlowService.listEdges(), interviewFlowService.listMatrix(),
+      const [steps, edges, matrix, files] = await Promise.all([
+        interviewFlowService.listSteps(), interviewFlowService.listEdges(), interviewFlowService.listMatrix(), interviewFlowService.listFiles(),
       ]);
-      setData({ steps, edges, matrix });
+      setData({ steps, edges, matrix, files });
       setError('');
     } catch (e) {
       setError((e as Error).message);
