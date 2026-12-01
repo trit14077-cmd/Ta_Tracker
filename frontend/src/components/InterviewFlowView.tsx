@@ -42,22 +42,41 @@ const NoticeBar: React.FC<{ n: Notice }> = ({ n }) =>
   n ? <div className={`text-xs rounded-md px-3 py-2 ${n.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{n.text}</div> : null;
 
 // ------------------------------------------------------------------ Màn chọn luồng
+const FLOW_ACCENT: Record<string, string> = { VH: '#2563eb', BO: '#7c3aed' };
+
 const FlowHome: React.FC<{ data: FlowData; onOpen: (flow: string, tab: Tab) => void }> = ({ data, onOpen }) => (
-  <div className="space-y-3">
-    <p className="text-xs text-slate-600">Chọn luồng để xem sơ đồ quy trình tuyển dụng và ma trận phỏng vấn.</p>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  <div className="max-w-3xl mx-auto space-y-4 py-2">
+    <div>
+      <h2 className="text-base font-semibold text-slate-800">Interview Flow</h2>
+      <p className="text-xs text-slate-500 mt-0.5">Chọn luồng để xem sơ đồ quy trình tuyển dụng và ma trận phỏng vấn.</p>
+    </div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       {Object.entries(FLOW_LABELS).map(([code, label]) => {
         const nSteps = data.steps.filter((s) => s.flow === code && s.active).length;
         const nRows = data.matrix.filter((r) => r.flow === code && r.active).length;
+        const accent = FLOW_ACCENT[code] ?? '#475569';
         return (
-          <div key={code} className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
-            <div>
-              <div className="text-sm font-semibold text-slate-800">{label}</div>
-              <div className="text-xs text-slate-500">{`${nSteps} bước · ${nRows} vị trí`}</div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button className={btnPrimary} onClick={() => onOpen(code, 'flow')}>Xem sơ đồ</button>
-              <button className={btnGhost} onClick={() => onOpen(code, 'matrix')}>Interview Matrix</button>
+          <div key={code} className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+            <div className="h-1.5" style={{ background: accent }} />
+            <div className="p-5 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg text-white text-sm font-bold flex items-center justify-center" style={{ background: accent }}>{code}</div>
+                <div className="text-sm font-semibold text-slate-800">{label}</div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-lg bg-slate-50 px-3 py-2">
+                  <div className="text-xl font-semibold text-slate-800 leading-tight">{nSteps}</div>
+                  <div className="text-[11px] text-slate-500">Bước</div>
+                </div>
+                <div className="rounded-lg bg-slate-50 px-3 py-2">
+                  <div className="text-xl font-semibold text-slate-800 leading-tight">{nRows}</div>
+                  <div className="text-[11px] text-slate-500">Vị trí</div>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button className={`${btnPrimary} flex-1 justify-center py-2`} onClick={() => onOpen(code, 'flow')}>Xem sơ đồ</button>
+                <button className={`${btnGhost} flex-1 justify-center py-2`} onClick={() => onOpen(code, 'matrix')}>Interview Matrix</button>
+              </div>
             </div>
           </div>
         );
