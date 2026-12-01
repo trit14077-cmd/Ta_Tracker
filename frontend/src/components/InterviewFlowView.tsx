@@ -1,27 +1,37 @@
-// Tab "Interview Flow" (task 16, migration 0052).
-//  - "Quy trình": MỘT luồng tuyển dụng chung (19 bước từ PDF quy trình): người làm, SLA, biểu mẫu, ghi chú tracking.
-//  - "Ma trận phỏng vấn": mỗi vị trí / unit ai phỏng vấn ở R1..R4 và bài test (sheet Interview_Matrix).
-// Mọi tài khoản xem được; chỉ admin sửa (thêm, sửa, xóa, đổi thứ tự bước; thêm/sửa/xóa/dán ma trận từ Google Sheets).
+// Tab "Interview Flow" (task 16, migrations 0052 + 0054).
+//  - Màn đầu: chọn luồng VH hoặc BO.
+//  - Trong một luồng: "Quy trình" (sơ đồ swimlane + khung chi tiết bước) và "Interview Matrix" (ma trận của luồng đó).
+// Mọi tài khoản xem được; chỉ admin sửa (thêm, sửa, ẩn, xóa, đổi thứ tự bước; thêm/sửa/xóa/dán ma trận từ Google Sheets).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ClipboardPaste, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
 import { interviewFlowService, type FlowStepInput } from '../services/interviewFlowService.ts';
 import {
   FLOW_LABELS,
+  LANE_KEYS,
+  LANE_LABELS,
   MATRIX_COLUMNS,
   MATRIX_LABELS,
+  METRIC_KEYS,
+  METRIC_LABELS,
+  PHASE_KEYS,
+  PHASE_LABELS,
   emptyMatrixInput,
   filterMatrix,
   nextStepNo,
   parseMatrixPaste,
   splitForms,
+  type FlowEdge,
   type FlowStep,
   type MatrixInput,
   type MatrixRow,
 } from '../../../shared/interviewFlow.ts';
+import { flowCounts, layoutFlow, metricText, LANE_COLORS } from '../../../shared/interviewSwimlane.ts';
+import { InterviewSwimlane } from './InterviewSwimlane.tsx';
 
 type Tab = 'flow' | 'matrix';
 type Notice = { ok: boolean; text: string } | null;
+interface FlowData { steps: FlowStep[]; edges: FlowEdge[]; matrix: MatrixRow[] }
 
 const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
 const btnGhost = `${btn} border-slate-300 text-slate-700 hover:bg-slate-50`;
@@ -31,8 +41,40 @@ const input = 'w-full border border-slate-300 rounded-md px-2 py-1 text-xs';
 const NoticeBar: React.FC<{ n: Notice }> = ({ n }) =>
   n ? <div className={`text-xs rounded-md px-3 py-2 ${n.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{n.text}</div> : null;
 
+// ------------------------------------------------------------------ Màn chọn luồng
+const FlowHome: React.FC<{ data: FlowData; onOpen: (flow: string, tab: Tab) => void }> = ({ data, onOpen }) => (
+  <div className="space-y-3">
+    <p className="text-xs text-slate-600">Chọn luồng để xem sơ đồ quy trình tuyển dụng và ma trận phỏng vấn.</p>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {Object.entries(FLOW_LABELS).map(([code, label]) => {
+        const nSteps = data.steps.filter((s) => s.flow === code && s.active).length;
+        const nRows = data.matrix.filter((r) => r.flow === code && r.active).length;
+        return (
+          <div key={code} className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+            <div>
+              <div className="text-sm font-semibold text-slate-800">{label}</div>
+              <div className="text-xs text-slate-500">{`${nSteps} bước · ${nRows} vị trí`}</div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button className={btnPrimary} onClick={() => onOpen(code, 'flow')}>Xem sơ đồ</button>
+              <button className={btnGhost} onClick={() => onOpen(code, 'matrix')}>Interview Matrix</button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+);
+
 // ------------------------------------------------------------------ Quy trình
-const emptyStep = (steps: FlowStep[]): FlowStepInput => ({ step_no: nextStepNo(steps), name: '', owner: '', detail: '', sla: '', forms: '', note: '' });
+const emptyStep = (flow: string, steps: FlowStep[]): FlowStepInput => ({
+  flow, step_no: nextStepNo(steps), name: '', short_name: '', owner: '', detail: '', sla: '', forms: '', note: '',
+  lane: 'recruitment', phase: '', metric: '', attach_count: 0,
+});
+const stepInput = (s: FlowStep): FlowStepInput => ({
+  flow: s.flow, step_no: s.step_no, name: s.name, short_name: s.short_name, owner: s.owner, detail: s.detail, sla: s.sla, forms: s.forms,
+  note: s.note, lane: s.lane, phase: s.phase, metric: s.metric, attach_count: s.attach_count,
+});
 
 const StepForm: React.FC<{
   init: FlowStepInput;
@@ -41,18 +83,37 @@ const StepForm: React.FC<{
   onSave: (v: FlowStepInput) => void;
 }> = ({ init, busy, onCancel, onSave }) => {
   const [v, setV] = useState<FlowStepInput>(init);
-  const set = (k: keyof FlowStepInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setV((s) => ({ ...s, [k]: k === 'step_no' ? Number(e.target.value) || 0 : e.target.value }));
+  const set = (k: keyof FlowStepInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setV((s) => ({ ...s, [k]: k === 'step_no' || k === 'attach_count' ? Math.max(0, Number(e.target.value) || 0) : e.target.value }));
   const valid = v.name.trim().length > 0 && v.step_no > 0;
   return (
     <div className="border border-blue-200 bg-blue-50/40 rounded-lg p-3 space-y-2">
-      <div className="grid grid-cols-1 sm:grid-cols-[80px_1fr_220px] gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-[80px_1fr_1fr_220px] gap-2">
         <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Bước số *</span>
           <input type="number" min={1} className={input} value={v.step_no} onChange={set('step_no')} /></label>
         <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Tên bước *</span>
           <input className={input} value={v.name} onChange={set('name')} /></label>
+        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Tên ngắn trên sơ đồ</span>
+          <input className={input} value={v.short_name} onChange={set('short_name')} /></label>
         <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Người làm</span>
           <input className={input} value={v.owner} onChange={set('owner')} placeholder="TA, HRD, Admin..." /></label>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Làn trên sơ đồ</span>
+          <select className={input} value={v.lane} onChange={set('lane')}>
+            {LANE_KEYS.map((k) => <option key={k} value={k}>{LANE_LABELS[k]}</option>)}
+          </select></label>
+        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Giai đoạn</span>
+          <select className={input} value={v.phase} onChange={set('phase')}>
+            <option value="">{PHASE_LABELS['']}</option>
+            {PHASE_KEYS.map((k) => <option key={k} value={k}>{PHASE_LABELS[k]}</option>)}
+          </select></label>
+        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Số liệu từ ma trận</span>
+          <select className={input} value={v.metric} onChange={set('metric')}>
+            {METRIC_KEYS.map((k) => <option key={k} value={k}>{METRIC_LABELS[k]}</option>)}
+          </select></label>
+        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Số file đính kèm</span>
+          <input type="number" min={0} className={input} value={v.attach_count} onChange={set('attach_count')} /></label>
       </div>
       <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Mô tả công việc</span>
         <textarea rows={4} className={input} value={v.detail} onChange={set('detail')} /></label>
@@ -72,47 +133,75 @@ const StepForm: React.FC<{
   );
 };
 
-const FlowTab: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
-  const [steps, setSteps] = useState<FlowStep[]>([]);
-  const [loading, setLoading] = useState(true);
+const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div>
+    <div className="text-[11px] font-medium text-slate-500">{label}</div>
+    <div className="text-xs text-slate-800">{children}</div>
+  </div>
+);
+
+const FlowTab: React.FC<{
+  flow: string;
+  isAdmin: boolean;
+  data: FlowData;
+  onChanged: () => Promise<void>;
+  onOpenMatrix: () => void;
+}> = ({ flow, isAdmin, data, onChanged, onOpenMatrix }) => {
+  const [selected, setSelected] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | 'new' | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
-  const [editing, setEditing] = useState<number | 'new' | null>(null);
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try { setSteps(await interviewFlowService.listSteps()); }
-    catch (e) { setNotice({ ok: false, text: (e as Error).message }); }
-    finally { setLoading(false); }
-  }, []);
-  useEffect(() => { void reload(); }, [reload]);
+  const steps = useMemo(() => data.steps.filter((s) => s.flow === flow), [data.steps, flow]);
+  const edges = useMemo(() => {
+    const ids = new Set(steps.map((s) => s.id));
+    return data.edges.filter((e) => ids.has(e.from_id) && ids.has(e.to_id));
+  }, [data.edges, steps]);
+  const counts = useMemo(() => flowCounts(data.matrix, flow), [data.matrix, flow]);
+  const layout = useMemo(() => layoutFlow(steps, edges, counts), [steps, edges, counts]);
+
+  const sel = steps.find((s) => s.id === selected) ?? null;
+  const shown = isAdmin ? steps : steps.filter((s) => s.active);
+  const hidden = steps.filter((s) => !s.active);
 
   const run = async (fn: () => Promise<string>) => {
     setBusy(true);
     setNotice(null);
-    try { setNotice({ ok: true, text: await fn() }); setEditing(null); await reload(); }
+    try { setNotice({ ok: true, text: await fn() }); setEditing(null); await onChanged(); }
     catch (e) { setNotice({ ok: false, text: (e as Error).message }); }
     finally { setBusy(false); }
   };
 
-  const shown = isAdmin ? steps : steps.filter((s) => s.active);
-  const move = (i: number, dir: -1 | 1) => {
-    const a = shown[i], b = shown[i + dir];
-    if (!a || !b) return;
+  const move = (s: FlowStep, dir: -1 | 1) => {
+    const i = shown.findIndex((x) => x.id === s.id);
+    const other = shown[i + dir];
+    if (!other) return;
     void run(async () => {
       // Hai bước trùng số thứ tự thì hoán đổi không đổi được gì: đẩy bước kia lệch một đơn vị theo hướng di chuyển.
-      if (a.step_no === b.step_no) await interviewFlowService.updateStep(a.id, { step_no: Math.max(1, a.step_no + dir) });
-      else await interviewFlowService.swapSteps(a, b);
+      if (s.step_no === other.step_no) await interviewFlowService.updateStep(s.id, { step_no: Math.max(1, s.step_no + dir) });
+      else await interviewFlowService.swapSteps(s, other);
       return 'Đã đổi thứ tự.';
     });
   };
 
-  if (loading) return <div className="text-xs text-slate-500 p-4">Đang tải...</div>;
+  const toggleActive = (s: FlowStep) =>
+    void run(async () => { await interviewFlowService.updateStep(s.id, { active: !s.active }); return s.active ? 'Đã ẩn bước.' : 'Đã hiện lại bước.'; });
+
+  const remove = (s: FlowStep) => {
+    if (!window.confirm(`Xóa hẳn bước ${s.step_no}. ${s.name}? (Muốn giữ lại thì dùng nút Ẩn.)`)) return;
+    void run(async () => { await interviewFlowService.removeStep(s.id); setSelected(null); return 'Đã xóa bước.'; });
+  };
+
+  const forms = sel ? splitForms(sel.forms) : [];
+  const metric = sel ? metricText(sel.metric, counts) : '';
+  const hasContent = !!sel && !!(sel.detail || sel.sla || forms.length || sel.note);
+  const idx = sel ? shown.findIndex((x) => x.id === sel.id) : -1;
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-slate-600">
-          Một luồng chung cho Vận hành và HO/BO ({shown.length} bước). Thời gian (SLA) tính từ lúc bắt đầu bước tương ứng.
+          Bấm vào một bước trên sơ đồ để xem người làm, SLA, biểu mẫu. Thời gian (SLA) tính từ lúc bắt đầu bước tương ứng.
         </p>
         {isAdmin && editing === null && (
           <button className={btnPrimary} onClick={() => setEditing('new')}><Plus className="w-3.5 h-3.5" /> Thêm bước</button>
@@ -120,60 +209,82 @@ const FlowTab: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
       </div>
       <NoticeBar n={notice} />
       {editing === 'new' && (
-        <StepForm init={emptyStep(steps)} busy={busy} onCancel={() => setEditing(null)}
+        <StepForm init={emptyStep(flow, steps)} busy={busy} onCancel={() => setEditing(null)}
           onSave={(v) => void run(async () => { await interviewFlowService.addStep(v); return 'Đã thêm bước.'; })} />
       )}
-      <ol className="space-y-2">
-        {shown.map((s, i) => (
-          <li key={s.id} className={`bg-white border rounded-lg p-3 ${s.active ? 'border-slate-200' : 'border-dashed border-slate-300 opacity-60'}`}>
-            {editing === s.id ? (
-              <StepForm init={{ step_no: s.step_no, name: s.name, owner: s.owner, detail: s.detail, sla: s.sla, forms: s.forms, note: s.note }}
-                busy={busy} onCancel={() => setEditing(null)}
-                onSave={(v) => void run(async () => { await interviewFlowService.updateStep(s.id, v); return 'Đã lưu bước.'; })} />
-            ) : (
-              <div className="flex gap-3">
-                <div className="shrink-0 w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-semibold flex items-center justify-center">{s.step_no}</div>
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-800">{s.name}</span>
-                    {s.owner && <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{s.owner}</span>}
-                    {!s.active && <span className="text-[11px] text-slate-500">(đang ẩn)</span>}
-                  </div>
-                  {s.sla && <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1 inline-block">SLA: {s.sla}</div>}
-                  {s.detail && <p className="text-xs text-slate-700 whitespace-pre-line">{s.detail}</p>}
-                  {s.forms && (
-                    <div className="flex flex-wrap gap-1">
-                      {splitForms(s.forms).map((f) => <span key={f} className="text-[11px] px-1.5 py-0.5 rounded border border-blue-200 bg-blue-50 text-blue-800">{f}</span>)}
-                    </div>
-                  )}
-                  {s.note && <p className="text-[11px] text-slate-500 whitespace-pre-line">Tracking: {s.note}</p>}
+      {typeof editing === 'number' && sel && editing === sel.id && (
+        <StepForm init={stepInput(sel)} busy={busy} onCancel={() => setEditing(null)}
+          onSave={(v) => void run(async () => { await interviewFlowService.updateStep(sel.id, v); return 'Đã lưu bước.'; })} />
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-3 items-start">
+        <div className="bg-white border border-slate-200 rounded-lg p-2 overflow-x-auto">
+          {layout.nodes.length === 0
+            ? <div className="text-xs text-slate-500 p-4">Luồng này chưa có bước nào.</div>
+            : <InterviewSwimlane layout={layout} selectedId={selected} onSelect={setSelected} />}
+        </div>
+
+        <aside className="bg-white border border-slate-200 rounded-lg p-3 space-y-3 lg:sticky lg:top-2">
+          {!sel ? (
+            <div className="text-xs text-slate-500">Chọn một bước trên sơ đồ để xem chi tiết.</div>
+          ) : (
+            <>
+              <div className="flex items-start gap-2">
+                <div className="shrink-0 w-7 h-7 rounded-full text-white text-xs font-semibold flex items-center justify-center" style={{ background: LANE_COLORS[sel.lane] }}>{sel.step_no}</div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-slate-800">{sel.name}</div>
+                  {!sel.active && <div className="text-[11px] text-slate-500">(đang ẩn)</div>}
                 </div>
-                {isAdmin && (
-                  <div className="shrink-0 flex flex-col sm:flex-row gap-1 items-start">
-                    <button title="Lên" disabled={busy || i === 0} className={btnGhost} onClick={() => move(i, -1)}><ArrowUp className="w-3.5 h-3.5" /></button>
-                    <button title="Xuống" disabled={busy || i === shown.length - 1} className={btnGhost} onClick={() => move(i, 1)}><ArrowDown className="w-3.5 h-3.5" /></button>
-                    <button title="Sửa" disabled={busy} className={btnGhost} onClick={() => setEditing(s.id)}><Pencil className="w-3.5 h-3.5" /></button>
-                    <button title={s.active ? 'Ẩn bước' : 'Hiện lại'} disabled={busy} className={btnGhost}
-                      onClick={() => void run(async () => { await interviewFlowService.updateStep(s.id, { active: !s.active }); return s.active ? 'Đã ẩn bước.' : 'Đã hiện lại bước.'; })}>
-                      <EyeOff className="w-3.5 h-3.5" />
-                    </button>
-                    <button title="Xóa" disabled={busy} className={`${btn} border-red-300 text-red-700 hover:bg-red-50`}
-                      onClick={() => {
-                        if (!window.confirm(`Xóa hẳn bước ${s.step_no}. ${s.name}? (Muốn giữ lại thì dùng nút Ẩn.)`)) return;
-                        void run(async () => { await interviewFlowService.removeStep(s.id); return 'Đã xóa bước.'; });
-                      }}>
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
               </div>
-            )}
-          </li>
-        ))}
-      </ol>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Làn">{LANE_LABELS[sel.lane]}</Field>
+                <Field label="Giai đoạn">{PHASE_LABELS[sel.phase]}</Field>
+                <Field label="Người làm">{sel.owner || '-'}</Field>
+                {sel.attach_count > 0 && <Field label="File đính kèm">{`${sel.attach_count} file đính kèm`}</Field>}
+              </div>
+              {metric && (
+                <div className="flex items-center justify-between gap-2 text-xs bg-blue-50 border border-blue-200 rounded px-2 py-1.5">
+                  <span className="text-blue-800 font-medium">{metric}</span>
+                  <button className="inline-flex items-center gap-1 text-blue-700 hover:underline" onClick={onOpenMatrix}>Interview Matrix <ArrowRight className="w-3 h-3" /></button>
+                </div>
+              )}
+              {sel.sla && <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">SLA: {sel.sla}</div>}
+              {sel.detail && <p className="text-xs text-slate-700 whitespace-pre-line">{sel.detail}</p>}
+              {forms.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {forms.map((f) => <span key={f} className="text-[11px] px-1.5 py-0.5 rounded border border-blue-200 bg-blue-50 text-blue-800">{f}</span>)}
+                </div>
+              )}
+              {sel.note && <p className="text-[11px] text-slate-500 whitespace-pre-line">Tracking: {sel.note}</p>}
+              {!hasContent && <p className="text-xs text-slate-400 italic">Chưa có nội dung chi tiết cho bước này.</p>}
+              {isAdmin && (
+                <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-100">
+                  <button title="Lên" disabled={busy || idx <= 0} className={btnGhost} onClick={() => move(sel, -1)}><ArrowUp className="w-3.5 h-3.5" /></button>
+                  <button title="Xuống" disabled={busy || idx < 0 || idx === shown.length - 1} className={btnGhost} onClick={() => move(sel, 1)}><ArrowDown className="w-3.5 h-3.5" /></button>
+                  <button title="Sửa" disabled={busy} className={btnGhost} onClick={() => setEditing(sel.id)}><Pencil className="w-3.5 h-3.5" /></button>
+                  <button title={sel.active ? 'Ẩn bước' : 'Hiện lại'} disabled={busy} className={btnGhost} onClick={() => toggleActive(sel)}><EyeOff className="w-3.5 h-3.5" /></button>
+                  <button title="Xóa" disabled={busy} className={`${btn} border-red-300 text-red-700 hover:bg-red-50`} onClick={() => remove(sel)}><Trash2 className="w-3.5 h-3.5" /></button>
+                </div>
+              )}
+            </>
+          )}
+          {isAdmin && hidden.length > 0 && (
+            <div className="pt-2 border-t border-slate-100 space-y-1">
+              <div className="text-[11px] font-medium text-slate-500">Bước đang ẩn</div>
+              {hidden.map((s) => (
+                <div key={s.id} className="flex items-center justify-between gap-2 text-xs">
+                  <button className="text-left text-slate-700 hover:underline" onClick={() => setSelected(s.id)}>{s.step_no}. {s.name}</button>
+                  <button className={btnGhost} disabled={busy} onClick={() => toggleActive(s)}>Hiện lại</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </aside>
+      </div>
     </div>
   );
 };
+
 
 // ------------------------------------------------------------------ Ma trận
 const MatrixForm: React.FC<{
@@ -267,22 +378,19 @@ const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; o
 const Round: React.FC<{ role: string; who?: string }> = ({ role, who }) =>
   role || who ? <div><span className="font-medium">{role || '?'}</span>{who ? <span className="text-slate-600">: {who}</span> : null}</div> : <span className="text-slate-300">-</span>;
 
-const MatrixTab: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
-  const [rows, setRows] = useState<MatrixRow[]>([]);
-  const [loading, setLoading] = useState(true);
+const MatrixTab: React.FC<{
+  flow: string;
+  isAdmin: boolean;
+  allRows: MatrixRow[];
+  onChanged: () => Promise<void>;
+  onOpenDiagram: () => void;
+}> = ({ flow, isAdmin, allRows, onChanged, onOpenDiagram }) => {
+  const rows = useMemo(() => allRows.filter((r) => r.flow === flow), [allRows, flow]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
-  const [filter, setFilter] = useState({ flow: '', region: '', dept: '', q: '' });
+  const [filter, setFilter] = useState({ flow, region: '', dept: '', q: '' });
   const [form, setForm] = useState<{ id: number | null; init: MatrixInput } | null>(null);
   const [importing, setImporting] = useState(false);
-
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try { setRows(await interviewFlowService.listMatrix()); }
-    catch (e) { setNotice({ ok: false, text: (e as Error).message }); }
-    finally { setLoading(false); }
-  }, []);
-  useEffect(() => { void reload(); }, [reload]);
 
   const regions = useMemo(() => [...new Set(rows.map((r) => r.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')), [rows]);
   const depts = useMemo(() => [...new Set(rows.map((r) => r.dept).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')), [rows]);
@@ -291,7 +399,7 @@ const MatrixTab: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
   const run = async (fn: () => Promise<string>) => {
     setBusy(true);
     setNotice(null);
-    try { setNotice({ ok: true, text: await fn() }); setForm(null); await reload(); }
+    try { setNotice({ ok: true, text: await fn() }); setForm(null); await onChanged(); }
     catch (e) { setNotice({ ok: false, text: (e as Error).message }); }
     finally { setBusy(false); }
   };
@@ -303,10 +411,6 @@ const MatrixTab: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
       <div className="flex flex-wrap items-center gap-2">
         <input className={`${input} max-w-[220px]`} placeholder="Tìm vị trí, unit, người đánh giá..." value={filter.q}
           onChange={(e) => setFilter((f) => ({ ...f, q: e.target.value }))} />
-        <select className={`${input} max-w-[150px]`} value={filter.flow} onChange={(e) => setFilter((f) => ({ ...f, flow: e.target.value }))}>
-          <option value="">Mọi flow</option>
-          {Object.entries(FLOW_LABELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-        </select>
         <select className={`${input} max-w-[150px]`} value={filter.region} onChange={(e) => setFilter((f) => ({ ...f, region: e.target.value }))}>
           <option value="">Mọi vùng</option>
           {regions.map((r) => <option key={r}>{r}</option>)}
@@ -315,22 +419,21 @@ const MatrixTab: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
           <option value="">Mọi Dept</option>
           {depts.map((d) => <option key={d}>{d}</option>)}
         </select>
-        <span className="text-xs text-slate-500">{list.length}/{rows.length} dòng</span>
+        <span className="text-xs text-slate-500">{`${list.length}/${rows.length} dòng`}</span>
+        <button className={btnGhost} onClick={onOpenDiagram}>Sơ đồ <ArrowRight className="w-3.5 h-3.5" /></button>
         {isAdmin && (
           <div className="ml-auto flex gap-2">
             <button className={btnGhost} onClick={() => setImporting((v) => !v)}><ClipboardPaste className="w-3.5 h-3.5" /> Dán từ Sheets</button>
-            <button className={btnPrimary} onClick={() => setForm({ id: null, init: emptyMatrixInput() })}><Plus className="w-3.5 h-3.5" /> Thêm dòng</button>
+            <button className={btnPrimary} onClick={() => setForm({ id: null, init: { ...emptyMatrixInput(), flow } })}><Plus className="w-3.5 h-3.5" /> Thêm dòng</button>
           </div>
         )}
       </div>
       <NoticeBar n={notice} />
       {importing && isAdmin && (
-        <ImportPanel hasData={rows.length > 0} onCancel={() => setImporting(false)}
-          onDone={(msg) => { setImporting(false); setNotice({ ok: true, text: msg }); void reload(); }} />
+        <ImportPanel hasData={allRows.length > 0} onCancel={() => setImporting(false)}
+          onDone={(msg) => { setImporting(false); setNotice({ ok: true, text: msg }); void onChanged(); }} />
       )}
-      {loading ? (
-        <div className="text-xs text-slate-500 p-4">Đang tải...</div>
-      ) : rows.length === 0 ? (
+      {rows.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-lg p-6 text-center text-xs text-slate-600">
           Chưa có dữ liệu ma trận.{isAdmin ? ' Bấm "Dán từ Sheets" để nạp từ sheet Interview_Matrix.' : ' Liên hệ admin để nạp dữ liệu.'}
         </div>
@@ -391,8 +494,34 @@ const MatrixTab: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
 
 // ------------------------------------------------------------------ Màn hình
 export const InterviewFlowView: React.FC<{ user: UserProfile }> = ({ user }) => {
+  const [flow, setFlow] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('flow');
+  const [data, setData] = useState<FlowData>({ steps: [], edges: [], matrix: [] });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const isAdmin = user.role === 'admin';
+
+  const reload = useCallback(async () => {
+    try {
+      const [steps, edges, matrix] = await Promise.all([
+        interviewFlowService.listSteps(), interviewFlowService.listEdges(), interviewFlowService.listMatrix(),
+      ]);
+      setData({ steps, edges, matrix });
+      setError('');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => { void reload(); }, [reload]);
+
+  if (loading) return <div className="text-xs text-slate-500 p-4">Đang tải...</div>;
+  if (error && data.steps.length === 0) return <div className="text-xs text-red-700 p-4">{error}</div>;
+  if (flow === null) {
+    return <FlowHome data={data} onOpen={(f, t) => { setFlow(f); setTab(t); }} />;
+  }
+
   const tabBtn = (id: Tab, label: string) => (
     <button
       onClick={() => setTab(id)}
@@ -403,8 +532,15 @@ export const InterviewFlowView: React.FC<{ user: UserProfile }> = ({ user }) => 
   );
   return (
     <div className="space-y-3">
-      <div className="flex gap-2">{tabBtn('flow', 'Quy trình')}{tabBtn('matrix', 'Ma trận phỏng vấn')}</div>
-      {tab === 'flow' ? <FlowTab isAdmin={isAdmin} /> : <MatrixTab isAdmin={isAdmin} />}
+      <div className="flex flex-wrap items-center gap-2">
+        <button className={btnGhost} onClick={() => setFlow(null)}><ArrowLeft className="w-3.5 h-3.5" /> Chọn luồng khác</button>
+        <span className="text-sm font-semibold text-slate-800">{FLOW_LABELS[flow] ?? flow}</span>
+        <div className="flex gap-2 ml-auto">{tabBtn('flow', 'Quy trình')}{tabBtn('matrix', 'Interview Matrix')}</div>
+      </div>
+      {error && <div className="text-xs text-red-700">{error}</div>}
+      {tab === 'flow'
+        ? <FlowTab flow={flow} isAdmin={isAdmin} data={data} onChanged={reload} onOpenMatrix={() => setTab('matrix')} />
+        : <MatrixTab flow={flow} isAdmin={isAdmin} allRows={data.matrix} onChanged={reload} onOpenDiagram={() => setTab('flow')} />}
     </div>
   );
 };

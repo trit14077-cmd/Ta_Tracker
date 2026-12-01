@@ -2,7 +2,7 @@
 // RLS: mọi tài khoản đăng nhập được đọc, chỉ admin ghi. Nhập hàng loạt ma trận qua RPC interview_matrix_import (một giao dịch).
 import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
-import { MATRIX_COLUMNS, type FlowStep, type MatrixInput, type MatrixRow } from '../../../shared/interviewFlow.ts';
+import { MATRIX_COLUMNS, type FlowEdge, type FlowStep, type MatrixInput, type MatrixRow } from '../../../shared/interviewFlow.ts';
 
 function dbError(error: { code?: string; message?: string } | null, fallback: string): ApiError {
   const code = error?.code || 'ERROR';
@@ -10,16 +10,24 @@ function dbError(error: { code?: string; message?: string } | null, fallback: st
   return new ApiError(fallback, 500, code);
 }
 
-const STEP_COLS = 'id,step_no,name,owner,detail,sla,forms,note,active';
+const STEP_COLS = 'id,flow,step_no,name,short_name,owner,detail,sla,forms,note,lane,phase,metric,attach_count,active';
+const EDGE_COLS = 'id,from_id,to_id,label,kind';
 const MATRIX_COLS = `id,${MATRIX_COLUMNS.join(',')},active`;
 
 export type FlowStepInput = Omit<FlowStep, 'id' | 'active'>;
 
 export const interviewFlowService = {
+  /** Mọi bước của cả hai luồng (khoảng 40 dòng); giao diện lọc theo flow. */
   async listSteps(): Promise<FlowStep[]> {
-    const { data, error } = await supabase.from('interview_flow_steps').select(STEP_COLS).order('step_no').order('id');
+    const { data, error } = await supabase.from('interview_flow_steps').select(STEP_COLS).order('flow').order('step_no').order('id');
     if (error) throw dbError(error, 'Không tải được luồng phỏng vấn.');
-    return (data || []) as FlowStep[];
+    return (data || []) as unknown as FlowStep[];
+  },
+
+  async listEdges(): Promise<FlowEdge[]> {
+    const { data, error } = await supabase.from('interview_flow_edges').select(EDGE_COLS).order('id');
+    if (error) throw dbError(error, 'Không tải được các nhánh của sơ đồ.');
+    return (data || []) as unknown as FlowEdge[];
   },
 
   async addStep(input: FlowStepInput): Promise<void> {

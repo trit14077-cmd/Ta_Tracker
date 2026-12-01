@@ -3,17 +3,67 @@
  * Phần thuần (không gọi mạng) để test: dán từ Google Sheets (TSV) → dòng ma trận, gom nhóm bước, tách biểu mẫu.
  */
 
+export type LaneKey = 'reject' | 'recruitment' | 'lm_hrbp' | 'hod' | 'hrbp_cb_hod' | 'hrd';
+export type PhaseKey = '' | 'source' | 'screen' | 'interview' | 'offer' | 'prep' | 'day1';
+export type MetricKey = '' | 'positions' | 'test' | 'r3' | 'r4';
+
 export interface FlowStep {
   id: number;
+  /** Luồng: VH hoặc BO (migration 0054). */
+  flow: string;
   step_no: number;
   name: string;
+  /** Tên ngắn hiện trên sơ đồ; trống thì dùng name. */
+  short_name: string;
   owner: string;
   detail: string;
   sla: string;
   forms: string;
   note: string;
+  lane: LaneKey;
+  phase: PhaseKey;
+  /** Số liệu lấy từ ma trận hiện dưới tên bước trên sơ đồ. */
+  metric: MetricKey;
+  attach_count: number;
   active: boolean;
 }
+
+export type FlowEdgeKind = 'next' | 'alt' | 'reject';
+export interface FlowEdge {
+  id: number;
+  from_id: number;
+  to_id: number;
+  label: string;
+  kind: FlowEdgeKind;
+}
+
+export const LANE_KEYS: LaneKey[] = ['reject', 'recruitment', 'lm_hrbp', 'hod', 'hrbp_cb_hod', 'hrd'];
+export const LANE_LABELS: Record<LaneKey, string> = {
+  reject: 'Từ chối',
+  recruitment: 'Recruitment',
+  lm_hrbp: 'LM & HRBP',
+  hod: 'HOD',
+  hrbp_cb_hod: 'HRBP·C&B·HOD',
+  hrd: 'HRD',
+};
+export const PHASE_KEYS: PhaseKey[] = ['source', 'screen', 'interview', 'offer', 'prep', 'day1'];
+export const PHASE_LABELS: Record<PhaseKey, string> = {
+  '': 'Chưa gán',
+  source: 'Nguồn',
+  screen: 'Sàng lọc',
+  interview: 'Phỏng vấn',
+  offer: 'Lương & Offer',
+  prep: 'Chuẩn bị nhận việc',
+  day1: 'Ngày nhận việc',
+};
+export const METRIC_KEYS: MetricKey[] = ['', 'positions', 'test', 'r3', 'r4'];
+export const METRIC_LABELS: Record<MetricKey, string> = {
+  '': 'Không hiện',
+  positions: 'Số vị trí',
+  test: 'Số vị trí có test',
+  r3: 'Số vị trí có vòng 3',
+  r4: 'Số vị trí có vòng 4',
+};
 
 export const MATRIX_COLUMNS = [
   'flow', 'dept', 'region', 'unit', 'position', 'pic', 'rank',
@@ -79,7 +129,15 @@ export interface MatrixParseResult {
   skipped: { line: number; reason: string }[];
 }
 
-const clean = (v: string | undefined): string => (v ?? '').replace(/\s+/g, ' ').trim();
+/**
+ * Chuẩn hóa chữ tiếng Việt dán từ Sheets: gộp về NFC rồi bỏ dấu kết hợp còn sót
+ * (VD "Giá" + U+0301 bị lặp dấu sắc), để một người không hiện thành hai tên.
+ */
+export function fixVietnamese(s: string): string {
+  return s.normalize('NFC').replace(/[̀-ͯ]+/g, '');
+}
+
+const clean = (v: string | undefined): string => fixVietnamese((v ?? '').replace(/\s+/g, ' ')).trim();
 
 /**
  * Dòng đầu là tiêu đề (ô đầu = "Flow") thì bỏ. Thứ tự cột theo MATRIX_COLUMNS (sheet "Interview_Matrix", A:O).
@@ -106,7 +164,7 @@ export function splitForms(forms: string): string[] {
   return forms.split(/[;\n]/).map((s) => s.trim()).filter(Boolean);
 }
 
-/** Số bước kế tiếp khi thêm bước mới cuối luồng. */
+/** Số bước kế tiếp khi thêm bước mới cuối luồng (truyền các bước của đúng luồng đó). */
 export function nextStepNo(steps: Pick<FlowStep, 'step_no'>[]): number {
   return steps.reduce((m, s) => Math.max(m, s.step_no), 0) + 1;
 }
