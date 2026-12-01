@@ -906,6 +906,19 @@ export const NEW_EN: Record<string, string> = {
   // ---- Tab Interview Flow: InterviewFlowView, interviewFlowService (migration 0052)
   'Interview Flow: quy trình tuyển dụng và ma trận phỏng vấn': 'Interview Flow: hiring process and interview matrix',
   'Ma trận phỏng vấn': 'Interview matrix',
+  'Đã tải file lên.': 'File uploaded.',
+  'Tải file lên': 'Upload file',
+  'Chưa có file đính kèm.': 'No attachments yet.',
+  'Đổi tên': 'Rename',
+  'Tên file mới': 'New file name',
+  'Đã đổi tên file.': 'File renamed.',
+  'Đã xóa file.': 'File deleted.',
+  'Không tải được file lên.': 'Could not upload the file.',
+  'Không lưu được file.': 'Could not save the file.',
+  'Không đổi được tên file.': 'Could not rename the file.',
+  'Không xóa được file.': 'Could not delete the file.',
+  'Không mở được file.': 'Could not open the file.',
+  'File quá lớn (tối đa 10 MB).': 'File too large (10 MB max).',
   'Chọn luồng để xem sơ đồ quy trình tuyển dụng và ma trận phỏng vấn.': 'Pick a flow to see its hiring process diagram and interview matrix.',
   'Xem sơ đồ': 'View diagram',
   'Interview Matrix': 'Interview Matrix',
@@ -1043,6 +1056,9 @@ const noun = (s: string) => NOUN_EN[s] ?? translateText(s);
 
 // [mẫu, cách dựng câu tiếng Anh] – giá trị chen vào (tên, mã, số) giữ nguyên
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [
+  [/^Đã tải (\d+) file lên\.$/, (_, n) => `${n} files uploaded.`],
+  [/^Chỉ nhận file (.+)\.$/, (_, l) => `Only these file types are accepted: ${l}.`],
+  [/^Xóa file (.+)\?$/, (_, n) => `Delete file ${n}?`],
   // ---- Tab Interview Flow: sơ đồ swimlane (migration 0054)
   [/^(\d+) bước · (\d+) vị trí$/, (_, s, r) => `${s} steps · ${r} positions`],
   [/^(\d+) vị trí$/, (_, n) => `${n} positions`],
