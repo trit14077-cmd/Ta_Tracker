@@ -1,7 +1,8 @@
 // Tab "Hiring Operation" (task 17, migration 0053): JD và điều kiện từng vị trí theo site (sheet Hiring Operation).
 // Danh sách gọn + bảng chi tiết khi bấm một dòng. Mọi tài khoản xem được; chỉ admin thêm / sửa / xóa / dán từ Google Sheets.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ClipboardPaste, ExternalLink, MapPin, Pencil, Plus, Search, Table2, Trash2, X } from 'lucide-react';
+import { ClipboardPaste, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { HiringLookup } from './HiringLookup.tsx';
 import type { UserProfile } from '../services/authService.ts';
 import { hiringOperationService } from '../services/hiringOperationService.ts';
 import {
@@ -9,7 +10,10 @@ import {
   HO_LABELS,
   HO_LONG,
   emptyHoInput,
-  filterHo,
+  HO_BUCKET_LABELS,
+  filterHoLookup,
+  siteLabel,
+  type HoLookupFilter,
   parseHoPaste,
   safeHref,
   type HoInput,
@@ -137,64 +141,13 @@ const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; o
   );
 };
 
-const Section: React.FC<{ title: string; keys: HoKey[]; row: HoRow }> = ({ title, keys, row }) => {
-  const shown = keys.filter((k) => row[k]);
-  if (shown.length === 0) return null;
-  return (
-    <section className="border-t border-slate-100 pt-3">
-      <h4 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">{title}</h4>
-      <dl className="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-x-3 gap-y-1.5 text-xs">
-        {shown.map((k) => (
-          <React.Fragment key={k}>
-            <dt className="text-slate-500">{HO_LABELS[k]}</dt>
-            <dd className="text-slate-800"><Value k={k} v={row[k]} /></dd>
-          </React.Fragment>
-        ))}
-      </dl>
-    </section>
-  );
-};
-
-/** Khung xem JD kiểu trang tìm việc: tiêu đề, nút mở JD / bản đồ, rồi các nhóm thông tin. */
-const JdPanel: React.FC<{ row: HoRow; onEdit?: () => void }> = ({ row, onEdit }) => {
-  const jd = safeHref(row.jd_link);
-  const map = safeHref(row.map_link);
-  return (
-    <article className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
-      <header className="space-y-1">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="text-base font-semibold text-slate-900">{row.position}</h3>
-          {onEdit && <button title="Sửa" className="p-1 text-slate-500 hover:text-blue-700" onClick={onEdit}><Pencil className="w-4 h-4" /></button>}
-        </div>
-        <div className="text-xs text-slate-600">{[row.site, row.region, row.dept].filter(Boolean).join(' · ')}</div>
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {row.ranking && <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px]">Rank {row.ranking}</span>}
-          {row.salary && <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[11px]">{row.salary}</span>}
-          {row.work_time && <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 text-[11px] max-w-full truncate">{row.work_time.split('\n')[0]}</span>}
-        </div>
-        <div className="flex flex-wrap gap-2 pt-1">
-          {jd ? <a href={jd} target="_blank" rel="noopener noreferrer" className={btnPrimary}><ExternalLink className="w-3.5 h-3.5" /> Xem JD</a>
-            : row.jd_link ? <span className="text-[11px] text-slate-500 self-center">JD: {row.jd_link}</span> : null}
-          {map && <a href={map} target="_blank" rel="noopener noreferrer" className={btnGhost}><MapPin className="w-3.5 h-3.5" /> Định vị</a>}
-        </div>
-        {row.address && <div className="text-xs text-slate-600 pt-1">{row.address}</div>}
-      </header>
-      <Section title="Thu nhập" row={row} keys={['peer_salary', 'salary', 'lcb', 'meal_allowance', 'attraction_allowance', 'seniority_allowance']} />
-      <Section title="Điều kiện làm việc" row={row} keys={['work_time', 'insurance', 'overtime']} />
-      <Section title="Yêu cầu" row={row} keys={['requirements']} />
-      <Section title="Quy trình phỏng vấn" row={row} keys={['interview_process']} />
-      <Section title="Chính sách giới thiệu" row={row} keys={['referral', 'signon', 'title_sap']} />
-    </article>
-  );
-};
-
 export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const isAdmin = user.role === 'admin';
   const [rows, setRows] = useState<HoRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
-  const [filter, setFilter] = useState({ region: '', dept: '', site: '', q: '' });
+  const [filter, setFilter] = useState<HoLookupFilter>({ bucket: '', rank: '', dept: '', site: '', q: '' });
   const [detail, setDetail] = useState<HoRow | null>(null);
   const [form, setForm] = useState<{ id: number | null; init: HoInput } | null>(null);
   const [importing, setImporting] = useState(false);
@@ -209,12 +162,12 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
   }, []);
   useEffect(() => { void reload(); }, [reload]);
 
-  const uniq = (k: 'region' | 'dept' | 'site') => [...new Set(rows.map((r) => r[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
-  const regions = useMemo(() => uniq('region'), [rows]);
-  const depts = useMemo(() => uniq('dept'), [rows]);
-  const sites = useMemo(() => uniq('site'), [rows]);
-  const list = useMemo(() => filterHo(rows, filter), [rows, filter]);
-  const selected = useMemo(() => list.find((r) => r.id === selId) ?? list[0] ?? null, [list, selId]);
+  const uniq = (vals: string[]) => [...new Set(vals.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'vi'));
+  const ranks = useMemo(() => uniq(rows.map((r) => r.ranking)), [rows]);
+  const depts = useMemo(() => uniq(rows.map((r) => r.dept)), [rows]);
+  const sites = useMemo(() => uniq(rows.map((r) => siteLabel(r))), [rows]);
+  const list = useMemo(() => filterHoLookup(rows, filter), [rows, filter]);
+  const toInput = (r: HoRow): HoInput => Object.fromEntries(HO_COLUMNS.map((k) => [k, r[k]])) as HoInput;
 
   const run = async (fn: () => Promise<string>) => {
     setBusy(true);
@@ -224,24 +177,33 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
     finally { setBusy(false); }
   };
 
+  const askDelete = (r: HoRow) => {
+    if (!window.confirm(`Xóa dòng "${r.position}" (${r.site})?`)) return;
+    void run(async () => { await hiringOperationService.remove(r.id); return 'Đã xóa dòng.'; });
+  };
+
   const th = 'px-2 py-1.5 text-left font-medium text-slate-600 whitespace-nowrap';
   const td = 'px-2 py-1.5 align-top';
   const sel = `${input} max-w-[170px]`;
   return (
     <div className="space-y-3">
-      <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs" role="tablist">
-        {([['search', 'Tra cứu', Search], ['table', 'Bảng', Table2]] as const).map(([id, label, Icon]) => (
-          <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md ${mode === id ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
-            <Icon className="w-3.5 h-3.5" /> {label}
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <input className={`${input} max-w-[220px]`} placeholder="Tìm vị trí, site, yêu cầu..." value={filter.q}
+      <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-lg p-2">
+        <input className={`${input} max-w-[260px]`} placeholder="Tìm vị trí, site, phòng ban, lương..." value={filter.q}
           onChange={(e) => setFilter((f) => ({ ...f, q: e.target.value }))} />
-        <select className={sel} value={filter.region} onChange={(e) => setFilter((f) => ({ ...f, region: e.target.value }))}>
-          <option value="">Mọi vùng</option>{regions.map((r) => <option key={r}>{r}</option>)}
+        <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-xs" role="tablist">
+          {([['search', 'Tra cứu'], ['table', 'Bảng']] as const).map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
+              className={`px-3 py-1.5 rounded ${mode === id ? 'bg-white text-blue-700 font-semibold shadow-sm' : 'text-slate-600'}`}>{label}</button>
+          ))}
+        </div>
+        <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-xs">
+          {HO_BUCKET_LABELS.map((b) => (
+            <button key={b.id} onClick={() => setFilter((f) => ({ ...f, bucket: b.id }))}
+              className={`px-2.5 py-1.5 rounded ${filter.bucket === b.id ? 'bg-white text-blue-700 font-semibold shadow-sm' : 'text-slate-600'}`}>{b.label}</button>
+          ))}
+        </div>
+        <select className={sel} value={filter.rank} onChange={(e) => setFilter((f) => ({ ...f, rank: e.target.value }))}>
+          <option value="">Mọi Rank</option>{ranks.map((r) => <option key={r}>{r}</option>)}
         </select>
         <select className={sel} value={filter.dept} onChange={(e) => setFilter((f) => ({ ...f, dept: e.target.value }))}>
           <option value="">Mọi Dept</option>{depts.map((d) => <option key={d}>{d}</option>)}
@@ -249,7 +211,8 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
         <select className={sel} value={filter.site} onChange={(e) => setFilter((f) => ({ ...f, site: e.target.value }))}>
           <option value="">Mọi site</option>{sites.map((s) => <option key={s}>{s}</option>)}
         </select>
-        <span className="text-xs text-slate-500">{list.length}/{rows.length} dòng</span>
+        <span className="text-xs text-slate-500">{list.length}/{rows.length} vị trí</span>
+        <button className={btnGhost} onClick={() => void reload()}>Tải lại</button>
         {isAdmin && (
           <div className="ml-auto flex gap-2">
             <button className={btnGhost} onClick={() => setImporting((v) => !v)}><ClipboardPaste className="w-3.5 h-3.5" /> Dán từ Sheets</button>
@@ -269,38 +232,10 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
           Chưa có dữ liệu Hiring Operation. {isAdmin ? 'Bấm "Dán từ Sheets" để nạp từ sheet Hiring Operation.' : 'Liên hệ admin để nạp dữ liệu.'}
         </div>
       ) : mode === 'search' ? (
-        list.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-lg p-6 text-center text-xs text-slate-600">Không có vị trí nào khớp bộ lọc.</div>
-        ) : (
-          <div className="grid md:grid-cols-[minmax(280px,360px)_1fr] gap-3 items-start">
-            <ul className="space-y-2 md:max-h-[calc(100vh-15rem)] md:overflow-y-auto md:pr-1">
-              {list.map((r) => {
-                const on = r.id === (selected?.id ?? null);
-                return (
-                  <li key={r.id}>
-                    <button type="button"
-                      onClick={() => { setSelId(r.id); if (window.matchMedia('(max-width: 767px)').matches) setDetail(r); }}
-                      className={`w-full text-left rounded-lg border p-3 transition-colors ${on ? 'border-blue-500 bg-blue-50/60' : 'border-slate-200 bg-white hover:border-slate-300'} ${r.active ? '' : 'opacity-50'}`}>
-                      <div className="text-sm font-semibold text-slate-900">{r.position}</div>
-                      <div className="text-xs text-slate-600 mt-0.5">{[r.site, r.region].filter(Boolean).join(' · ')}</div>
-                      <div className="text-[11px] text-slate-500">{r.dept}</div>
-                      <div className="flex flex-wrap gap-1.5 mt-2">
-                        {r.ranking && <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px]">Rank {r.ranking}</span>}
-                        {(r.salary || r.peer_salary) && <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[11px]">{r.salary || r.peer_salary}</span>}
-                      </div>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="hidden md:block md:sticky md:top-0">
-              {selected && (
-                <JdPanel row={selected}
-                  onEdit={isAdmin ? () => setForm({ id: selected.id, init: Object.fromEntries(HO_COLUMNS.map((k) => [k, selected[k]])) as HoInput }) : undefined} />
-              )}
-            </div>
-          </div>
-        )
+        <HiringLookup list={list} all={rows} selId={selId} onSelect={setSelId} isAdmin={isAdmin}
+          onEdit={(r) => setForm({ id: r.id, init: toInput(r) })}
+          onAddSameSite={(r) => setForm({ id: null, init: { ...emptyHoInput(), dept: r.dept, region: r.region, site: r.site, address: r.address, map_link: r.map_link } })}
+          onDelete={askDelete} />
       ) : (
         <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
           <table className="min-w-full text-xs">
