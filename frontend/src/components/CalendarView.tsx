@@ -142,7 +142,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
     const m: Partial<Record<Kind, number>> = {};
     list.forEach((e) => (m[e.kind] = (m[e.kind] || 0) + 1));
     return (
-      <div className="flex flex-wrap gap-0.5">
+      <div className="flex flex-wrap gap-0.5 min-w-0">
         {KIND_ORDER.filter((k) => m[k]).map((k) => (
           <span key={k} className={`px-1 rounded border text-[10px] font-semibold ${KIND[k].cls}`} data-no-i18n>
             {KIND[k].short} {m[k]}
@@ -228,16 +228,16 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
       {mode === 'month' && (
         <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
           <div className="grid grid-cols-7 bg-slate-50 text-[11px] font-semibold text-slate-600">
-            {WEEKDAYS.map((d) => <div key={d} className="px-2 py-1.5">{d}</div>)}
+            {WEEKDAYS.map((d) => <div key={d} className="px-1 sm:px-2 py-1.5 text-center sm:text-left">{d}</div>)}
           </div>
           <div className="grid grid-cols-7">
             {Array.from({ length: Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1 }, (_, i) => addDays(from, i)).map((d) => {
               const list = byDay[d] || [];
               const other = d.slice(0, 7) !== anchor.slice(0, 7);
               return (
-                <button key={d} type="button" onClick={() => openDay(d)} className={`min-h-[84px] text-left border-t border-l border-slate-100 p-1 hover:bg-blue-50/40 ${other ? 'bg-slate-50/60' : ''}`} title="Bấm để xem lịch trong ngày">
+                <button key={d} type="button" onClick={() => openDay(d)} className={`min-h-[84px] min-w-0 flex flex-col items-start justify-start text-left border-t border-l border-slate-100 p-0.5 sm:p-1 hover:bg-blue-50/40 ${other ? 'bg-slate-50/60' : ''}`} title="Bấm để xem lịch trong ngày">
                   <span className={`inline-block text-[11px] font-semibold mb-0.5 ${d === today ? 'bg-blue-600 text-white rounded-full px-1.5' : other ? 'text-slate-300' : 'text-slate-600'}`} data-no-i18n>{Number(d.slice(8))}</span>
-                  {list.length > 0 && <div className="text-[10px] text-slate-500 mb-0.5" data-no-i18n>{list.length} lịch</div>}
+                  {list.length > 0 && <div className="hidden sm:block text-[10px] text-slate-500 mb-0.5" data-no-i18n>{list.length} lịch</div>}
                   {counters(list)}
                 </button>
               );
