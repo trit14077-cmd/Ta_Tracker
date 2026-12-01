@@ -371,7 +371,8 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
                 {applyingSelection ? 'Đang kiểm tra lại...' : 'Áp dụng lựa chọn'}
               </button>
             </div>
-            <table className="w-full text-xs">
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[520px] text-xs">
               <thead className="bg-slate-50 text-slate-600">
                 <tr>
                   <th className="px-3 py-2 w-10 text-center font-semibold">Nhập</th>
@@ -452,6 +453,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">

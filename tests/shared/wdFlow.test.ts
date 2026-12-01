@@ -1,0 +1,74 @@
+// Checklist Workday (0051): danh mục bước khớp dropdown cũ + migration SQL, và quy tắc tóm tắt summarizeWd.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { INITIAL_DROPDOWN_LISTS } from '../../shared/seedData.ts';
+import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, summarizeWd, type WdStepRow } from '../../shared/wdFlow.ts';
+
+const SQL = readFileSync(new URL('../../supabase/migrations/0051_wd_steps.sql', import.meta.url), 'utf8');
+const list = (key: string): string[] => INITIAL_DROPDOWN_LISTS.find((l) => l.listKey === key)?.options ?? [];
+const row = (step_key: string, status: WdStepRow['status'], pending_at = ''): WdStepRow => ({ step_key, status, pending_at, note: '' });
+const CORE = ['hire', 'org_assignment', 'pay_group', 'contract', 'probation'];
+
+describe('danh mục bước WD', () => {
+  it('khoá và thứ tự không trùng, thứ tự liên tục 1..N', () => {
+    expect(new Set(WD_STEPS.map((s) => s.key)).size).toBe(WD_STEPS.length);
+    expect(WD_STEPS.map((s) => s.ord)).toEqual(WD_STEPS.map((_, i) => i + 1));
+    expect(Object.keys(WD_STEP_BY_KEY)).toHaveLength(WD_STEPS.length);
+  });
+  it('giai đoạn tăng dần theo thứ tự và đều có tên', () => {
+    const stages = WD_STEPS.map((s) => s.stage);
+    expect([...stages].sort((a, b) => a - b)).toEqual(stages);
+    for (const g of WD_STAGES) expect(WD_STEPS.some((s) => s.stage === g.id)).toBe(true);
+  });
+  it('Quy trình và Bước đều có trong dropdown wd_process / wd_step', () => {
+    const procs = new Set(list('wd_process'));
+    const steps = new Set(list('wd_step'));
+    expect(procs.size).toBeGreaterThan(0);
+    expect(WD_STEPS.filter((s) => !procs.has(s.process)).map((s) => s.key)).toEqual([]);
+    expect(WD_STEPS.filter((s) => !steps.has(s.step)).map((s) => s.key)).toEqual([]);
+  });
+  it('cặp (Quy trình, Bước) không trùng nhau', () => {
+    expect(new Set(WD_STEPS.map((s) => `${s.process}|${s.step}`)).size).toBe(WD_STEPS.length);
+  });
+  it('5 bước cốt lõi', () => {
+    expect(WD_STEPS.filter((s) => s.core).map((s) => s.key).sort()).toEqual([...CORE].sort());
+  });
+  it('khớp bảng wd_step_catalog trong migration 0051', () => {
+    const rows = [...SQL.matchAll(/^\s+\('([a-z_]+)', (\d), (\d+), '((?:[^']|'')*)', '((?:[^']|'')*)', '((?:[^']|'')*)', (true|false)\)/gm)]
+      .map((m) => ({ key: m[1], stage: Number(m[2]), ord: Number(m[3]), process: m[4].replace(/''/g, "'"), step: m[5].replace(/''/g, "'"), owner: m[6].replace(/''/g, "'"), core: m[7] === 'true' }));
+    expect(rows).toEqual(WD_STEPS.map((s) => ({ key: s.key, stage: s.stage, ord: s.ord, process: s.process, step: s.step, owner: s.owner, core: s.core })));
+  });
+});
+
+describe('summarizeWd', () => {
+  it('chưa có dòng nào: không có tóm tắt', () => {
+    const s = summarizeWd([]);
+    expect(s.status).toBe('');
+    expect(s.total).toBe(WD_STEPS.length);
+  });
+  it('bỏ qua khoá bước lạ', () => {
+    expect(summarizeWd([row('khong_co', 'Done')]).status).toBe('');
+  });
+  it('có bước đang làm: lấy bước nhỏ nhất và người chờ của bước đó', () => {
+    const s = summarizeWd([row('contract', 'In-Progress', 'COE'), row('hire', 'In-Progress', 'Chị A'), row('photo', 'In-Progress', 'NV')]);
+    expect(s).toMatchObject({ status: 'In-Progress', step: 'Thuê tuyển', pending_at: 'Chị A', stage: 1, inProgress: 3 });
+  });
+  it('hết bước đang làm nhưng còn bước cốt lõi: In-Progress, bước kế là bước cốt lõi đầu tiên chưa xong', () => {
+    const s = summarizeWd([row('hire', 'Done'), row('contract', 'Done')]);
+    expect(s).toMatchObject({ status: 'In-Progress', step: 'Thay đổi chỉ định tổ chức', pending_at: '' });
+  });
+  it('mọi bước cốt lõi Done hoặc Cut-off: Done, bước hiện tại là bước cuối theo thứ tự', () => {
+    const rows = [...CORE.slice(0, 4).map((k) => row(k, 'Done')), row('probation', 'Cut-off'), row('photo', 'Done')];
+    const s = summarizeWd(rows);
+    expect(s).toMatchObject({ status: 'Done', step: WD_STEP_BY_KEY.photo.step, done: 5, cutOff: 1 });
+  });
+  it('mọi dòng đều Cut-off và đủ cốt lõi: Cut-off', () => {
+    expect(summarizeWd(CORE.map((k) => row(k, 'Cut-off'))).status).toBe('Cut-off');
+  });
+  it('mở lại một bước sau khi xong: quay về In-Progress', () => {
+    const rows = [...CORE.map((k) => row(k, 'Done'))];
+    expect(summarizeWd(rows).status).toBe('Done');
+    rows[4] = row('probation', 'In-Progress', 'Manager B');
+    expect(summarizeWd(rows)).toMatchObject({ status: 'In-Progress', pending_at: 'Manager B' });
+  });
+});

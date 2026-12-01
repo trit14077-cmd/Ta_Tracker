@@ -13,8 +13,13 @@ import { EmailComposerModal } from './EmailComposerModal.tsx';
 import { CandidateBriefModal } from './CandidateBriefModal.tsx';
 import { HrInfoBanner } from './HrInfoBanner.tsx';
 import { CandidateOpsPanel } from './CandidateOpsPanel.tsx';
+import { WdChecklistButton } from './WdChecklistButton.tsx';
 import { TranslationPanel } from './TranslationPanel.tsx';
 import { requiredDocuments, visibleDocumentKeys } from '../../../shared/documentRules.ts';
+import { boardPosition, BOARD_COLS, type BoardCol } from '../../../shared/pipelineRules.ts';
+
+/** Tên ô đích khi chuyển bước (khớp tên các thẻ trên thanh KPI). */
+const MOVE_LABEL: Partial<Record<BoardCol, string>> = { r1: 'R1 (Screening)', lusu: 'SU (đạt R1)', r2: 'LU (hẹn phỏng vấn R2)', ob: 'OB (Onboard)' };
 
 const STATUS_KEYS = new Set(['r1_status', 'r2_status', 'ob_status', 'emp_status']);
 
@@ -26,6 +31,8 @@ interface Props {
   error?: string;
   onEdit: () => void;
   onClose: () => void;
+  /** Chuyển hồ sơ tiến lên một ô (thay cho kéo thả, dùng được trên điện thoại). Ném lỗi nếu thất bại. */
+  onMove?: (target: BoardCol) => Promise<void>;
   extra?: React.ReactNode;
 }
 
@@ -37,9 +44,31 @@ export const CandidateDetailModal: React.FC<Props> = ({
   error,
   onEdit,
   onClose,
+  onMove,
   extra,
 }) => {
   const archived = Boolean(candidate.is_archived);
+  const pos = boardPosition(candidate as unknown as Record<string, unknown>);
+  const curIdx = BOARD_COLS.findIndex((c) => c.key === pos.col);
+  const moveOptions = BOARD_COLS.filter((c, i) => i > curIdx && MOVE_LABEL[c.key]);
+  const canMove = Boolean(onMove) && canEdit && !archived && !pos.failedAt && moveOptions.length > 0;
+  const [moveTarget, setMoveTarget] = useState<BoardCol | ''>('');
+  const [moving, setMoving] = useState(false);
+  const [moveMsg, setMoveMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const doMove = async () => {
+    if (!onMove || !moveTarget) return;
+    setMoving(true);
+    setMoveMsg(null);
+    try {
+      await onMove(moveTarget);
+      setMoveMsg({ ok: true, text: `Đã chuyển sang ${MOVE_LABEL[moveTarget]}. Mở hồ sơ (Sửa) để nhập ngày, giờ nếu cần.` });
+      setMoveTarget('');
+    } catch (e) {
+      setMoveMsg({ ok: false, text: e instanceof Error ? e.message : 'Không chuyển được.' });
+    } finally {
+      setMoving(false);
+    }
+  };
   const [showCv, setShowCv] = useState(false);
   const [showMail, setShowMail] = useState(false);
   const [showBrief, setShowBrief] = useState(false);
@@ -158,6 +187,29 @@ export const CandidateDetailModal: React.FC<Props> = ({
             </button>
           </div>
         </div>
+        {canMove && (
+          <div className="px-5 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-slate-600">Chuyển bước:</span>
+            <select
+              value={moveTarget}
+              onChange={(e) => setMoveTarget(e.target.value as BoardCol | '')}
+              disabled={moving}
+              className="h-9 px-2 border border-slate-300 rounded-md bg-white text-slate-800 min-w-0 flex-1 sm:flex-none sm:w-60"
+            >
+              <option value="">-- Chọn ô đích --</option>
+              {moveOptions.map((c) => <option key={c.key} value={c.key}>{MOVE_LABEL[c.key]}</option>)}
+            </select>
+            <button
+              type="button"
+              onClick={doMove}
+              disabled={!moveTarget || moving}
+              className="h-9 px-3 font-semibold text-white bg-emerald-600 rounded-md hover:bg-emerald-700 disabled:opacity-40"
+            >
+              {moving ? 'Đang chuyển...' : 'Chuyển'}
+            </button>
+            {moveMsg && <span className={`w-full ${moveMsg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{moveMsg.text}</span>}
+          </div>
+        )}
 
         {!archived && (
           <HrInfoBanner
@@ -179,6 +231,15 @@ export const CandidateDetailModal: React.FC<Props> = ({
             <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">
               {dupText(candidate.dup)}
             </p>
+          )}
+          {/* Workday ở đầu trang để thấy ngay đang vướng đâu. Chỉ có nghĩa sau khi ứng viên Joined; TA chủ hồ sơ sửa, Admin chỉ xem */}
+          {String(candidate.ob_status || '') === 'Joined' && (
+            <WdChecklistButton
+              candidateId={Number(candidate.id)}
+              title={String(candidate.full_name || '')}
+              subtitle={[candidate.emp_id || candidate.candidate_code, candidate.position, candidate.site].filter(Boolean).join(' · ')}
+              canEdit={canEdit && !archived && user.role !== 'admin'}
+            />
           )}
           {SECTIONS.map((section) => {
             const fields = FIELD_CATALOG.filter(

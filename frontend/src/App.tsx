@@ -6,7 +6,7 @@ import { LangSwitch } from './i18n.tsx';
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, LogOut, KeyRound, AlertTriangle,
   ClipboardCheck, ChevronsLeft, ChevronsRight, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
-  Armchair, ClipboardList, Gift,
+  Armchair, ClipboardList, Gift, Workflow, Building2,
 } from 'lucide-react';
 import logoUrl from './assets/the-supra-logo.png';
 import { authService, canEditPic, type UserProfile } from './services/authService.ts';
@@ -32,10 +32,12 @@ import { ApplicationsInbox } from './components/ApplicationsInbox.tsx';
 import { SeatRequestsView } from './components/SeatRequestsView.tsx';
 import { CnbObView } from './components/CnbObView.tsx';
 import { BonusView } from './components/BonusView.tsx';
+import { InterviewFlowView } from './components/InterviewFlowView.tsx';
+import { HiringOperationView } from './components/HiringOperationView.tsx';
 import { applicationsService } from './services/applicationsService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from './services/candidateService.ts';
 
-type NavTab = 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus';
+type NavTab = 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation';
 
 const SIDEBAR_MIN = 68; // icons only
 const SIDEBAR_DEFAULT = 240;
@@ -56,9 +58,11 @@ const TITLES: Record<NavTab, string> = {
   seat_codes: 'Mã ghế (tạo và cấp mã)',
   cnb_ob: 'Chốt OB / CnB (chốt danh sách ngày 25, kiểm hồ sơ)',
   bonus: 'Bonus hàng tháng (Referral, Sign-on, TA)',
+  interview_flow: 'Interview Flow: quy trình tuyển dụng và ma trận phỏng vấn',
+  hiring_operation: 'Hiring Operation: JD và điều kiện từng vị trí theo site',
 };
 // Màn hình đã chuyển sang hệ mới. Các mục khác hiện mờ cho tới khi chuyển xong (IMPLEMENTATION_TASKS M4–M7).
-const READY: NavTab[] = ['users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus'];
+const READY: NavTab[] = ['users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation'];
 
 export default function App() {
   const [sidebarW, setSidebarW] = useState<number>(() => {
@@ -291,7 +295,9 @@ export default function App() {
       <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
         <div className="bg-white border border-slate-200 rounded-lg shadow-sm max-w-md w-full overflow-hidden">
           <div className="px-6 py-5 bg-slate-900 text-white relative">
-            <LangSwitch className="absolute top-4 right-4 bg-white" />
+            <div className="flex justify-end mb-3 sm:mb-0 sm:absolute sm:top-4 sm:right-4">
+              <LangSwitch className="bg-white" />
+            </div>
             <div className="flex items-center gap-3">
               <span className="w-12 h-12 shrink-0 rounded-lg bg-white flex items-center justify-center">
                 <img src={logoUrl} alt="THE SUPRA" className="w-10 h-10 object-contain" />
@@ -365,6 +371,8 @@ export default function App() {
     { id: 'seat_codes', label: 'Mã ghế', icon: Armchair },
     { id: 'cnb_ob', label: 'Chốt OB / CnB', icon: ClipboardList },
     { id: 'bonus', label: 'Bonus', icon: Gift },
+    { id: 'interview_flow', label: 'Interview Flow', icon: Workflow },
+    { id: 'hiring_operation', label: 'Hiring Operation', icon: Building2 },
     { id: 'droplist', label: 'Drop-list', icon: ListFilter, adminOnly: true },
     { id: 'audit', label: 'Nhật ký', icon: History },
     { id: 'users', label: 'Tài khoản', icon: ShieldCheck, adminOnly: true },
@@ -615,6 +623,10 @@ export default function App() {
             <CnbObView user={user} onOpenCandidate={openCandidateById} />
           ) : activeTab === 'bonus' ? (
             <BonusView user={user} onOpenCandidate={openCandidateById} />
+          ) : activeTab === 'interview_flow' ? (
+            <InterviewFlowView user={user} />
+          ) : activeTab === 'hiring_operation' ? (
+            <HiringOperationView user={user} />
           ) : (
             <div className="bg-white border border-slate-200 rounded-lg p-8 text-center text-xs text-slate-600 space-y-2">
               <Construction className="w-8 h-8 text-slate-400 mx-auto" />

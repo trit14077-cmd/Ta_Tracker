@@ -61,8 +61,8 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
               Nội dung các trường bạn nhập giống với dữ liệu hiện tại trên máy chủ (chỉ khác số phiên bản).
             </div>
           ) : (
-            <div className="border border-slate-200 rounded-md overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
+            <div className="border border-slate-200 rounded-md overflow-x-auto">
+              <table className="w-full min-w-[420px] text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
                     <th className="py-2.5 px-3 w-1/3">Trường thông tin</th>
