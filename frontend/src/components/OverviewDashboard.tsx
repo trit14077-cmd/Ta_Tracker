@@ -328,7 +328,8 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
     const yp = (v: number) => Tt + (H - Tt - B) * (1 - v / maxP);
     const line = trendPts.map((p, i) => (p.churn === null ? null : `${L + gw * i + gw / 2},${yp(p.churn)}`)).filter(Boolean).join(' ');
     return (
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[290px]">
+      <div className="overflow-x-auto">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto min-w-[720px]">
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
             <line x1={L} x2={W - Rr} y1={Tt + (H - Tt - B) * f} y2={Tt + (H - Tt - B) * f} stroke="#ECEEF2" />
@@ -357,6 +358,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
           </g>
         ))}
       </svg>
+      </div>
     );
   };
 
@@ -376,18 +378,18 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
         .flip3d .fin{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
         .flip3d.pin .fin{transform:rotateY(180deg)}
         .flip3d .face{position:absolute;inset:0;border-radius:14px;padding:10px 12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;overflow:hidden;min-width:0}
-        .flip3d .back{transform:rotateY(180deg);background:#fff;border:1px solid #ECEEF2}
+        .flip3d .back{transform:rotateY(180deg);background:#fff;border:1px solid #ECEEF2;overflow-y:auto}
         .dflip3d{perspective:900px;height:218px;min-width:0}
         .dflip3d .fin{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
         .dflip3d.pin .fin{transform:rotateY(180deg)}
         .dflip3d .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;display:flex;flex-direction:column}
         .dflip3d .back{transform:rotateY(180deg)}
       `}</style>
-      <div className="min-w-[1240px] space-y-4">
+      <div className="space-y-4">
         {/* Filter bar */}
         <div className="pb-3 border-b border-[#ECEEF2] space-y-3">
-          <div className="grid gap-2.5" style={{ gridTemplateColumns: 'minmax(0,1.5fr) repeat(3,minmax(0,1fr)) auto' }}>
-            <div className={box}>
+          <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_auto]">
+            <div className="bg-white border border-[#ECEEF2] rounded-xl px-3 min-h-10 py-1 flex flex-wrap items-center gap-1.5 min-w-0 sm:col-span-2 xl:col-span-1">
               <b className="text-slate-500 font-medium whitespace-nowrap text-[13px]">Thời gian:</b>
               <select className="bg-transparent outline-none text-[13px] text-slate-900 w-[112px] flex-none" value={preset} onChange={(e) => setPreset(e.target.value as Preset)}>
                 {PRESET_LABELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -415,7 +417,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                 <option value="">Tất cả Source</option>
                 {distinct('source').map((v) => <option key={v}>{v}</option>)}
               </select></div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-1">
               <button type="button" onClick={() => setMore((m) => !m)} className="h-10 px-3 inline-flex items-center gap-1.5 text-[13px] font-semibold border border-[#ECEEF2] rounded-xl bg-white hover:bg-slate-50">
                 <SlidersHorizontal className="w-4 h-4" /> Lọc thêm {activeFilters > 0 && <span className="bg-blue-600 text-white rounded-full text-[10px] px-1.5">{activeFilters}</span>}
               </button>
@@ -437,7 +439,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                 <select className={sel} value={fPos} onChange={(e) => setFPos(e.target.value)}><option value="">Tất cả</option>{distinct('position').map((v) => <option key={v}>{v}</option>)}</select></div>
             </div>
           )}
-          <div className="text-[12px] text-slate-500 flex items-center gap-3">
+          <div className="text-[12px] text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>Kỳ đang xem: <b>{from.split('-').reverse().join('/')}</b> → <b>{to.split('-').reverse().join('/')}</b> · so với kỳ trước {pf.split('-').reverse().join('/')} → {pt.split('-').reverse().join('/')}</span>
             <span className="ml-auto">{updatedAt && `Cập nhật ${updatedAt} · `}{data?.counts.filtered ?? 0} / {data?.counts.all ?? 0} ứng viên</span>
           </div>
@@ -449,7 +451,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
         {T && (
           <>
             {/* 8 flip cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
               {cards.map((c, i) => {
                 const [bg, fg] = CARD_COLORS[i];
                 return (
@@ -473,7 +475,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
             </div>
 
             {/* 5 donuts */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
               {donutData.map((d) => {
                 const non = Math.max(0, d.total - d.pass);
                 const tot = Math.max(d.total, d.pass);
@@ -483,9 +485,9 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                     <div className="fin">
                       <div className={`face ${card} px-4 pt-3.5 pb-3`}>
                         {canFlip && <span className="absolute top-2.5 right-3 z-[2] text-[10.5px] font-semibold text-[#0B5CA8] bg-[#EAF4FF] border border-[#CFE6FF] rounded-full px-2.5 py-[3px] whitespace-nowrap">Lý do ↻</span>}
-                        <div className={`font-semibold text-[12.5px] text-[#111827] whitespace-nowrap ${canFlip ? 'pr-16' : ''}`}>{d.title}<small className="ml-2 font-medium text-[#9CA3AF] text-[10.5px]">{d.sub}</small></div>
+                        <div className={`font-semibold text-[12.5px] leading-tight text-[#111827] ${canFlip ? 'pr-16' : ''}`}>{d.title}<small className="ml-2 font-medium text-[#9CA3AF] text-[10.5px]">{d.sub}</small></div>
                         <div className="my-2"><Donut pass={d.pass} total={tot} /></div>
-                        <div className="text-[11px] text-slate-600 flex items-center justify-center gap-3 mt-auto whitespace-nowrap">
+                        <div className="text-[11px] text-slate-600 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 mt-auto">
                           <div className="flex items-center gap-1 whitespace-nowrap"><i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: PASS_COLOR }} />Passed <b>{fmtN(d.pass)}</b> <span className="text-slate-400">{fmtP0(tot ? d.pass / tot : null)}</span></div>
                           <div className="flex items-center gap-1 whitespace-nowrap"><i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: NON_COLOR }} />{d.nonLabel} <b>{fmtN(non)}</b> <span className="text-slate-400">{fmtP0(tot ? non / tot : null)}</span></div>
                         </div>

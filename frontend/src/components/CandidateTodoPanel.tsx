@@ -95,8 +95,8 @@ export const CandidateTodoPanel: React.FC<{ onOpenCandidate: (id: number) => voi
       {error && <p className="text-xs text-red-700">{error}</p>}
       {!data && !error && <p className="text-xs text-slate-500">Đang tải...</p>}
       {data && (
-        <div className="max-h-[22rem] overflow-y-auto border border-slate-200 rounded-lg">
-          <table className="w-full text-xs">
+        <div className="max-h-[22rem] overflow-auto border border-slate-200 rounded-lg">
+          <table className="w-full min-w-[520px] text-xs">
             <thead className="bg-slate-50 text-slate-500 sticky top-0 z-10">
               <tr className="border-b border-slate-200">
                 <th className="text-left font-semibold px-2 md:px-4 py-2 md:w-28">Mã</th>

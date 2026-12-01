@@ -1107,6 +1107,13 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         setDetailError('');
                         setDetailRow(row);
                       }}
+                      onClick={(e) => {
+                        // Điện thoại/cảm ứng: chạm 1 lần vào dòng để xem chi tiết (không có nhấp đúp & kéo thả).
+                        if (!window.matchMedia('(max-width: 767px), (pointer: coarse)').matches) return;
+                        if ((e.target as HTMLElement).closest('button, a, input, select, textarea, label')) return;
+                        setDetailError('');
+                        setDetailRow(row);
+                      }}
                       title={canDrag ? 'Kéo thả vào thẻ R1 / SU / LU / OB ở trên để chuyển bước. Nhấp đúp để xem toàn bộ thông tin' : 'Nhấp đúp để xem toàn bộ thông tin'}
                       className={`group transition-colors cursor-pointer ${row.is_archived ? 'bg-slate-100/70 text-slate-400' : 'hover:bg-slate-50'
                         }`}
@@ -1228,6 +1235,12 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           error={detailError}
           onClose={() => setDetailRow(null)}
           onEdit={() => onEditCandidate(detailRow)}
+          onMove={async (target) => {
+            const updated = await candidateService.moveCandidate(Number(detailRow.id), target, Number(detailRow.row_version));
+            setDetailRow(updated);
+            fetchCandidates();
+            setKpiKey((k) => k + 1);
+          }}
         />
       )}
 

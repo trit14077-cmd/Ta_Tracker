@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Save,
   PlusCircle,
@@ -50,6 +50,11 @@ import { ConflictResolutionModal } from './ConflictResolutionModal.tsx';
 import { ProposeDropdownModal } from './ProposeDropdownModal.tsx';
 import { HrInfoBanner } from './HrInfoBanner.tsx';
 import { AttachmentsPanel } from './AttachmentsPanel.tsx';
+import { WdChecklistButton } from './WdChecklistButton.tsx';
+import type { WdSummary } from '../../../shared/wdFlow.ts';
+
+/** Các ô WD cũ do checklist tự tính (khoá khi hồ sơ đã có bước WD); khớp app.wd_refresh. */
+const WD_SUMMARY_KEYS = ['wd_status', 'wd_process', 'wd_step', 'pending_at'];
 
 interface CandidateFormViewProps {
   user: UserProfile;
@@ -134,6 +139,17 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     buildInitialValues(editingCandidate)
   );
   const [rowVersion, setRowVersion] = useState<number>(editingCandidate?.row_version || 1);
+  // Checklist WD: khi đã có bước, server tự tính 4 ô WD cũ; form giữ giá trị mới để lần lưu sau không ghi đè bằng số cũ.
+  const [wdHasSteps, setWdHasSteps] = useState(false);
+  const wdHadSteps = useRef(false);
+  const onWdSummary = useCallback((s: WdSummary) => {
+    const has = s.status !== '';
+    const hadBefore = wdHadSteps.current;
+    wdHadSteps.current = has;
+    setWdHasSteps(has);
+    if (!has && !hadBefore) return; // chưa từng có bước: giữ giá trị nhập tay cũ
+    setValues((prev) => ({ ...prev, wd_status: s.status, wd_process: s.process, wd_step: s.step, pending_at: s.pending_at }));
+  }, []);
   const [isDirty, setIsDirty] = useState<boolean>(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [fieldNotices, setFieldNotices] = useState<Record<string, string>>({});
@@ -744,6 +760,16 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         </div>
       )}
 
+      {/* Workday ở đầu form (hồ sơ đã Joined) để thấy ngay đang vướng đâu; hồ sơ chưa Joined vẫn mở ở mục 11 */}
+      {isEditMode && editingCandidate && String(editingCandidate.ob_status || '') === 'Joined' && (
+        <WdChecklistButton
+          candidateId={Number(editingCandidate.id)}
+          title={String(editingCandidate.full_name || '')}
+          canEdit={canEdit && user.role !== 'admin'}
+          onSummary={onWdSummary}
+        />
+      )}
+
       {!isEditMode && prefill && (
         <div className="p-3 rounded-lg border border-blue-200 bg-blue-50 text-xs text-blue-900">{prefill.note}</div>
       )}
@@ -949,7 +975,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   const isAutoCode = field.key === 'candidate_code' && !isEditMode;
                   const isAutoFilled = isAutoCode || autoFilledSet.has(field.key);
                   const isStepLocked = lockedSet.has(field.key);
-                  const disabled = !canEdit || isReadonly || isPicLockedForPicUser || isAutoFilled || isStepLocked || (field.sectionId === 11 && user.role === 'admin');
+                  const disabled = !canEdit || isReadonly || isPicLockedForPicUser || isAutoFilled || isStepLocked || (field.sectionId === 11 && user.role === 'admin') || (wdHasSteps && WD_SUMMARY_KEYS.includes(field.key));
                   const errText = fieldErrors[field.key];
                   const noticeText = fieldNotices[field.key];
                   const isRequired = Boolean(field.required || (field.requiredOnCreate && !isEditMode) || requiredDocKeys.includes(field.key));
@@ -1347,6 +1373,23 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   );
                 })}
               </div>
+
+              {section.id === 11 && !(isEditMode && editingCandidate && String(editingCandidate.ob_status || '') === 'Joined') && (
+                <div className="px-5 pb-5">
+                  {isEditMode && editingCandidate ? (
+                    <WdChecklistButton
+                      candidateId={Number(editingCandidate.id)}
+                      title={String(editingCandidate.full_name || '')}
+                      canEdit={canEdit && user.role !== 'admin'}
+                      onSummary={onWdSummary}
+                    />
+                  ) : (
+                    <p className="text-xs text-slate-500 border border-dashed border-slate-300 rounded-md p-3">
+                      <strong>Checklist Workday:</strong> lưu hồ sơ trước, sau đó mở lại hồ sơ để đánh dấu từng bước WD.
+                    </p>
+                  )}
+                </div>
+              )}
 
               {section.id === 7 && candidateService.supportsAttachments() && (
                 <div className="px-5 pb-5">
