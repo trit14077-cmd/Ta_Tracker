@@ -2,6 +2,7 @@
 // Danh sách gọn + bảng chi tiết khi bấm một dòng. Mọi tài khoản xem được; chỉ admin thêm / sửa / xóa / dán từ Google Sheets.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ClipboardPaste, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { HiringLookup } from './HiringLookup.tsx';
 import type { UserProfile } from '../services/authService.ts';
 import { hiringOperationService } from '../services/hiringOperationService.ts';
 import {
@@ -9,7 +10,10 @@ import {
   HO_LABELS,
   HO_LONG,
   emptyHoInput,
-  filterHo,
+  HO_BUCKET_LABELS,
+  filterHoLookup,
+  siteLabel,
+  type HoLookupFilter,
   parseHoPaste,
   safeHref,
   type HoInput,
@@ -143,10 +147,12 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
-  const [filter, setFilter] = useState({ region: '', dept: '', site: '', q: '' });
+  const [filter, setFilter] = useState<HoLookupFilter>({ bucket: '', rank: '', dept: '', site: '', q: '' });
   const [detail, setDetail] = useState<HoRow | null>(null);
   const [form, setForm] = useState<{ id: number | null; init: HoInput } | null>(null);
   const [importing, setImporting] = useState(false);
+  const [mode, setMode] = useState<'search' | 'table'>('search');
+  const [selId, setSelId] = useState<number | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -156,11 +162,12 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
   }, []);
   useEffect(() => { void reload(); }, [reload]);
 
-  const uniq = (k: 'region' | 'dept' | 'site') => [...new Set(rows.map((r) => r[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
-  const regions = useMemo(() => uniq('region'), [rows]);
-  const depts = useMemo(() => uniq('dept'), [rows]);
-  const sites = useMemo(() => uniq('site'), [rows]);
-  const list = useMemo(() => filterHo(rows, filter), [rows, filter]);
+  const uniq = (vals: string[]) => [...new Set(vals.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'vi'));
+  const ranks = useMemo(() => uniq(rows.map((r) => r.ranking)), [rows]);
+  const depts = useMemo(() => uniq(rows.map((r) => r.dept)), [rows]);
+  const sites = useMemo(() => uniq(rows.map((r) => siteLabel(r))), [rows]);
+  const list = useMemo(() => filterHoLookup(rows, filter), [rows, filter]);
+  const toInput = (r: HoRow): HoInput => Object.fromEntries(HO_COLUMNS.map((k) => [k, r[k]])) as HoInput;
 
   const run = async (fn: () => Promise<string>) => {
     setBusy(true);
@@ -170,16 +177,33 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
     finally { setBusy(false); }
   };
 
+  const askDelete = (r: HoRow) => {
+    if (!window.confirm(`Xóa dòng "${r.position}" (${r.site})?`)) return;
+    void run(async () => { await hiringOperationService.remove(r.id); return 'Đã xóa dòng.'; });
+  };
+
   const th = 'px-2 py-1.5 text-left font-medium text-slate-600 whitespace-nowrap';
   const td = 'px-2 py-1.5 align-top';
   const sel = `${input} max-w-[170px]`;
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <input className={`${input} max-w-[220px]`} placeholder="Tìm vị trí, site, yêu cầu..." value={filter.q}
+      <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-lg p-2">
+        <input className={`${input} max-w-[260px]`} placeholder="Tìm vị trí, site, phòng ban, lương..." value={filter.q}
           onChange={(e) => setFilter((f) => ({ ...f, q: e.target.value }))} />
-        <select className={sel} value={filter.region} onChange={(e) => setFilter((f) => ({ ...f, region: e.target.value }))}>
-          <option value="">Mọi vùng</option>{regions.map((r) => <option key={r}>{r}</option>)}
+        <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-xs" role="tablist">
+          {([['search', 'Tra cứu'], ['table', 'Bảng']] as const).map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
+              className={`px-3 py-1.5 rounded ${mode === id ? 'bg-white text-blue-700 font-semibold shadow-sm' : 'text-slate-600'}`}>{label}</button>
+          ))}
+        </div>
+        <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-xs">
+          {HO_BUCKET_LABELS.map((b) => (
+            <button key={b.id} onClick={() => setFilter((f) => ({ ...f, bucket: b.id }))}
+              className={`px-2.5 py-1.5 rounded ${filter.bucket === b.id ? 'bg-white text-blue-700 font-semibold shadow-sm' : 'text-slate-600'}`}>{b.label}</button>
+          ))}
+        </div>
+        <select className={sel} value={filter.rank} onChange={(e) => setFilter((f) => ({ ...f, rank: e.target.value }))}>
+          <option value="">Mọi Rank</option>{ranks.map((r) => <option key={r}>{r}</option>)}
         </select>
         <select className={sel} value={filter.dept} onChange={(e) => setFilter((f) => ({ ...f, dept: e.target.value }))}>
           <option value="">Mọi Dept</option>{depts.map((d) => <option key={d}>{d}</option>)}
@@ -187,7 +211,8 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
         <select className={sel} value={filter.site} onChange={(e) => setFilter((f) => ({ ...f, site: e.target.value }))}>
           <option value="">Mọi site</option>{sites.map((s) => <option key={s}>{s}</option>)}
         </select>
-        <span className="text-xs text-slate-500">{list.length}/{rows.length} dòng</span>
+        <span className="text-xs text-slate-500">{list.length}/{rows.length} vị trí</span>
+        <button className={btnGhost} onClick={() => void reload()}>Tải lại</button>
         {isAdmin && (
           <div className="ml-auto flex gap-2">
             <button className={btnGhost} onClick={() => setImporting((v) => !v)}><ClipboardPaste className="w-3.5 h-3.5" /> Dán từ Sheets</button>
@@ -206,22 +231,28 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
         <div className="bg-white border border-slate-200 rounded-lg p-6 text-center text-xs text-slate-600">
           Chưa có dữ liệu Hiring Operation. {isAdmin ? 'Bấm "Dán từ Sheets" để nạp từ sheet Hiring Operation.' : 'Liên hệ admin để nạp dữ liệu.'}
         </div>
+      ) : mode === 'search' ? (
+        <HiringLookup list={list} all={rows} selId={selId} onSelect={setSelId} isAdmin={isAdmin}
+          onEdit={(r) => setForm({ id: r.id, init: toInput(r) })}
+          onAddSameSite={(r) => setForm({ id: null, init: { ...emptyHoInput(), dept: r.dept, region: r.region, site: r.site, address: r.address, map_link: r.map_link } })}
+          onDelete={askDelete} />
       ) : (
         <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
-                <th className={th}>Dept</th><th className={th}>Vùng</th><th className={th}>Site</th><th className={th}>Vị trí</th>
-                <th className={th}>Ranking</th><th className={th}>Mức lương</th><th className={th}>Link JD</th>{isAdmin && <th className={th} />}
+                {HO_COLUMNS.map((k) => <th key={k} className={th}>{HO_LABELS[k]}</th>)}{isAdmin && <th className={th} />}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {list.map((r) => (
                 <tr key={r.id} className={`cursor-pointer hover:bg-blue-50/40 ${r.active ? '' : 'opacity-50'}`} onClick={() => setDetail(r)}>
-                  <td className={td}>{r.dept}</td><td className={td}>{r.region}</td><td className={td}>{r.site}</td>
-                  <td className={`${td} min-w-[200px] font-medium text-slate-800`}>{r.position}</td>
-                  <td className={td}>{r.ranking}</td><td className={td}>{r.salary || r.peer_salary}</td>
-                  <td className={td} onClick={(e) => e.stopPropagation()}><Value k="jd_link" v={r.jd_link} /></td>
+                  {HO_COLUMNS.map((k) => (
+                    <td key={k} className={`${td} ${k === 'position' ? 'min-w-[200px] font-medium text-slate-800' : HO_LONG.includes(k) ? 'min-w-[280px] max-w-[380px]' : 'min-w-[110px]'}`}
+                      onClick={LINKS.includes(k) ? (e) => e.stopPropagation() : undefined}>
+                      {HO_LONG.includes(k) ? <div className="line-clamp-4 whitespace-pre-line break-words">{r[k]}</div> : <Value k={k} v={r[k]} />}
+                    </td>
+                  ))}
                   {isAdmin && (
                     <td className={`${td} whitespace-nowrap`} onClick={(e) => e.stopPropagation()}>
                       <button title="Sửa" className="p-1 text-slate-600 hover:text-blue-700"

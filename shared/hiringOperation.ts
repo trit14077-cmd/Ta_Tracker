@@ -86,3 +86,107 @@ export function safeHref(v: string): string | null {
   if (/^g\.co\//i.test(t)) return `https://${t}`;
   return null;
 }
+
+// ---- Chế độ "Tra cứu" (giao diện kiểu tìm JD): gom nhóm theo site, rút gọn lương, tách bước phỏng vấn ----
+
+export type HoBucket = '' | 'bac' | 'trung' | 'nam' | 'ho';
+export const HO_BUCKET_LABELS: { id: HoBucket; label: string }[] = [
+  { id: '', label: 'Tất cả' }, { id: 'bac', label: 'Bắc' }, { id: 'trung', label: 'Trung' }, { id: 'nam', label: 'Nam' }, { id: 'ho', label: 'HO' },
+];
+
+/** Dòng không có site (phòng ban văn phòng) hoặc site "Head Office..." thuộc HO; còn lại theo Vùng. */
+export function regionBucket(r: Pick<HoInput, 'site' | 'region'>): HoBucket {
+  if (!r.site.trim() || /^head office/i.test(r.site.trim())) return 'ho';
+  const f = fold(r.region);
+  if (f.includes('bac')) return 'bac';
+  if (f.includes('trung')) return 'trung';
+  if (f.includes('nam')) return 'nam';
+  return '';
+}
+
+export const siteLabel = (r: Pick<HoInput, 'site'>): string => r.site.trim() || 'Head Office';
+
+export interface HoLookupFilter { bucket: HoBucket; rank: string; dept: string; site: string; q: string }
+
+export function filterHoLookup(rows: HoRow[], f: HoLookupFilter): HoRow[] {
+  const needle = fold(f.q.trim());
+  return rows.filter((r) => {
+    if (f.bucket && regionBucket(r) !== f.bucket) return false;
+    if (f.rank && r.ranking !== f.rank) return false;
+    if (f.dept && r.dept !== f.dept) return false;
+    if (f.site && siteLabel(r) !== f.site) return false;
+    if (!needle) return true;
+    return fold(HO_COLUMNS.map((k) => r[k]).join(' ')).includes(needle);
+  });
+}
+
+/** Gom theo site, giữ thứ tự xuất hiện trong sheet. */
+export function groupBySite(rows: HoRow[]): { site: string; rows: HoRow[] }[] {
+  const map = new Map<string, HoRow[]>();
+  for (const r of rows) {
+    const k = siteLabel(r);
+    const list = map.get(k);
+    if (list) list.push(r); else map.set(k, [r]);
+  }
+  return [...map].map(([site, list]) => ({ site, rows: list }));
+}
+
+/** "21,000,000-24,000,000 ₫" → "21tr-24tr"; "6,500,000" → "6,500k"; chữ khác giữ nguyên. */
+export function shortMoney(v: string): string {
+  return v
+    .replace(/\s*[₫đ]/g, '')
+    .replace(/\s*-\s*/g, '-')
+    .trim()
+    .replace(/[\dx]+(?:,[\dx]{3})*/g, (tok) => {
+      const m = tok.replace(/,/g, '');
+      if (m.length > 6 && m.endsWith('000000')) return `${m.slice(0, -6)}tr`;
+      if (m.length > 3 && m.endsWith('000')) return `${m.slice(0, -3).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}k`;
+      return tok;
+    });
+}
+
+export type RankTone = 'red' | 'orange' | 'blue' | 'green' | 'slate';
+/** Màu theo chữ số đầu của rank: 3 đỏ, 4 cam, 5 xanh dương, 6 xanh lá. */
+export function rankTone(rank: string): RankTone {
+  switch (rank.trim()[0]) {
+    case '3': return 'red';
+    case '4': return 'orange';
+    case '5': return 'blue';
+    case '6': return 'green';
+    default: return 'slate';
+  }
+}
+
+export interface InterviewStep { title: string; detail: string }
+
+/** "- Round 1 (TA Screening): mô tả" → { title: "TA Screening", detail: "mô tả" }. Không có "Round" thì trả []. */
+export function parseInterviewSteps(text: string): InterviewStep[] {
+  const steps: InterviewStep[] = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = /^-?\s*(Round\s*\d+)\s*(?:\(([^)]*)\))?\s*:?\s*(.*)$/i.exec(line);
+    if (m) steps.push({ title: (m[2] || m[1]).trim(), detail: m[3].trim() });
+    else if (steps.length) steps[steps.length - 1].detail = `${steps[steps.length - 1].detail}\n${line}`.trim();
+  }
+  return steps;
+}
+
+/** Đoạn tóm tắt để TA dán gửi ứng viên. Chỉ in các mục có dữ liệu. */
+export function buildCandidateSummary(r: HoInput): string {
+  const lines: string[] = [`Vị trí: ${r.position}${r.ranking ? ` (Rank ${r.ranking})` : ''}`];
+  const add = (label: string, v: string) => { if (v.trim()) lines.push(`${label}: ${v.trim()}`); };
+  add('Nơi làm việc', [siteLabel(r), r.dept].filter(Boolean).join(' - '));
+  add('Địa chỉ', r.address);
+  add('Mức lương', r.salary);
+  add('Phụ cấp cơm', r.meal_allowance);
+  add('Phụ cấp thu hút', r.attraction_allowance);
+  add('Phụ cấp thâm niên', r.seniority_allowance);
+  add('Thời gian làm việc', r.work_time);
+  add('BHXH', r.insurance);
+  add('Tăng ca', r.overtime);
+  const steps = parseInterviewSteps(r.interview_process);
+  if (steps.length) lines.push('Quy trình phỏng vấn:', ...steps.map((s, i) => `${i + 1}. ${s.title}${s.detail ? `: ${s.detail.replace(/\n/g, ' ')}` : ''}`));
+  else add('Quy trình phỏng vấn', r.interview_process);
+  return lines.join('\n');
+}
