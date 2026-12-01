@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MATRIX_COLUMNS,
   filterMatrix,
+  fixVietnamese,
   nextStepNo,
   parseMatrixPaste,
   parseTsv,
@@ -114,5 +115,48 @@ describe('migration 0052', () => {
   it('cột bảng ma trận khớp danh sách cột TypeScript', () => {
     const body = SQL.slice(SQL.indexOf('create table public.interview_matrix'), SQL.indexOf('create index interview_matrix_lookup'));
     for (const k of MATRIX_COLUMNS) expect(body).toMatch(new RegExp(`^\\s+${k} text`, 'm'));
+  });
+});
+
+describe('fixVietnamese', () => {
+  const A = String.fromCharCode(0x301); // dấu sắc kết hợp
+  it('NFC cho chữ tách dấu và bỏ dấu kết hợp bị lặp', () => {
+    const nfd = 'Giap Van Thanh'.replace('a', 'a' + A); // "Gia" + dấu sắc rồi "p..." (dạng tách)
+    expect(fixVietnamese(nfd)).toBe('Giáp Van Thanh');
+    const doubled = 'Giá' + A + 'p Văn'; // "á" đã có dấu rồi thêm dấu sắc nữa
+    expect(fixVietnamese(doubled)).toBe('Giáp Văn');
+  });
+  it('chữ đã chuẩn thì giữ nguyên', () => {
+    expect(fixVietnamese('Nguyễn Thị Mi Soa')).toBe('Nguyễn Thị Mi Soa');
+  });
+  it('dán từ Sheets: hai cách gõ cùng một tên cho ra cùng một chuỗi', () => {
+    const a = parseMatrixPaste(['VH', '', '', '', 'Kho', '', '', '', '', 'Giá' + A + 'p Văn Thành'].join('	')).rows[0];
+    const b = parseMatrixPaste(['VH', '', '', '', 'Kho', '', '', '', '', 'Giáp Văn Thành'].join('	')).rows[0];
+    expect(a.r2_assessor).toBe(b.r2_assessor);
+  });
+});
+
+describe('migration 0054', () => {
+  const SQL54 = readFileSync(new URL('../../supabase/migrations/0054_interview_flow_swimlane.sql', import.meta.url), 'utf8');
+  it('seed VH 20 bước đánh số 1..20 và có bước "Yêu cầu tạo mã ghế" ở số 15', () => {
+    const block = SQL54.slice(SQL54.indexOf('from (values'), SQL54.indexOf(') as v(step_no'));
+    const nos = [...block.matchAll(/^\s{2}\((\d+),\s+'/gm)].map((m) => Number(m[1]));
+    expect(nos).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    expect(SQL54).toMatch(/\(15,\s+'Yêu cầu tạo mã ghế'/);
+  });
+  it('BO thêm bước 20 "Bàn giao trang thiết bị" và có số file đính kèm riêng ở bước 3 và 18', () => {
+    expect(SQL54).toContain("'BO', 20, 'Bàn giao trang thiết bị'");
+    expect(SQL54).toContain("attach_count = 1 where flow = 'BO' and step_no = 3");
+    expect(SQL54).toContain("attach_count = 2 where flow = 'BO' and step_no = 18");
+  });
+  it('bảng cạnh bật RLS, chỉ admin ghi, anon không có quyền', () => {
+    expect(SQL54).toContain('alter table public.interview_flow_edges enable row level security');
+    expect(SQL54).toContain('revoke all on public.interview_flow_edges from anon, authenticated');
+    expect(SQL54).toContain('using (app.is_admin()) with check (app.is_admin())');
+  });
+  it('chuẩn hóa NFC cho đủ 14 cột chữ của ma trận', () => {
+    for (const k of MATRIX_COLUMNS.filter((c) => c !== 'flow')) {
+      expect(SQL54).toContain(`${k} = regexp_replace(normalize(${k}, NFC)`);
+    }
   });
 });
