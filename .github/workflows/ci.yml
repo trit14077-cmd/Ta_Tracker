@@ -189,6 +189,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/ctv_test.sql 2>&1 | tee ctv.log
           grep -q "CTV_TEST_PASSED" ctv.log
+      - name: Gán CTV cho hồ sơ từ form (0059) – TA chỉ hồ sơ + CTV của mình, giữ cờ, khóa khi đã chốt (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/ctv_link_test.sql 2>&1 | tee ctv_link.log
+          grep -q "CTV_LINK_TEST_PASSED" ctv_link.log
       - name: 20 phiên đồng thời tạo mã cùng PIC không trùng
         run: bash supabase/tests/concurrency_codes.sh
 
