@@ -40,7 +40,9 @@ jobs:
 
       - name: Lần backup thành công gần nhất
         run: |
-          last=$(gh run list --repo "$REPO" --workflow "$WF" --status success --limit 1 --json createdAt --jq '.[0].createdAt // empty')
+          # Lấy 20 lần chạy gần nhất rồi tự chọn lần thành công mới nhất. Không dùng --status success --limit 1:
+          # cách đó từng trả về lần cũ (30/11) dù lần mới hơn (01/12) đã thành công ⇒ báo động sai.
+          last=$(gh run list --repo "$REPO" --workflow "$WF" --limit 20 --json conclusion,createdAt --jq '[.[] | select(.conclusion == "success") | .createdAt] | sort | last // empty')
           msg=""
           if [ -z "$last" ]; then
             msg="chưa có lần backup thành công nào"
