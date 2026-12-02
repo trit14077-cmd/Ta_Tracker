@@ -135,14 +135,14 @@ on conflict (id) do nothing;
 
 -- Thư mục đầu của đường dẫn là id CTV; không phải số thì coi như không có quyền (null → chỉ admin).
 create policy ctv_docs_read on storage.objects for select to authenticated
-  using (bucket_id = 'ctv-docs' and app.can_manage_ctv(case when (storage.foldername(name))[1] ~ '^[0-9]{1,18}$' then ((storage.foldername(name))[1])::bigint end));
+  using (bucket_id = 'ctv-docs' and app.can_manage_ctv(case when split_part(name, '/', 1) ~ '^[0-9]{1,18}$' then (split_part(name, '/', 1))::bigint end));
 create policy ctv_docs_insert on storage.objects for insert to authenticated
-  with check (bucket_id = 'ctv-docs' and app.can_manage_ctv(case when (storage.foldername(name))[1] ~ '^[0-9]{1,18}$' then ((storage.foldername(name))[1])::bigint end));
+  with check (bucket_id = 'ctv-docs' and app.can_manage_ctv(case when split_part(name, '/', 1) ~ '^[0-9]{1,18}$' then (split_part(name, '/', 1))::bigint end));
 create policy ctv_docs_update on storage.objects for update to authenticated
-  using (bucket_id = 'ctv-docs' and app.can_manage_ctv(case when (storage.foldername(name))[1] ~ '^[0-9]{1,18}$' then ((storage.foldername(name))[1])::bigint end))
-  with check (bucket_id = 'ctv-docs' and app.can_manage_ctv(case when (storage.foldername(name))[1] ~ '^[0-9]{1,18}$' then ((storage.foldername(name))[1])::bigint end));
+  using (bucket_id = 'ctv-docs' and app.can_manage_ctv(case when split_part(name, '/', 1) ~ '^[0-9]{1,18}$' then (split_part(name, '/', 1))::bigint end))
+  with check (bucket_id = 'ctv-docs' and app.can_manage_ctv(case when split_part(name, '/', 1) ~ '^[0-9]{1,18}$' then (split_part(name, '/', 1))::bigint end));
 create policy ctv_docs_delete on storage.objects for delete to authenticated
-  using (bucket_id = 'ctv-docs' and app.can_manage_ctv(case when (storage.foldername(name))[1] ~ '^[0-9]{1,18}$' then ((storage.foldername(name))[1])::bigint end));
+  using (bucket_id = 'ctv-docs' and app.can_manage_ctv(case when split_part(name, '/', 1) ~ '^[0-9]{1,18}$' then (split_part(name, '/', 1))::bigint end));
 
 -- ---------------------------------------------------------------- ctv_payments
 create table public.ctv_payments (
