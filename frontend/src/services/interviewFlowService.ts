@@ -3,6 +3,7 @@
 import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
 import { FILE_BUCKET, storagePath, validateFile, type FlowFile } from '../../../shared/interviewFiles.ts';
+import { normalizeUrl, validateLinkUrl, type FlowLink } from '../../../shared/interviewLinks.ts';
 import { MATRIX_COLUMNS, type FlowEdge, type FlowStep, type MatrixInput, type MatrixRow } from '../../../shared/interviewFlow.ts';
 
 function dbError(error: { code?: string; message?: string } | null, fallback: string): ApiError {
@@ -111,6 +112,32 @@ export const interviewFlowService = {
     const { error } = await supabase.from('interview_flow_files').delete().eq('id', f.id);
     if (error) throw dbError(error, 'Không xóa được file.');
     await supabase.storage.from(FILE_BUCKET).remove([f.path]);
+  },
+
+  /** Link ngoài của bước (migration 0056). Lỗi (VD chưa áp migration) thì coi như chưa có link. */
+  async listLinks(): Promise<FlowLink[]> {
+    const { data, error } = await supabase.from('interview_flow_links').select('id,step_id,title,url').order('id');
+    if (error) return [];
+    return (data || []) as unknown as FlowLink[];
+  },
+
+  async addLink(stepId: number, title: string, url: string): Promise<void> {
+    const bad = validateLinkUrl(url);
+    if (bad) throw new ApiError(bad, 400, 'BAD_LINK');
+    const { error } = await supabase.from('interview_flow_links').insert({ step_id: stepId, title: title.trim(), url: normalizeUrl(url) });
+    if (error) throw dbError(error, 'Không lưu được link.');
+  },
+
+  async updateLink(id: number, title: string, url: string): Promise<void> {
+    const bad = validateLinkUrl(url);
+    if (bad) throw new ApiError(bad, 400, 'BAD_LINK');
+    const { error } = await supabase.from('interview_flow_links').update({ title: title.trim(), url: normalizeUrl(url) }).eq('id', id);
+    if (error) throw dbError(error, 'Không sửa được link.');
+  },
+
+  async removeLink(id: number): Promise<void> {
+    const { error } = await supabase.from('interview_flow_links').delete().eq('id', id);
+    if (error) throw dbError(error, 'Không xóa được link.');
   },
 
   /** Link tải có hạn 2 phút (bucket private). */

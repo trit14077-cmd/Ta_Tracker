@@ -3,7 +3,7 @@
 //  - Trong một luồng: "Quy trình" (sơ đồ swimlane + khung chi tiết bước) và "Interview Matrix" (ma trận của luồng đó).
 // Mọi tài khoản xem được; chỉ admin sửa (thêm, sửa, ẩn, xóa, đổi thứ tự bước; thêm/sửa/xóa/dán ma trận từ Google Sheets).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, EyeOff, Paperclip, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, ExternalLink, EyeOff, Link2, Paperclip, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
 import { interviewFlowService, type FlowStepInput } from '../services/interviewFlowService.ts';
 import {
@@ -27,12 +27,13 @@ import {
   type MatrixRow,
 } from '../../../shared/interviewFlow.ts';
 import { FILE_ACCEPT, countByStep, formatSize, type FlowFile } from '../../../shared/interviewFiles.ts';
+import { countLinksByStep, suggestTitle, validateLinkUrl, type FlowLink } from '../../../shared/interviewLinks.ts';
 import { flowCounts, layoutFlow, metricText, LANE_COLORS } from '../../../shared/interviewSwimlane.ts';
 import { InterviewSwimlane } from './InterviewSwimlane.tsx';
 
 type Tab = 'flow' | 'matrix';
 type Notice = { ok: boolean; text: string } | null;
-interface FlowData { steps: FlowStep[]; edges: FlowEdge[]; matrix: MatrixRow[]; files: FlowFile[] }
+interface FlowData { steps: FlowStep[]; edges: FlowEdge[]; matrix: MatrixRow[]; files: FlowFile[]; links: FlowLink[] }
 
 const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
 const btnGhost = `${btn} border-slate-300 text-slate-700 hover:bg-slate-50`;
@@ -177,11 +178,26 @@ const FlowTab: React.FC<{
   }, [data.edges, steps]);
   const counts = useMemo(() => flowCounts(data.matrix, flow), [data.matrix, flow]);
   const fileCounts = useMemo(() => countByStep(data.files), [data.files]);
+  const linkCounts = useMemo(() => countLinksByStep(data.links), [data.links]);
   const layout = useMemo(
-    () => layoutFlow(steps.map((s) => ({ ...s, attach_count: fileCounts.get(s.id) ?? 0 })), edges, counts),
-    [steps, edges, counts, fileCounts],
+    () => layoutFlow(steps.map((s) => ({ ...s, attach_count: (fileCounts.get(s.id) ?? 0) + (linkCounts.get(s.id) ?? 0) })), edges, counts),
+    [steps, edges, counts, fileCounts, linkCounts],
   );
   const selFiles = useMemo(() => data.files.filter((f) => f.step_id === selected), [data.files, selected]);
+  const selLinks = useMemo(() => data.links.filter((l) => l.step_id === selected), [data.links, selected]);
+  const askLink = (stepId: number, cur?: FlowLink) => {
+    const raw = window.prompt('Dán link (Google Docs, Sheets, Drive...)', cur?.url ?? '');
+    if (raw === null) return;
+    const bad = validateLinkUrl(raw);
+    if (bad) { setNotice({ ok: false, text: bad }); return; }
+    const title = window.prompt('Tên hiển thị', cur?.title ?? suggestTitle(raw))?.trim();
+    if (!title) return;
+    void run(async () => {
+      if (cur) { await interviewFlowService.updateLink(cur.id, title, raw); return 'Đã sửa link.'; }
+      await interviewFlowService.addLink(stepId, title, raw);
+      return 'Đã thêm link.';
+    });
+  };
   const fileInput = React.useRef<HTMLInputElement>(null);
 
   const sel = steps.find((s) => s.id === selected) ?? null;
@@ -320,6 +336,37 @@ const FlowTab: React.FC<{
                               onClick={() => {
                                 if (!window.confirm(`Xóa file ${f.name}?`)) return;
                                 void run(async () => { await interviewFlowService.removeFile(f); return 'Đã xóa file.'; });
+                              }}><Trash2 className="w-3.5 h-3.5" /></button>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-medium text-slate-500">Link tài liệu</div>
+                  {isAdmin && (
+                    <button className={btnGhost} disabled={busy} onClick={() => askLink(sel.id)}><Link2 className="w-3.5 h-3.5" /> Thêm link</button>
+                  )}
+                </div>
+                {selLinks.length === 0 ? (
+                  <p className="text-xs text-slate-400 italic">Chưa có link tài liệu.</p>
+                ) : (
+                  <ul className="space-y-1">
+                    {selLinks.map((l) => (
+                      <li key={l.id} className="flex items-center gap-2 text-xs border border-slate-200 rounded-md px-2 py-1.5">
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0 text-slate-500" />
+                        <a className="min-w-0 flex-1 text-blue-700 hover:underline truncate" href={l.url} target="_blank" rel="noopener noreferrer" title={l.url}>{l.title}</a>
+                        {isAdmin && (
+                          <>
+                            <button title="Sửa link" disabled={busy} className="p-1 text-slate-600 hover:text-blue-700"
+                              onClick={() => askLink(sel.id, l)}><Pencil className="w-3.5 h-3.5" /></button>
+                            <button title="Xóa" disabled={busy} className="p-1 text-slate-600 hover:text-red-700"
+                              onClick={() => {
+                                if (!window.confirm(`Xóa link ${l.title}?`)) return;
+                                void run(async () => { await interviewFlowService.removeLink(l.id); return 'Đã xóa link.'; });
                               }}><Trash2 className="w-3.5 h-3.5" /></button>
                           </>
                         )}
@@ -568,17 +615,18 @@ const MatrixTab: React.FC<{
 export const InterviewFlowView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const [flow, setFlow] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('flow');
-  const [data, setData] = useState<FlowData>({ steps: [], edges: [], matrix: [], files: [] });
+  const [data, setData] = useState<FlowData>({ steps: [], edges: [], matrix: [], files: [], links: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const isAdmin = user.role === 'admin';
 
   const reload = useCallback(async () => {
     try {
-      const [steps, edges, matrix, files] = await Promise.all([
+      const [steps, edges, matrix, files, links] = await Promise.all([
         interviewFlowService.listSteps(), interviewFlowService.listEdges(), interviewFlowService.listMatrix(), interviewFlowService.listFiles(),
+        interviewFlowService.listLinks(),
       ]);
-      setData({ steps, edges, matrix, files });
+      setData({ steps, edges, matrix, files, links });
       setError('');
     } catch (e) {
       setError((e as Error).message);
