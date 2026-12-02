@@ -50,7 +50,6 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
       setYears(ys);
       if (ys.length && !ys.includes(year)) setYear(ys[0]);
     }).catch((e: Error) => setError(e.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
