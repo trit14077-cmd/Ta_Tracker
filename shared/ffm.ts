@@ -1,0 +1,245 @@
+// Tab FFM (migration 0060): dữ liệu lấy từ 3 tab của sheet "Recruitment The Supra": FFM (chi tiết theo vị trí, theo tuần),
+// FFM_summary (tổng theo Dept/Region, tính lại từ chi tiết) và rpv2 (so theo tháng). Hàm thuần, không phụ thuộc React/Supabase.
+
+/** 13 cột mỗi tuần trên sheet FFM, theo đúng thứ tự cột. */
+export const FFM_WEEK_FIELDS = [
+  'request', 'actual_begin', 'actual_end', 'ffm_ap', 'ffm_rq', 'gap', 'attrition',
+  'status', 'needs', 'ob', 'incoming', 'gap_needs', 'remark',
+] as const;
+export type FfmWeekField = (typeof FFM_WEEK_FIELDS)[number];
+
+/** Giá trị một tuần của một vị trí. Số đã parse; ô "-" hoặc trống là null. */
+export type FfmWeekValues = Partial<Record<FfmWeekField, number | string | null>>;
+
+export interface FfmPosition {
+  dept: string;
+  region: string;
+  site: string;
+  position: string;
+  pic: string;
+  rank: string;
+  ap: number;
+  /** key = số tuần (chuỗi), ví dụ "15" */
+  weeks: Record<string, FfmWeekValues>;
+}
+
+export interface FfmMonthly {
+  month: number; // 1..12
+  dept: string;
+  region: string;
+  ap: number | null;
+  request: number | null;
+  actual: number | null;
+  ffm_rq: number | null;
+}
+
+export interface FfmTotals {
+  ap: number;
+  request: number;
+  actual: number; // tổng actual_end
+  ob: number;
+  attrition: number;
+  gap: number; // request - actual
+  ffmAp: number | null; // actual / ap
+  ffmRq: number | null; // actual / request
+}
+
+const MONTHS: Record<string, number> = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+};
+
+/** Đọc một ô: "-", trống → null; "89%" → 0.89; số → số; còn lại → chuỗi đã cắt khoảng trắng. */
+export function parseFfmCell(raw: string | undefined): number | string | null {
+  const s = (raw ?? '').trim();
+  if (s === '' || s === '-') return null;
+  if (/^-?\d+(\.\d+)?%$/.test(s)) return Number(s.slice(0, -1)) / 100;
+  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+  return s;
+}
+
+function numOrNull(v: number | string | null | undefined): number | null {
+  return typeof v === 'number' ? v : null;
+}
+
+/**
+ * Đọc bảng tab FFM (đã thành mảng dòng × ô, dòng 0 = nhãn "Week N", dòng 2 = tiêu đề cột).
+ * Các block tuần bắt đầu tại cột có tiêu đề "Request Wxx"; số tuần lấy từ dòng 0 (để tuần trùng nhãn như 53 không bị nhầm).
+ */
+export function parseFfmTable(rows: string[][]): FfmPosition[] {
+  const labels = rows[0] ?? [];
+  const headers = rows[2] ?? [];
+  const blocks: { start: number; week: string }[] = [];
+  for (let c = 7; c < headers.length; c++) {
+    if (!/^Request\s+W\d+$/.test((headers[c] ?? '').trim())) continue;
+    const fromLabel = /Week\s+(\d+)/.exec(labels[c] ?? '');
+    const fromHeader = /W(\d+)$/.exec((headers[c] ?? '').trim());
+    const week = fromLabel?.[1] ?? fromHeader?.[1];
+    if (week) blocks.push({ start: c, week: String(Number(week)) });
+  }
+  const out: FfmPosition[] = [];
+  for (const row of rows.slice(3)) {
+    const position = (row[3] ?? '').trim();
+    if (position === '') continue;
+    const weeks: Record<string, FfmWeekValues> = {};
+    for (const b of blocks) {
+      const vals: FfmWeekValues = {};
+      FFM_WEEK_FIELDS.forEach((f, i) => { vals[f] = parseFfmCell(row[b.start + i]); });
+      weeks[b.week] = vals;
+    }
+    out.push({
+      dept: (row[0] ?? '').trim(),
+      region: (row[1] ?? '').trim(),
+      site: (row[2] ?? '').trim(),
+      position,
+      pic: (row[4] ?? '').trim(),
+      rank: (row[5] ?? '').trim(),
+      ap: Number(parseFfmCell(row[6]) ?? 0) || 0,
+      weeks,
+    });
+  }
+  return out;
+}
+
+/**
+ * Đọc tab rpv2 (so theo tháng). Dòng 1 có nhãn "End Jan'26", "End Feb'26", ...; mỗi tháng là 4 cột: Request, Actual, FFM/RQ
+ * (cột AP chỉ đọc một lần, ở cột đầu).
+ */
+export function parseRpv2Table(rows: string[][]): FfmMonthly[] {
+  const labels = rows[1] ?? [];
+  const months: { start: number; month: number }[] = [];
+  labels.forEach((label, c) => {
+    const m = /End\s+([A-Za-z]{3})/.exec(label ?? '');
+    if (m && MONTHS[m[1].toLowerCase()]) months.push({ start: c, month: MONTHS[m[1].toLowerCase()] });
+  });
+  const out: FfmMonthly[] = [];
+  for (const row of rows.slice(3)) {
+    const dept = (row[1] ?? '').trim();
+    const region = (row[2] ?? '').trim().replace(/^Total\s+/, '');
+    if (dept === '' || /^Total\s/.test(dept) || region === '') continue;
+    const ap = numOrNull(parseFfmCell(row[3])) ?? 0;
+    for (const m of months) {
+      // Nhãn "End Jan'26" nằm ở cột Request; Actual và FFM/RQ là hai cột kế tiếp.
+      out.push({
+        month: m.month,
+        dept,
+        region,
+        ap,
+        request: numOrNull(parseFfmCell(row[m.start])),
+        actual: numOrNull(parseFfmCell(row[m.start + 1])),
+        ffm_rq: numOrNull(parseFfmCell(row[m.start + 2])),
+      });
+    }
+  }
+  return out;
+}
+
+/** Tổng cộng của một tập vị trí ở một tuần (dùng cho FFM_summary và các thẻ KPI). */
+export function totalsForWeek(positions: FfmPosition[], week: string): FfmTotals {
+  let ap = 0, request = 0, actual = 0, ob = 0, attrition = 0;
+  for (const p of positions) {
+    const v = p.weeks[week];
+    if (!v) continue;
+    ap += p.ap;
+    request += numOrNull(v.request) ?? 0;
+    actual += numOrNull(v.actual_end) ?? 0;
+    ob += numOrNull(v.ob) ?? 0;
+    attrition += numOrNull(v.attrition) ?? 0;
+  }
+  return {
+    ap, request, actual, ob, attrition,
+    gap: request - actual,
+    ffmAp: ap > 0 ? actual / ap : null,
+    ffmRq: request > 0 ? actual / request : null,
+  };
+}
+
+/** Các tuần có ít nhất một ô Actual End khác 0, sắp tăng dần. */
+export function weeksWithActuals(positions: FfmPosition[]): string[] {
+  const set = new Set<string>();
+  for (const p of positions) {
+    for (const [w, v] of Object.entries(p.weeks)) {
+      if ((numOrNull(v.actual_end) ?? 0) !== 0) set.add(w);
+    }
+  }
+  return [...set].sort((a, b) => Number(a) - Number(b));
+}
+
+/** Số tuần ISO của một ngày (tuần 1 là tuần có thứ Năm đầu tiên của năm). Tuần trên sheet FFM khớp với tuần ISO. */
+export function isoWeek(d: Date): number {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7; // Chủ nhật = 7
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+}
+
+/**
+ * Tuần mặc định khi mở tab: tuần thực tế mới nhất không vượt quá tuần ISO hiện tại.
+ * Sheet có sẵn các tuần sau (W50–W53 là bản sao của W49 với OB = 0), nên không lấy tuần lớn nhất.
+ */
+export function defaultWeek(positions: FfmPosition[], today: Date = new Date()): string | null {
+  const cur = isoWeek(today);
+  const w = weeksWithActuals(positions).filter((x) => Number(x) <= cur);
+  return w.length ? w[w.length - 1] : null;
+}
+
+/** Chênh lệch tuần này so với tuần trước (cho mũi tên ▲▼ trên thẻ KPI). */
+export function weekDelta(cur: number | null, prev: number | null): number | null {
+  if (cur === null || prev === null) return null;
+  return cur - prev;
+}
+
+/** Màu theo tỷ lệ FFM: dưới 80% đỏ, 80–95% vàng, từ 95% xanh; null thì trung tính. */
+export function ffmTone(v: number | null): 'bad' | 'warn' | 'good' | 'none' {
+  if (v === null) return 'none';
+  if (v < 0.8) return 'bad';
+  if (v < 0.95) return 'warn';
+  return 'good';
+}
+
+/** Tách văn bản dán từ Google Sheets (TSV) thành mảng dòng × ô. Bỏ dòng cuối trống. */
+export function parseFfmTsv(text: string): string[][] {
+  const lines = text.replace(/\r/g, '').split('\n');
+  while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
+  return lines.map((l) => l.split('\t'));
+}
+
+/** Tổng theo nhóm dept × region ở một tuần. key = `${dept}|${region}`. */
+export function totalsByDeptRegion(positions: FfmPosition[], week: string): Map<string, FfmTotals & { dept: string; region: string }> {
+  const groups = new Map<string, FfmPosition[]>();
+  for (const p of positions) {
+    const k = `${p.dept}|${p.region}`;
+    groups.set(k, [...(groups.get(k) ?? []), p]);
+  }
+  const out = new Map<string, FfmTotals & { dept: string; region: string }>();
+  for (const [k, list] of groups) {
+    const [dept, region] = k.split('|');
+    out.set(k, { ...totalsForWeek(list, week), dept, region });
+  }
+  return out;
+}
+
+/** Tổng theo dept (gộp mọi region) ở một tuần. */
+export function totalsByDept(positions: FfmPosition[], week: string): Map<string, FfmTotals> {
+  const groups = new Map<string, FfmPosition[]>();
+  for (const p of positions) groups.set(p.dept, [...(groups.get(p.dept) ?? []), p]);
+  const out = new Map<string, FfmTotals>();
+  for (const [dept, list] of groups) out.set(dept, totalsForWeek(list, week));
+  return out;
+}
+
+export interface FfmFilter {
+  dept?: string;
+  region?: string;
+  pic?: string;
+}
+
+export function filterPositions(positions: FfmPosition[], f: FfmFilter): FfmPosition[] {
+  return positions.filter((p) =>
+    (!f.dept || p.dept === f.dept) && (!f.region || p.region === f.region) && (!f.pic || p.pic === f.pic));
+}
+
+/** Danh sách giá trị khác nhau để đổ vào ô chọn lọc, đã sắp xếp. */
+export function distinctValues(positions: FfmPosition[], key: 'dept' | 'region' | 'pic'): string[] {
+  return [...new Set(positions.map((p) => p[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+}

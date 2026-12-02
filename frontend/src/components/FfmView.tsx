@@ -1,0 +1,398 @@
+// Tab FFM (migration 0060): 3 màn con — FFM (chi tiết theo tuần), FFM Summary (tổng theo dept/region + so tuần trước),
+// RPV2 (so theo tháng). Dữ liệu lấy từ sheet; admin dán lại mỗi năm qua "Nhập từ Sheets".
+import React, { useEffect, useMemo, useState } from 'react';
+import type { UserProfile } from '../services/authService.ts';
+import { ffmService } from '../services/ffmService.ts';
+import {
+  defaultWeek, distinctValues, ffmTone, filterPositions, parseFfmTable, parseFfmTsv, parseRpv2Table,
+  totalsByDept, totalsByDeptRegion, totalsForWeek, type FfmFilter, type FfmMonthly, type FfmPosition, type FfmTotals,
+  type FfmWeekField, type FfmWeekValues,
+} from '../../../shared/ffm.ts';
+
+type Sub = 'ffm' | 'summary' | 'rpv2';
+
+const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
+const num = (v: number | null | undefined) => (v === null || v === undefined ? '—' : String(v));
+/** Đọc một ô số của tuần; ô chữ hoặc trống thành null. */
+const nv = (v: FfmWeekValues, k: FfmWeekField): number | null => {
+  const x = v[k];
+  return typeof x === 'number' ? x : null;
+};
+const toneClass: Record<ReturnType<typeof ffmTone>, string> = {
+  bad: 'text-red-600 font-semibold', warn: 'text-amber-600 font-semibold', good: 'text-emerald-600 font-semibold', none: 'text-slate-500',
+};
+const card = 'bg-white border border-slate-200 rounded-lg';
+const th = 'px-2 py-1.5 text-left text-[11px] font-semibold text-slate-600 bg-slate-50 border-b border-slate-200 whitespace-nowrap';
+const td = 'px-2 py-1.5 text-xs text-slate-800 border-b border-slate-100 whitespace-nowrap';
+const sel = 'border border-slate-300 rounded px-2 py-1 text-xs bg-white';
+
+function allWeeksOf(positions: FfmPosition[]): string[] {
+  const s = new Set<string>();
+  for (const p of positions) for (const w of Object.keys(p.weeks)) s.add(w);
+  return [...s].sort((a, b) => Number(a) - Number(b));
+}
+
+export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
+  const isAdmin = user.role === 'admin';
+  const [years, setYears] = useState<number[]>([]);
+  const [year, setYear] = useState<number>(new Date().getFullYear());
+  const [positions, setPositions] = useState<FfmPosition[]>([]);
+  const [monthly, setMonthly] = useState<FfmMonthly[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [sub, setSub] = useState<Sub>('ffm');
+  const [week, setWeek] = useState<string | null>(null);
+  const [filter, setFilter] = useState<FfmFilter>({});
+  const [importOpen, setImportOpen] = useState(false);
+
+  useEffect(() => {
+    ffmService.years().then((ys) => {
+      setYears(ys);
+      if (ys.length && !ys.includes(year)) setYear(ys[0]);
+    }).catch((e: Error) => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    setLoading(true);
+    setError(null);
+    ffmService.load(year).then(({ positions: p, monthly: m }) => {
+      setPositions(p);
+      setMonthly(m);
+      setWeek((prev) => {
+        const weeks = allWeeksOf(p);
+        if (prev && weeks.includes(prev)) return prev;
+        return defaultWeek(p) ?? weeks[weeks.length - 1] ?? null;
+      });
+    }).catch((e: Error) => setError(e.message)).finally(() => setLoading(false));
+  }, [year]);
+
+  const weeks = useMemo(() => allWeeksOf(positions), [positions]);
+  const prevWeek = useMemo(() => {
+    if (!week) return null;
+    const i = weeks.indexOf(week);
+    return i > 0 ? weeks[i - 1] : null;
+  }, [weeks, week]);
+  const filtered = useMemo(() => filterPositions(positions, filter), [positions, filter]);
+  const depts = useMemo(() => distinctValues(positions, 'dept'), [positions]);
+  const regions = useMemo(() => distinctValues(positions, 'region'), [positions]);
+  const pics = useMemo(() => distinctValues(positions, 'pic'), [positions]);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-sm font-semibold text-slate-800 mr-2">FFM</h2>
+        <select className={sel} value={year} onChange={(e) => setYear(Number(e.target.value))}>
+          {(years.length ? years : [year]).map((y) => <option key={y} value={y}>{y}</option>)}
+        </select>
+        {sub !== 'rpv2' && (
+          <select className={sel} value={week ?? ''} onChange={(e) => setWeek(e.target.value || null)}>
+            {weeks.map((w) => <option key={w} value={w}>Tuần {w}</option>)}
+          </select>
+        )}
+        <select className={sel} value={filter.dept ?? ''} onChange={(e) => setFilter({ ...filter, dept: e.target.value || undefined })}>
+          <option value="">Tất cả Dept</option>
+          {depts.map((d) => <option key={d} value={d}>{d}</option>)}
+        </select>
+        <select className={sel} value={filter.region ?? ''} onChange={(e) => setFilter({ ...filter, region: e.target.value || undefined })}>
+          <option value="">Tất cả Region</option>
+          {regions.map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
+        {sub === 'ffm' && (
+          <select className={sel} value={filter.pic ?? ''} onChange={(e) => setFilter({ ...filter, pic: e.target.value || undefined })}>
+            <option value="">Tất cả PIC</option>
+            {pics.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        )}
+        {isAdmin && (
+          <button type="button" className="ml-auto text-xs border border-slate-300 rounded px-2 py-1 hover:bg-slate-50"
+            onClick={() => setImportOpen((v) => !v)}>
+            {importOpen ? 'Đóng nhập liệu' : 'Nhập từ Sheets'}
+          </button>
+        )}
+      </div>
+
+      <div className="flex gap-1 border-b border-slate-200">
+        {([['ffm', 'FFM'], ['summary', 'FFM Summary'], ['rpv2', 'RPV2']] as [Sub, string][]).map(([k, label]) => (
+          <button key={k} type="button" onClick={() => setSub(k)}
+            className={`px-3 py-1.5 text-xs border-b-2 -mb-px ${sub === k ? 'border-slate-800 text-slate-900 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {importOpen && isAdmin && (
+        <ImportPanel year={year} onDone={(y) => { setImportOpen(false); setYear(y); ffmService.years().then(setYears).catch(() => {}); }} />
+      )}
+
+      {error && <div className="text-xs text-red-600">{error}</div>}
+      {loading ? (
+        <div className="text-xs text-slate-500">Đang tải FFM…</div>
+      ) : positions.length === 0 && monthly.length === 0 ? (
+        <div className={`${card} p-6 text-center text-xs text-slate-600`}>
+          Chưa có dữ liệu FFM cho năm {year}. {isAdmin ? 'Bấm "Nhập từ Sheets" để dán dữ liệu.' : 'Liên hệ admin để nạp dữ liệu.'}
+        </div>
+      ) : sub === 'ffm' ? (
+        <FfmDetail positions={filtered} week={week} />
+      ) : sub === 'summary' ? (
+        <FfmSummary positions={filtered} week={week} prevWeek={prevWeek} />
+      ) : (
+        <Rpv2Table monthly={monthly} filter={filter} />
+      )}
+    </div>
+  );
+};
+
+/* ---------- FFM: chi tiết theo vị trí, có dòng tổng cho từng dept × region ---------- */
+function FfmDetail({ positions, week }: { positions: FfmPosition[]; week: string | null }) {
+  if (!week) return <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div>;
+  const rows = [...positions].sort((a, b) =>
+    a.dept.localeCompare(b.dept, 'vi') || a.region.localeCompare(b.region, 'vi') || a.site.localeCompare(b.site, 'vi') || a.position.localeCompare(b.position, 'vi'));
+  const out: React.ReactNode[] = [];
+  let lastKey = '';
+  const flushTotal = (key: string, list: FfmPosition[]) => {
+    const t = totalsForWeek(list, week);
+    out.push(<TotalRow key={`t-${key}`} label={key.replace('|', ' · ')} t={t} />);
+  };
+  let bucket: FfmPosition[] = [];
+  for (const p of rows) {
+    const key = `${p.dept}|${p.region}`;
+    if (key !== lastKey && bucket.length) { flushTotal(lastKey, bucket); bucket = []; }
+    lastKey = key;
+    bucket.push(p);
+    const v = p.weeks[week] ?? {};
+    out.push(
+      <tr key={`${p.dept}|${p.region}|${p.site}|${p.position}|${p.pic}`} className="hover:bg-slate-50">
+        <td className={td}>{p.dept}</td>
+        <td className={td}>{p.region}</td>
+        <td className={td}>{p.site}</td>
+        <td className={td}>{p.position}</td>
+        <td className={td}>{p.pic}</td>
+        <td className={td}>{p.rank}</td>
+        <td className={`${td} text-right`}>{p.ap}</td>
+        <td className={`${td} text-right`}>{num(nv(v, 'request'))}</td>
+        <td className={`${td} text-right`}>{num(nv(v, 'actual_end'))}</td>
+        <td className={`${td} text-right ${toneClass[ffmTone(nv(v, 'ffm_ap'))]}`}>{pct(nv(v, 'ffm_ap'))}</td>
+        <td className={`${td} text-right ${toneClass[ffmTone(nv(v, 'ffm_rq'))]}`}>{pct(nv(v, 'ffm_rq'))}</td>
+        <td className={`${td} text-right`}>{num(nv(v, 'gap'))}</td>
+        <td className={`${td} text-right`}>{num(nv(v, 'attrition'))}</td>
+        <td className={td}>{typeof v.status === 'string' ? v.status : '—'}</td>
+        <td className={`${td} text-right`}>{num(nv(v, 'ob'))}</td>
+        <td className={`${td} max-w-[220px] truncate`} title={typeof v.remark === 'string' ? v.remark : ''}>{typeof v.remark === 'string' ? v.remark : ''}</td>
+      </tr>,
+    );
+  }
+  if (bucket.length) flushTotal(lastKey, bucket);
+  return (
+    <div className={`${card} overflow-auto max-h-[70vh]`}>
+      <table className="min-w-full">
+        <thead className="sticky top-0 z-10">
+          <tr>
+            {['Dept', 'Region', 'Site', 'Vị trí', 'PIC', 'Rank', 'AP', 'Request', 'Actual', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Status', 'OB', 'Remark']
+              .map((h) => <th key={h} className={th}>{h}</th>)}
+          </tr>
+        </thead>
+        <tbody>{out}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function TotalRow({ label, t }: { label: string; t: FfmTotals }) {
+  return (
+    <tr className="bg-slate-100/70 font-semibold">
+      <td className={td} colSpan={6}>Tổng · {label}</td>
+      <td className={`${td} text-right`}>{t.ap}</td>
+      <td className={`${td} text-right`}>{t.request}</td>
+      <td className={`${td} text-right`}>{t.actual}</td>
+      <td className={`${td} text-right ${toneClass[ffmTone(t.ffmAp)]}`}>{pct(t.ffmAp)}</td>
+      <td className={`${td} text-right ${toneClass[ffmTone(t.ffmRq)]}`}>{pct(t.ffmRq)}</td>
+      <td className={`${td} text-right`}>{t.gap}</td>
+      <td className={`${td} text-right`}>{t.attrition}</td>
+      <td className={td} />
+      <td className={`${td} text-right`}>{t.ob}</td>
+      <td className={td} />
+    </tr>
+  );
+}
+
+/* ---------- FFM Summary: thẻ KPI theo dept + bảng dept × region so với tuần trước ---------- */
+function FfmSummary({ positions, week, prevWeek }: { positions: FfmPosition[]; week: string | null; prevWeek: string | null }) {
+  if (!week) return <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div>;
+  const cur = totalsByDept(positions, week);
+  const prev = prevWeek ? totalsByDept(positions, prevWeek) : new Map<string, FfmTotals>();
+  const all = totalsForWeek(positions, week);
+  const allPrev = prevWeek ? totalsForWeek(positions, prevWeek) : null;
+  const dr = totalsByDeptRegion(positions, week);
+  const drPrev = prevWeek ? totalsByDeptRegion(positions, prevWeek) : new Map();
+  const deltaPp = (c: number | null, p: number | null | undefined) =>
+    c === null || p === null || p === undefined ? null : Math.round((c - p) * 100);
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        <Kpi label="Tổng AP" value={String(all.ap)} />
+        <Kpi label="Request" value={String(all.request)} />
+        <Kpi label="Actual" value={String(all.actual)} />
+        <Kpi label="FFM/RQ" value={pct(all.ffmRq)} delta={deltaPp(all.ffmRq, allPrev?.ffmRq)} />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...cur.entries()].map(([dept, t]) => {
+          const p = prev.get(dept);
+          return (
+            <div key={dept} className={`${card} p-3`}>
+              <div className="text-xs font-semibold text-slate-800">{dept}</div>
+              <div className="mt-1 text-[11px] text-slate-600">AP {t.ap} · Request {t.request} · Actual {t.actual} · GAP {t.gap}</div>
+              <div className="mt-1 text-xs">
+                FFM/AP <span className={toneClass[ffmTone(t.ffmAp)]}>{pct(t.ffmAp)}</span> · FFM/RQ <span className={toneClass[ffmTone(t.ffmRq)]}>{pct(t.ffmRq)}</span>
+                {deltaPp(t.ffmRq, p?.ffmRq) !== null && (
+                  <span className="ml-1 text-[11px] text-slate-500">({(deltaPp(t.ffmRq, p?.ffmRq) ?? 0) >= 0 ? '▲' : '▼'} {Math.abs(deltaPp(t.ffmRq, p?.ffmRq) ?? 0)} điểm so với tuần {prevWeek})</span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className={`${card} overflow-auto`}>
+        <table className="min-w-full">
+          <thead>
+            <tr>
+              {['Dept', 'Region', 'AP', 'Request', 'Actual', 'GAP', 'FFM/AP', 'FFM/RQ', prevWeek ? `FFM/RQ tuần ${prevWeek}` : 'Tuần trước', 'Thay đổi (điểm)']
+                .map((h) => <th key={h} className={th}>{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {[...dr.entries()].map(([k, t]) => {
+              const p = drPrev.get(k) as FfmTotals | undefined;
+              const d = deltaPp(t.ffmRq, p?.ffmRq);
+              return (
+                <tr key={k} className="hover:bg-slate-50">
+                  <td className={td}>{t.dept}</td>
+                  <td className={td}>{t.region}</td>
+                  <td className={`${td} text-right`}>{t.ap}</td>
+                  <td className={`${td} text-right`}>{t.request}</td>
+                  <td className={`${td} text-right`}>{t.actual}</td>
+                  <td className={`${td} text-right`}>{t.gap}</td>
+                  <td className={`${td} text-right ${toneClass[ffmTone(t.ffmAp)]}`}>{pct(t.ffmAp)}</td>
+                  <td className={`${td} text-right ${toneClass[ffmTone(t.ffmRq)]}`}>{pct(t.ffmRq)}</td>
+                  <td className={`${td} text-right`}>{pct(p?.ffmRq ?? null)}</td>
+                  <td className={`${td} text-right`}>{d === null ? '—' : `${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}`}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function Kpi({ label, value, delta }: { label: string; value: string; delta?: number | null }) {
+  return (
+    <div className={`${card} p-3`}>
+      <div className="text-[11px] text-slate-500">{label}</div>
+      <div className="text-lg font-semibold text-slate-900">{value}</div>
+      {delta !== undefined && delta !== null && (
+        <div className={`text-[11px] ${delta >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)} điểm so với tuần trước</div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- RPV2: so theo tháng, dept × region, tô màu FFM/RQ ---------- */
+function Rpv2Table({ monthly, filter }: { monthly: FfmMonthly[]; filter: FfmFilter }) {
+  const months = [...new Set(monthly.map((m) => m.month))].sort((a, b) => a - b);
+  const rows = new Map<string, FfmMonthly[]>();
+  for (const m of monthly) {
+    if (filter.dept && m.dept !== filter.dept) continue;
+    if (filter.region && m.region !== filter.region) continue;
+    const k = `${m.dept}|${m.region}`;
+    rows.set(k, [...(rows.get(k) ?? []), m]);
+  }
+  const label = (m: number) => `T${m}`;
+  return (
+    <div className={`${card} overflow-auto`}>
+      <table className="min-w-full">
+        <thead>
+          <tr>
+            <th className={th}>Dept</th>
+            <th className={th}>Region</th>
+            <th className={th}>AP</th>
+            {months.map((m) => <th key={m} className={`${th} text-right`} colSpan={1}>{label(m)} FFM/RQ</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {[...rows.entries()].map(([k, list]) => {
+            const [dept, region] = k.split('|');
+            const byMonth = new Map(list.map((x) => [x.month, x]));
+            return (
+              <tr key={k} className="hover:bg-slate-50">
+                <td className={td}>{dept}</td>
+                <td className={td}>{region}</td>
+                <td className={`${td} text-right`}>{list[0]?.ap ?? '—'}</td>
+                {months.map((m) => {
+                  const v = byMonth.get(m)?.ffm_rq ?? null;
+                  return <td key={m} className={`${td} text-right ${toneClass[ffmTone(v)]}`}>{pct(v)}</td>;
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* ---------- Nhập từ Sheets (admin): dán tab FFM và tab rpv2 đã copy từ Google Sheets ---------- */
+function ImportPanel({ year, onDone }: { year: number; onDone: (year: number) => void }) {
+  const [targetYear, setTargetYear] = useState(year);
+  const [ffmText, setFfmText] = useState('');
+  const [rpv2Text, setRpv2Text] = useState('');
+  const [replace, setReplace] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const submit = async () => {
+    setMsg(null);
+    const positions = ffmText.trim() ? parseFfmTable(parseFfmTsv(ffmText)) : [];
+    const monthly = rpv2Text.trim() ? parseRpv2Table(parseFfmTsv(rpv2Text)) : [];
+    if (!positions.length && !monthly.length) { setMsg('Chưa có dữ liệu để nhập.'); return; }
+    if (replace && !window.confirm(`Xóa toàn bộ FFM năm ${targetYear} rồi nạp lại từ dữ liệu dán vào?`)) return;
+    setBusy(true);
+    try {
+      const n = await ffmService.importYear(targetYear, positions, monthly, replace);
+      onDone(targetYear);
+      setMsg(`Đã nhập ${n} vị trí và ${monthly.length} dòng theo tháng.`);
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={`${card} p-3 space-y-2`}>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span>Năm</span>
+        <input type="number" className={`${sel} w-24`} value={targetYear} onChange={(e) => setTargetYear(Number(e.target.value))} />
+        <label className="flex items-center gap-1">
+          <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
+          Xóa dữ liệu cũ của năm này trước khi nạp
+        </label>
+      </div>
+      <div className="grid md:grid-cols-2 gap-2">
+        <label className="text-xs text-slate-700">Tab FFM (copy từ A1 trên Google Sheets, dán vào đây)
+          <textarea className="mt-1 w-full h-32 border border-slate-300 rounded p-2 text-[11px] font-mono" value={ffmText} onChange={(e) => setFfmText(e.target.value)} />
+        </label>
+        <label className="text-xs text-slate-700">Tab rpv2 (tuỳ chọn, copy từ A1)
+          <textarea className="mt-1 w-full h-32 border border-slate-300 rounded p-2 text-[11px] font-mono" value={rpv2Text} onChange={(e) => setRpv2Text(e.target.value)} />
+        </label>
+      </div>
+      <div className="flex items-center gap-2">
+        <button type="button" disabled={busy} onClick={submit}
+          className="text-xs bg-slate-800 text-white rounded px-3 py-1.5 disabled:opacity-50">
+          {busy ? 'Đang nhập…' : 'Nhập'}
+        </button>
+        {msg && <span className="text-xs text-slate-700">{msg}</span>}
+      </div>
+    </div>
+  );
+}
