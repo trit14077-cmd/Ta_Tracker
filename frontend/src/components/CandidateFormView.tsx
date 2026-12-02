@@ -51,6 +51,8 @@ import { ProposeDropdownModal } from './ProposeDropdownModal.tsx';
 import { HrInfoBanner } from './HrInfoBanner.tsx';
 import { AttachmentsPanel } from './AttachmentsPanel.tsx';
 import { WdChecklistButton } from './WdChecklistButton.tsx';
+import { CtvPicker } from './CtvPicker.tsx';
+import { ctvService } from '../services/ctvService.ts';
 import type { WdSummary } from '../../../shared/wdFlow.ts';
 
 /** Các ô WD cũ do checklist tự tính (khoá khi hồ sơ đã có bước WD); khớp app.wd_refresh. */
@@ -113,6 +115,23 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   const docInputs = useRef<Record<string, HTMLInputElement | null>>({});
   const [autoCode, setAutoCode] = useState<string>('');
   const cvInputRef = useRef<HTMLInputElement>(null);
+
+  // CTV giới thiệu (Sub_Source = Freelancer): chọn bằng popup, gán vào hồ sơ sau khi lưu (migration 0059).
+  const [ctvId, setCtvId] = useState<number | null>(null);
+  const [ctvInit, setCtvInit] = useState<number | null>(null);
+  const editingId = editingCandidate?.id;
+  useEffect(() => {
+    if (!editingId) return;
+    let alive = true;
+    ctvService.linkOf(editingId).then((id) => { if (alive) { setCtvId(id); setCtvInit(id); } }, () => undefined);
+    return () => { alive = false; };
+  }, [editingId]);
+  /** Trả về lỗi (chuỗi) nếu không gán được CTV; hồ sơ đã lưu rồi nên không chặn luồng lưu. */
+  const saveCtvLink = async (recordId: number): Promise<string> => {
+    if (values.sub_source !== 'Freelancer' || ctvId === ctvInit) return '';
+    try { await ctvService.linkRecord(recordId, ctvId); setCtvInit(ctvId); return ''; }
+    catch (e) { return e instanceof Error ? e.message : 'lỗi không rõ'; }
+  };
 
   const buildInitialValues = (cand?: CandidateRecord | null): Record<string, string> => {
     const base: Record<string, string> = {};
@@ -603,14 +622,14 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
             setBannerMessage({ type: 'error', text: `Đã lưu hồ sơ nhưng chưa tải được file CV: ${e instanceof Error ? e.message : 'lỗi không rõ'}` });
           }
         }
+        const ctvErr = await saveCtvLink(res.candidate.id);
         setIsDirty(false);
         onDirtyChange(false);
         setRowVersion(res.candidate.row_version);
         setConflictRow(null);
-        setBannerMessage({
-          type: 'success',
-          text: `Đã lưu cập nhật hồ sơ "${res.candidate.candidate_code}" (Phiên bản v${res.candidate.row_version}).`,
-        });
+        setBannerMessage(ctvErr
+          ? { type: 'error', text: `Đã lưu hồ sơ nhưng chưa gán được CTV giới thiệu: ${ctvErr}` }
+          : { type: 'success', text: `Đã lưu cập nhật hồ sơ "${res.candidate.candidate_code}" (Phiên bản v${res.candidate.row_version}).` });
         onSaved(res.candidate, stayForNext);
       } else {
         const res = await candidateService.createCandidate(payloadToSend);
@@ -628,6 +647,10 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
           }
         }
         setCvFile(null);
+        const ctvErr = await saveCtvLink(res.candidate.id);
+        if (ctvErr) window.alert(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa gán được CTV giới thiệu: ${ctvErr}. Bạn mở hồ sơ để chọn lại.`);
+        setCtvId(null);
+        setCtvInit(null);
         setIsDirty(false);
         onDirtyChange(false);
 
@@ -1369,6 +1392,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                         </p>
                       )}
                     </div>
+                    {field.key === 'sub_source' && values.sub_source === 'Freelancer' && (
+                      <CtvPicker user={user} value={ctvId} disabled={!canEdit} onChange={(id) => { setCtvId(id); setIsDirty(true); onDirtyChange(true); }} />
+                    )}
                     </React.Fragment>
                   );
                 })}

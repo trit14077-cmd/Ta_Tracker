@@ -66,6 +66,23 @@ export const ctvService = {
     });
   },
 
+  /** CTV đang gán cho hồ sơ (null = chưa gán, hoặc CTV của TA khác nên không thấy). */
+  async linkOf(recordId: number): Promise<number | null> {
+    const { data, error } = await supabase.from('bonus_freelancer_records').select('freelancer_id').eq('record_id', recordId).maybeSingle();
+    if (error) throw dbError(error, 'Không tải được CTV của hồ sơ.');
+    const id = (data as { freelancer_id: number | null } | null)?.freelancer_id;
+    return id == null ? null : Number(id);
+  },
+
+  /** Gán CTV giới thiệu cho hồ sơ (null = bỏ gán). TA chỉ gán được hồ sơ và CTV của mình. */
+  async linkRecord(recordId: number, freelancerId: number | null): Promise<void> {
+    const { error } = await supabase.rpc('ctv_link_record', { p_record_id: recordId, p_freelancer_id: freelancerId });
+    if (error) {
+      if (error.details === 'freelancer') throw new ApiError('Hồ sơ đã chốt thưởng CTV, không đổi được CTV.', 409, 'LOCKED');
+      throw dbError(error, 'Không lưu được CTV giới thiệu.');
+    }
+  },
+
   // ---- file hồ sơ ----
   async listFiles(freelancerId: number): Promise<CtvFile[]> {
     const { data, error } = await supabase.from('ctv_files').select('id, freelancer_id, name, path, size, mime').eq('freelancer_id', freelancerId).order('id');
