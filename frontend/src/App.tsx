@@ -6,7 +6,7 @@ import { LangSwitch } from './i18n.tsx';
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, LogOut, KeyRound, AlertTriangle,
   ClipboardCheck, ChevronsLeft, ChevronsRight, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
-  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake,
+  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp,
 } from 'lucide-react';
 import logoUrl from './assets/the-supra-logo.png';
 import { authService, canEditPic, type UserProfile } from './services/authService.ts';
@@ -35,10 +35,11 @@ import { BonusView } from './components/BonusView.tsx';
 import { InterviewFlowView } from './components/InterviewFlowView.tsx';
 import { HiringOperationView } from './components/HiringOperationView.tsx';
 import { CtvView } from './components/CtvView.tsx';
+import { FfmView } from './components/FfmView.tsx';
 import { applicationsService } from './services/applicationsService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from './services/candidateService.ts';
 
-type NavTab = 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'ctv';
+type NavTab = 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'ctv' | 'ffm';
 
 const SIDEBAR_MIN = 68; // icons only
 const SIDEBAR_DEFAULT = 240;
@@ -62,9 +63,10 @@ const TITLES: Record<NavTab, string> = {
   interview_flow: 'Interview Flow: quy trình tuyển dụng và ma trận phỏng vấn',
   hiring_operation: 'Hiring Operation: JD và điều kiện từng vị trí theo site',
   ctv: 'CTV: danh sách, hồ sơ, hiệu quả và trả tiền cho cộng tác viên',
+  ffm: 'FFM: tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng',
 };
 // Màn hình đã chuyển sang hệ mới. Các mục khác hiện mờ cho tới khi chuyển xong (IMPLEMENTATION_TASKS M4–M7).
-const READY: NavTab[] = ['users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'ctv'];
+const READY: NavTab[] = ['users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'ctv', 'ffm'];
 
 export default function App() {
   const [sidebarW, setSidebarW] = useState<number>(() => {
@@ -376,6 +378,7 @@ export default function App() {
     { id: 'interview_flow', label: 'Interview Flow', icon: Workflow },
     { id: 'hiring_operation', label: 'Hiring Operation', icon: Building2 },
     { id: 'ctv', label: 'CTV', icon: Handshake },
+    { id: 'ffm', label: 'FFM', icon: TrendingUp },
     { id: 'droplist', label: 'Drop-list', icon: ListFilter, adminOnly: true },
     { id: 'audit', label: 'Nhật ký', icon: History },
     { id: 'users', label: 'Tài khoản', icon: ShieldCheck, adminOnly: true },
@@ -632,6 +635,8 @@ export default function App() {
             <HiringOperationView user={user} />
           ) : activeTab === 'ctv' ? (
             <CtvView user={user} />
+          ) : activeTab === 'ffm' ? (
+            <FfmView user={user} />
           ) : (
             <div className="bg-white border border-slate-200 rounded-lg p-8 text-center text-xs text-slate-600 space-y-2">
               <Construction className="w-8 h-8 text-slate-400 mx-auto" />
