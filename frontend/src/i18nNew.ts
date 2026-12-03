@@ -7,6 +7,10 @@ import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
   'Nhóm cột': 'Column groups',
+  'Chào buổi sáng': 'Good morning',
+  'Chào buổi chiều': 'Good afternoon',
+  'Chào buổi tối': 'Good evening',
+  'Đăng nhập để tiếp tục quản lý tuyển dụng.': 'Sign in to continue managing recruitment.',
   'Tuyển dụng': 'Recruitment',
   'Vận hành': 'Operations',
   'Tiền thưởng và CTV': 'Bonus & CTV',
