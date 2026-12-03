@@ -32,13 +32,13 @@ const CopyBtn: React.FC<{ text: string; label?: string; className?: string }> = 
     catch { window.prompt('Sao chép nội dung:', text); }
   };
   return (
-    <button type="button" onClick={() => void copy()} className={className || 'px-2 py-0.5 text-[11px] rounded border border-slate-200 text-slate-600 hover:bg-slate-50'}>
+    <button type="button" onClick={() => void copy()} className={className || 'px-2 py-0.5 text-xs rounded border border-slate-200 text-slate-600 hover:bg-slate-50'}>
       {done ? 'Đã copy' : label}
     </button>
   );
 };
 
-const Empty: React.FC<{ text: string }> = ({ text }) => <p className="text-sm text-slate-400">{text}</p>;
+const Empty: React.FC<{ text: string }> = ({ text }) => <p className="text-sm text-slate-500">{text}</p>;
 
 interface Props {
   list: HoRow[];
@@ -76,7 +76,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
       <div className={`bg-white border border-slate-200 rounded-lg overflow-y-auto md:max-h-[calc(100vh-14rem)] ${mobileOpen ? 'hidden md:block' : ''}`}>
         {groups.map((g) => (
           <section key={g.site}>
-            <h3 className="sticky top-0 z-10 bg-white px-4 pt-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{g.site}</h3>
+            <h3 className="sticky top-0 z-10 bg-white px-4 pt-3 pb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{g.site}</h3>
             <ul>
               {g.rows.map((x) => {
                 const on = x.id === r?.id;
@@ -131,7 +131,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
           </header>
 
           <section className="rounded-xl bg-sky-50 p-4 space-y-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-sky-700">Mức lương</div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-sky-700">Mức lương</div>
             {r.salary ? <div className="text-lg font-semibold text-slate-900 whitespace-pre-line">{r.salary}</div> : <div className="text-sm text-slate-500">Chưa có thông tin</div>}
             {r.peer_salary && r.peer_salary !== r.salary && <div className="text-xs text-slate-600">Peer: {r.peer_salary}</div>}
             {perks.length > 0 && (
@@ -185,11 +185,11 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
             <h3 className="text-base font-semibold text-blue-700 mb-2">Thưởng giới thiệu và nhận việc</h3>
             <div className="grid gap-3 md:grid-cols-2">
               <div className="rounded-lg border border-slate-200 border-t-4 border-t-emerald-500 p-3">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 mb-1">Referral</div>
+                <div className="text-xs font-semibold uppercase tracking-wide text-emerald-700 mb-1">Referral</div>
                 {r.referral ? <p className="text-sm text-slate-700 whitespace-pre-line">{r.referral}</p> : <Empty text="Chưa có thông tin" />}
               </div>
               <div className="rounded-lg border border-slate-200 border-t-4 border-t-orange-500 p-3">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-orange-600 mb-1">Sign-on</div>
+                <div className="text-xs font-semibold uppercase tracking-wide text-orange-600 mb-1">Sign-on</div>
                 {r.signon ? <p className="text-sm text-slate-700 whitespace-pre-line">{r.signon}</p> : <Empty text="Chưa có thông tin" />}
               </div>
             </div>
@@ -202,7 +202,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
                 {sameSite.map((x) => (
                   <button key={x.id} type="button" onClick={() => onSelect(x.id)}
                     className="px-3 py-1 rounded-full border border-slate-200 text-sm text-slate-700 hover:border-blue-400 hover:text-blue-700">
-                    {x.position} <span className="text-xs text-slate-400">{x.ranking}</span>
+                    {x.position} <span className="text-xs text-slate-500">{x.ranking}</span>
                   </button>
                 ))}
               </div>

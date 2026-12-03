@@ -71,7 +71,7 @@ export const ColumnCustomizer: React.FC<Props> = ({ fields, current, onSave, onR
         <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div>
             <div className="text-sm font-bold text-slate-900">Tùy chỉnh cột</div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-xs text-slate-500">
               Chọn cột hiển thị và sắp xếp thứ tự. Cấu hình lưu riêng cho tài khoản của bạn, ẩn cột không xóa dữ liệu.
             </div>
           </div>
@@ -86,7 +86,7 @@ export const ColumnCustomizer: React.FC<Props> = ({ fields, current, onSave, onR
             placeholder="Tìm cột..."
             className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-blue-600"
           />
-          <div className="mt-1 text-[11px] text-slate-500">
+          <div className="mt-1 text-xs text-slate-500">
             <span>Đã chọn</span> {checked.size} / {fields.length}
           </div>
         </div>
@@ -96,8 +96,8 @@ export const ColumnCustomizer: React.FC<Props> = ({ fields, current, onSave, onR
             return (
               <li key={k} className="flex items-center gap-2 py-1.5">
                 <input type="checkbox" checked={checked.has(k)} onChange={() => toggle(k)} className="rounded border-slate-300 text-blue-600" />
-                <span className={`flex-1 text-sm ${checked.has(k) ? 'text-slate-900' : 'text-slate-400'}`}>{f.label}</span>
-                <span className="text-[10px] text-slate-400 whitespace-nowrap">{sectionOf(f)}</span>
+                <span className={`flex-1 text-sm ${checked.has(k) ? 'text-slate-900' : 'text-slate-500'}`}>{f.label}</span>
+                <span className="text-xs text-slate-500 whitespace-nowrap">{sectionOf(f)}</span>
                 <button type="button" title="Lên" className="p-1 text-slate-500 hover:text-blue-600" onClick={() => move(k, -1)}>
                   <ArrowUp className="w-3.5 h-3.5" />
                 </button>

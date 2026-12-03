@@ -252,7 +252,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                     }`}
                   >
                     <span>{meta.label}</span>
-                    <span className="font-mono-tabular text-slate-400">{count}</span>
+                    <span className="font-mono-tabular text-slate-500">{count}</span>
                   </button>
                 );
               })}
@@ -385,7 +385,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                               </button>
                             </div>
                           ) : (
-                            <span className={!opt.active ? 'line-through text-slate-400' : ''}>
+                            <span className={!opt.active ? 'line-through text-slate-500' : ''}>
                               {opt.value}
                             </span>
                           )}
@@ -394,7 +394,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                           {opt.active ? (
                             <span className="text-emerald-700 font-semibold">Đang hoạt động</span>
                           ) : (
-                            <span className="text-slate-400">Ngừng sử dụng</span>
+                            <span className="text-slate-500">Ngừng sử dụng</span>
                           )}
                         </td>
                         <td className="py-2 px-3 text-right space-x-2">
@@ -459,7 +459,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
               >
                 <span className="text-xs font-semibold text-slate-800 truncate">{sub}</span>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-xs text-slate-400">→</span>
+                  <span className="text-xs text-slate-500">→</span>
                   <input
                     type="text"
                     value={subMapDraft[sub] || ''}
@@ -643,7 +643,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                           </button>
                         </div>
                       ) : (
-                        <span className="text-slate-400">Bởi {req.reviewed_by}</span>
+                        <span className="text-slate-500">Bởi {req.reviewed_by}</span>
                       )}
                     </td>
                   </tr>

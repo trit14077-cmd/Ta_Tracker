@@ -115,7 +115,7 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
                 </button>
               ))}
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-xs text-slate-500">
               Rank: {String(c.rank || '(trống)')} · Ngày OB: {String(c.ob_date || '(chưa có)')}
             </div>
             <div className="space-y-1">
@@ -130,8 +130,8 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
                     <span className="font-semibold">Bước {t.step}.</span> {t.label}
                   </div>
                   <div className="flex items-center gap-1.5 mt-1">
-                    <span className="text-[10px] text-slate-500">{TIMING[t.timing]}</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded ${DUE[t.due].cls}`}>{DUE[t.due].label}</span>
+                    <span className="text-xs text-slate-500">{TIMING[t.timing]}</span>
+                    <span className={`text-xs px-1.5 py-0.5 rounded ${DUE[t.due].cls}`}>{DUE[t.due].label}</span>
                   </div>
                 </button>
               ))}
@@ -167,7 +167,7 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
                 </button>
               </div>
               {mail.missing.length > 0 && (
-                <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
                   Còn thiếu: {mail.missing.join(', ')}. Điền vào hồ sơ hoặc ô bên trái, hoặc sửa tay sau khi dán.
                 </div>
               )}

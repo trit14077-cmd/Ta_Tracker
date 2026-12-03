@@ -313,7 +313,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
                   <tr key={u.id} className="hover:bg-slate-50">
                     <td className="py-2.5 px-4 font-mono-tabular font-semibold text-slate-900" data-no-i18n>
                       {u.username}
-                      {isSelf && <span className="ml-1.5 text-[10px] font-normal text-slate-500">(bạn)</span>}
+                      {isSelf && <span className="ml-1.5 text-xs font-normal text-slate-500">(bạn)</span>}
                     </td>
                     <td className="py-2.5 px-4" data-no-i18n>{u.full_name}</td>
                     <td className="py-2.5 px-4 uppercase font-mono-tabular font-semibold">
@@ -344,9 +344,9 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
                     </td>
                     <td className="py-2.5 px-4">
                       {limited ? (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-slate-500">—</span>
                       ) : u.role === 'admin' ? (
-                        <span className="text-slate-400">Luôn xem</span>
+                        <span className="text-slate-500">Luôn xem</span>
                       ) : (
                         <label className="inline-flex items-center gap-1.5 cursor-pointer">
                           <input

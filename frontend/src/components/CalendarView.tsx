@@ -120,14 +120,14 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
     const own = e.kind === 'event' && (user.role === 'admin' || e.owner === user.username);
     return (
       <div key={e.id} className={`group flex items-center gap-1.5 border rounded px-1.5 py-1 text-xs ${k.cls}`} title={e.note || k.label}>
-        <span className="text-[10px] font-bold opacity-70 w-7 shrink-0">{k.short}</span>
+        <span className="text-xs font-bold opacity-70 w-7 shrink-0">{k.short}</span>
         <button type="button" className="flex-1 text-left truncate" onClick={() => e.candidate_id && onOpenCandidate(e.candidate_id)} data-no-i18n>
           {e.candidate_id ? <strong>{e.full_name || e.candidate_code}</strong> : <strong>{e.title}</strong>}
           {e.candidate_code && <span className="opacity-70"> · {e.candidate_code}</span>}
           {user.role === 'admin' && e.pic && <span className="opacity-70"> · {e.pic}</span>}
           {e.kind === 'task' && e.candidate_id ? <span className="opacity-70"> · {e.title}</span> : null}
         </button>
-        {e.status && <span className={`px-1.5 rounded text-[10px] font-semibold ${statusCls(e.status)}`} data-no-i18n>{e.status}</span>}
+        {e.status && <span className={`px-1.5 rounded text-xs font-semibold ${statusCls(e.status)}`} data-no-i18n>{e.status}</span>}
         {own && (
           <button type="button" className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-red-600" title="Xóa sự kiện" onClick={() => window.confirm(`Xóa sự kiện "${e.title}"?`) && dataService.deleteEvent(Number(e.id.slice(3))).then(load, (err) => setError(err instanceof Error ? err.message : 'Không xóa được.'))}>
             <Trash2 className="w-3 h-3" />
@@ -144,7 +144,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
     return (
       <div className="flex flex-wrap gap-0.5 min-w-0">
         {KIND_ORDER.filter((k) => m[k]).map((k) => (
-          <span key={k} className={`px-1 rounded border text-[10px] font-semibold ${KIND[k].cls}`} data-no-i18n>
+          <span key={k} className={`px-1 rounded border text-xs font-semibold ${KIND[k].cls}`} data-no-i18n>
             {KIND[k].short} {m[k]}
           </span>
         ))}
@@ -158,14 +158,14 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
     const groups: Record<string, CalendarEvent[]> = {};
     list.forEach((e) => (groups[e.time || '—'] = groups[e.time || '—'] || []).push(e));
     const keys = Object.keys(groups).sort((a, b) => (a === '—' ? 1 : b === '—' ? -1 : a < b ? -1 : 1));
-    if (!keys.length) return <p className="text-xs text-slate-400">Không có lịch.</p>;
+    if (!keys.length) return <p className="text-xs text-slate-500">Không có lịch.</p>;
     return (
       <div className="space-y-2">
         {keys.map((t) => (
           <div key={t} className="flex gap-3">
             <div className="w-14 shrink-0 text-xs font-bold text-slate-700 pt-1" data-no-i18n>
               {t === '—' ? 'Cả ngày' : t}
-              <div className="text-[10px] font-normal text-slate-400" data-no-i18n>{groups[t].length}</div>
+              <div className="text-xs font-normal text-slate-500" data-no-i18n>{groups[t].length}</div>
             </div>
             <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-1">{groups[t].map(item)}</div>
           </div>
@@ -196,7 +196,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
         <button type="button" onClick={() => setAnchor(today)} className="px-3 py-1.5 text-xs border border-slate-300 rounded hover:bg-slate-50">Hôm nay</button>
         <button type="button" onClick={() => setAnchor(step(mode, anchor, 1))} className="p-1.5 border border-slate-300 rounded hover:bg-slate-50" aria-label="Sau"><ChevronRight className="w-4 h-4" /></button>
         <span className="text-sm font-bold text-slate-900 ml-1" data-no-i18n>{title}</span>
-        {loading && <span className="text-[11px] text-slate-400">Đang tải...</span>}
+        {loading && <span className="text-xs text-slate-500">Đang tải...</span>}
         {user.role === 'admin' && (
           <select value={pic} onChange={(e) => setPic(e.target.value)} className={`${input} ml-2`} title="Lọc theo TA">
             <option value="">Tất cả TA ({people.total} người)</option>
@@ -214,7 +214,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="text-slate-500 mr-1">Hiện:</span>
         {KIND_ORDER.map((k) => (
           <button key={k} type="button" onClick={() => toggleKind(k)} className={`px-2 py-0.5 rounded border ${KIND[k].cls} ${hidden.has(k) ? 'opacity-40 line-through' : ''}`}>
@@ -227,7 +227,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
 
       {mode === 'month' && (
         <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div className="grid grid-cols-7 bg-slate-50 text-[11px] font-semibold text-slate-600">
+          <div className="grid grid-cols-7 bg-slate-50 text-xs font-semibold text-slate-600">
             {WEEKDAYS.map((d) => <div key={d} className="px-1 sm:px-2 py-1.5 text-center sm:text-left">{d}</div>)}
           </div>
           <div className="grid grid-cols-7">
@@ -236,8 +236,8 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
               const other = d.slice(0, 7) !== anchor.slice(0, 7);
               return (
                 <button key={d} type="button" onClick={() => openDay(d)} className={`min-h-[84px] min-w-0 flex flex-col items-start justify-start text-left border-t border-l border-slate-100 p-0.5 sm:p-1 hover:bg-blue-50/40 ${other ? 'bg-slate-50/60' : ''}`} title="Bấm để xem lịch trong ngày">
-                  <span className={`inline-block text-[11px] font-semibold mb-0.5 ${d === today ? 'bg-blue-600 text-white rounded-full px-1.5' : other ? 'text-slate-300' : 'text-slate-600'}`} data-no-i18n>{Number(d.slice(8))}</span>
-                  {list.length > 0 && <div className="hidden sm:block text-[10px] text-slate-500 mb-0.5" data-no-i18n>{list.length} lịch</div>}
+                  <span className={`inline-block text-xs font-semibold mb-0.5 ${d === today ? 'bg-blue-600 text-white rounded-full px-1.5' : other ? 'text-slate-300' : 'text-slate-600'}`} data-no-i18n>{Number(d.slice(8))}</span>
+                  {list.length > 0 && <div className="hidden sm:block text-xs text-slate-500 mb-0.5" data-no-i18n>{list.length} lịch</div>}
                   {counters(list)}
                 </button>
               );
@@ -252,10 +252,10 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
             const list = (byDay[d] || []).slice().sort((a, b) => ((a.time || '99') < (b.time || '99') ? -1 : 1));
             return (
               <div key={d} className={`bg-white border rounded-lg p-2 min-h-[160px] ${d === today ? 'border-blue-400' : 'border-slate-200'}`}>
-                <button type="button" onClick={() => openDay(d)} className="text-[11px] font-semibold text-slate-600 mb-1 hover:text-blue-700" data-no-i18n>{WEEKDAYS[i]} {fmt(d).slice(0, 5)} · {list.length}</button>
+                <button type="button" onClick={() => openDay(d)} className="text-xs font-semibold text-slate-600 mb-1 hover:text-blue-700" data-no-i18n>{WEEKDAYS[i]} {fmt(d).slice(0, 5)} · {list.length}</button>
                 {counters(list)}
                 <div className="space-y-1 mt-1">{list.slice(0, 6).map(item)}</div>
-                {list.length > 6 && <button type="button" onClick={() => openDay(d)} className="mt-1 text-[11px] text-blue-700 underline" data-no-i18n>Xem cả {list.length} lịch</button>}
+                {list.length > 6 && <button type="button" onClick={() => openDay(d)} className="mt-1 text-xs text-blue-700 underline" data-no-i18n>Xem cả {list.length} lịch</button>}
               </div>
             );
           })}
@@ -266,13 +266,13 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
 
       {mode === 'agenda' && (
         <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-4">
-          {Object.keys(byDay).length === 0 && <p className="text-xs text-slate-400">Không có lịch trong khoảng này.</p>}
+          {Object.keys(byDay).length === 0 && <p className="text-xs text-slate-500">Không có lịch trong khoảng này.</p>}
           {Object.keys(byDay).sort().map((d) => (
             <div key={d}>
               <button type="button" onClick={() => openDay(d)} className="text-xs font-bold text-slate-700 mb-1 hover:text-blue-700" data-no-i18n>{WEEKDAYS[weekday(d)]} {fmt(d)}{d === today ? ' · hôm nay' : ''} · {byDay[d].length} lịch</button>
               {counters(byDay[d])}
               <div className="space-y-1 mt-1">{byDay[d].slice().sort((a, b) => ((a.time || '99') < (b.time || '99') ? -1 : 1)).slice(0, 10).map(item)}</div>
-              {byDay[d].length > 10 && <button type="button" onClick={() => openDay(d)} className="mt-1 text-[11px] text-blue-700 underline" data-no-i18n>Xem cả {byDay[d].length} lịch</button>}
+              {byDay[d].length > 10 && <button type="button" onClick={() => openDay(d)} className="mt-1 text-xs text-blue-700 underline" data-no-i18n>Xem cả {byDay[d].length} lịch</button>}
             </div>
           ))}
         </div>
@@ -294,7 +294,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
           </button>
         </div>
         {formErr && <p className="text-xs text-red-700 mt-1">{formErr}</p>}
-        <p className="text-[11px] text-slate-500 mt-2">
+        <p className="text-xs text-slate-500 mt-2">
           Ngày và giờ phỏng vấn R1, R2 lấy từ hồ sơ ứng viên (R1_Date / R1_Time, R2_Date / R2_Time), ngày Onboard lấy từ OB Date. Bấm vào tên để mở hồ sơ. Lịch nội bộ, chưa nối Outlook hay Google Calendar.
         </p>
       </div>

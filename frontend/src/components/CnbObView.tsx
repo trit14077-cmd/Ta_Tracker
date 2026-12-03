@@ -35,7 +35,7 @@ const DocMarks: React.FC<{ r: CnbPreviewRow | CnbItem['src'] }> = ({ r }) => (
       const ok = docMark((r as Record<string, unknown>)[k as string]) === 'x';
       return (
         <span key={label} title={`${label}: ${ok ? 'đã có' : 'thiếu'}`}
-          className={`px-1 rounded text-[10px] ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+          className={`px-1 rounded text-xs ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
           {label}
         </span>
       );
@@ -250,7 +250,7 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
             </tr>
           </thead>
           <tbody>
-            {byTa.length === 0 && <tr><td colSpan={7} className="px-3 py-4 text-center text-slate-400">{loading ? 'Đang tải…' : 'Không có hồ sơ OB trong kỳ.'}</td></tr>}
+            {byTa.length === 0 && <tr><td colSpan={7} className="px-3 py-4 text-center text-slate-500">{loading ? 'Đang tải…' : 'Không có hồ sơ OB trong kỳ.'}</td></tr>}
             {byTa.map(([ta, g]) => (
               <tr key={ta} className={`border-t border-slate-100 cursor-pointer hover:bg-slate-50 ${taFilter === ta ? 'bg-blue-50' : ''}`}
                 onClick={() => setTaFilter(taFilter === ta ? '' : ta)}>
@@ -329,7 +329,7 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
             </thead>
             <tbody>
               {visible.length === 0 && (
-                <tr><td colSpan={CNB_SHORT_HEADERS.length + 4} className="px-3 py-4 text-center text-slate-400">{loading ? 'Đang tải…' : 'Không có dòng phù hợp.'}</td></tr>
+                <tr><td colSpan={CNB_SHORT_HEADERS.length + 4} className="px-3 py-4 text-center text-slate-500">{loading ? 'Đang tải…' : 'Không có dòng phù hợp.'}</td></tr>
               )}
               {visible.map(({ r, ev }) => (
                 <tr key={r.record_id} className="border-t border-slate-100 hover:bg-slate-50">
@@ -383,14 +383,14 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
               </thead>
               <tbody>
                 {visibleItems.length === 0 && (
-                  <tr><td colSpan={20} className="px-3 py-4 text-center text-slate-400">Không có dòng phù hợp.</td></tr>
+                  <tr><td colSpan={20} className="px-3 py-4 text-center text-slate-500">Không có dòng phù hợp.</td></tr>
                 )}
                 {visibleItems.map((i, idx) => (
                   <tr key={i.id} className="border-t border-slate-100 hover:bg-slate-50">
                     <td className="px-3 py-1.5 tabular-nums">{idx + 1}</td>
                     <td className="px-3 py-1.5 font-mono">
                       <button type="button" className="text-blue-700 hover:underline" onClick={() => onOpenCandidate?.(i.record_id)}>{i.src.emp_id || i.src.candidate_code}</button>
-                      {i.added_late && <span className="ml-1 px-1 rounded bg-blue-50 text-blue-700 text-[10px]" title={i.late_reason}>bổ sung</span>}
+                      {i.added_late && <span className="ml-1 px-1 rounded bg-blue-50 text-blue-700 text-xs" title={i.late_reason}>bổ sung</span>}
                     </td>
                     <td className="px-3 py-1.5">{i.src.full_name}</td>
                     <td className="px-3 py-1.5">{i.src.rank}</td>
@@ -399,7 +399,7 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
                     <td className="px-3 py-1.5"><DocMarks r={i.src} /></td>
                     {CNB_CHECK_KEYS.map((k) => {
                       const v = i.cnb_check?.[k] ?? '';
-                      const cls = v === 'x' ? 'text-emerald-700' : v === 'o' ? 'text-red-600 font-semibold' : 'text-slate-400';
+                      const cls = v === 'x' ? 'text-emerald-700' : v === 'o' ? 'text-red-600 font-semibold' : 'text-slate-500';
                       return (
                         <td key={k} className="px-2 py-1.5 text-center">
                           {isAdmin ? (

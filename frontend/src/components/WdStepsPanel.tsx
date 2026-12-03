@@ -146,7 +146,7 @@ export const WdStepsPanel: React.FC<{
             {summary.pending_at ? ` · ${summary.pending_at}` : ''}
           </span>
         )}
-        {loading && <span className="text-xs text-slate-400">Đang tải checklist WD...</span>}
+        {loading && <span className="text-xs text-slate-500">Đang tải checklist WD...</span>}
       </header>
       <datalist id="wd-step-names">
         {names.map((n) => <option key={n} value={n} />)}
@@ -169,7 +169,7 @@ export const WdStepsPanel: React.FC<{
             <div className="mb-1.5 flex items-start justify-between gap-2">
               <div>
                 <div className="text-[13px] font-extrabold text-slate-800">{stage.id}. {stage.name}</div>
-                <div className="text-[11px] text-slate-500">{stage.hint}</div>
+                <div className="text-xs text-slate-500">{stage.hint}</div>
               </div>
               {canEdit && (
                 <button
@@ -190,7 +190,7 @@ export const WdStepsPanel: React.FC<{
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                       <div className="min-w-[220px] flex-1">
                         <div className="text-[13px] font-semibold text-slate-900 leading-snug">{def.step}</div>
-                        <div className="text-[11px] text-slate-500">{def.owner}{def.core ? ' · Bước chính' : ''}</div>
+                        <div className="text-xs text-slate-500">{def.owner}{def.core ? ' · Bước chính' : ''}</div>
                       </div>
                       <div className="inline-flex gap-1">
                         {WD_STEP_STATUSES.map((st) => (
@@ -199,7 +199,7 @@ export const WdStepsPanel: React.FC<{
                             type="button"
                             disabled={!canEdit || Boolean(busyKey)}
                             onClick={() => setStatus(def.key, st)}
-                            className={`inline-flex items-center gap-1 h-7 px-2 text-[11px] font-bold rounded-full border disabled:cursor-default ${
+                            className={`inline-flex items-center gap-1 h-7 px-2 text-xs font-bold rounded-full border disabled:cursor-default ${
                               row?.status === st ? STATUS_STYLE[st].on : 'bg-white text-slate-500 border-slate-300 hover:bg-slate-100 disabled:hover:bg-white'
                             }`}
                           >
@@ -207,7 +207,7 @@ export const WdStepsPanel: React.FC<{
                             {st}
                           </button>
                         ))}
-                        {!row && <span className="inline-flex items-center gap-1 h-7 px-2 text-[11px] text-slate-400"><CircleDashed className="w-3.5 h-3.5" /> Chưa bắt đầu</span>}
+                        {!row && <span className="inline-flex items-center gap-1 h-7 px-2 text-xs text-slate-500"><CircleDashed className="w-3.5 h-3.5" /> Chưa bắt đầu</span>}
                       </div>
                     </div>
                     {row && (

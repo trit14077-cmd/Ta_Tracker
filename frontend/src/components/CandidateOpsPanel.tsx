@@ -44,7 +44,7 @@ const InterviewsBox: React.FC<{ candidateId: number; canEdit: boolean }> = ({ ca
   return (
     <div className={box}>
       <div className={h3}>Lịch sử phỏng vấn</div>
-      {rows.length === 0 && <p className="text-xs text-slate-400">Chưa có buổi phỏng vấn nào.</p>}
+      {rows.length === 0 && <p className="text-xs text-slate-500">Chưa có buổi phỏng vấn nào.</p>}
       <ul className="space-y-1.5">
         {rows.map((v, i) => (
           <li key={v.source + v.id + '-' + i} className="text-xs flex items-start gap-2">
@@ -54,9 +54,9 @@ const InterviewsBox: React.FC<{ candidateId: number; canEdit: boolean }> = ({ ca
               {v.feedback && <div className="text-slate-500 whitespace-pre-wrap">{v.feedback}</div>}
             </span>
             {v.source === 'profile' ? (
-              <span className="text-[10px] text-slate-400 shrink-0">từ hồ sơ</span>
+              <span className="text-xs text-slate-500 shrink-0">từ hồ sơ</span>
             ) : canEdit ? (
-              <button type="button" className="text-slate-400 hover:text-red-600" title="Xóa" onClick={() => window.confirm('Xóa buổi phỏng vấn này?') && dataService.deleteInterview(v.id).then(load, (e) => setError(e instanceof Error ? e.message : 'Không xóa được.'))}>
+              <button type="button" className="text-slate-500 hover:text-red-600" title="Xóa" onClick={() => window.confirm('Xóa buổi phỏng vấn này?') && dataService.deleteInterview(v.id).then(load, (e) => setError(e instanceof Error ? e.message : 'Không xóa được.'))}>
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             ) : null}
@@ -119,7 +119,7 @@ const HiringBox: React.FC<{ candidate: CandidateRecord; candidateId: number; can
               <input type="checkbox" checked={it.done} disabled={!canEdit || st.confirmed} onChange={(e) => run(() => dataService.setHiringItem(candidateId, it.key, e.target.checked, candidate), 'Đã lưu.')} />
             )}
             <span className={it.done ? 'text-slate-900' : 'text-slate-500'}>{it.label}</span>
-            {it.auto && <span className="text-[10px] text-slate-400">tự động</span>}
+            {it.auto && <span className="text-xs text-slate-500">tự động</span>}
           </li>
         ))}
       </ul>

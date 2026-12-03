@@ -90,7 +90,7 @@ export const TaskList: React.FC<{ tasks: TaskItem[]; today: string; onChanged: (
       setError(e instanceof Error ? e.message : 'Không thực hiện được.');
     }
   };
-  if (!tasks.length) return <p className="text-xs text-slate-400 py-3">Không có công việc.</p>;
+  if (!tasks.length) return <p className="text-xs text-slate-500 py-3">Không có công việc.</p>;
   return (
     <div className="overflow-x-auto">
       {error && <p className="text-xs text-red-700 mb-1">{error}</p>}
@@ -103,16 +103,16 @@ export const TaskList: React.FC<{ tasks: TaskItem[]; today: string; onChanged: (
                 <td className="py-1.5 pr-2 w-6">
                   <input type="checkbox" checked={t.status === 'done'} onChange={(e) => act(() => dataService.updateTask(t.id, { status: e.target.checked ? 'done' : 'open' }))} title="Đánh dấu đã xong" />
                 </td>
-                <td className={`py-1.5 pr-2 min-w-[180px] ${t.status === 'done' ? 'line-through text-slate-400' : 'font-medium text-slate-900'}`} data-no-i18n>
+                <td className={`py-1.5 pr-2 min-w-[180px] ${t.status === 'done' ? 'line-through text-slate-500' : 'font-medium text-slate-900'}`} data-no-i18n>
                   {t.title}
-                  {t.note && <div className="text-[11px] text-slate-500 font-normal">{t.note}</div>}
+                  {t.note && <div className="text-xs text-slate-500 font-normal">{t.note}</div>}
                 </td>
                 <td className="py-1.5 pr-2 text-slate-600 whitespace-nowrap">{t.type}</td>
                 <td className={`py-1.5 pr-2 whitespace-nowrap ${late ? 'text-red-700 font-bold' : 'text-slate-700'}`} data-no-i18n>
                   {fmtIso(t.due)} {t.due_time}
-                  {late && <span className="ml-1 text-[10px]">quá hạn</span>}
+                  {late && <span className="ml-1 text-xs">quá hạn</span>}
                 </td>
-                <td className="py-1.5 pr-2"><span className={`px-1.5 py-0.5 rounded text-[11px] ${PRIO_CLS[t.priority] || ''}`}>{t.priority}</span></td>
+                <td className="py-1.5 pr-2"><span className={`px-1.5 py-0.5 rounded text-xs ${PRIO_CLS[t.priority] || ''}`}>{t.priority}</span></td>
                 {showCandidate && (
                   <td className="py-1.5 pr-2 whitespace-nowrap" data-no-i18n>
                     {t.candidate_id ? (
@@ -122,7 +122,7 @@ export const TaskList: React.FC<{ tasks: TaskItem[]; today: string; onChanged: (
                 )}
                 <td className="py-1.5 pr-2 text-slate-500" data-no-i18n>{t.owner}</td>
                 <td className="py-1.5 w-6">
-                  <button type="button" onClick={() => window.confirm(`Xóa công việc "${t.title}"?`) && act(() => dataService.deleteTask(t.id))} className="text-slate-400 hover:text-red-600" title="Xóa">
+                  <button type="button" onClick={() => window.confirm(`Xóa công việc "${t.title}"?`) && act(() => dataService.deleteTask(t.id))} className="text-slate-500 hover:text-red-600" title="Xóa">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </td>
@@ -161,7 +161,7 @@ export const TasksView: React.FC<{ user: UserProfile; onOpenCandidate: (id: numb
       <div className="bg-white border border-slate-200 rounded-lg p-4">
         <h3 className="text-sm font-bold text-slate-900 mb-2">Thêm công việc</h3>
         <TaskForm user={user} onSaved={load} />
-        <p className="text-[11px] text-slate-500 mt-2">Việc gắn với một ứng viên thì thêm ở mục “Công việc” trong cửa sổ chi tiết hồ sơ.</p>
+        <p className="text-xs text-slate-500 mt-2">Việc gắn với một ứng viên thì thêm ở mục “Công việc” trong cửa sổ chi tiết hồ sơ.</p>
       </div>
       <div className="bg-white border border-slate-200 rounded-lg p-4">
         <div className="flex flex-wrap gap-2 mb-3">

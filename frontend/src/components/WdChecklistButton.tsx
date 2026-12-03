@@ -67,7 +67,7 @@ export const WdChecklistButton: React.FC<{
               <span className="text-[12px] text-slate-600 font-mono-tabular">{sum.done + sum.cutOff}/{WD_STEPS.length} bước</span>
             </>
           ) : steps === null ? (
-            <span className="text-[12px] text-slate-400">Đang tải...</span>
+            <span className="text-[12px] text-slate-500">Đang tải...</span>
           ) : (
             <span className="text-[12px] text-slate-500">Chưa có bước nào được đánh dấu</span>
           )}

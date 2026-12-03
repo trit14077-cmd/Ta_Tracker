@@ -52,18 +52,18 @@ export const CommentsPanel: React.FC<{ candidateId: number; user: UserProfile; r
   return (
     <section>
       <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 pb-1 border-b border-slate-200">
-        Bình luận nội bộ <span className="font-normal normal-case text-slate-400">({items.length}) · không hiển thị cho ứng viên</span>
+        Bình luận nội bộ <span className="font-normal normal-case text-slate-500">({items.length}) · không hiển thị cho ứng viên</span>
       </h3>
       {error && <p className="mb-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">{error}</p>}
       <ul className="space-y-2">
-        {items.length === 0 && <li className="text-xs text-slate-400">Chưa có bình luận nào.</li>}
+        {items.length === 0 && <li className="text-xs text-slate-500">Chưa có bình luận nào.</li>}
         {items.map((c) => (
           <li key={c.id} className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
-            <div className="flex items-center gap-2 text-[11px] text-slate-500">
+            <div className="flex items-center gap-2 text-xs text-slate-500">
               <b className="text-slate-700">{c.author_username}</b>
               <span>{c.author_role === 'admin' ? 'Admin' : 'TA'}</span>
               <span>· {fmtTime(c.created_at)}</span>
-              {c.updated_at && <span className="text-slate-400">· đã sửa {fmtTime(c.updated_at)}</span>}
+              {c.updated_at && <span className="text-slate-500">· đã sửa {fmtTime(c.updated_at)}</span>}
               {!readOnly && canChange(c) && editing !== c.id && (
                 <span className="ml-auto inline-flex gap-1">
                   <button type="button" title="Sửa" className="p-1 hover:text-blue-600" onClick={() => { setEditing(c.id); setEditText(c.body); }}>

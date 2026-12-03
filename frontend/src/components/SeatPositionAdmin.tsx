@@ -36,7 +36,7 @@ const AddForm: React.FC<{ all: SeatPositionRow[]; onCancel: () => void; onSaved:
     <form onSubmit={save} className="border border-blue-200 bg-blue-50/40 rounded-lg p-3 space-y-2">
       <div className="text-xs font-semibold text-slate-700">Thêm vị trí / thêm ranking cho vị trí có sẵn</div>
       <label className="block">
-        <span className="block text-[11px] text-slate-600 mb-0.5">Vị trí theo AP (JOB) *</span>
+        <span className="block text-xs text-slate-600 mb-0.5">Vị trí theo AP (JOB) *</span>
         <input
           className={`w-full border rounded-md px-2 py-1 text-xs ${errors.vi_tri_ap ? 'border-red-400' : 'border-slate-300'}`}
           value={name}
@@ -44,10 +44,10 @@ const AddForm: React.FC<{ all: SeatPositionRow[]; onCancel: () => void; onSaved:
           onChange={(e) => setName(e.target.value)}
         />
         <datalist id="seat-pos-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
-        {errors.vi_tri_ap && <span className="block text-[11px] text-red-600 mt-0.5">{errors.vi_tri_ap}</span>}
+        {errors.vi_tri_ap && <span className="block text-xs text-red-600 mt-0.5">{errors.vi_tri_ap}</span>}
       </label>
       <div>
-        <span className="block text-[11px] text-slate-600 mb-0.5">Ranking *</span>
+        <span className="block text-xs text-slate-600 mb-0.5">Ranking *</span>
         <div className="flex flex-wrap gap-1.5">
           {SEAT_RANKING_CODES.map((r) => (
             <label key={r} className={`px-2 py-0.5 rounded border text-xs cursor-pointer ${picked.has(r) ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 text-slate-700'}`}>
@@ -56,7 +56,7 @@ const AddForm: React.FC<{ all: SeatPositionRow[]; onCancel: () => void; onSaved:
             </label>
           ))}
         </div>
-        {errors.ranking_ap && <span className="block text-[11px] text-red-600 mt-0.5">{errors.ranking_ap}</span>}
+        {errors.ranking_ap && <span className="block text-xs text-red-600 mt-0.5">{errors.ranking_ap}</span>}
       </div>
       {failure && <div className="text-xs text-red-700">{failure}</div>}
       <div className="flex gap-2 justify-end">
@@ -177,7 +177,7 @@ export const SeatPositionAdmin: React.FC<{ onClose: () => void }> = ({ onClose }
             />
           )}
 
-          <div className="text-[11px] text-slate-500">Bấm tên vị trí để đổi tên. Bấm nhãn ranking để tắt/bật, bấm × để xóa.</div>
+          <div className="text-xs text-slate-500">Bấm tên vị trí để đổi tên. Bấm nhãn ranking để tắt/bật, bấm × để xóa.</div>
           <div className="border border-slate-200 rounded-lg overflow-x-auto">
             <table className="min-w-full text-xs">
               <thead className="bg-slate-50 text-slate-600">
@@ -201,11 +201,11 @@ export const SeatPositionAdmin: React.FC<{ onClose: () => void }> = ({ onClose }
                     <td className="px-2 py-1.5">
                       <div className="flex flex-wrap gap-1">
                         {g.list.map((r) => (
-                          <span key={r.id} className={`inline-flex items-center rounded border ${r.active ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-slate-100 text-slate-400 line-through'}`}>
+                          <span key={r.id} className={`inline-flex items-center rounded border ${r.active ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-slate-100 text-slate-500 line-through'}`}>
                             <button type="button" disabled={busy} onClick={() => toggle(r)} title={r.active ? 'Tắt' : 'Bật lại'} className="px-1.5 py-0.5">
                               {r.ranking}
                             </button>
-                            <button type="button" disabled={busy} onClick={() => remove(r)} title="Xóa" aria-label="Xóa" className="px-1 py-0.5 text-slate-400 hover:text-red-600">
+                            <button type="button" disabled={busy} onClick={() => remove(r)} title="Xóa" aria-label="Xóa" className="px-1 py-0.5 text-slate-500 hover:text-red-600">
                               <X className="w-3 h-3" />
                             </button>
                           </span>

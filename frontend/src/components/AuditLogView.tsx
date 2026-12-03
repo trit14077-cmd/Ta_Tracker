@@ -57,7 +57,7 @@ export const AuditLogView: React.FC = () => {
 
         <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={candidateCode}
@@ -139,7 +139,7 @@ export const AuditLogView: React.FC = () => {
                       </td>
                       <td className="py-2 px-3 font-medium text-slate-900">
                         {log.actor_username}{' '}
-                        <span className="text-slate-400">({log.actor_role})</span>
+                        <span className="text-slate-500">({log.actor_role})</span>
                       </td>
                       <td className="py-2 px-3 font-mono-tabular font-semibold text-blue-700">
                         {log.action}

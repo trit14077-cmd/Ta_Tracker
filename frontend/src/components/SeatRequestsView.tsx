@@ -57,7 +57,7 @@ const SeatSummaryPanel: React.FC<{ rows: SeatSummaryRow[] }> = ({ rows }) => {
           </tr>
         </thead>
         <tbody>
-          {groups.length === 0 && <tr><td colSpan={SEAT_STATUSES.length + 3} className="px-3 py-4 text-center text-slate-400">Chưa có dữ liệu.</td></tr>}
+          {groups.length === 0 && <tr><td colSpan={SEAT_STATUSES.length + 3} className="px-3 py-4 text-center text-slate-500">Chưa có dữ liệu.</td></tr>}
           {groups.map((g) => (
             <tr key={`${g.thang}|${g.ta}`} className="border-t border-slate-100">
               <td className="px-3 py-1.5">{g.thang.slice(5)}/{g.thang.slice(0, 4)}</td>
@@ -118,7 +118,7 @@ const OrgSelect: React.FC<{ level: SeatOrgLevel; paths: SeatOrgPath[]; values: F
   const stale = Boolean(cur) && !options.includes(cur);
   const disabled = !cur && options.length === 0;
   return (
-    <select className={`${inputCls} disabled:bg-slate-50 disabled:text-slate-400`} value={cur} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+    <select className={`${inputCls} disabled:bg-slate-50 disabled:text-slate-500`} value={cur} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
       <option value="">{disabled ? '— Không có —' : level === 'ban' ? '— Chọn —' : '— Để trống —'}</option>
       {stale && <option value={cur}>{cur} (không có trong danh mục)</option>}
       {options.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -218,7 +218,7 @@ const SeatForm: React.FC<{ initial: SeatRequest | null; onClose: () => void; onS
                     <option value={vungLocked}>{vungLocked}</option>
                     {values.vung && values.vung !== vungLocked && <option value={values.vung}>{values.vung} (sai vùng)</option>}
                   </select>
-                  <span className="block text-[11px] text-slate-500 mt-0.5">Theo Đội đã chọn.</span>
+                  <span className="block text-xs text-slate-500 mt-0.5">Theo Đội đã chọn.</span>
                 </>
               ) : f.key === 'vi_tri_ap' && positions ? (
                 <SearchableSelect
@@ -229,7 +229,7 @@ const SeatForm: React.FC<{ initial: SeatRequest | null; onClose: () => void; onS
                   error={Boolean(errors.vi_tri_ap)}
                 />
               ) : f.key === 'ranking_ap' && rankingList ? (
-                <select className={`${inputCls} disabled:bg-slate-50 disabled:text-slate-400`} value={values.ranking_ap} disabled={!values.vi_tri_ap} onChange={(e) => set('ranking_ap', e.target.value)}>
+                <select className={`${inputCls} disabled:bg-slate-50 disabled:text-slate-500`} value={values.ranking_ap} disabled={!values.vi_tri_ap} onChange={(e) => set('ranking_ap', e.target.value)}>
                   <option value="">{values.vi_tri_ap ? '— Chọn —' : '— Chọn vị trí trước —'}</option>
                   {values.ranking_ap && !rankingList.includes(values.ranking_ap) && <option value={values.ranking_ap}>{values.ranking_ap} (không thuộc vị trí)</option>}
                   {rankingList.map((o) => <option key={o} value={o}>{o}</option>)}

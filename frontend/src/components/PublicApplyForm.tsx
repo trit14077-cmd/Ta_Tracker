@@ -183,7 +183,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
     }
   };
 
-  const input = 'w-full px-3.5 py-3 text-[15px] text-slate-900 border rounded-lg bg-white placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-[#0B4A9E] transition-colors';
+  const input = 'w-full px-3.5 py-3 text-[15px] text-slate-900 border rounded-lg bg-white placeholder:text-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-[#0B4A9E] transition-colors';
   const border = (k: keyof Errors) => (errors[k] ? 'border-red-400' : 'border-slate-300');
   const label = 'block text-[13px] font-semibold text-slate-700 mb-1.5';
   const err = (k: keyof Errors) => (errors[k] ? <p className="mt-1.5 text-xs text-red-600">{errors[k]}</p> : null);
@@ -476,7 +476,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
               <details key={q} className="group py-5">
                 <summary className="flex items-center justify-between gap-4 cursor-pointer list-none text-base font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
                   {q}
-                  <ChevronDown className="w-5 h-5 text-slate-400 shrink-0 transition-transform group-open:rotate-180" />
+                  <ChevronDown className="w-5 h-5 text-slate-500 shrink-0 transition-transform group-open:rotate-180" />
                 </summary>
                 <p className="mt-3 text-[15px] leading-relaxed text-slate-600">{a}</p>
               </details>

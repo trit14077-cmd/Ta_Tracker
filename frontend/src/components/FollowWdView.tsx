@@ -304,7 +304,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     <div className={`${card} p-3 flex flex-wrap items-center gap-3`}>
       {sub !== 'overview' && (
         <div className="relative flex-1 min-w-[260px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -407,7 +407,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                 </tr>
               ))}
               {data.length === 0 && (
-                <tr><td colSpan={5} className="px-5 py-8 text-center text-slate-400">Chưa có dữ liệu</td></tr>
+                <tr><td colSpan={5} className="px-5 py-8 text-center text-slate-500">Chưa có dữ liệu</td></tr>
               )}
             </tbody>
           </table>
@@ -521,7 +521,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                 );
               })}
               {stepRows.length === 0 && (
-                <tr><td colSpan={5} className="px-5 py-8 text-center text-slate-400">Chưa có bước nào đang In-Progress trong checklist (trong bộ lọc hiện tại).</td></tr>
+                <tr><td colSpan={5} className="px-5 py-8 text-center text-slate-500">Chưa có bước nào đang In-Progress trong checklist (trong bộ lọc hiện tại).</td></tr>
               )}
             </tbody>
           </table>
@@ -543,7 +543,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
               noPay.map((r) => (
                 <p key={r.id} className="border-b border-slate-100 pb-2">
                   <strong className="font-mono-tabular text-slate-900">{s(r, 'emp_id') || s(r, 'candidate_code')}</strong>{' '}
-                  {s(r, 'full_name')} <span className="text-slate-400">· {s(r, 'site')}</span>
+                  {s(r, 'full_name')} <span className="text-slate-500">· {s(r, 'site')}</span>
                 </p>
               ))
             )}
@@ -605,7 +605,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                     <span className="font-mono-tabular font-bold text-slate-900">{s(r, 'emp_id') || s(r, 'candidate_code')}</span>{' '}
                     <span className="text-slate-500">{s(r, 'full_name')}</span>
                     {step && <span className="block text-[12px] text-slate-500 truncate">{step}{days !== null && days > 0 ? ` · ${days} ngày` : ''}</span>}
-                    {overdue && <span className="ml-1.5 text-[10px] font-bold text-red-600 bg-red-50 rounded px-1">quá hạn</span>}
+                    {overdue && <span className="ml-1.5 text-xs font-bold text-red-600 bg-red-50 rounded px-1">quá hạn</span>}
                   </div>
                 );
               })}
@@ -808,7 +808,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                     {canEditRow(r) && <input type="checkbox" aria-label="Chọn hồ sơ" checked={sel.has(Number(r.id))} onChange={() => toggleOne(Number(r.id))} />}
                   </td>
                   <td className={`pl-4 pr-3 py-2.5 border-l-4 ${STATUS_STRIPE[st] || 'border-l-slate-300'} font-mono-tabular font-bold text-blue-700`}>
-                    {s(r, 'emp_id') || <span className="text-slate-400">{s(r, 'candidate_code')}</span>}
+                    {s(r, 'emp_id') || <span className="text-slate-500">{s(r, 'candidate_code')}</span>}
                   </td>
                   <td className="px-4 py-2.5 font-bold text-slate-900">{s(r, 'full_name')}</td>
                   <td className="px-4 py-2.5 min-w-[150px]">
@@ -846,7 +846,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
               );
             })}
             {listRows.length === 0 && (
-              <tr><td colSpan={17} className="px-4 py-10 text-center text-slate-400">Chưa có ai ở trạng thái Joined khớp bộ lọc.</td></tr>
+              <tr><td colSpan={17} className="px-4 py-10 text-center text-slate-500">Chưa có ai ở trạng thái Joined khớp bộ lọc.</td></tr>
             )}
           </tbody>
         </table>

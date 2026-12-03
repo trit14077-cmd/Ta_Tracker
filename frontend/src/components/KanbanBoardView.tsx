@@ -280,18 +280,18 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
         <History className="w-3.5 h-3.5" /> Lịch sử chuyển vòng
       </h3>
       {history === null ? (
-        <p className="text-[11px] text-slate-500">Đang tải...</p>
+        <p className="text-xs text-slate-500">Đang tải...</p>
       ) : history.length === 0 ? (
-        <p className="text-[11px] text-slate-500">Chưa có lần chuyển vòng nào bằng Kanban.</p>
+        <p className="text-xs text-slate-500">Chưa có lần chuyển vòng nào bằng Kanban.</p>
       ) : (
         <ol className="space-y-1.5">
           {history.map((h) => (
-            <li key={h.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-700">
+            <li key={h.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-700">
               <span className="font-mono-tabular text-slate-500">{fmtTime(h.created_at)}</span>
               <span className="font-semibold text-slate-900">{h.actor_username}</span>
               <span className="inline-flex items-center gap-1">
                 <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200">{h.from_box ? colLabel(h.from_box) : '—'}</span>
-                <ArrowRight className="w-3 h-3 text-slate-400" />
+                <ArrowRight className="w-3 h-3 text-slate-500" />
                 <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold">{h.to_box ? colLabel(h.to_box) : '—'}</span>
               </span>
             </li>
@@ -310,7 +310,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
       <div className="bg-white border border-slate-200 rounded-lg p-3 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2.5 items-end">
         {isAdmin && (
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">PIC phụ trách</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">PIC phụ trách</label>
             <select value={pic} onChange={(e) => setPic(e.target.value)} className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
               <option value="">Tất cả PIC</option>
               {(dropdowns.lists.pic || []).map((o) => (
@@ -320,7 +320,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
           </div>
         )}
         <div>
-          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Vị trí (Position)</label>
+          <label className="block text-xs font-semibold text-slate-600 mb-1">Vị trí (Position)</label>
           <select value={position} onChange={(e) => setPosition(e.target.value)} className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
             <option value="">Tất cả vị trí</option>
             {(dropdowns.lists.position || []).map((o) => (
@@ -329,7 +329,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
           </select>
         </div>
         <div>
-          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Khu vực (Region)</label>
+          <label className="block text-xs font-semibold text-slate-600 mb-1">Khu vực (Region)</label>
           <select value={region} onChange={(e) => setRegion(e.target.value)} className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
             <option value="">Tất cả khu vực</option>
             {(dropdowns.lists.region || []).map((o) => (
@@ -362,7 +362,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
         <span className="inline-flex flex-wrap items-center gap-1.5">
           {counts ? <><strong className="text-slate-800" data-no-i18n>{totalAll.toLocaleString('vi-VN')}</strong> ứng viên đang theo dõi (không gồm hồ sơ đã lưu trữ).</> : ' '}
           {q && (
@@ -428,15 +428,15 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                     {c ? c.total.toLocaleString('vi-VN') : '—'}
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-600 leading-tight">{col.sub}</div>
-                {c && c.failed > 0 && <div className="text-[11px] font-semibold text-red-700 mt-0.5">{c.failed} đã rớt</div>}
+                <div className="text-xs text-slate-600 leading-tight">{col.sub}</div>
+                {c && c.failed > 0 && <div className="text-xs font-semibold text-red-700 mt-0.5">{c.failed} đã rớt</div>}
               </header>
 
               <div className={`flex-1 p-2 space-y-2 overflow-y-auto min-h-[180px] max-h-[calc(100vh-330px)] ${ok ? st.drop : ''}`}>
                 {loading && !cards.length ? (
                   Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-24 rounded-md bg-slate-100 animate-pulse" />)
                 ) : !cards.length ? (
-                  <p className="text-[11px] text-slate-400 text-center py-6">Không có ứng viên</p>
+                  <p className="text-xs text-slate-500 text-center py-6">Không có ứng viên</p>
                 ) : (
                   cards.map((card) => {
                     const failed = card.failed_at as FailStage | '';
@@ -466,29 +466,29 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                         } ${movable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${drag?.card.id === card.id ? 'opacity-40' : ''} ${saving.has(card.id) ? 'opacity-60 animate-pulse' : ''}`}
                       >
                         <div className="flex items-start justify-between gap-1.5">
-                          <span className="font-mono-tabular text-[11px] font-semibold text-slate-500" data-no-i18n>{card.candidate_code}</span>
+                          <span className="font-mono-tabular text-xs font-semibold text-slate-500" data-no-i18n>{card.candidate_code}</span>
                           <span className="flex items-center gap-1">
-                            {failed && <span className="text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 rounded px-1">Rớt {FAIL_LABEL[failed]}</span>}
+                            {failed && <span className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded px-1">Rớt {FAIL_LABEL[failed]}</span>}
                             {opening === card.id && <LoaderCircle className="w-3.5 h-3.5 text-blue-600 animate-spin" />}
                             {movable && <GripVertical className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-500" />}
                           </span>
                         </div>
                         <div className="mt-0.5 text-[13px] font-bold text-slate-900 leading-snug break-words" data-no-i18n>{card.full_name || '—'}</div>
-                        <dl className="mt-1.5 space-y-0.5 text-[11px] text-slate-600">
+                        <dl className="mt-1.5 space-y-0.5 text-xs text-slate-600">
                           <div className="flex items-center gap-1.5" data-no-i18n>
-                            <Phone className="w-3 h-3 shrink-0 text-slate-400" />
+                            <Phone className="w-3 h-3 shrink-0 text-slate-500" />
                             <span className="font-mono-tabular">{card.phone || '—'}</span>
                           </div>
                           <div className="flex items-center gap-1.5 min-w-0" data-no-i18n>
-                            <Briefcase className="w-3 h-3 shrink-0 text-slate-400" />
+                            <Briefcase className="w-3 h-3 shrink-0 text-slate-500" />
                             <span className="truncate">{card.position || '—'}</span>
                           </div>
                           <div className="flex items-center gap-1.5 min-w-0" data-no-i18n>
-                            <UserRound className="w-3 h-3 shrink-0 text-slate-400" />
+                            <UserRound className="w-3 h-3 shrink-0 text-slate-500" />
                             <span className="truncate">{card.pic || '—'}</span>
                           </div>
                           <div className="flex items-center gap-1.5 min-w-0" data-no-i18n>
-                            <MapPin className="w-3 h-3 shrink-0 text-slate-400" />
+                            <MapPin className="w-3 h-3 shrink-0 text-slate-500" />
                             <span className="truncate" title={[card.site, card.location, card.region].filter(Boolean).join(' · ')}>
                               {[card.site, card.location].filter(Boolean).join(' · ') || card.region || '—'}
                             </span>
@@ -506,7 +506,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                               const to = e.target.value as BoardCol;
                               if (to) requestMove(card, col.key, to);
                             }}
-                            className="mt-2 w-full px-2 py-1 text-[11px] border border-slate-200 rounded bg-slate-50 text-slate-600 hover:border-slate-300"
+                            className="mt-2 w-full px-2 py-1 text-xs border border-slate-200 rounded bg-slate-50 text-slate-600 hover:border-slate-300"
                           >
                             <option value="">Chuyển sang...</option>
                             {forward.map((b) => (
@@ -523,7 +523,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                     type="button"
                     disabled={moreBusy === col.key}
                     onClick={() => loadMore(col.key)}
-                    className="w-full py-1.5 text-[11px] font-semibold text-blue-700 border border-dashed border-blue-200 rounded hover:bg-blue-50 disabled:opacity-60"
+                    className="w-full py-1.5 text-xs font-semibold text-blue-700 border border-dashed border-blue-200 rounded hover:bg-blue-50 disabled:opacity-60"
                   >
                     {moreBusy === col.key ? 'Đang tải...' : `Tải thêm (còn ${remaining.toLocaleString('vi-VN')})`}
                   </button>
@@ -553,7 +553,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
               </p>
               <div className="flex items-center gap-2">
                 <span className={`px-2 py-1 rounded font-semibold ${COL_STYLE[pending.from].count}`}>{colLabel(pending.from)}</span>
-                <ArrowRight className="w-4 h-4 text-slate-400" />
+                <ArrowRight className="w-4 h-4 text-slate-500" />
                 <span className={`px-2 py-1 rounded font-semibold ${COL_STYLE[pending.to].count}`}>{colLabel(pending.to)}</span>
               </div>
               <div>
@@ -566,7 +566,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                   ))}
                 </ul>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Ngày, giờ và lý do không tự điền. Thao tác được ghi vào Nhật ký thay đổi (người thực hiện, thời gian, vòng trước và sau).
               </p>
             </div>

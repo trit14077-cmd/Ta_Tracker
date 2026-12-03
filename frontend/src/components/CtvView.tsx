@@ -107,13 +107,13 @@ export function CtvView({ user }: { user: UserProfile }) {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={5} className="px-2 py-3 text-slate-400">Đang tải...</td></tr>
+                <tr><td colSpan={5} className="px-2 py-3 text-slate-500">Đang tải...</td></tr>
               ) : shown.length === 0 ? (
-                <tr><td colSpan={5} className="px-2 py-3 text-slate-400 italic">Chưa có CTV nào.</td></tr>
+                <tr><td colSpan={5} className="px-2 py-3 text-slate-500 italic">Chưa có CTV nào.</td></tr>
               ) : shown.map((c) => {
                 const p = perf.get(c.id);
                 return (
-                  <tr key={c.id} className={`border-t border-slate-100 cursor-pointer hover:bg-slate-50 ${c.id === selected ? 'bg-blue-50' : ''} ${c.active ? '' : 'text-slate-400'}`}
+                  <tr key={c.id} className={`border-t border-slate-100 cursor-pointer hover:bg-slate-50 ${c.id === selected ? 'bg-blue-50' : ''} ${c.active ? '' : 'text-slate-500'}`}
                     onClick={() => { setSelected(c.id); setDraft(null); }}>
                     <td className="px-2 py-1.5 font-medium">{c.name}</td>
                     <td className="px-2 py-1.5">{c.phone}</td>
@@ -134,7 +134,7 @@ export function CtvView({ user }: { user: UserProfile }) {
             <CtvDetail key={sel.id} ctv={sel} canEdit={canEdit(sel)} isAdmin={isAdmin} perf={perf.get(sel.id)} records={records.filter((r) => r.freelancer_id === sel.id)}
               busy={busy} setNotice={setNotice} onEdit={() => setDraft({ ...sel })} />
           ) : (
-            <p className="text-xs text-slate-400 italic">Chọn một CTV để xem hồ sơ, hoặc bấm Thêm CTV.</p>
+            <p className="text-xs text-slate-500 italic">Chọn một CTV để xem hồ sơ, hoặc bấm Thêm CTV.</p>
           )}
         </div>
       </div>
@@ -147,7 +147,7 @@ function CtvForm({ draft, isAdmin, pics, busy, onChange, onSave, onCancel }: {
 }) {
   const set = <K extends keyof CtvInput>(k: K, v: CtvInput[K]) => onChange({ ...draft, [k]: v });
   const field = (label: string, node: React.ReactNode) => (
-    <label className="block space-y-0.5"><span className="text-[11px] font-medium text-slate-500">{label}</span>{node}</label>
+    <label className="block space-y-0.5"><span className="text-xs font-medium text-slate-500">{label}</span>{node}</label>
   );
   return (
     <div className="space-y-2">
@@ -186,13 +186,13 @@ function CtvDetail({ ctv, canEdit, isAdmin, perf, records, busy, setNotice, onEd
   ctv: Ctv; canEdit: boolean; isAdmin: boolean; perf: CtvPerformance | undefined;
   records: CtvRecord[]; busy: boolean; setNotice: (n: Notice) => void; onEdit: () => void;
 }) {
-  const info = (k: string, v: string) => (<div><div className="text-[11px] text-slate-500">{k}</div><div className="text-xs text-slate-800 break-words">{v || '—'}</div></div>);
+  const info = (k: string, v: string) => (<div><div className="text-xs text-slate-500">{k}</div><div className="text-xs text-slate-800 break-words">{v || '—'}</div></div>);
   return (
     <>
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="text-sm font-semibold text-slate-800">{ctv.name}</div>
-          {!ctv.active && <div className="text-[11px] text-slate-500">Ngừng hoạt động</div>}
+          {!ctv.active && <div className="text-xs text-slate-500">Ngừng hoạt động</div>}
         </div>
         {canEdit && <button className={btnGhost} disabled={busy} onClick={onEdit}>Sửa</button>}
       </div>
@@ -207,19 +207,19 @@ function CtvDetail({ ctv, canEdit, isAdmin, perf, records, busy, setNotice, onEd
       {ctv.note && <p className="text-xs text-slate-600 whitespace-pre-wrap">{ctv.note}</p>}
 
       <section className="space-y-1">
-        <div className="text-[11px] font-medium text-slate-500">Hiệu quả</div>
+        <div className="text-xs font-medium text-slate-500">Hiệu quả</div>
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-xs">
           {([['Giới thiệu', perf?.referred ?? 0], ['Joined', perf?.joined ?? 0], ['Đã nghỉ', perf?.resigned ?? 0], ['Passed', perf?.passed ?? 0], ['Failed', perf?.failed ?? 0], ['Tỷ lệ Joined', pct(perf?.joinRate ?? 0)]] as [string, number | string][]).map(([k, v]) => (
-            <div key={k} className="border border-slate-200 rounded-md py-1"><div className="font-semibold text-slate-800">{v}</div><div className="text-[11px] text-slate-500">{k}</div></div>
+            <div key={k} className="border border-slate-200 rounded-md py-1"><div className="font-semibold text-slate-800">{v}</div><div className="text-xs text-slate-500">{k}</div></div>
           ))}
         </div>
         {records.length > 0 && (
           <ul className="max-h-40 overflow-y-auto divide-y divide-slate-100 text-xs border border-slate-200 rounded-md">
             {records.map((r) => (
               <li key={r.record_id} className="flex items-center gap-2 px-2 py-1">
-                <span className="font-mono text-[11px] text-slate-500">{r.candidate_code}</span>
+                <span className="font-mono text-xs text-slate-500">{r.candidate_code}</span>
                 <span className="min-w-0 flex-1 truncate">{r.full_name} · {r.position}</span>
-                <span className="text-[11px] text-slate-500">{r.ob_status || '—'}</span>
+                <span className="text-xs text-slate-500">{r.ob_status || '—'}</span>
               </li>
             ))}
           </ul>
@@ -247,7 +247,7 @@ function CtvFiles({ ctvId, canEdit, setNotice }: { ctvId: number; canEdit: boole
   return (
     <section className="space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <div className="text-[11px] font-medium text-slate-500">File hồ sơ</div>
+        <div className="text-xs font-medium text-slate-500">File hồ sơ</div>
         {canEdit && (
           <>
             <input ref={pick} type="file" multiple accept={FILE_ACCEPT} className="hidden" onChange={(e) => {
@@ -259,14 +259,14 @@ function CtvFiles({ ctvId, canEdit, setNotice }: { ctvId: number; canEdit: boole
           </>
         )}
       </div>
-      {files.length === 0 ? <p className="text-xs text-slate-400 italic">Chưa có file hồ sơ.</p> : (
+      {files.length === 0 ? <p className="text-xs text-slate-500 italic">Chưa có file hồ sơ.</p> : (
         <ul className="space-y-1">
           {files.map((f) => (
             <li key={f.id} className="flex items-center gap-2 text-xs border border-slate-200 rounded-md px-2 py-1.5">
               <Paperclip className="w-3.5 h-3.5 shrink-0 text-slate-500" />
               <button className="min-w-0 flex-1 text-left text-blue-700 hover:underline truncate" title={f.name}
                 onClick={() => void ctvService.fileUrl(f).then((u) => window.open(u, '_blank', 'noopener')).catch((e: Error) => setNotice({ ok: false, text: e.message }))}>{f.name}</button>
-              <span className="shrink-0 text-[11px] text-slate-500">{formatSize(f.size)}</span>
+              <span className="shrink-0 text-xs text-slate-500">{formatSize(f.size)}</span>
               {canEdit && (
                 <button title="Xóa" disabled={busy} className="p-1 text-slate-600 hover:text-red-700" onClick={() => {
                   if (!window.confirm(`Xóa file ${f.name}?`)) return;
@@ -304,10 +304,10 @@ function CtvPayments({ ctvId, isAdmin, setNotice }: { ctvId: number; isAdmin: bo
   return (
     <section className="space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <div className="text-[11px] font-medium text-slate-500">Trả tiền theo kỳ</div>
-        <div className="text-[11px] text-slate-500">Đã trả {money(totals.paid)} · Chưa trả {money(totals.unpaid)}</div>
+        <div className="text-xs font-medium text-slate-500">Trả tiền theo kỳ</div>
+        <div className="text-xs text-slate-500">Đã trả {money(totals.paid)} · Chưa trả {money(totals.unpaid)}</div>
       </div>
-      {periods.length === 0 ? <p className="text-xs text-slate-400 italic">Chưa có khoản nào.</p> : (
+      {periods.length === 0 ? <p className="text-xs text-slate-500 italic">Chưa có khoản nào.</p> : (
         <table className="w-full text-xs border border-slate-200 rounded-md">
           <thead className="bg-slate-50 text-slate-500">
             <tr>

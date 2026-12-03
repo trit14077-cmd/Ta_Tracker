@@ -6,6 +6,12 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  'Nhóm cột': 'Column groups',
+  'Tuyển dụng': 'Recruitment',
+  'Vận hành': 'Operations',
+  'Tiền thưởng và CTV': 'Bonus & CTV',
+  'Báo cáo': 'Reports',
+  'Cài đặt': 'Settings',
   'Chọn ngày trên lịch': 'Pick a date on the calendar',
   'Mở menu': 'Open menu',
   // ---- Chuyển bước ngay trong hộp chi tiết ứng viên (CandidateDetailModal, thay cho kéo thả trên điện thoại)

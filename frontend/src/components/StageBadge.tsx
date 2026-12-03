@@ -6,7 +6,7 @@ export const StageBadge: React.FC<{ candidate: Record<string, unknown> }> = ({ c
   const stage = currentStage(candidate);
   return (
     <span
-      className={`inline-block px-1.5 py-px rounded text-[10px] font-semibold leading-4 ${STAGE_CLASSES[stage]}`}
+      className={`inline-block px-1.5 py-px rounded text-xs font-semibold leading-4 ${STAGE_CLASSES[stage]}`}
       title={`Stage: ${STAGE_LABELS[stage].en}`}
     >
       {STAGE_LABELS[stage].vi}

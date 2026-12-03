@@ -22,7 +22,7 @@ const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md bor
 const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-[11px] text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 function defaultCutoff(period: string, today: string): string {
@@ -186,7 +186,7 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
         <Stat label="Tổng Onsite" value={fmtVnd(result.totals.amount)} />
       </div>
 
-      <div className="text-[11px] text-slate-500">
+      <div className="text-xs text-slate-500">
         Tick ngày TA đi onsite trong tháng của kỳ lương rồi bấm Lưu. Cột = TA có hồ sơ bonus bật cờ Onsite (tab Cấu hình). Kỳ đã chốt thì không sửa được ngày.
       </div>
 
@@ -206,14 +206,14 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
                 {result.rows.map((r) => (
                   <th key={r.pic} className="px-2 py-2 text-center font-medium whitespace-nowrap">
                     <div>{r.profile?.name || r.pic}</div>
-                    <div className="text-[10px] text-slate-400 font-normal">{r.pic}</div>
+                    <div className="text-xs text-slate-500 font-normal">{r.pic}</div>
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {days.map((d) => (
-                <tr key={d} className={`border-t border-slate-100 ${isWeekend(d) ? 'bg-slate-50 text-slate-400' : ''}`}>
+                <tr key={d} className={`border-t border-slate-100 ${isWeekend(d) ? 'bg-slate-50 text-slate-500' : ''}`}>
                   <td className="px-3 py-1 tabular-nums">{displayDateVn(d)}</td>
                   <td className="px-2 py-1">{weekdayShort(d)}</td>
                   {result.rows.map((r, i) => (

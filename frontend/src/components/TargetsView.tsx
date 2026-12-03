@@ -80,7 +80,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
         {type === 'month' && <input type="month" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={input} />}
         {type === 'year' && <input type="number" min={2000} max={2100} value={key} onChange={(e) => /^\d{4}$/.test(e.target.value) && setKey(e.target.value)} className={`${input} w-24`} />}
         {range && <span className="text-xs text-slate-500" data-no-i18n>{fmt(range[0])} – {fmt(range[1])}</span>}
-        <span className="ml-auto text-[11px] text-slate-500">Thực tế = số OB Joined có ngày OB trong kỳ.</span>
+        <span className="ml-auto text-xs text-slate-500">Thực tế = số OB Joined có ngày OB trong kỳ.</span>
       </div>
 
       {error && <p className="text-xs text-red-700">{error}</p>}
@@ -118,7 +118,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
                   </td>
                   {isAdmin && (
                     <td className="px-3 py-2 text-right">
-                      <button type="button" onClick={(e) => { e.stopPropagation(); if (window.confirm('Xóa target này?')) dataService.deleteTarget(t.id).then(load, (err) => setError(err instanceof Error ? err.message : 'Không xóa được.')); }} className="text-slate-400 hover:text-red-600" title="Xóa">
+                      <button type="button" onClick={(e) => { e.stopPropagation(); if (window.confirm('Xóa target này?')) dataService.deleteTarget(t.id).then(load, (err) => setError(err instanceof Error ? err.message : 'Không xóa được.')); }} className="text-slate-500 hover:text-red-600" title="Xóa">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </td>
@@ -128,7 +128,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-3 py-6 text-center text-slate-400">Chưa có target cho kỳ này.</td>
+                <td colSpan={7} className="px-3 py-6 text-center text-slate-500">Chưa có target cho kỳ này.</td>
               </tr>
             )}
           </tbody>
@@ -152,7 +152,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
             <button type="button" disabled={form.value === ''} onClick={save} className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded hover:bg-blue-700 disabled:opacity-50">Lưu target</button>
           </div>
           {msg && <p className="text-xs text-emerald-700 mt-1">{msg}</p>}
-          <p className="text-[11px] text-slate-500 mt-2">Cùng TA, vị trí và phòng ban thì lưu lại sẽ cập nhật target cũ. Bấm vào một dòng để sửa.</p>
+          <p className="text-xs text-slate-500 mt-2">Cùng TA, vị trí và phòng ban thì lưu lại sẽ cập nhật target cũ. Bấm vào một dòng để sửa.</p>
         </div>
       )}
     </div>

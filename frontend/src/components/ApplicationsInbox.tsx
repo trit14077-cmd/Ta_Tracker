@@ -217,15 +217,15 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
               </a>
             )}
           </div>
-          <p className="text-[11px] text-slate-500">Ứng viên mở link là điền được ngay, không cần đăng nhập. Hồ sơ gửi về nằm ở danh sách bên dưới, chưa vào danh sách ứng viên cho đến khi bạn bấm "Tạo hồ sơ".</p>
+          <p className="text-xs text-slate-500">Ứng viên mở link là điền được ngay, không cần đăng nhập. Hồ sơ gửi về nằm ở danh sách bên dưới, chưa vào danh sách ứng viên cho đến khi bạn bấm "Tạo hồ sơ".</p>
           {isAdmin && (
             <div className="pt-1">
-              <button type="button" onClick={() => setShowPageUrl((v) => !v)} className="text-[11px] font-semibold text-blue-700 underline">
+              <button type="button" onClick={() => setShowPageUrl((v) => !v)} className="text-xs font-semibold text-blue-700 underline">
                 {pageUrlSaved ? `Trang tuyển dụng của công ty: ${pageUrlSaved}` : 'Dùng tên miền của công ty cho link'}
               </button>
               {showPageUrl && (
                 <div className="mt-2 p-3 rounded-md border border-slate-200 bg-slate-50 space-y-2">
-                  <label htmlFor="page-url" className="block text-[11px] font-semibold text-slate-700">Địa chỉ trang tuyển dụng (đã đặt trang apply.html lên tên miền công ty)</label>
+                  <label htmlFor="page-url" className="block text-xs font-semibold text-slate-700">Địa chỉ trang tuyển dụng (đã đặt trang apply.html lên tên miền công ty)</label>
                   <div className="flex flex-wrap gap-2">
                     <input
                       id="page-url"
@@ -239,8 +239,8 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                       {savingUrl ? 'Đang lưu...' : 'Lưu'}
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-500">Để trống rồi bấm Lưu để quay về trang đi kèm hệ thống. Link cũ đã gửi cho ứng viên vẫn dùng được.</p>
-                  {urlMsg && <p className={`text-[11px] ${urlMsg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{urlMsg.text}</p>}
+                  <p className="text-xs text-slate-500">Để trống rồi bấm Lưu để quay về trang đi kèm hệ thống. Link cũ đã gửi cho ứng viên vẫn dùng được.</p>
+                  {urlMsg && <p className={`text-xs ${urlMsg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{urlMsg.text}</p>}
                 </div>
               )}
             </div>
@@ -260,7 +260,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                 className={`px-3 py-2 text-xs font-semibold border-b-2 -mb-px ${status === k ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
               >
                 {label}
-                {counts[k] !== undefined && <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px]" data-no-i18n>{counts[k]}</span>}
+                {counts[k] !== undefined && <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs" data-no-i18n>{counts[k]}</span>}
               </button>
             ))}
           </div>
@@ -278,7 +278,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
           {createMsg && <div className="px-3 py-2 text-xs rounded border text-emerald-800 bg-emerald-50 border-emerald-200" role="status">{createMsg}</div>}
           {error && <div className="px-3 py-2 text-xs rounded border text-red-700 bg-red-50 border-red-200">{error}</div>}
           {loading ? (
-            <div className="py-10 flex justify-center text-slate-400"><LoaderCircle className="w-5 h-5 animate-spin" /></div>
+            <div className="py-10 flex justify-center text-slate-500"><LoaderCircle className="w-5 h-5 animate-spin" /></div>
           ) : items.length === 0 ? (
             <p className="py-10 text-center text-xs text-slate-500">{status === 'new' ? 'Chưa có hồ sơ mới. Gửi link phía trên cho ứng viên để bắt đầu nhận hồ sơ.' : 'Không có hồ sơ.'}</p>
           ) : (
@@ -288,20 +288,20 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                   <div className="min-w-0">
                     <div className="text-sm font-bold text-slate-900" data-no-i18n>{a.full_name}</div>
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-slate-600" data-no-i18n>
-                      <span className="inline-flex items-center gap-1"><Phone className="w-3 h-3 text-slate-400" />{a.phone}</span>
-                      {a.email && <span className="inline-flex items-center gap-1"><Mail className="w-3 h-3 text-slate-400" />{a.email}</span>}
+                      <span className="inline-flex items-center gap-1"><Phone className="w-3 h-3 text-slate-500" />{a.phone}</span>
+                      {a.email && <span className="inline-flex items-center gap-1"><Mail className="w-3 h-3 text-slate-500" />{a.email}</span>}
                       {a.position && <span className="inline-flex items-center gap-1 font-semibold text-slate-700" data-no-i18n>{a.position}</span>}
-                      {a.area && <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3 text-slate-400" />{a.area}</span>}
+                      {a.area && <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3 text-slate-500" />{a.area}</span>}
                     </div>
                   </div>
-                  <div className="text-right text-[11px] text-slate-500 shrink-0">
+                  <div className="text-right text-xs text-slate-500 shrink-0">
                     <div>{fmtTime(a.created_at)}</div>
                     {isAdmin && <div data-no-i18n>{a.pic || 'Link chung'}</div>}
                   </div>
                 </div>
                 {a.note && <p className="mt-2 text-slate-700 whitespace-pre-wrap line-clamp-3" data-no-i18n>{a.note}</p>}
                 {a.dup && (
-                  <p className="mt-2 text-[11px] font-semibold text-red-700">
+                  <p className="mt-2 text-xs font-semibold text-red-700">
                     Trùng SĐT với {a.dup.count} hồ sơ đã có{a.dup.codes.length ? `: ${a.dup.codes.join(', ')}` : ' (của TA khác)'}.
                   </p>
                 )}

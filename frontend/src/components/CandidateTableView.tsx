@@ -106,6 +106,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   // Search & Filters
   const [localSearch, setLocalSearch] = useState<string>(globalSearch);
   const [showFilters, setShowFilters] = useState<boolean>(false); // bộ lọc nâng cao ẩn mặc định, bấm nút để mở
+  const [showGroupBar, setShowGroupBar] = useState<boolean>(false); // hàng "Nhóm cột" (10 nhóm) ẩn mặc định, bấm nút để mở
   const [filters, setFilters] = useState<{
     pic: string;
     position: string;
@@ -452,14 +453,27 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </button>
             {localSearch.trim() && (
               <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
-                <Search className="w-3.5 h-3.5 text-slate-400" />
+                <Search className="w-3.5 h-3.5 text-slate-500" />
                 Đang tìm: <strong className="text-slate-900" data-no-i18n>{localSearch.trim()}</strong>
-                <span className="text-slate-400">(ô tìm kiếm ở thanh trên cùng)</span>
+                <span className="text-slate-500">(ô tìm kiếm ở thanh trên cùng)</span>
               </span>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowGroupBar((prev) => !prev)}
+              aria-expanded={showGroupBar}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${showGroupBar
+                ? 'bg-slate-900 text-white border-slate-900'
+                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                }`}
+            >
+              <Columns className="w-3.5 h-3.5" />
+              <span>Nhóm cột</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setShowFilters((prev) => !prev)}
@@ -488,7 +502,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         {showFilters && (
           <div className="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 PIC phụ trách
               </label>
               <select
@@ -509,7 +523,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Vị trí (Position)
               </label>
               <select
@@ -530,7 +544,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Điểm làm việc (Site)
               </label>
               <select
@@ -551,7 +565,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Nguồn chính (Source)
               </label>
               <select
@@ -572,7 +586,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Kết quả V1 (R1_STT)
               </label>
               <select
@@ -593,7 +607,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Kết quả V2 (R2_STT)
               </label>
               <select
@@ -614,7 +628,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Trạng thái OB (OB Status)
               </label>
               <select
@@ -635,7 +649,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Làm việc (Emp_STT)
               </label>
               <select
@@ -656,7 +670,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Thâm niên (Tenor)
               </label>
               <select
@@ -677,7 +691,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Tháng OB (VD: Nov&apos;26)
               </label>
               <input
@@ -693,7 +707,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Từ ngày (DD/MM/YYYY)
               </label>
               <div className="relative w-full">
@@ -712,7 +726,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Đến ngày (DD/MM/YYYY)
               </label>
               <div className="flex items-center gap-1.5">
@@ -774,6 +788,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           >
             <Columns className="w-3.5 h-3.5" /> Tùy chỉnh cột
           </button>
+          {showGroupBar && (<>
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 mr-1">
             <Columns className="w-3.5 h-3.5" />
             <span>Nhóm cột (Click để ẩn/hiện):</span>
@@ -791,7 +806,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   }))
                 }
                 className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors whitespace-nowrap ${isHidden
-                  ? 'bg-slate-100 text-slate-400 border-slate-200 line-through'
+                  ? 'bg-slate-100 text-slate-500 border-slate-200 line-through'
                   : 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
                   }`}
               >
@@ -799,6 +814,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               </button>
             );
           })}
+          </>)}
 
           <label className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 cursor-pointer">
             <input
@@ -858,12 +874,12 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="truncate">
-                          <span className="text-slate-400 font-mono-tabular mr-1">
+                          <span className="text-slate-500 font-mono-tabular mr-1">
                             #{pf.index}
                           </span>
                           {pf.label}
                         </span>
-                        <ArrowUpDown className="w-3 h-3 text-slate-400 shrink-0" />
+                        <ArrowUpDown className="w-3 h-3 text-slate-500 shrink-0" />
                       </div>
                     </th>
                   );
@@ -879,12 +895,12 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span>
-                        <span className="text-slate-400 font-mono-tabular mr-1">
+                        <span className="text-slate-500 font-mono-tabular mr-1">
                           #{field.index}
                         </span>
                         {field.label}
                       </span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-400 shrink-0" />
+                      <ArrowUpDown className="w-3 h-3 text-slate-500 shrink-0" />
                     </div>
                   </th>
                 ))}
@@ -1009,7 +1025,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                               </div>
                             )}
                             {editingCell.error && (
-                              <p className="text-[11px] text-red-600 leading-tight">
+                              <p className="text-xs text-red-600 leading-tight">
                                 {editingCell.error}
                               </p>
                             )}
@@ -1066,7 +1082,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                           /^(Accepted|Joined)$/.test(String(row.ob_status || '')) &&
                           requiredDocuments(String(row.position || ''), String(row.rank || '')).some((k) => !String(row[k] || '')) && (
                             <span
-                              className="ml-2 px-1.5 py-0.5 text-[10px] font-bold text-red-700 bg-red-100 rounded"
+                              className="ml-2 px-1.5 py-0.5 text-xs font-bold text-red-700 bg-red-100 rounded"
                               title="Thiếu giấy tờ bắt buộc (mục 9)"
                             >
                               Thiếu giấy tờ
@@ -1077,7 +1093,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                             <StageBadge candidate={row as unknown as Record<string, unknown>} />
                             {row.cccd_dup && (
                               <span
-                                className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-700 border border-red-200"
+                                className="px-1.5 py-0.5 rounded text-xs font-bold bg-red-50 text-red-700 border border-red-200"
                                 title={dupText(row.cccd_dup).replace('số điện thoại', 'số CCCD')}
                               >
                                 Trùng CCCD
@@ -1115,7 +1131,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         setDetailRow(row);
                       }}
                       title={canDrag ? 'Kéo thả vào thẻ R1 / SU / LU / OB ở trên để chuyển bước. Nhấp đúp để xem toàn bộ thông tin' : 'Nhấp đúp để xem toàn bộ thông tin'}
-                      className={`group transition-colors cursor-pointer ${row.is_archived ? 'bg-slate-100/70 text-slate-400' : 'hover:bg-slate-50'
+                      className={`group transition-colors cursor-pointer ${row.is_archived ? 'bg-slate-100/70 text-slate-500' : 'hover:bg-slate-50'
                         }`}
                     >
                       {/* Row Action Cell */}
@@ -1260,7 +1276,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 <h2 id="comment-dialog-title" className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                   <MessageSquare className="w-4 h-4 text-blue-600" /> Bình luận nội bộ
                 </h2>
-                <p className="text-[11px] text-slate-500 truncate" data-no-i18n>
+                <p className="text-xs text-slate-500 truncate" data-no-i18n>
                   {String(commentRow.full_name || '—')} ({String(commentRow.candidate_code || '')})
                 </p>
               </div>

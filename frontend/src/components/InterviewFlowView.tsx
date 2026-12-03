@@ -68,11 +68,11 @@ const FlowHome: React.FC<{ data: FlowData; onOpen: (flow: string, tab: Tab) => v
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
                   <div className="text-xl font-semibold text-slate-800 leading-tight">{nSteps}</div>
-                  <div className="text-[11px] text-slate-500">Bước</div>
+                  <div className="text-xs text-slate-500">Bước</div>
                 </div>
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
                   <div className="text-xl font-semibold text-slate-800 leading-tight">{nRows}</div>
-                  <div className="text-[11px] text-slate-500">Vị trí</div>
+                  <div className="text-xs text-slate-500">Vị trí</div>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -110,39 +110,39 @@ const StepForm: React.FC<{
   return (
     <div className="border border-blue-200 bg-blue-50/40 rounded-lg p-3 space-y-2">
       <div className="grid grid-cols-1 sm:grid-cols-[80px_1fr_1fr_220px] gap-2">
-        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Bước số *</span>
+        <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Bước số *</span>
           <input type="number" min={1} className={input} value={v.step_no} onChange={set('step_no')} /></label>
-        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Tên bước *</span>
+        <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Tên bước *</span>
           <input className={input} value={v.name} onChange={set('name')} /></label>
-        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Tên ngắn trên sơ đồ</span>
+        <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Tên ngắn trên sơ đồ</span>
           <input className={input} value={v.short_name} onChange={set('short_name')} /></label>
-        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Người làm</span>
+        <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Người làm</span>
           <input className={input} value={v.owner} onChange={set('owner')} placeholder="TA, HRD, Admin..." /></label>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Làn trên sơ đồ</span>
+        <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Làn trên sơ đồ</span>
           <select className={input} value={v.lane} onChange={set('lane')}>
             {LANE_KEYS.map((k) => <option key={k} value={k}>{LANE_LABELS[k]}</option>)}
           </select></label>
-        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Giai đoạn</span>
+        <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Giai đoạn</span>
           <select className={input} value={v.phase} onChange={set('phase')}>
             <option value="">{PHASE_LABELS['']}</option>
             {PHASE_KEYS.map((k) => <option key={k} value={k}>{PHASE_LABELS[k]}</option>)}
           </select></label>
-        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Số liệu từ ma trận</span>
+        <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Số liệu từ ma trận</span>
           <select className={input} value={v.metric} onChange={set('metric')}>
             {METRIC_KEYS.map((k) => <option key={k} value={k}>{METRIC_LABELS[k]}</option>)}
           </select></label>
       </div>
-      <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Mô tả công việc</span>
+      <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Mô tả công việc</span>
         <textarea rows={4} className={input} value={v.detail} onChange={set('detail')} /></label>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">SLA (thời gian)</span>
+        <label className="block"><span className="block text-xs text-slate-600 mb-0.5">SLA (thời gian)</span>
           <input className={input} value={v.sla} onChange={set('sla')} placeholder="VD: Rank 6 tối đa 4h" /></label>
-        <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Biểu mẫu / email (cách nhau bằng dấu ;)</span>
+        <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Biểu mẫu / email (cách nhau bằng dấu ;)</span>
           <input className={input} value={v.forms} onChange={set('forms')} /></label>
       </div>
-      <label className="block"><span className="block text-[11px] text-slate-600 mb-0.5">Ghi chú tracking</span>
+      <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Ghi chú tracking</span>
         <textarea rows={2} className={input} value={v.note} onChange={set('note')} /></label>
       <div className="flex gap-2 justify-end">
         <button type="button" className={btnGhost} onClick={onCancel}>Hủy</button>
@@ -154,7 +154,7 @@ const StepForm: React.FC<{
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>
-    <div className="text-[11px] font-medium text-slate-500">{label}</div>
+    <div className="text-xs font-medium text-slate-500">{label}</div>
     <div className="text-xs text-slate-800">{children}</div>
   </div>
 );
@@ -273,7 +273,7 @@ const FlowTab: React.FC<{
                 <div className="shrink-0 w-7 h-7 rounded-full text-white text-xs font-semibold flex items-center justify-center" style={{ background: LANE_COLORS[sel.lane] }}>{sel.step_no}</div>
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-800">{sel.name}</div>
-                  {!sel.active && <div className="text-[11px] text-slate-500">(đang ẩn)</div>}
+                  {!sel.active && <div className="text-xs text-slate-500">(đang ẩn)</div>}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -291,13 +291,13 @@ const FlowTab: React.FC<{
               {sel.detail && <p className="text-xs text-slate-700 whitespace-pre-line">{sel.detail}</p>}
               {forms.length > 0 && (
                 <div className="flex flex-wrap gap-1">
-                  {forms.map((f) => <span key={f} className="text-[11px] px-1.5 py-0.5 rounded border border-blue-200 bg-blue-50 text-blue-800">{f}</span>)}
+                  {forms.map((f) => <span key={f} className="text-xs px-1.5 py-0.5 rounded border border-blue-200 bg-blue-50 text-blue-800">{f}</span>)}
                 </div>
               )}
-              {sel.note && <p className="text-[11px] text-slate-500 whitespace-pre-line">Tracking: {sel.note}</p>}
+              {sel.note && <p className="text-xs text-slate-500 whitespace-pre-line">Tracking: {sel.note}</p>}
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-[11px] font-medium text-slate-500">File đính kèm</div>
+                  <div className="text-xs font-medium text-slate-500">File đính kèm</div>
                   {isAdmin && (
                     <>
                       <input ref={fileInput} type="file" multiple accept={FILE_ACCEPT} className="hidden"
@@ -315,7 +315,7 @@ const FlowTab: React.FC<{
                   )}
                 </div>
                 {selFiles.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic">Chưa có file đính kèm.</p>
+                  <p className="text-xs text-slate-500 italic">Chưa có file đính kèm.</p>
                 ) : (
                   <ul className="space-y-1">
                     {selFiles.map((f) => (
@@ -324,7 +324,7 @@ const FlowTab: React.FC<{
                         <button className="min-w-0 flex-1 text-left text-blue-700 hover:underline truncate" title={f.name}
                           onClick={() => void interviewFlowService.fileUrl(f).then((u) => window.open(u, '_blank', 'noopener'))
                             .catch((e: Error) => setNotice({ ok: false, text: e.message }))}>{f.name}</button>
-                        <span className="shrink-0 text-[11px] text-slate-500">{formatSize(f.size)}</span>
+                        <span className="shrink-0 text-xs text-slate-500">{formatSize(f.size)}</span>
                         {isAdmin && (
                           <>
                             <button title="Đổi tên" disabled={busy} className="p-1 text-slate-600 hover:text-blue-700"
@@ -346,13 +346,13 @@ const FlowTab: React.FC<{
               </div>
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-[11px] font-medium text-slate-500">Link tài liệu</div>
+                  <div className="text-xs font-medium text-slate-500">Link tài liệu</div>
                   {isAdmin && (
                     <button className={btnGhost} disabled={busy} onClick={() => askLink(sel.id)}><Link2 className="w-3.5 h-3.5" /> Thêm link</button>
                   )}
                 </div>
                 {selLinks.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic">Chưa có link tài liệu.</p>
+                  <p className="text-xs text-slate-500 italic">Chưa có link tài liệu.</p>
                 ) : (
                   <ul className="space-y-1">
                     {selLinks.map((l) => (
@@ -375,7 +375,7 @@ const FlowTab: React.FC<{
                   </ul>
                 )}
               </div>
-              {!hasContent && <p className="text-xs text-slate-400 italic">Chưa có nội dung chi tiết cho bước này.</p>}
+              {!hasContent && <p className="text-xs text-slate-500 italic">Chưa có nội dung chi tiết cho bước này.</p>}
               {isAdmin && (
                 <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-100">
                   <button title="Lên" disabled={busy || idx <= 0} className={btnGhost} onClick={() => move(sel, -1)}><ArrowUp className="w-3.5 h-3.5" /></button>
@@ -389,7 +389,7 @@ const FlowTab: React.FC<{
           )}
           {isAdmin && hidden.length > 0 && (
             <div className="pt-2 border-t border-slate-100 space-y-1">
-              <div className="text-[11px] font-medium text-slate-500">Bước đang ẩn</div>
+              <div className="text-xs font-medium text-slate-500">Bước đang ẩn</div>
               {hidden.map((s) => (
                 <div key={s.id} className="flex items-center justify-between gap-2 text-xs">
                   <button className="text-left text-slate-700 hover:underline" onClick={() => setSelected(s.id)}>{s.step_no}. {s.name}</button>
@@ -424,7 +424,7 @@ const MatrixForm: React.FC<{
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {MATRIX_COLUMNS.map((k) => (
             <label key={k} className="block">
-              <span className="block text-[11px] text-slate-600 mb-0.5">{MATRIX_LABELS[k]}{k === 'position' ? ' *' : ''}</span>
+              <span className="block text-xs text-slate-600 mb-0.5">{MATRIX_LABELS[k]}{k === 'position' ? ' *' : ''}</span>
               {k === 'flow' ? (
                 <select className={input} value={v.flow} onChange={(e) => setV((s) => ({ ...s, flow: e.target.value }))}>
                   {Object.entries(FLOW_LABELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
@@ -468,7 +468,7 @@ const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; o
   return (
     <div className="border border-blue-200 bg-blue-50/40 rounded-lg p-3 space-y-2">
       <div className="text-xs font-semibold text-slate-700">Dán ma trận từ Google Sheets</div>
-      <p className="text-[11px] text-slate-600">
+      <p className="text-xs text-slate-600">
         Trong sheet <b>Interview_Matrix</b>, chọn vùng A:O (có thể kèm dòng tiêu đề), nhấn Ctrl+C rồi dán vào ô dưới. Thứ tự cột:
         {' '}{MATRIX_COLUMNS.map((k) => MATRIX_LABELS[k]).join(', ')}.
       </p>
