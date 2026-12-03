@@ -9,6 +9,9 @@ import {
   type FfmWeekField, type FfmWeekValues,
 } from '../../../shared/ffm.ts';
 import { FFM_REGIONS, validateNewSite } from '../../../shared/ffmSites.ts';
+import {
+  applyPositionPatch, positionPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
+} from '../../../shared/ffmEdit.ts';
 
 type Sub = 'ffm' | 'summary' | 'rpv2';
 
@@ -46,6 +49,37 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const [filter, setFilter] = useState<FfmFilter>({});
   const [importOpen, setImportOpen] = useState(false);
   const [siteOpen, setSiteOpen] = useState(false);
+
+  /** Sửa một vị trí (admin). Kết quả là patch hoặc thông báo lỗi nhập liệu. */
+  const editPosition = async (p: FfmPosition, result: FfmPatch | string) => {
+    if (typeof result === 'string') { setError(result); return; }
+    if (!p.id) { setError('Không xác định được vị trí để lưu.'); return; }
+    try {
+      await ffmService.savePosition(p.id, result);
+      setError(null);
+      setPositions((list) => list.map((x) => (x.id === p.id ? applyPositionPatch(x, result) : x)));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  /** Sửa AP hoặc FFM/RQ theo tháng của một dept × region (admin, tab RPV2). */
+  const editMonthly = async (dept: string, region: string, month: number, field: 'ap' | 'ffm_rq', raw: string) => {
+    const s = raw.trim();
+    const value = field === 'ffm_rq' && s.endsWith('%') ? Number(s.slice(0, -1)) / 100 : Number(s);
+    if (s === '' || !Number.isFinite(value) || value < 0) { setError('Số không hợp lệ.'); return; }
+    try {
+      await ffmService.saveMonthly(year, month, dept, region, { [field]: value });
+      setError(null);
+      setMonthly((list) => {
+        const has = list.some((m) => m.month === month && m.dept === dept && m.region === region);
+        if (!has) return [...list, { month, dept, region, ap: null, request: null, actual: null, ffm_rq: null, [field]: value } as FfmMonthly];
+        return list.map((m) => (m.month === month && m.dept === dept && m.region === region ? { ...m, [field]: value } : m));
+      });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
 
   useEffect(() => {
     ffmService.years().then((ys) => {
@@ -142,18 +176,58 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
           Chưa có dữ liệu FFM cho năm {year}. {isAdmin ? 'Bấm "Nhập từ Sheets" để dán dữ liệu.' : 'Liên hệ admin để nạp dữ liệu.'}
         </div>
       ) : sub === 'ffm' ? (
-        <FfmDetail positions={filtered} week={week} />
+        <>
+          {isAdmin && <div className="text-[11px] text-slate-500">Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.</div>}
+          <FfmDetail positions={filtered} week={week} editable={isAdmin} onEdit={editPosition} />
+        </>
       ) : sub === 'summary' ? (
         <FfmSummary positions={filtered} week={week} prevWeek={prevWeek} />
       ) : (
-        <Rpv2Table monthly={monthly} filter={filter} />
+        <Rpv2Table monthly={monthly} filter={filter} editable={isAdmin} onEdit={editMonthly} />
       )}
     </div>
   );
 };
 
 /* ---------- FFM: chi tiết theo vị trí, có dòng tổng cho từng dept × region ---------- */
-function FfmDetail({ positions, week }: { positions: FfmPosition[]; week: string | null }) {
+/* Ô sửa được (admin): bấm để nhập, Enter/rời ô để lưu, Esc để hủy. Ô không sửa được hiển thị như thường. */
+function EditCell({ display, initial, editable, onCommit, className }: {
+  display: React.ReactNode; initial: string; editable: boolean; onCommit: (raw: string) => void; className: string;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(initial);
+  if (!editable) return <td className={className}>{display}</td>;
+  if (!editing) {
+    return (
+      <td className={`${className} cursor-pointer hover:bg-amber-50`} title="Bấm để sửa"
+        onClick={() => { setDraft(initial); setEditing(true); }}>{display}</td>
+    );
+  }
+  const finish = (save: boolean) => {
+    setEditing(false);
+    if (save && draft.trim() !== initial.trim()) onCommit(draft);
+  };
+  return (
+    <td className={className}>
+      <input autoFocus className="w-full min-w-[56px] border border-slate-400 rounded px-1 py-0.5 text-xs bg-white"
+        value={draft} onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => finish(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Escape') { setDraft(initial); finish(false); }
+        }} />
+    </td>
+  );
+}
+
+const pctText = (v: number | null) => (v === null ? '' : String(Math.round(v * 1000) / 10).replace(/\.0$/, '') + '%');
+const numText = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
+const textOf = (x: unknown) => (typeof x === 'string' ? x : '');
+
+function FfmDetail({ positions, week, editable, onEdit }: {
+  positions: FfmPosition[]; week: string | null; editable: boolean;
+  onEdit: (p: FfmPosition, result: FfmPatch | string) => void;
+}) {
   if (!week) return <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div>;
   const rows = [...positions].sort((a, b) =>
     a.dept.localeCompare(b.dept, 'vi') || a.region.localeCompare(b.region, 'vi') || a.site.localeCompare(b.site, 'vi') || a.position.localeCompare(b.position, 'vi'));
@@ -170,24 +244,27 @@ function FfmDetail({ positions, week }: { positions: FfmPosition[]; week: string
     lastKey = key;
     bucket.push(p);
     const v = p.weeks[week] ?? {};
+    const w: string = week;
+    const posCommit = (field: PositionField) => (raw: string) => onEdit(p, positionPatch(field, raw));
+    const weekCommit = (field: WeekEditField) => (raw: string) => onEdit(p, weekPatch(w, field, raw));
     out.push(
       <tr key={`${p.dept}|${p.region}|${p.site}|${p.position}|${p.pic}`} className="hover:bg-slate-50">
         <td className={td}>{p.dept}</td>
         <td className={td}>{p.region}</td>
-        <td className={td}>{p.site}</td>
-        <td className={td}>{p.position}</td>
-        <td className={td}>{p.pic}</td>
-        <td className={td}>{p.rank}</td>
-        <td className={`${td} text-right`}>{p.ap}</td>
-        <td className={`${td} text-right`}>{num(nv(v, 'request'))}</td>
-        <td className={`${td} text-right`}>{num(nv(v, 'actual_end'))}</td>
-        <td className={`${td} text-right ${toneClass[ffmTone(nv(v, 'ffm_ap'))]}`}>{pct(nv(v, 'ffm_ap'))}</td>
-        <td className={`${td} text-right ${toneClass[ffmTone(nv(v, 'ffm_rq'))]}`}>{pct(nv(v, 'ffm_rq'))}</td>
-        <td className={`${td} text-right`}>{num(nv(v, 'gap'))}</td>
-        <td className={`${td} text-right`}>{num(nv(v, 'attrition'))}</td>
-        <td className={td}>{typeof v.status === 'string' ? v.status : '—'}</td>
-        <td className={`${td} text-right`}>{num(nv(v, 'ob'))}</td>
-        <td className={`${td} max-w-[220px] truncate`} title={typeof v.remark === 'string' ? v.remark : ''}>{typeof v.remark === 'string' ? v.remark : ''}</td>
+        <EditCell className={td} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
+        <EditCell className={td} editable={editable} display={p.position} initial={p.position} onCommit={posCommit('position')} />
+        <EditCell className={td} editable={editable} display={p.pic} initial={p.pic} onCommit={posCommit('pic')} />
+        <EditCell className={td} editable={editable} display={p.rank} initial={p.rank} onCommit={posCommit('rank')} />
+        <EditCell className={`${td} text-right`} editable={editable} display={p.ap} initial={numText(p.ap)} onCommit={posCommit('ap')} />
+        <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'request'))} initial={numText(nv(v, 'request'))} onCommit={weekCommit('request')} />
+        <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'actual_end'))} initial={numText(nv(v, 'actual_end'))} onCommit={weekCommit('actual_end')} />
+        <EditCell className={`${td} text-right ${toneClass[ffmTone(nv(v, 'ffm_ap'))]}`} editable={editable} display={pct(nv(v, 'ffm_ap'))} initial={pctText(nv(v, 'ffm_ap'))} onCommit={weekCommit('ffm_ap')} />
+        <EditCell className={`${td} text-right ${toneClass[ffmTone(nv(v, 'ffm_rq'))]}`} editable={editable} display={pct(nv(v, 'ffm_rq'))} initial={pctText(nv(v, 'ffm_rq'))} onCommit={weekCommit('ffm_rq')} />
+        <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'gap'))} initial={numText(nv(v, 'gap'))} onCommit={weekCommit('gap')} />
+        <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'attrition'))} initial={numText(nv(v, 'attrition'))} onCommit={weekCommit('attrition')} />
+        <EditCell className={td} editable={editable} display={textOf(v.status) || '—'} initial={textOf(v.status)} onCommit={weekCommit('status')} />
+        <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'ob'))} initial={numText(nv(v, 'ob'))} onCommit={weekCommit('ob')} />
+        <EditCell className={`${td} max-w-[220px] truncate`} editable={editable} display={textOf(v.remark)} initial={textOf(v.remark)} onCommit={weekCommit('remark')} />
       </tr>,
     );
   }
@@ -308,7 +385,10 @@ function Kpi({ label, value, delta }: { label: string; value: string; delta?: nu
 }
 
 /* ---------- RPV2: so theo tháng, dept × region, tô màu FFM/RQ ---------- */
-function Rpv2Table({ monthly, filter }: { monthly: FfmMonthly[]; filter: FfmFilter }) {
+function Rpv2Table({ monthly, filter, editable, onEdit }: {
+  monthly: FfmMonthly[]; filter: FfmFilter; editable: boolean;
+  onEdit: (dept: string, region: string, month: number, field: 'ap' | 'ffm_rq', raw: string) => void;
+}) {
   const months = [...new Set(monthly.map((m) => m.month))].sort((a, b) => a - b);
   const rows = new Map<string, FfmMonthly[]>();
   for (const m of monthly) {
@@ -337,10 +417,15 @@ function Rpv2Table({ monthly, filter }: { monthly: FfmMonthly[]; filter: FfmFilt
               <tr key={k} className="hover:bg-slate-50">
                 <td className={td}>{dept}</td>
                 <td className={td}>{region}</td>
-                <td className={`${td} text-right`}>{list[0]?.ap ?? '—'}</td>
+                <EditCell className={`${td} text-right`} editable={editable} display={list[0]?.ap ?? '—'}
+                  initial={numText(list[0]?.ap ?? null)}
+                  onCommit={(raw) => months.forEach((mo) => { if (byMonth.has(mo)) onEdit(dept, region, mo, 'ap', raw); })} />
                 {months.map((m) => {
                   const v = byMonth.get(m)?.ffm_rq ?? null;
-                  return <td key={m} className={`${td} text-right ${toneClass[ffmTone(v)]}`}>{pct(v)}</td>;
+                  return (
+                    <EditCell key={m} className={`${td} text-right ${toneClass[ffmTone(v)]}`} editable={editable} display={pct(v)}
+                      initial={pctText(v)} onCommit={(raw) => onEdit(dept, region, m, 'ffm_rq', raw)} />
+                  );
                 })}
               </tr>
             );
@@ -468,7 +553,7 @@ function ImportPanel({ year, onDone }: { year: number; onDone: (year: number) =>
     const positions = ffmText.trim() ? parseFfmTable(parseFfmTsv(ffmText)) : [];
     const monthly = rpv2Text.trim() ? parseRpv2Table(parseFfmTsv(rpv2Text)) : [];
     if (!positions.length && !monthly.length) { setMsg('Chưa có dữ liệu để nhập.'); return; }
-    if (replace && !window.confirm(`Xóa toàn bộ FFM năm ${targetYear} rồi nạp lại từ dữ liệu dán vào?`)) return;
+    if (replace && !window.confirm(`Xóa toàn bộ FFM năm ${targetYear} rồi nạp lại từ dữ liệu dán vào? Các số đã sửa trên app cũng sẽ bị ghi đè.`)) return;
     setBusy(true);
     try {
       const n = await ffmService.importYear(targetYear, positions, monthly, replace);

@@ -1033,6 +1033,17 @@ export const NEW_EN: Record<string, string> = {
   'Không nhập được dữ liệu FFM.': 'Could not import FFM data.',
   // ---- Tab FFM: panel quản lý site (migration 0061)
   'Đóng quản lý site': 'Close site management',
+  // ---- Tab FFM: sửa số liệu trực tiếp (migration 0062)
+  'Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.': 'Admin: click a cell to edit, Enter to save, Esc to cancel.',
+  'Bấm để sửa': 'Click to edit',
+  'Không xác định được vị trí để lưu.': 'Could not identify the position to save.',
+  'Số không hợp lệ.': 'Invalid number.',
+  'Vị trí này đã có trong năm với cùng Dept, vùng, site.': 'This position already exists this year with the same Dept, region and site.',
+  'Không lưu được thay đổi FFM.': 'Could not save the FFM change.',
+  'Không lưu được số theo tháng.': 'Could not save the monthly figure.',
+  'AP phải là số nguyên không âm.': 'AP must be a non-negative whole number.',
+  'Vị trí không được để trống.': 'The position name cannot be empty.',
+  'Ô này chỉ nhận số hoặc phần trăm (VD: 12 hoặc 89%).': 'This cell only accepts a number or a percentage (e.g. 12 or 89%).',
   'Quản lý site': 'Manage sites',
   'VD: DC Quảng Ngãi': 'e.g. DC Quảng Ngãi',
   'Đang thêm…': 'Adding…',
