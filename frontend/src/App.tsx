@@ -384,6 +384,17 @@ export default function App() {
     { id: 'users', label: 'Tài khoản', icon: ShieldCheck, adminOnly: true },
   ];
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || user.role === 'admin' || (item.id === 'users' && Boolean(user.can_create_interns)));
+  // 5 nhóm theo mockup task 32 (menu gom nhóm, thay cho danh sách phẳng 17 mục).
+  const NAV_GROUPS: { title: string; ids: NavTab[] }[] = [
+    { title: 'Tuyển dụng', ids: ['candidates', 'tasks', 'calendar', 'follow_wd', 'targets'] },
+    { title: 'Vận hành', ids: ['interview_flow', 'hiring_operation', 'seat_codes', 'cnb_ob'] },
+    { title: 'Tiền thưởng và CTV', ids: ['bonus', 'ctv'] },
+    { title: 'Báo cáo', ids: ['reports', 'ffm'] },
+    { title: 'Cài đặt', ids: ['import_excel', 'droplist', 'audit', 'users'] },
+  ];
+  const navGroups = NAV_GROUPS
+    .map((group) => ({ title: group.title, items: group.ids.map((id) => visibleNavItems.find((item) => item.id === id)).filter((item): item is (typeof navItems)[number] => Boolean(item)) }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <div className="min-h-screen flex bg-[#F5F8FA] text-slate-900">
@@ -414,29 +425,38 @@ export default function App() {
         </div>
 
         <nav className={`flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden ${collapsed ? 'px-2' : 'px-3.5'}`}>
-          {visibleNavItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            const ready = READY.includes(item.id);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => { setActiveTab(item.id); setNavOpen(false); }}
-                title={collapsed ? item.label : ready ? undefined : 'Đang chuyển sang hệ thống mới'}
-                className={`w-full flex items-center rounded-[10px] text-[13px] transition-colors whitespace-nowrap ${
-                  collapsed ? 'justify-center py-2.5' : 'gap-2.5 px-3 py-2.5'
-                } ${
-                  isActive
-                    ? 'bg-[#E3F4FF] text-[#30AFFF] font-semibold'
-                    : 'text-[#374151] font-medium hover:bg-[#F5F7FB]'
-                } ${ready ? '' : 'opacity-50'}`}
-              >
-                <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-[#30AFFF]' : 'text-[#9CA3AF]'}`} />
-                {!collapsed && <span>{item.label}</span>}
-              </button>
-            );
-          })}
+          {navGroups.map((group, gIdx) => (
+            <div key={group.title} className={gIdx > 0 ? (collapsed ? 'pt-2 mt-2 border-t border-[#ECEEF2]' : 'pt-3') : ''}>
+              {collapsed ? null : (
+                <div className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[#6B7280] whitespace-nowrap overflow-hidden text-ellipsis">{group.title}</div>
+              )}
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  const ready = READY.includes(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => { setActiveTab(item.id); setNavOpen(false); }}
+                      title={collapsed ? item.label : ready ? undefined : 'Đang chuyển sang hệ thống mới'}
+                      className={`w-full flex items-center rounded-[10px] text-[13px] transition-colors whitespace-nowrap ${
+                        collapsed ? 'justify-center py-2.5' : 'gap-2.5 px-3 py-2.5'
+                      } ${
+                        isActive
+                          ? 'bg-[#E3F4FF] text-[#30AFFF] font-semibold'
+                          : 'text-[#374151] font-medium hover:bg-[#F5F7FB]'
+                      } ${ready ? '' : 'opacity-50'}`}
+                    >
+                      <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-[#30AFFF]' : 'text-[#9CA3AF]'}`} />
+                      {!collapsed && <span>{item.label}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
         {collapsed ? (
