@@ -51,6 +51,8 @@ export interface CandidateListParams {
   dup?: boolean;
   box?: string;
   sub?: string;
+  /** Task 28: chỉ hồ sơ kẹt ('stuck') hoặc treo > N ngày ('treo'). */
+  stuck?: '' | 'stuck' | 'treo';
 }
 
 export interface CandidateListResponse {
@@ -184,6 +186,11 @@ export function hydrateCandidate(raw: Record<string, unknown>): CandidateRecord 
     board_col: String(raw.board_col || ''),
     board_sub: String(raw.board_sub || ''),
     cv_file: raw.cv_file ? String(raw.cv_file) : null,
+    // Task 28 (list_candidates 0065): trạng thái chờ, số ngày, ngưỡng, mức (stuck | treo | null)
+    stuck_state: raw.stuck_state ? String(raw.stuck_state) : null,
+    stuck_days: raw.stuck_days != null ? Number(raw.stuck_days) : null,
+    stuck_limit: raw.stuck_limit != null ? Number(raw.stuck_limit) : null,
+    stuck_level: raw.stuck_level ? String(raw.stuck_level) : null,
   };
 
   for (const f of FIELD_CATALOG) {
@@ -287,6 +294,7 @@ export const candidateService = {
     const filters: Record<string, string> = {};
     const exactKeys = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'ob_month', 'region', 'location'] as const;
     for (const k of exactKeys) if (params[k]) filters[k] = params[k]!;
+    if (params.stuck) filters.stuck = params.stuck;
     const { data, error } = await supabase.rpc('list_candidates', {
       p_page: params.page || 1,
       p_page_size: params.pageSize || 25,

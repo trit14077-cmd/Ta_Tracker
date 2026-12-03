@@ -2,6 +2,7 @@
 // Chỉ có hàm thuần: không gọi service, không đọc giờ máy (trừ localIso). Không import services/* (kéo theo supabase,
 // typecheck gốc không có import.meta.env); kiểu dữ liệu khai báo tối thiểu và để generic để TaskItem/CalendarEvent đi qua nguyên vẹn.
 import { defaultWeek, totalsForWeek, type FfmPosition } from '../../../shared/ffm.ts';
+import { STUCK_STATE_LABEL, type StuckItem } from '../../../shared/stuckRules.ts';
 
 export type TaskFilter = 'all' | 'late' | 'today' | 'next';
 export type TaskStatus = Exclude<TaskFilter, 'all'>;
@@ -72,6 +73,9 @@ export interface OverviewInput<T extends TaskLike, E extends EventLike, C> {
   tasks: T[];
   events: E[];
   alerts: AlertsLike<C> | null;
+  /** Task 28: hồ sơ kẹt quá ngưỡng (stuck_summary.items, kẹt lâu nhất trước) + tổng số (danh sách tối đa 30). */
+  stuckItems?: StuckItem[];
+  stuckCount?: number;
 }
 
 export interface DayBar { d: string; r1: number; r2: number; ob: number }
@@ -105,11 +109,21 @@ export function buildOverview<T extends TaskLike, E extends EventLike, C>(data: 
     };
   });
   const maxBar = Math.max(1, ...bars.map((b) => b.r1 + b.r2 + b.ob));
-  const stuck = [
+  const byRule = (data.stuckItems || []).map((c) => ({
+    candidate_id: c.candidate_id,
+    candidate_code: c.candidate_code,
+    full_name: c.full_name,
+    why: `Kẹt ở bước ${STUCK_STATE_LABEL[c.state] || c.state}`,
+    detail: `${c.days} ngày`,
+  }));
+  const fromAlerts = [
     ...(data.alerts?.missing_docs || []).map((c) => ({ ...c, why: 'Offer còn thiếu giấy tờ', detail: c.detail })),
     ...(data.alerts?.passed_no_hr || []).map((c) => ({ ...c, why: 'Đạt R2, chưa có thông tin nhân sự', detail: '' })),
   ];
-  return { today, status, tasks, counts, evToday, interviewsToday, obSoon, bars, maxBar, stuck };
+  // kẹt bước (lâu nhất trước) rồi tới hồ sơ thiếu giấy tờ / thiếu thông tin nhân sự
+  const stuck = [...byRule, ...fromAlerts] as ((typeof fromAlerts)[number] | (typeof byRule)[number])[];
+  const stuckTotal = (data.stuckCount ?? byRule.length) + fromAlerts.length;
+  return { today, status, tasks, counts, evToday, interviewsToday, obSoon, bars, maxBar, stuck, stuckTotal };
 }
 
 /** Lọc danh sách việc theo tab Tất cả / Quá hạn / Hôm nay / Sắp tới, tối đa `limit` dòng. */

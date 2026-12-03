@@ -16,7 +16,9 @@ import {
   Columns,
   AlertTriangle,
   ShieldAlert,
+  Hourglass,
 } from 'lucide-react';
+import { STUCK_STATE_LABEL, stuckBadge, type StuckState } from '../services/stuckService.ts';
 import { FIELD_CATALOG, VISIBLE_FIELDS, SECTIONS, type FieldDefinition } from '../../../shared/fieldCatalog.ts';
 import { StageBadge } from './StageBadge.tsx';
 import { dupText } from '../../../shared/dup.ts';
@@ -49,6 +51,8 @@ interface CandidateTableViewProps {
   dropdowns: DropdownDataResponse;
   globalSearch: string;
   onRefreshDropdowns: () => void;
+  /** Task 28: mở bảng ở sẵn bộ lọc "Chỉ hồ sơ kẹt" / "Hồ sơ treo" (từ chuông, trang chủ). */
+  initialStuck?: '' | 'stuck' | 'treo';
 }
 
 const STATUS_FIELD_KEYS = new Set([
@@ -67,6 +71,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   dropdowns,
   globalSearch,
   onRefreshDropdowns,
+  initialStuck = '',
 }) => {
   // Popups: the entry form (new / edit) and the read-only detail opened by double-clicking a row.
   const [formModal, setFormModal] = useState<{ candidate: CandidateRecord | null } | null>(null);
@@ -114,7 +119,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   const [errorMsg, setErrorMsg] = useState<string>('');
 
   // Sorting
-  const [sortBy, setSortBy] = useState<string>('id');
+  const [sortBy, setSortBy] = useState<string>(initialStuck ? 'stuck_days' : 'id');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
   // Search & Filters
@@ -138,6 +143,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     location: string;
     archived: boolean;
     dup: boolean;
+    stuck: '' | 'stuck' | 'treo';
   }>({
     pic: '',
     position: '',
@@ -155,6 +161,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     location: '',
     archived: false,
     dup: false,
+    stuck: initialStuck,
   });
 
   // Column group (section 1..10) collapse state
@@ -215,6 +222,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       location: filters.location,
       archived: filters.archived,
       dup: filters.dup,
+      stuck: filters.stuck,
       box: box || undefined,
       sub: sub || undefined,
     };
@@ -778,7 +786,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                       location: '',
                       archived: false,
                       dup: false,
+                      stuck: '',
                     });
+                    if (sortBy === 'stuck_days') setSortBy('id');
                     setLocalSearch('');
                     setPage(1);
                   }}
@@ -830,7 +840,31 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           })}
           </>)}
 
-          <label className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 cursor-pointer">
+          <label className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800">
+            <Hourglass className="w-3.5 h-3.5" />
+            <select
+              value={filters.stuck}
+              onChange={(e) => {
+                const v = e.target.value as '' | 'stuck' | 'treo';
+                setFilters((f) => ({ ...f, stuck: v }));
+                if (v) {
+                  setSortBy('stuck_days');
+                  setSortDir('desc');
+                } else if (sortBy === 'stuck_days') {
+                  setSortBy('id');
+                }
+                setPage(1);
+              }}
+              className={`px-1.5 py-1 text-xs border rounded bg-white ${filters.stuck ? 'border-amber-400 text-amber-800' : 'border-slate-300 text-slate-700'}`}
+              title="Hồ sơ nằm ở một bước chờ quá số ngày quy định (Cài đặt → Drop-list → Ngưỡng hồ sơ kẹt)"
+            >
+              <option value="">Kẹt bước: tất cả</option>
+              <option value="stuck">Chỉ hồ sơ kẹt</option>
+              <option value="treo">Hồ sơ treo (chờ quá lâu)</option>
+            </select>
+          </label>
+
+          <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 cursor-pointer">
             <input
               type="checkbox"
               checked={filters.dup}
@@ -1105,6 +1139,17 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         {field.key === 'full_name' && (
                           <div className="mt-0.5 flex flex-wrap items-center gap-1">
                             <StageBadge candidate={row as unknown as Record<string, unknown>} />
+                            {(row.stuck_level === 'stuck' || row.stuck_level === 'treo') && (
+                              <span
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-bold ${
+                                  row.stuck_level === 'stuck' ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-600 border border-slate-300'
+                                }`}
+                                title={`Đang ở bước "${STUCK_STATE_LABEL[row.stuck_state as StuckState] || ''}" ${row.stuck_days} ngày (ngưỡng ${row.stuck_limit} ngày)`}
+                              >
+                                <Hourglass className="w-3 h-3" />
+                                {row.stuck_level === 'stuck' ? stuckBadge(Number(row.stuck_days)) : `Treo ${row.stuck_days} ngày`}
+                              </span>
+                            )}
                             {rehireFlags[String(row.id)] && (
                               <span
                                 className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-bold bg-red-600 text-white"
