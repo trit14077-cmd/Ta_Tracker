@@ -4,19 +4,12 @@
 import React, { useState, useEffect } from 'react';
 import { LangSwitch } from './i18n.tsx';
 import {
-  Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, LogOut, KeyRound, AlertTriangle,
+  Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, LogOut, KeyRound,
   ClipboardCheck, ChevronsLeft, ChevronsRight, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
   Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown,
 } from 'lucide-react';
 import logoUrl from './assets/the-supra-logo.png';
-
-/** Lời chào theo giờ trong ngày của máy đang dùng. */
-function greetingByHour(date: Date): string {
-  const h = date.getHours();
-  if (h < 12) return 'Chào buổi sáng';
-  if (h < 18) return 'Chào buổi chiều';
-  return 'Chào buổi tối';
-}
+import { LoginScreen } from './components/LoginScreen.tsx';
 import { authService, canEditPic, type UserProfile } from './services/authService.ts';
 import { configError } from './lib/supabase.ts';
 import { UserAdminView } from './components/UserAdminView.tsx';
@@ -306,81 +299,16 @@ export default function App() {
   if (!user) {
     const shownError = configError || loginError || startupError;
     return (
-      <div className="min-h-screen relative overflow-hidden flex flex-col items-center justify-center p-4 md:p-8">
-        {/* Nền pastel: lavender, baby blue và trắng, không dùng ảnh */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(circle at 15% 20%, #E0E7FF 0%, transparent 45%), radial-gradient(circle at 85% 25%, #DBEAFE 0%, transparent 45%), radial-gradient(circle at 50% 95%, #EDE9FE 0%, transparent 50%), #F5F7FF',
-          }}
-        />
-
-        <div className="absolute top-4 right-4 z-10">
-          <LangSwitch className="bg-white/80 backdrop-blur" />
-        </div>
-
-        <div className="relative z-10 w-full max-w-md">
-          <div className="text-center mb-6">
-            <img src={logoUrl} alt="THE SUPRA" className="mx-auto w-14 h-14 object-contain rounded-2xl bg-white p-1.5 shadow-sm" />
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-500">THE SUPRA - RECRUITMENT</p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{greetingByHour(new Date())}</h1>
-            <p className="mt-2 text-sm text-slate-500">Đăng nhập để tiếp tục quản lý tuyển dụng.</p>
-          </div>
-
-          <div className="bg-white/80 backdrop-blur-xl border border-white rounded-3xl p-6 md:p-8 shadow-[0_20px_60px_-15px_rgba(79,70,229,0.25)]">
-            <p className="text-xs text-slate-500 mb-5">Hệ thống Quản lý & Theo dõi Ứng viên Tuyển dụng Nội bộ</p>
-
-            <form onSubmit={handleLogin} className="space-y-4">
-              {shownError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>{shownError}</span>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Tên đăng nhập
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoComplete="username"
-                  value={loginUsername}
-                  onChange={(e) => setLoginUsername(e.target.value)}
-                  placeholder="Nhập tên đăng nhập..."
-                  className="w-full h-11 px-4 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Mật khẩu
-                </label>
-                <input
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu..."
-                  className="w-full h-11 px-4 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loggingIn || !!configError}
-                className="w-full h-11 mt-2 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-600 hover:to-sky-600 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition disabled:opacity-50"
-              >
-                {loggingIn ? 'Đang xác thực...' : 'Đăng nhập hệ thống'}
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
+      <LoginScreen
+        username={loginUsername}
+        password={loginPassword}
+        onUsernameChange={setLoginUsername}
+        onPasswordChange={setLoginPassword}
+        onSubmit={handleLogin}
+        error={shownError || undefined}
+        loggingIn={loggingIn}
+        disabled={!!configError}
+      />
     );
   }
 
