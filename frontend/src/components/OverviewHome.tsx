@@ -46,8 +46,11 @@ async function loadFfmSites(): Promise<{ sites: SiteRow[]; week: string | null }
   return buildFfmSites(positions);
 }
 
-/** Màu nhấn cho các dòng "Chờ bạn xử lý": cam (OB), xanh (R1), xanh nhạt — cùng bộ màu với biểu đồ 2 tuần. */
-const PENDING_ACCENTS = ['#F2A766', '#8FB4FF', '#B9D0FF'];
+/* Bảng màu của khung đầu trang. Cam chỉ dùng cho cảnh báo (quá hạn, số việc chờ); biểu đồ dùng 3 màu khác hẳn cam
+   và đủ sáng trên nền navy, để "cảnh báo" không lẫn với "dữ liệu bình thường". */
+const WARN = '#FFB27A';
+const CHART = { r1: '#38BDF8', r2: '#A78BFA', ob: '#34D399' };
+const PENDING_ACCENT = '#7DD3FC';
 
 const settled = <T,>(r: PromiseSettledResult<T>, fallback: T): T => (r.status === 'fulfilled' ? r.value : fallback);
 
@@ -126,6 +129,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
         { key: 'wd', show: data.wdOpen > 0, n: data.wdOpen, title: 'Hồ sơ còn bước WD đang làm', icon: ClipboardCheck, go: 'follow_wd' as const },
       ].filter((p) => p.show)
     : [];
+  const pendingTotal = pending.reduce((sum, p) => sum + p.n, 0);
 
   const TABS: { key: TaskFilter; label: string }[] = [
     { key: 'all', label: 'Tất cả' },
@@ -146,145 +150,155 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       <section
         // Tràn sát header và sidebar: bù lại padding p-3 md:p-6 của <main> (App.tsx); padding ngang bằng padding của <main>
         // để chữ trong khung thẳng hàng với các thẻ bên dưới.
-        className="-mx-3 -mt-3 md:-mx-6 md:-mt-6 px-3 py-5 md:px-6 md:py-7 text-white bg-cover bg-[center_30%] flex flex-wrap gap-5"
-        style={{ backgroundImage: `linear-gradient(rgba(11,23,71,.88), rgba(11,23,71,.88)), url(${buildingUrl})` }}
+        // Kiểu ảnh nền + kính mờ (theo mẫu gửi 03/12): ảnh tòa nhà hiện rõ; phủ #1A2540 đậm ở mép trên (nối liền thanh
+        // trên cùng, App.tsx darkTop) và bên trái (chữ chào luôn đọc được), nhạt dần sang phải. Các thẻ là kính tối có blur.
+        className="-mx-3 -mt-3 md:-mx-6 md:-mt-6 px-3 py-5 md:px-6 md:py-6 text-white bg-cover bg-[center_38%] flex flex-col gap-5"
+        style={{
+          backgroundImage: `linear-gradient(180deg, rgba(26,37,64,1) 0%, rgba(26,37,64,0) 26%), linear-gradient(90deg, rgba(26,37,64,.84) 0%, rgba(26,37,64,.55) 45%, rgba(26,37,64,.2) 100%), url(${buildingUrl})`,
+        }}
       >
-        <div className="flex-[3_1_520px] min-w-0 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-2xl md:text-[32px] font-extrabold leading-tight tracking-[-0.02em]">
-                <span>{t(greetingByHour(new Date()))}</span>
-                <span data-no-i18n>, {user.full_name || user.username}</span>
-              </h2>
-              <p className="mt-1.5 text-sm text-[#C9D3EE]">
-                <span data-no-i18n>{WEEKDAY[new Date().getDay()]} {ddmm(localIso())}/{localIso().slice(0, 4)}</span>
-                {view && view.counts.late > 0 && (
-                  <>
-                    <span> · </span>
-                    <span className="font-semibold text-[#FFC49A]" data-no-i18n>{view.counts.late}</span>
-                    <span> </span>
-                    <span>việc quá hạn cần xử lý trước</span>
-                  </>
-                )}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {isAdmin && (
-                <div role="group" aria-label="Phạm vi số liệu" className="flex rounded-full border border-white/25 bg-white/15 p-1 text-xs font-bold">
-                  {(['mine', 'team'] as Scope[]).map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      aria-pressed={scope === s}
-                      onClick={() => setScope(s)}
-                      className={`h-8 rounded-full px-3.5 transition ${scope === s ? 'bg-white text-[#0B1747]' : 'text-white hover:bg-white/10'}`}
-                    >
-                      {s === 'mine' ? 'Của tôi' : 'Cả team'}
-                    </button>
-                  ))}
-                </div>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-2xl md:text-[32px] font-extrabold leading-tight tracking-[-0.02em]">
+              <span>{t(greetingByHour(new Date()))}</span>
+              <span data-no-i18n>, {user.full_name || user.username}</span>
+            </h2>
+            <p className="mt-1.5 text-sm text-[#E2E8F0]">
+              <span data-no-i18n>{WEEKDAY[new Date().getDay()]} {ddmm(localIso())}/{localIso().slice(0, 4)}</span>
+              {view && view.counts.late > 0 && (
+                <>
+                  <span> · </span>
+                  <span className="font-bold" style={{ color: WARN }} data-no-i18n>{view.counts.late}</span>
+                  <span> </span>
+                  <span className="font-semibold" style={{ color: WARN }}>việc quá hạn cần xử lý trước</span>
+                </>
               )}
-              <button
-                type="button"
-                onClick={load}
-                aria-label="Tải lại"
-                title="Tải lại"
-                className="h-10 w-10 rounded-full border border-white/25 bg-white/15 flex items-center justify-center hover:bg-white/25"
-              >
-                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-              </button>
-            </div>
+            </p>
           </div>
-
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-            {[
-              { label: 'Việc hôm nay', value: view?.counts.today, sub: 'Việc đang mở', subN: view?.counts.all, tone: 'text-white', go: 'tasks' as const },
-              { label: 'Quá hạn', value: view?.counts.late, sub: 'Cần xử lý trước', subN: undefined, tone: 'text-[#FFB27A]', go: 'tasks' as const },
-              { label: 'Phỏng vấn hôm nay', value: view?.interviewsToday.length, sub: 'Xem lịch', subN: undefined, tone: 'text-white', go: 'calendar' as const },
-              { label: 'Sắp OB (7 ngày)', value: view?.obSoon.length, sub: 'Xem lịch', subN: undefined, tone: 'text-white', go: 'calendar' as const },
-            ].map((s) => (
-              <button
-                key={s.label}
-                type="button"
-                onClick={() => onNavigate(s.go)}
-                className="text-left rounded-2xl border border-white/20 bg-white/10 px-4 py-3.5 hover:bg-white/15 transition"
-              >
-                <span className="block text-xs font-medium text-[#D5DCF0]">{s.label}</span>
-                <span className={`mt-1.5 block text-3xl font-extrabold leading-none ${s.tone}`} data-no-i18n>{s.value ?? '–'}</span>
-                <span className="mt-1.5 flex gap-1 text-[11.5px] text-[#B9C6EA]">
-                  <span>{s.sub}</span>
-                  {s.subN !== undefined && <span data-no-i18n>: {s.subN}</span>}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <div className="rounded-2xl border border-white/20 bg-white/10 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[13px] font-bold">{scope === 'team' ? 'Lịch 2 tuần của cả team' : 'Lịch 2 tuần của tôi'}</span>
-              <div className="flex flex-wrap gap-3.5 text-[11.5px] text-[#D5DCF0]">
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-[#8FB4FF]" />Phỏng vấn R1</span>
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-[#D5DCF0]" />Phỏng vấn R2</span>
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-[#F2A766]" />Onboard</span>
+          <div className="flex items-center gap-2">
+            {isAdmin && (
+              <div role="group" aria-label="Phạm vi số liệu" className="flex rounded-full border border-white/25 bg-white/15 p-1 text-xs font-bold">
+                {(['mine', 'team'] as Scope[]).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={scope === s}
+                    onClick={() => setScope(s)}
+                    className={`h-8 rounded-full px-3.5 transition ${scope === s ? 'bg-white text-[#0B1747]' : 'text-white hover:bg-white/10'}`}
+                  >
+                    {s === 'mine' ? 'Của tôi' : 'Cả team'}
+                  </button>
+                ))}
               </div>
-            </div>
-            <div className="mt-3 grid grid-cols-10 gap-1.5 md:gap-2 items-end h-32" data-no-i18n>
-              {(view?.bars || []).map((b) => {
-                const isToday = b.d === view?.today;
-                const h = (n: number) => `${(n / (view?.maxBar || 1)) * 96}px`;
-                return (
-                  <div key={b.d} className="flex h-full flex-col justify-end" title={`${ddmm(b.d)}: R1 ${b.r1} · R2 ${b.r2} · OB ${b.ob}`}>
-                    <div className="flex flex-col overflow-hidden rounded-[3px]" style={{ outline: isToday ? '2px solid #fff' : undefined }}>
-                      <div className="bg-[#F2A766]" style={{ height: h(b.ob) }} />
-                      <div className="bg-[#D5DCF0]" style={{ height: h(b.r2) }} />
-                      <div className={isToday ? 'bg-[#B9D0FF]' : 'bg-[#8FB4FF]'} style={{ height: h(b.r1) }} />
-                    </div>
-                    <span className={`mt-1.5 text-center text-[11px] ${isToday ? 'font-bold text-white' : 'text-[#B9C6EA]'}`}>
-                      {WEEKDAY[toDate(b.d).getUTCDay()]} {ddmm(b.d).slice(0, 2)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={load}
+              aria-label="Tải lại"
+              title="Tải lại"
+              className="h-10 w-10 rounded-full border border-white/25 bg-white/15 flex items-center justify-center hover:bg-white/25"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
           </div>
         </div>
 
-        {/* Kính mờ cùng tông với các ô số (không dùng nền trắng); mỗi dòng một màu nhấn lấy từ biểu đồ. */}
-        <aside className="flex-[2_1_300px] min-w-0 rounded-2xl border border-white/20 bg-white/10 backdrop-blur-md p-4 md:p-5 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[15px] font-bold">Chờ bạn xử lý</h3>
-            {pending.length > 0 && <span className="rounded-full bg-[#F2A766] px-2.5 py-0.5 text-xs font-bold text-[#0B1747]" data-no-i18n>{pending.length}</span>}
-          </div>
-          {pending.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center text-sm text-[#B9C6EA]">
-              <CheckCircle2 className="h-8 w-8 text-[#8FB4FF]" />
-              <span>{loading ? 'Đang tải...' : 'Không có việc nào đang chờ.'}</span>
-            </div>
-          ) : (
-            pending.map((p, i) => {
-              const Icon = p.icon;
-              const accent = PENDING_ACCENTS[i % PENDING_ACCENTS.length];
-              return (
+        {/* Hàng dưới: cột ô số + biểu đồ và khung "Chờ bạn xử lý" cao bằng nhau, mép trên/dưới thẳng hàng. */}
+        <div className="flex flex-wrap items-stretch gap-5">
+          <div className="flex-[3_1_520px] min-w-0 flex flex-col gap-4">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+              {[
+                { label: 'Việc hôm nay', value: view?.counts.today, sub: 'Việc đang mở', subN: view?.counts.all, tone: 'text-white', go: 'tasks' as const },
+                { label: 'Quá hạn', value: view?.counts.late, sub: 'Cần xử lý trước', subN: undefined, tone: 'text-[#FFB27A]', go: 'tasks' as const }, // = WARN
+                // Chỉ đếm R1, R2, phỏng vấn khác; dòng phụ ghi tổng lịch hôm nay (có cả nhận việc, sự kiện) để khớp khối Lịch hôm nay.
+                { label: 'Phỏng vấn hôm nay', value: view?.interviewsToday.length, sub: 'Lịch hôm nay', subN: view?.evToday.length, tone: 'text-white', go: 'calendar' as const },
+                { label: 'Sắp nhận việc (7 ngày)', value: view?.obSoon.length, sub: 'Xem lịch', subN: undefined, tone: 'text-white', go: 'calendar' as const },
+              ].map((s) => (
                 <button
-                  key={p.key}
+                  key={s.label}
                   type="button"
-                  onClick={() => onNavigate(p.go)}
-                  className="group flex items-center gap-3.5 rounded-xl bg-white/[.06] px-3.5 py-3 text-left ring-1 ring-inset ring-white/10 hover:bg-white/[.12] hover:ring-white/25 transition"
+                  onClick={() => onNavigate(s.go)}
+                  className="text-left rounded-2xl border border-white/20 bg-[#1A2540]/45 backdrop-blur-md px-4 py-3 hover:bg-[#1A2540]/60 transition"
                 >
-                  <span
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                    style={{ backgroundColor: `${accent}2E`, color: accent, boxShadow: `inset 0 0 0 1px ${accent}55` }}
-                  >
-                    <Icon className="h-[18px] w-[18px]" />
+                  <span className="block text-xs font-semibold text-[#F1F5F9]">{s.label}</span>
+                  <span className={`mt-1.5 block text-3xl font-extrabold leading-none ${s.tone}`} data-no-i18n>{s.value ?? '–'}</span>
+                  <span className="mt-1.5 flex gap-1 text-xs text-[#E2E8F0]">
+                    <span>{s.sub}</span>
+                    {s.subN !== undefined && <span data-no-i18n>: {s.subN}</span>}
                   </span>
-                  <span className="min-w-0 flex-1 text-[13.5px] font-semibold text-[#E6EBF8]">{p.title}</span>
-                  <span className="text-2xl font-extrabold leading-none tabular-nums text-white" data-no-i18n>{p.n}</span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-white/40 transition group-hover:translate-x-0.5 group-hover:text-white" />
                 </button>
-              );
-            })
-          )}
-        </aside>
+              ))}
+            </div>
+
+            <div className="flex flex-1 flex-col justify-between rounded-2xl border border-white/20 bg-[#1A2540]/45 backdrop-blur-md p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[13px] font-bold">{scope === 'team' ? 'Lịch 2 tuần của cả team' : 'Lịch 2 tuần của tôi'}</span>
+                <div className="flex flex-wrap gap-3.5 text-xs text-[#E2E8F0]">
+                  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: CHART.r1 }} />Phỏng vấn vòng 1</span>
+                  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: CHART.r2 }} />Phỏng vấn vòng 2</span>
+                  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: CHART.ob }} />Nhận việc</span>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-10 gap-1.5 md:gap-2 items-end h-28" data-no-i18n>
+                {(view?.bars || []).map((b) => {
+                  const isToday = b.d === view?.today;
+                  const h = (n: number) => `${(n / (view?.maxBar || 1)) * 68}px`;
+                  const total = b.r1 + b.r2 + b.ob;
+                  return (
+                    <div key={b.d} className="flex h-full flex-col justify-end" title={`${ddmm(b.d)}: V1 ${b.r1} · V2 ${b.r2} · OB ${b.ob}`}>
+                      {total > 0 && <span className="mb-1 text-center text-[11px] font-bold leading-none text-white">{total}</span>}
+                      <div className="flex flex-col overflow-hidden rounded-[3px]" style={{ outline: isToday ? '2px solid #fff' : undefined, outlineOffset: 1 }}>
+                        <div style={{ height: h(b.ob), backgroundColor: CHART.ob }} />
+                        <div style={{ height: h(b.r2), backgroundColor: CHART.r2 }} />
+                        <div style={{ height: h(b.r1), backgroundColor: CHART.r1 }} />
+                      </div>
+                      <span className={`mt-1.5 text-center text-[11px] ${isToday ? 'font-bold text-white' : 'text-[#CBD5E1]'}`}>
+                        {WEEKDAY[toDate(b.d).getUTCDay()]} {ddmm(b.d).slice(0, 2)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Kính mờ cùng tông với các ô số (không dùng nền trắng). */}
+          <aside className="flex-[2_1_300px] min-w-0 rounded-2xl border border-white/20 bg-[#1A2540]/45 backdrop-blur-md p-4 md:p-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[15px] font-bold">Chờ bạn xử lý</h3>
+              {pendingTotal > 0 && <span className="rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0B1747]" style={{ backgroundColor: WARN }} data-no-i18n>{pendingTotal}</span>}
+            </div>
+            {pending.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center text-sm text-[#E2E8F0]">
+                <CheckCircle2 className="h-8 w-8" style={{ color: PENDING_ACCENT }} />
+                <span>{loading ? 'Đang tải...' : 'Không có việc nào đang chờ.'}</span>
+              </div>
+            ) : (
+              pending.map((p) => {
+                const Icon = p.icon;
+                const accent = PENDING_ACCENT;
+                return (
+                  <button
+                    key={p.key}
+                    type="button"
+                    onClick={() => onNavigate(p.go)}
+                    className="group flex items-center gap-3.5 rounded-xl bg-white/[.08] px-3.5 py-3 text-left ring-1 ring-inset ring-white/10 hover:bg-white/[.12] hover:ring-white/25 transition"
+                  >
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                      style={{ backgroundColor: `${accent}2E`, color: accent, boxShadow: `inset 0 0 0 1px ${accent}55` }}
+                    >
+                      <Icon className="h-[18px] w-[18px]" />
+                    </span>
+                    <span className="min-w-0 flex-1 text-[13.5px] font-semibold text-[#E6EBF8]">{p.title}</span>
+                    <span className="text-2xl font-extrabold leading-none tabular-nums text-white" data-no-i18n>{p.n}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-white/40 transition group-hover:translate-x-0.5 group-hover:text-white" />
+                  </button>
+                );
+              })
+            )}
+          </aside>
+        </div>
       </section>
 
       {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
@@ -363,11 +377,15 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
               </div>
             ) : (
               view.evToday.slice(0, 8).map((e) => {
-                const tone = e.kind === 'ob' ? 'bg-[#FFF3E8] border-[#F7DCC3]' : e.kind === 'r2' ? 'bg-[#F1EEFB] border-[#E0D9F5]' : e.kind === 'event' ? 'bg-slate-50 border-slate-200' : 'bg-[#EEF3FF] border-[#D6E0FA]';
-                const kind = e.kind === 'r1' ? 'Phỏng vấn R1' : e.kind === 'r2' ? 'Phỏng vấn R2' : e.kind === 'interview' ? 'Phỏng vấn khác' : e.kind === 'ob' ? 'Onboard' : 'Sự kiện';
+                const tone = e.kind === 'ob' ? 'bg-[#ECFDF5] border-[#C6F0DC]' : e.kind === 'r2' ? 'bg-[#F1EEFB] border-[#E0D9F5]' : e.kind === 'event' ? 'bg-slate-50 border-slate-200' : 'bg-[#EEF3FF] border-[#D6E0FA]';
+                const kind = e.kind === 'r1' ? 'Phỏng vấn vòng 1' : e.kind === 'r2' ? 'Phỏng vấn vòng 2' : e.kind === 'interview' ? 'Phỏng vấn khác' : e.kind === 'ob' ? 'Nhận việc' : 'Sự kiện';
                 return (
                   <div key={e.id} className="flex gap-3">
-                    <span className="w-11 shrink-0 pt-0.5 text-[13px] font-bold text-[#1C2E8C]" data-no-i18n>{e.time ? e.time.slice(0, 5) : '--:--'}</span>
+                    {e.time ? (
+                      <span className="w-14 shrink-0 pt-0.5 text-[13px] font-bold text-[#1C2E8C]" data-no-i18n>{e.time.slice(0, 5)}</span>
+                    ) : (
+                      <span className="w-14 shrink-0 pt-0.5 text-xs font-semibold text-[#56607F]">Cả ngày</span>
+                    )}
                     <button
                       type="button"
                       disabled={!e.candidate_id}

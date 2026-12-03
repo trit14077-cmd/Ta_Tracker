@@ -8,7 +8,8 @@ import { fmtIso } from './TasksView.tsx';
  * The bell in the top bar: overdue tasks, tasks due today or tomorrow, candidates who passed round 2 without verified
  * HR information, and offers missing required documents. Refreshed every 5 minutes and whenever it is opened.
  */
-export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoTasks: () => void }> = ({ onOpenCandidate, onGoTasks }) => {
+/** dark: đặt trên thanh trên cùng màu xanh (tab Tổng quan) thì biểu tượng màu trắng. */
+export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoTasks: () => void; dark?: boolean }> = ({ onOpenCandidate, onGoTasks, dark = false }) => {
   const [data, setData] = useState<AlertsData | null>(() => dataService.peekAlerts()); // last time's, until the server answers
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -43,7 +44,7 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
 
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => { setOpen((o) => !o); if (!open) load(); }} className="relative p-1.5 rounded-md text-slate-600 hover:bg-slate-100" title="Cảnh báo" aria-label="Cảnh báo">
+      <button type="button" onClick={() => { setOpen((o) => !o); if (!open) load(); }} className={`relative p-1.5 rounded-md ${dark ? 'text-white/90 hover:bg-white/10' : 'text-slate-600 hover:bg-slate-100'}`} title="Cảnh báo" aria-label="Cảnh báo">
         <Bell className="w-4 h-4" />
         {total > 0 && <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center" data-no-i18n>{total > 99 ? '99+' : total}</span>}
       </button>
