@@ -2,7 +2,7 @@
 // Dữ liệu: RPC board_page / board_cards (0013) thay /api/board; lưu bằng Edge records-save (op move, kiểm row_version);
 // lịch sử chuyển vòng: RPC stage_history (status_history) thay audit log STAGE_MOVE của sheet.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Briefcase, GripVertical, History, LoaderCircle, MapPin, Phone, RefreshCw, Search, UserRound } from 'lucide-react';
+import { ArrowRight, Briefcase, GripVertical, History, Hourglass, LoaderCircle, MapPin, Phone, RefreshCw, Search, ShieldAlert, UserRound } from 'lucide-react';
 import { BOARD_COLS, BoardCol, FAIL_LABEL, FailStage, boardPosition, boxStatuses } from '../../../shared/pipelineRules.ts';
 import {
   candidateService as dataService,
@@ -14,6 +14,8 @@ import {
 } from '../services/candidateService.ts';
 import { canEditPic, type UserProfile } from '../services/authService.ts';
 import { CandidateDetailModal } from './CandidateDetailModal.tsx';
+import { STUCK_STATE_LABEL, stuckBadge } from '../services/stuckService.ts';
+import { MATCHED_BY_LABEL, rehireService } from '../services/rehireService.ts';
 
 /**
  * Kanban view of the recruitment pipeline (Lead, R1, LU/SU, R2, OB), next to the table view of the candidate page.
@@ -71,13 +73,23 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
   const [pic, setPic] = useState('');
   const [position, setPosition] = useState('');
   const [region, setRegion] = useState('');
+  const [source, setSource] = useState('');
+  const [stuckOnly, setStuckOnly] = useState(false);
   const [q, setQ] = useState(globalSearch.trim());
   useEffect(() => {
     const t = window.setTimeout(() => setQ(globalSearch.trim()), 300);
     return () => window.clearTimeout(t);
   }, [globalSearch]);
-  const extra: BoardFilters = useMemo(() => ({ position, region }), [position, region]);
-  const hasFilter = Boolean(pic || position || region);
+  const extra: BoardFilters = useMemo(
+    () => ({ position, region, source, stuck: stuckOnly ? ('stuck' as const) : '' }),
+    [position, region, source, stuckOnly],
+  );
+  const hasFilter = Boolean(pic || position || region || source || stuckOnly);
+  // Nguồn chính: các giá trị của bảng Nguồn phụ → Nguồn chính (như bảng danh sách)
+  const sources = useMemo(
+    () => Array.from(new Set(Object.values(dropdowns.subSourceMapping || {}).filter(Boolean))).sort(),
+    [dropdowns.subSourceMapping],
+  );
 
   // ---------- board data
   const [counts, setCounts] = useState<Counts | null>(null);
@@ -86,6 +98,23 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
   const [error, setError] = useState('');
   const [moreBusy, setMoreBusy] = useState('');
   const seq = useRef(0);
+
+  // Task 21: cờ đỏ "không nên tuyển lại" cho các thẻ đang hiện (id -> nhóm lý do), như bảng danh sách
+  const [rehireFlags, setRehireFlags] = useState<Record<string, { reason_group: string; matched_by: string[] }>>({});
+  const cardIds = useMemo(
+    () => BOARD_COLS.flatMap((b) => (columns[b.key] || []).map((c) => c.id)).filter((n) => n > 0).sort((x, y) => x - y).join(','),
+    [columns],
+  );
+  useEffect(() => {
+    const ids = cardIds ? cardIds.split(',').map(Number) : [];
+    let live = true;
+    if (!ids.length) {
+      setRehireFlags({});
+      return;
+    }
+    rehireService.flags(ids).then((f) => { if (live) setRehireFlags(f); }, () => undefined);
+    return () => { live = false; };
+  }, [cardIds]);
 
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const msgTimer = useRef<number | undefined>(undefined);
@@ -212,6 +241,11 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
         row_version: Number(cand.row_version) || p.card.row_version + 1,
         updated_at: String(cand.updated_at || p.card.updated_at),
         failed_at: (res.position?.failed_at || '') as BoardCard['failed_at'],
+        // vừa đổi bước: số ngày tính lại từ hôm nay ở lần tải sau, nên bỏ cờ kẹt cũ
+        stuck_state: null,
+        stuck_days: null,
+        stuck_limit: null,
+        stuck_level: null,
       };
       // The server decides the final box (e.g. a failed status): put the saved card there.
       setColumns((prev) => ({ ...prev, [p.to]: (prev[p.to] || []).filter((c) => c.id !== p.card.id) }));
@@ -307,7 +341,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
   return (
     <div className="space-y-3">
       {/* Filters */}
-      <div className="bg-white border border-slate-200 rounded-lg p-3 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2.5 items-end">
+      <div className="bg-white border border-slate-200 rounded-lg p-3 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2.5 items-end">
         {isAdmin && (
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">PIC phụ trách</label>
@@ -337,6 +371,22 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
             ))}
           </select>
         </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1">Nguồn chính (Source)</label>
+          <select value={source} onChange={(e) => setSource(e.target.value)} className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
+            <option value="">Tất cả Nguồn</option>
+            {sources.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+        </div>
+        <label
+          className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 py-1.5 cursor-pointer select-none"
+          title="Hồ sơ nằm ở một bước chờ quá số ngày quy định (Cài đặt → Drop-list → Ngưỡng hồ sơ kẹt)"
+        >
+          <input type="checkbox" checked={stuckOnly} onChange={(e) => setStuckOnly(e.target.checked)} className="accent-amber-600" />
+          Chỉ hồ sơ kẹt
+        </label>
         <div className="flex items-center gap-2">
           {hasFilter && (
             <button
@@ -345,6 +395,8 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                 setPic('');
                 setPosition('');
                 setRegion('');
+                setSource('');
+                setStuckOnly(false);
               }}
               className="px-2.5 py-1.5 text-xs font-semibold text-slate-700 border border-slate-300 rounded bg-white hover:bg-slate-50 whitespace-nowrap"
             >
@@ -474,6 +526,37 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                           </span>
                         </div>
                         <div className="mt-0.5 text-[13px] font-bold text-slate-900 leading-snug break-words" data-no-i18n>{card.full_name || '—'}</div>
+                        {(card.stuck_state || rehireFlags[String(card.id)]) && (
+                          <div className="mt-1 flex flex-wrap items-center gap-1">
+                            {card.stuck_state && card.stuck_days != null && (
+                              <span
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-bold border ${
+                                  card.stuck_level === 'stuck'
+                                    ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                    : card.stuck_level === 'treo'
+                                      ? 'bg-slate-100 text-slate-600 border-slate-300'
+                                      : 'bg-white text-slate-600 border-slate-200'
+                                }`}
+                                title={`Đang ở bước "${STUCK_STATE_LABEL[card.stuck_state] || ''}" ${card.stuck_days} ngày (ngưỡng ${card.stuck_limit ?? ''} ngày)`}
+                              >
+                                <Hourglass className="w-3 h-3" />
+                                {card.stuck_level === 'stuck'
+                                  ? stuckBadge(card.stuck_days)
+                                  : card.stuck_level === 'treo'
+                                    ? `Treo ${card.stuck_days} ngày`
+                                    : `${card.stuck_days} ngày`}
+                              </span>
+                            )}
+                            {rehireFlags[String(card.id)] && (
+                              <span
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-bold bg-red-600 text-white"
+                                title={`Không nên tuyển lại: ${rehireFlags[String(card.id)].reason_group} (khớp ${rehireFlags[String(card.id)].matched_by.map((k) => MATCHED_BY_LABEL[k] || k).join(', ')})`}
+                              >
+                                <ShieldAlert className="w-3 h-3" /> Không tuyển lại
+                              </span>
+                            )}
+                          </div>
+                        )}
                         <dl className="mt-1.5 space-y-0.5 text-xs text-slate-600">
                           <div className="flex items-center gap-1.5" data-no-i18n>
                             <Phone className="w-3 h-3 shrink-0 text-slate-500" />

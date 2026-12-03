@@ -12,6 +12,7 @@ import { buildConfig } from '../../../supabase/functions/records-save/logic.ts';
 import { downloadXlsx } from './xlsxDownload.ts';
 import { translationHash } from '../../../shared/attachmentRules.ts';
 import type { DupInfo } from '../../../shared/dup.ts';
+import type { StuckLevel, StuckState } from '../../../shared/stuckRules.ts';
 
 export interface CandidateRecord {
   id: number;
@@ -137,10 +138,19 @@ export interface BoardCard {
   row_version: number;
   updated_at: string;
   failed_at: '' | 'r1' | 'r2' | 'ob';
+  /** Task 27 (0066): nguồn chính + số ngày ở bước chờ hiện tại (cách tính task 28); null khi không ở bước chờ. */
+  source?: string;
+  stuck_state?: StuckState | null;
+  stuck_days?: number | null;
+  stuck_limit?: number | null;
+  stuck_level?: StuckLevel | null;
 }
 export interface BoardFilters {
   position?: string;
   region?: string;
+  source?: string;
+  /** 'stuck' = chỉ hồ sơ kẹt, 'treo' = chỉ hồ sơ treo (0066). */
+  stuck?: '' | StuckLevel;
 }
 export interface BoardData {
   counts: Record<string, { total: number; failed: number }>;
