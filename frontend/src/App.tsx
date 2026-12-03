@@ -6,8 +6,9 @@ import { LangSwitch } from './i18n.tsx';
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, LogOut, KeyRound,
   ClipboardCheck, ChevronsLeft, ChevronsRight, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
-  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown,
+  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown, LayoutDashboard,
 } from 'lucide-react';
+import { OverviewHome } from './components/OverviewHome.tsx';
 import logoUrl from './assets/the-supra-logo.png';
 import { LoginScreen } from './components/LoginScreen.tsx';
 import { authService, canEditPic, type UserProfile } from './services/authService.ts';
@@ -40,7 +41,7 @@ import { FfmView } from './components/FfmView.tsx';
 import { applicationsService } from './services/applicationsService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from './services/candidateService.ts';
 
-type NavTab = 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'ctv' | 'ffm';
+type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'ctv' | 'ffm';
 
 const SIDEBAR_MIN = 68; // icons only
 const SIDEBAR_DEFAULT = 240;
@@ -48,6 +49,7 @@ const SIDEBAR_MAX = 340;
 const clampSidebar = (w: number) => Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, Math.round(w)));
 
 const TITLES: Record<NavTab, string> = {
+  overview: 'Tổng quan',
   candidates: 'Danh sách Ứng viên',
   tasks: 'Công việc',
   calendar: 'Lịch tuyển dụng',
@@ -67,7 +69,7 @@ const TITLES: Record<NavTab, string> = {
   ffm: 'FFM: tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng',
 };
 // Màn hình đã chuyển sang hệ mới. Các mục khác hiện mờ cho tới khi chuyển xong (IMPLEMENTATION_TASKS M4–M7).
-const READY: NavTab[] = ['users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'ctv', 'ffm'];
+const READY: NavTab[] = ['overview', 'users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'ctv', 'ffm'];
 
 export default function App() {
   const [sidebarW, setSidebarW] = useState<number>(() => {
@@ -217,7 +219,7 @@ export default function App() {
       try {
         const me = await authService.getMe();
         setUser(me);
-        if (me) setActiveTab(me.role === 'admin' ? 'users' : 'candidates');
+        if (me) setActiveTab('overview');
       } catch (err: unknown) {
         setUser(null);
         setStartupError(err instanceof Error ? err.message : '');
@@ -237,7 +239,7 @@ export default function App() {
     try {
       const me = await authService.login(loginUsername.trim(), loginPassword);
       setUser(me);
-      setActiveTab(me.role === 'admin' ? 'users' : 'candidates');
+      setActiveTab('overview');
       setLoginPassword('');
     } catch (err: unknown) {
       setLoginError(err instanceof Error ? err.message : 'Đăng nhập thất bại.');
@@ -313,6 +315,7 @@ export default function App() {
   }
 
   const navItems: { id: NavTab; label: string; icon: React.FC<{ className?: string }>; adminOnly?: boolean }[] = [
+    { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
     { id: 'candidates', label: 'Ứng viên', icon: Users },
     { id: 'tasks', label: 'Công việc', icon: ListTodo },
     { id: 'calendar', label: 'Lịch', icon: CalendarDays },
@@ -334,7 +337,7 @@ export default function App() {
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || user.role === 'admin' || (item.id === 'users' && Boolean(user.can_create_interns)));
   // 5 nhóm theo mockup task 32 (menu gom nhóm, thay cho danh sách phẳng 17 mục).
   const NAV_GROUPS: { title: string; ids: NavTab[] }[] = [
-    { title: 'Tuyển dụng', ids: ['candidates', 'tasks', 'calendar', 'follow_wd', 'targets'] },
+    { title: 'Tuyển dụng', ids: ['overview', 'candidates', 'tasks', 'calendar', 'follow_wd', 'targets'] },
     { title: 'Vận hành', ids: ['interview_flow', 'hiring_operation', 'seat_codes', 'cnb_ob'] },
     { title: 'Tiền thưởng và CTV', ids: ['bonus', 'ctv'] },
     { title: 'Báo cáo', ids: ['reports', 'ffm'] },
@@ -504,7 +507,9 @@ export default function App() {
         </header>
 
         <main className="flex-1 p-3 md:p-6 overflow-y-auto">
-          {activeTab === 'users' && (user.role === 'admin' || user.can_create_interns) ? (
+          {activeTab === 'overview' ? (
+            <OverviewHome user={user} onNavigate={(tab) => setActiveTab(tab)} onOpenCandidate={openCandidateById} />
+          ) : activeTab === 'users' && (user.role === 'admin' || user.can_create_interns) ? (
             <UserAdminView currentUserId={user.id} limited={user.role !== 'admin'} />
           ) : activeTab === 'candidates' ? (
             <div className="space-y-3">
