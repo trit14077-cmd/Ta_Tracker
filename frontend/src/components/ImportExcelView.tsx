@@ -330,6 +330,22 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
             </button>
           </div>
         )}
+        {done && (status?.result?.rehire?.length ?? 0) > 0 && (
+          <div className="mt-3 p-3 bg-red-50 border border-red-300 rounded-lg text-xs text-red-900" role="alert">
+            <p className="font-bold text-sm">
+              {status!.result!.rehire!.length} hồ sơ vừa nhập trùng danh sách không nên tuyển lại
+            </p>
+            <p className="mt-0.5">Hồ sơ vẫn được nhập và có cờ đỏ trong danh sách ứng viên. Kiểm tra trước khi xử lý tiếp.</p>
+            <ul className="mt-1.5 max-h-40 overflow-y-auto list-disc pl-5" data-no-i18n>
+              {status!.result!.rehire!.map((w) => (
+                <li key={`${w.sheet}-${w.row_number}-${w.index}`}>
+                  <span className="font-mono-tabular font-semibold">{w.candidate_code}</span>
+                  {w.sheet ? ` · ${w.sheet}` : ''}{w.row_number ? ` dòng ${w.row_number}` : ''} · {w.reason_group}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       {preview && !done && (

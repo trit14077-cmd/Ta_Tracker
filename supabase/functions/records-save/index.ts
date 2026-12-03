@@ -4,8 +4,8 @@
 // Biến môi trường: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (Supabase cấp sẵn), ALLOWED_ORIGINS.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import {
-  buildConfig, checkAccess, checkVersion, mapRpcError, maskDuplicates, parseRequest, planMove, rowToStrings, toDbValues, validateCreate, validatePatch,
-  type Actor, type ApiError, type SaveRequest,
+  buildConfig, checkAccess, checkVersion, mapRpcError, maskDuplicates, parseRequest, planMove, rehireBlock, rehireKeys, rowToStrings, toDbValues,
+  validateCreate, validatePatch, type Actor, type ApiError, type RehireMatch, type SaveRequest,
 } from './logic.ts';
 import { BODY_MAX_JSON, BodyTooLarge, corsHeaders, readJsonLimited, TOO_LARGE_MESSAGE } from '../admin-users/logic.ts';
 import { hiringView, planHire, type HiringRow } from './hiring.ts';
@@ -92,6 +92,14 @@ Deno.serve(async (req) => {
     return maskDuplicates(data ?? [], actor);
   };
 
+  // Task 21: khớp danh sách không tuyển lại (SĐT / email). Lỗi tra cứu => ném ra (500), không lặng lẽ bỏ qua cảnh báo.
+  const rehireMatches = async (keys: { phone: string; email: string } | null, exceptId: number | null): Promise<RehireMatch[]> => {
+    if (!keys) return [];
+    const { data, error } = await db.rpc('rehire_check', { p_phone: keys.phone, p_email: keys.email, p_id_number: '', p_exclude_id: exceptId });
+    if (error) throw new Error(error.message);
+    return ((data as { matches?: RehireMatch[] })?.matches) ?? [];
+  };
+
   try {
     // ---------- tạo mới ----------
     if (r.op === 'create') {
@@ -104,6 +112,8 @@ Deno.serve(async (req) => {
       }
       const v = validateCreate(actor, r.values, cfg, suggested);
       if (!v.ok) return fail(v.error);
+      const blocked = rehireBlock(await rehireMatches(rehireKeys('create', v.values), null), r.rehire_ack);
+      if (blocked) return fail(blocked);
       const { data, error } = await db.rpc('create_record', {
         p_actor: actor.id, p_values: toDbValues(v.values),
         p_meta: r.from_application_id ? { from_application_id: r.from_application_id } : {},
@@ -157,6 +167,10 @@ Deno.serve(async (req) => {
       if (!v.ok) return fail(v.error);
       changes = toDbValues(v.values);
       notices = v.notices;
+      if (r.op === 'patch') {
+        const blocked = rehireBlock(await rehireMatches(rehireKeys('patch', changes, existing), r.id), r.rehire_ack);
+        if (blocked) return fail(blocked);
+      }
     }
 
     // tên file giấy tờ theo Mã NV / họ tên mới: cột "<id>|<tên>" đổi trong CÙNG lần lưu (tăng version như mọi trường khác)

@@ -73,10 +73,13 @@ export interface ImportRowsResponse {
   totalPages: number;
 }
 
+/** Task 21: dòng đã nhập trùng danh sách không tuyển lại (chỉ cảnh báo). */
+export interface RehireImportWarning { index: number; sheet: string; row_number: number; candidate_code: string; reason_group: string }
+
 export interface ImportStatusResponse {
   state: 'ready' | 'importing' | 'done' | 'error';
   progress: { done: number; total: number };
-  result?: { importedCount: number; skippedCount: number; duplicateCount: number; raceSkippedCount: number };
+  result?: { importedCount: number; skippedCount: number; duplicateCount: number; raceSkippedCount: number; rehire?: RehireImportWarning[] };
   errorMessage?: string;
 }
 

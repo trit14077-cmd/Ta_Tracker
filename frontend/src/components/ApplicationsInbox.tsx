@@ -300,6 +300,11 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                   </div>
                 </div>
                 {a.note && <p className="mt-2 text-slate-700 whitespace-pre-wrap line-clamp-3" data-no-i18n>{a.note}</p>}
+                {a.rehire && (
+                  <p className="mt-2 px-2 py-1 text-xs font-bold text-red-800 bg-red-50 border border-red-300 rounded">
+                    Ứng viên có trong danh sách không nên tuyển lại: {a.rehire}. Kiểm tra trước khi tạo hồ sơ.
+                  </p>
+                )}
                 {a.dup && (
                   <p className="mt-2 text-xs font-semibold text-red-700">
                     Trùng SĐT với {a.dup.count} hồ sơ đã có{a.dup.codes.length ? `: ${a.dup.codes.join(', ')}` : ' (của TA khác)'}.
