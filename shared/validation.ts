@@ -3,12 +3,14 @@ import { lookupPositionInfo } from './positionMap.ts';
 import { normalizePosition } from './positionCatalog.ts';
 import { requiredDocuments } from './documentRules.ts';
 import {
-  REASON_EXPECTED,
+  NOTE_REQUIRED_REASON,
   REASON_FIELD,
-  REASON_RENAMES,
+  REASON_REQUIRED,
   ReasonRound,
   allowedReasons,
+  autoReason,
   reasonUniverse,
+  renameReason,
 } from './reasonRules.ts';
 import { INTERVIEW_TIME_SLOTS, LEGACY_HIRE_TYPE_VALUES } from './seedData.ts';
 
@@ -548,8 +550,13 @@ export function validateAndComputeCandidate(
 
   // Status -> reason rule per round (R1, R2, Onboard)
   for (const round of Object.keys(REASON_FIELD) as ReasonRound[]) {
-    const { status: stKey, sub: subKey, label } = REASON_FIELD[round];
+    const { status: stKey, sub: subKey, note: noteKey, label } = REASON_FIELD[round];
     const st = sanitized[stKey] || '';
+    // "Không liên lạc được" / Noshow have a single reason: fill it in so the TA does not pick it again.
+    if (st && !sanitized[subKey] && !errors[subKey]) {
+      const auto = autoReason(round, st);
+      if (auto) sanitized[subKey] = auto;
+    }
     const sub = sanitized[subKey] || '';
     if (!st) {
       if (sub) {
@@ -565,12 +572,19 @@ export function validateAndComputeCandidate(
       String(options?.existingValues?.[stKey] ?? '') === st && String(options?.existingValues?.[subKey] ?? '') === sub;
     if (sub && !errors[subKey] && reasonUniverse(round).includes(sub) && !allowed.includes(sub)) {
       const msg = allowed.length
-        ? `Lý do "${sub}" không dùng cho trạng thái "${st}" (${label}). Cách sửa: Chọn một trong: ${allowed.join(', ')}.`
+        ? `Lý do "${sub}" không dùng cho trạng thái "${st}" (${label}). Cách sửa: Chọn một trong: ${allowed.join('; ')}.`
         : `Trạng thái "${st}" (${label}) không có lý do. Cách sửa: Để trống lý do hoặc đổi trạng thái.`;
       if (options?.lenient || unchanged) notices[subKey] = msg;
       else errors[subKey] = msg;
-    } else if (!sub && REASON_EXPECTED[round].includes(st)) {
-      notices[subKey] = `Trạng thái "${st}" (${label}) nên có lý do. Bạn có thể bổ sung sau.`;
+    } else if (!sub && !errors[subKey] && REASON_REQUIRED[round].includes(st)) {
+      // Lost candidate: the reason is required when saving from the form. Excel import (lenient) only warns, so
+      // old rows without a reason still import and show as "(Chưa ghi lý do)" in reports.
+      if (options?.lenient) notices[subKey] = `Trạng thái "${st}" (${label}) chưa có lý do. Bạn có thể bổ sung sau.`;
+      else errors[subKey] = `Trạng thái "${st}" (${label}) cần có lý do. Cách sửa: Chọn lý do vì sao ứng viên không đi tiếp.`;
+    } else if (sub === NOTE_REQUIRED_REASON && !String(sanitized[noteKey] ?? '').trim()) {
+      const msg = `Lý do "${NOTE_REQUIRED_REASON}" (${label}) cần ghi chú. Cách sửa: Ghi rõ lý do vào ô ghi chú ${label}.`;
+      if (options?.lenient || unchanged) notices[noteKey] = msg;
+      else errors[noteKey] = msg;
     }
   }
 
@@ -652,7 +666,7 @@ export function applyLegacyImportTransformations(row: Record<string, string>): R
 
   for (const k of ['r1_sub_status', 'r2_sub_status', 'ob_sub_status']) {
     const v = (transformed[k] || '').trim().normalize('NFC');
-    if (v && REASON_RENAMES[v]) transformed[k] = REASON_RENAMES[v];
+    if (v) transformed[k] = renameReason(v);
   }
 
   // Vị trí: tên cũ (tên tiếng Anh / khác hoa-thường) -> tên chuẩn theo danh mục 18.11 (positionCatalog.ts, 0027)

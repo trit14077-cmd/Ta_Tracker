@@ -6,8 +6,35 @@ import {
 } from '../../shared/dashboardCalc.ts';
 import { boardPosition, boardSub, lockedFieldKeys } from '../../shared/pipelineRules.ts';
 import { currentStage } from '../../shared/stage.ts';
-import { REASON_RULES } from '../../shared/reasonRules.ts';
 import { computeTenor } from '../../shared/validation.ts';
+
+// Reason lists before task 20, frozen here so the generated records (fixture.json) stay the same.
+const CAND = ['Lương', 'Phụ cấp', 'Ca xoay', 'Xa nhà', 'Định hướng', 'Đổi vị trí', 'Cá nhân khác'];
+const REASON_RULES: Record<'r1' | 'r2' | 'ob', Record<string, string[]>> = {
+  r1: {
+    Passed: [],
+    Failed: ['Không đạt chuyên môn', 'Độ tuổi', 'Ca xoay', 'Lương', 'Phụ cấp', 'Xa nhà', 'Định hướng', 'Đổi vị trí', 'Cá nhân khác'],
+    Pending: CAND,
+    KIV: CAND,
+    'Không liên lạc được': [],
+  },
+  r2: {
+    Passed: [],
+    Failed: ['Không đạt chuyên môn', 'Thái độ', 'Sức khỏe', 'Đổi vị trí'],
+    Canceled: ['Môi trường nóng', 'Đi lại nhiều', 'Bê vác nặng', 'Ca xoay', 'Lương', 'Phụ cấp', 'Xa nhà', 'Gia đình', 'Cá nhân khác'],
+    Pending: ['Lương', 'Phụ cấp', 'Gia đình', 'Đổi vị trí', 'Cá nhân khác'],
+    KIV: ['Lương', 'Phụ cấp', 'Gia đình', 'Đổi vị trí', 'Cá nhân khác'],
+    'Không liên lạc được': [],
+  },
+  ob: {
+    Accepted: [],
+    Joined: [],
+    Canceled: ['Lương', 'Phụ cấp', 'Chế độ', 'Ca xoay', 'Xa nhà', 'Định hướng', 'Môi trường', 'Cá nhân khác'],
+    Noshow: ['Cá nhân khác', 'Xa nhà', 'Gia đình'],
+    Pending: ['Cá nhân khác', 'Gia đình'],
+    'Không liên lạc được': [],
+  },
+};
 
 export const TODAY = '2026-11-19';
 export const RANGES: Record<string, [string, string]> = {
