@@ -9,6 +9,15 @@ import {
   Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown,
 } from 'lucide-react';
 import logoUrl from './assets/the-supra-logo.png';
+import loginHeroUrl from './assets/login-hero.svg';
+
+/** Lời chào theo giờ trong ngày của máy đang dùng. */
+function greetingByHour(date: Date): string {
+  const h = date.getHours();
+  if (h < 12) return 'Chào buổi sáng';
+  if (h < 18) return 'Chào buổi chiều';
+  return 'Chào buổi tối';
+}
 import { authService, canEditPic, type UserProfile } from './services/authService.ts';
 import { configError } from './lib/supabase.ts';
 import { UserAdminView } from './components/UserAdminView.tsx';
@@ -298,7 +307,21 @@ export default function App() {
   if (!user) {
     const shownError = configError || loginError || startupError;
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-slate-100 flex items-stretch">
+        {/* Ảnh minh họa bên trái (ẩn trên điện thoại) */}
+        <div
+          className="hidden md:flex flex-1 relative bg-slate-900 text-white bg-cover bg-center"
+          style={{ backgroundImage: `url(${loginHeroUrl})` }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-transparent to-transparent" aria-hidden="true" />
+          <div className="relative m-auto max-w-lg px-10">
+            <p className="text-sm font-semibold uppercase tracking-widest text-sky-300">THE SUPRA - RECRUITMENT</p>
+            <h2 className="mt-3 text-4xl font-bold leading-tight">{greetingByHour(new Date())}</h2>
+            <p className="mt-3 text-base text-slate-300">Đăng nhập để tiếp tục quản lý tuyển dụng.</p>
+          </div>
+        </div>
+
+        <div className="flex-1 md:flex-none md:w-[440px] flex items-center justify-center p-4 md:p-8">
         <div className="bg-white border border-slate-200 rounded-lg shadow-sm max-w-md w-full overflow-hidden">
           <div className="px-6 py-5 bg-slate-900 text-white relative">
             <div className="flex justify-end mb-3 sm:mb-0 sm:absolute sm:top-4 sm:right-4">
@@ -361,6 +384,7 @@ export default function App() {
               {loggingIn ? 'Đang xác thực...' : 'Đăng nhập hệ thống'}
             </button>
           </form>
+        </div>
         </div>
       </div>
     );
