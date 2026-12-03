@@ -141,7 +141,9 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
     <div className="space-y-5 text-[#0F1A3D]">
       {/* ---------- Đầu trang: lời chào, ô số, lịch 2 tuần, việc chờ xử lý ---------- */}
       <section
-        className="rounded-[20px] p-5 md:p-7 text-white bg-cover bg-[center_30%] flex flex-wrap gap-5"
+        // Tràn sát header và sidebar: bù lại padding p-3 md:p-6 của <main> (App.tsx); padding ngang bằng padding của <main>
+        // để chữ trong khung thẳng hàng với các thẻ bên dưới.
+        className="-mx-3 -mt-3 md:-mx-6 md:-mt-6 px-3 py-5 md:px-6 md:py-7 text-white bg-cover bg-[center_30%] flex flex-wrap gap-5"
         style={{ backgroundImage: `linear-gradient(90deg, rgba(11,23,71,.94) 0%, rgba(11,23,71,.80) 50%, rgba(11,23,71,.45) 100%), url(${buildingUrl})` }}
       >
         <div className="flex-[3_1_520px] min-w-0 space-y-5">
