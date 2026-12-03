@@ -1031,6 +1031,19 @@ export const NEW_EN: Record<string, string> = {
   'Đang nhập…': 'Importing…',
   'Chỉ admin được nhập dữ liệu FFM.': 'Only admin can import FFM data.',
   'Không nhập được dữ liệu FFM.': 'Could not import FFM data.',
+  // ---- Tab FFM: panel quản lý site (migration 0061)
+  'Đóng quản lý site': 'Close site management',
+  'Quản lý site': 'Manage sites',
+  'VD: DC Quảng Ngãi': 'e.g. DC Quảng Ngãi',
+  'Đang thêm…': 'Adding…',
+  'Chưa có.': 'None yet.',
+  'Site mới chưa có vị trí. Vị trí và số liệu sẽ có sau lần nhập sheet kế tiếp, khi sheet có dòng cho site này.':
+    'New sites have no positions yet. Positions and figures appear after the next sheet import that includes this site.',
+  'Site này đã có trong danh sách (cùng Dept và vùng).': 'This site already exists (same Dept and region).',
+  'Không thêm được site.': 'Could not add the site.',
+  'Chọn hoặc nhập Dept.': 'Choose or enter a Dept.',
+  'Chọn vùng: Miền Bắc, Miền Trung hoặc Miền Nam.': 'Choose a region: Miền Bắc, Miền Trung or Miền Nam.',
+  'Nhập tên site.': 'Enter the site name.',
   // ---- Tab CTV: CtvView, ctvService (migration 0058)
   'CTV: danh sách, hồ sơ, hiệu quả và trả tiền cho cộng tác viên': 'CTV: list, profiles, performance and payments for freelancers',
   'Tìm tên, SĐT, TA': 'Search name, phone, TA',
