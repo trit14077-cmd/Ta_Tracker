@@ -184,3 +184,57 @@ export function filterMatrix(
     return fold(MATRIX_COLUMNS.map((k) => r[k]).join(' ')).includes(needle);
   });
 }
+
+// ---------------------------------------------------------------- đổi người đánh giá hàng loạt
+/** Các ô tên người đánh giá trong ma trận (R1 chỉ có vai trò, không có tên). */
+export const ASSESSOR_KEYS = ['r2_assessor', 'r3_assessor', 'r4_assessor'] as const;
+export type AssessorKey = (typeof ASSESSOR_KEYS)[number];
+
+/** Chuẩn hóa tên để so: NFC, gộp khoảng trắng, bỏ khoảng trắng đầu cuối. */
+export function normalizeName(s: string): string {
+  return s.normalize('NFC').replace(/\s+/g, ' ').trim();
+}
+const nameKey = (s: string) => normalizeName(s).toLocaleLowerCase('vi');
+
+/** Người đánh giá đang có trong ma trận (mọi luồng), kèm số ô có tên đó; nhiều ô nhất trước. */
+export function listAssessors(rows: MatrixRow[]): { name: string; count: number }[] {
+  const m = new Map<string, { name: string; count: number }>();
+  for (const r of rows) {
+    for (const k of ASSESSOR_KEYS) {
+      const name = normalizeName(r[k]);
+      if (!name) continue;
+      const e = m.get(nameKey(name));
+      if (e) e.count += 1;
+      else m.set(nameKey(name), { name, count: 1 });
+    }
+  }
+  return [...m.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'vi'));
+}
+
+export interface AssessorReplacePlan {
+  from: string;
+  to: string;
+  /** id các dòng cần đổi, theo từng ô R2 / R3 / R4. */
+  ids: Record<AssessorKey, number[]>;
+  /** Các dòng bị ảnh hưởng (để xem trước), kèm ô nào có tên. */
+  rows: { row: MatrixRow; keys: AssessorKey[] }[];
+  cells: number;
+}
+
+/**
+ * Kế hoạch đổi tên người đánh giá `from` thành `to` trên mọi ô R2 / R3 / R4 (mọi luồng).
+ * So tên không phân biệt hoa thường và khoảng trắng thừa; chỉ đổi ô trùng đúng cả tên (không đổi ô ghép "A / B").
+ */
+export function planAssessorReplace(rows: MatrixRow[], from: string, to: string): AssessorReplacePlan {
+  const key = nameKey(from);
+  const plan: AssessorReplacePlan = { from: normalizeName(from), to: normalizeName(to), ids: { r2_assessor: [], r3_assessor: [], r4_assessor: [] }, rows: [], cells: 0 };
+  if (!key) return plan;
+  for (const r of rows) {
+    const keys = ASSESSOR_KEYS.filter((k) => nameKey(r[k]) === key);
+    if (keys.length === 0) continue;
+    for (const k of keys) plan.ids[k].push(r.id);
+    plan.rows.push({ row: r, keys });
+    plan.cells += keys.length;
+  }
+  return plan;
+}

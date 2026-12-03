@@ -4,7 +4,15 @@ import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
 import { FILE_BUCKET, storagePath, validateFile, type FlowFile } from '../../../shared/interviewFiles.ts';
 import { normalizeUrl, validateLinkUrl, type FlowLink } from '../../../shared/interviewLinks.ts';
-import { MATRIX_COLUMNS, type FlowEdge, type FlowStep, type MatrixInput, type MatrixRow } from '../../../shared/interviewFlow.ts';
+import {
+  ASSESSOR_KEYS,
+  MATRIX_COLUMNS,
+  type AssessorReplacePlan,
+  type FlowEdge,
+  type FlowStep,
+  type MatrixInput,
+  type MatrixRow,
+} from '../../../shared/interviewFlow.ts';
 
 function dbError(error: { code?: string; message?: string } | null, fallback: string): ApiError {
   const code = error?.code || 'ERROR';
@@ -74,6 +82,23 @@ export const interviewFlowService = {
   async removeMatrix(id: number): Promise<void> {
     const { error } = await supabase.from('interview_matrix').delete().eq('id', id);
     if (error) throw dbError(error, 'Không xóa được dòng ma trận.');
+  },
+
+  /**
+   * Đổi tên người đánh giá hàng loạt theo kế hoạch của planAssessorReplace (mỗi ô R2 / R3 / R4 một lệnh update).
+   * Trả về số ô đã đổi. Nếu một lệnh lỗi, các ô của lệnh trước đã đổi; chạy lại sẽ đổi nốt phần còn lại.
+   */
+  async replaceAssessor(plan: AssessorReplacePlan): Promise<number> {
+    let n = 0;
+    for (const k of ASSESSOR_KEYS) {
+      const ids = plan.ids[k];
+      if (ids.length === 0) continue;
+      const { data, error } = await supabase.from('interview_matrix').update({ [k]: plan.to }).in('id', ids).select('id');
+      if (error) throw dbError(error, 'Không đổi được người đánh giá.');
+      n += (data || []).length;
+    }
+    if (n === 0 && plan.cells > 0) throw new ApiError('Chỉ admin được sửa nội dung này.', 403, 'FORBIDDEN');
+    return n;
   },
 
   /** replace = true: xóa toàn bộ ma trận rồi nạp lại; false: thêm vào cuối. Trả về số dòng đã nạp. */
