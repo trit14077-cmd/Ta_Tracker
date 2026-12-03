@@ -6,7 +6,7 @@ import { LangSwitch } from './i18n.tsx';
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, LogOut, KeyRound, AlertTriangle,
   ClipboardCheck, ChevronsLeft, ChevronsRight, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
-  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp,
+  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown,
 } from 'lucide-react';
 import logoUrl from './assets/the-supra-logo.png';
 import { authService, canEditPic, type UserProfile } from './services/authService.ts';
@@ -110,6 +110,8 @@ export default function App() {
   // Điện thoại (<768px): menu trái thành ngăn kéo ẩn mặc định, mở bằng nút ☰ ở thanh trên.
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const [navOpen, setNavOpen] = useState(false);
+  // Nhóm menu bấm để mở/đóng. Chưa bấm lần nào thì nhóm chứa tab đang mở sẽ mở sẵn.
+  const [navGroupState, setNavGroupState] = useState<Record<string, boolean>>({});
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
     const onChange = () => {
@@ -402,7 +404,7 @@ export default function App() {
       {isMobile && navOpen && <div className="fixed inset-0 z-30 bg-slate-900/40" onClick={() => setNavOpen(false)} aria-hidden="true" />}
       <aside
         style={{ width: isMobile ? 260 : sidebarW }}
-        className={`relative shrink-0 bg-white text-slate-700 flex flex-col border-r border-[#ECEEF2] overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl max-md:transition-transform ${
+        className={`relative shrink-0 bg-[#0F172A] text-slate-300 flex flex-col border-r border-[#1E293B] overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl max-md:transition-transform ${
           navOpen ? '' : 'max-md:-translate-x-full'
         } ${sidebarDragging ? '' : 'md:transition-[width] md:duration-200 md:ease-out'}`}
       >
@@ -410,53 +412,69 @@ export default function App() {
           <img src={logoUrl} alt="THE SUPRA" className="w-9 h-9 shrink-0 object-contain" />
           {!collapsed && (
             <span className="min-w-0 flex-1 leading-tight">
-              <b className="block text-[13px] text-[#111827] whitespace-nowrap overflow-hidden text-ellipsis" title="THE SUPRA - RECRUITMENT">THE SUPRA - RECRUITMENT</b>
-              <small className="text-xs text-[#6B7280] whitespace-nowrap">Quản lý tuyển dụng</small>
+              <b className="block text-[13px] text-white whitespace-nowrap overflow-hidden text-ellipsis" title="THE SUPRA - RECRUITMENT">THE SUPRA - RECRUITMENT</b>
+              <small className="text-xs text-slate-400 whitespace-nowrap">Quản lý tuyển dụng</small>
             </span>
           )}
           <button
             type="button"
             onClick={toggleSidebar}
             title={collapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
-            className="max-md:hidden w-6 h-6 shrink-0 rounded-full border border-[#ECEEF2] bg-white text-[#9CA3AF] hover:text-[#30AFFF] hover:border-[#92EEFF] flex items-center justify-center shadow-sm"
+            className="max-md:hidden w-6 h-6 shrink-0 rounded-full border border-[#1E293B] bg-[#1E293B] text-slate-400 hover:text-sky-300 hover:border-sky-300 flex items-center justify-center shadow-sm"
           >
             {collapsed ? <ChevronsRight className="w-3.5 h-3.5" /> : <ChevronsLeft className="w-3.5 h-3.5" />}
           </button>
         </div>
 
         <nav className={`flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden ${collapsed ? 'px-2' : 'px-3.5'}`}>
-          {navGroups.map((group, gIdx) => (
-            <div key={group.title} className={gIdx > 0 ? (collapsed ? 'pt-2 mt-2 border-t border-[#ECEEF2]' : 'pt-3') : ''}>
-              {collapsed ? null : (
-                <div className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[#6B7280] whitespace-nowrap overflow-hidden text-ellipsis">{group.title}</div>
-              )}
-              <div className="space-y-0.5">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeTab === item.id;
-                  const ready = READY.includes(item.id);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => { setActiveTab(item.id); setNavOpen(false); }}
-                      title={collapsed ? item.label : ready ? undefined : 'Đang chuyển sang hệ thống mới'}
-                      className={`w-full flex items-center rounded-[10px] text-[13px] transition-colors whitespace-nowrap ${
-                        collapsed ? 'justify-center py-2.5' : 'gap-2.5 px-3 py-2.5'
-                      } ${
-                        isActive
-                          ? 'bg-[#E3F4FF] text-[#30AFFF] font-semibold'
-                          : 'text-[#374151] font-medium hover:bg-[#F5F7FB]'
-                      } ${ready ? '' : 'opacity-50'}`}
-                    >
-                      <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-[#30AFFF]' : 'text-[#9CA3AF]'}`} />
-                      {!collapsed && <span>{item.label}</span>}
-                    </button>
-                  );
-                })}
+          {navGroups.map((group, gIdx) => {
+            const containsActive = group.items.some((item) => item.id === activeTab);
+            const isOpen = navGroupState[group.title] ?? containsActive;
+            // Thu gọn sidebar (chỉ icon): luôn hiện hết icon, ngăn nhóm bằng đường kẻ.
+            const showItems = collapsed || isOpen;
+            return (
+              <div key={group.title} className={gIdx > 0 && collapsed ? 'pt-2 mt-2 border-t border-slate-700' : ''}>
+                {collapsed ? null : (
+                  <button
+                    type="button"
+                    onClick={() => setNavGroupState((prev) => ({ ...prev, [group.title]: !isOpen }))}
+                    aria-expanded={isOpen}
+                    className={`w-full flex items-center justify-between px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide rounded-md hover:text-white ${containsActive && !isOpen ? 'text-sky-300' : 'text-slate-400'}`}
+                  >
+                    <span className="whitespace-nowrap overflow-hidden text-ellipsis">{group.title}</span>
+                    <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${isOpen ? '' : '-rotate-90'}`} />
+                  </button>
+                )}
+                {showItems && (
+                  <div className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = activeTab === item.id;
+                      const ready = READY.includes(item.id);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => { setActiveTab(item.id); setNavOpen(false); }}
+                          title={collapsed ? item.label : ready ? undefined : 'Đang chuyển sang hệ thống mới'}
+                          className={`w-full flex items-center rounded-[10px] text-[13px] transition-colors whitespace-nowrap ${
+                            collapsed ? 'justify-center py-2.5' : 'gap-2.5 px-3 py-2'
+                          } ${
+                            isActive
+                              ? 'bg-[#1E293B] text-white font-semibold'
+                              : 'text-slate-300 font-medium hover:bg-[#1E293B] hover:text-white'
+                          } ${ready ? '' : 'opacity-50'}`}
+                        >
+                          <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-sky-300' : 'text-slate-400'}`} />
+                          {!collapsed && <span>{item.label}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
         {collapsed ? (
@@ -469,13 +487,13 @@ export default function App() {
             </span>
           </div>
         ) : (
-          <div className="px-5 py-4 border-t border-[#ECEEF2] text-[11.5px] text-[#6B7280] space-y-0.5 whitespace-nowrap">
-            <div className="text-[#111827] text-[13px] font-semibold truncate" data-no-i18n>{user.full_name || user.username}</div>
+          <div className="px-5 py-4 border-t border-[#1E293B] text-[11.5px] text-slate-400 space-y-0.5 whitespace-nowrap">
+            <div className="text-white text-[13px] font-semibold truncate" data-no-i18n>{user.full_name || user.username}</div>
             <div className="truncate">
-              Vai trò: <span className="uppercase font-mono-tabular text-[#374151]">{user.role}</span>
+              Vai trò: <span className="uppercase font-mono-tabular text-slate-300">{user.role}</span>
             </div>
             {user.pic_code && (
-              <div className="truncate text-[#30AFFF] font-mono-tabular" data-no-i18n>{user.pic_code}</div>
+              <div className="truncate text-sky-300 font-mono-tabular" data-no-i18n>{user.pic_code}</div>
             )}
           </div>
         )}
