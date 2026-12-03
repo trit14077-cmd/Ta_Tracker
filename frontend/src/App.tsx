@@ -157,6 +157,7 @@ export default function App() {
 
   // Change password modal state
   const [showPasswordModal, setShowPasswordModal] = useState<boolean>(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [currPass, setCurrPass] = useState<string>('');
   const [newPass, setNewPass] = useState<string>('');
   const [confirmPass, setConfirmPass] = useState<string>('');
@@ -164,7 +165,7 @@ export default function App() {
   const [passDone, setPassDone] = useState<boolean>(false);
   const [changingPass, setChangingPass] = useState<boolean>(false);
 
-  const [activeTab, setActiveTab] = useState<NavTab>('users');
+  const [activeTab, setActiveTab] = useState<NavTab>('overview');
   // Danh sách ứng viên: kiểu xem Bảng / Kanban (nhớ trong trình duyệt như hệ cũ, khóa 'supra.candidateView').
   const [candView, setCandView] = useState<'table' | 'kanban'>(() => {
     try {
@@ -251,7 +252,7 @@ export default function App() {
   const handleLogout = async () => {
     await authService.logout();
     setUser(null);
-    setActiveTab('users');
+    setActiveTab('overview');
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -314,15 +315,16 @@ export default function App() {
     );
   }
 
+  const darkTop = activeTab === 'overview';
   const navItems: { id: NavTab; label: string; icon: React.FC<{ className?: string }>; adminOnly?: boolean }[] = [
     { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
     { id: 'candidates', label: 'Ứng viên', icon: Users },
     { id: 'tasks', label: 'Công việc', icon: ListTodo },
     { id: 'calendar', label: 'Lịch', icon: CalendarDays },
-    { id: 'targets', label: 'Target', icon: Target },
+    { id: 'targets', label: 'Chỉ tiêu', icon: Target },
     { id: 'import_excel', label: 'Nhập Excel', icon: FileSpreadsheet, adminOnly: true },
     { id: 'reports', label: 'Báo cáo', icon: BarChart3 },
-    { id: 'follow_wd', label: 'Follow WD', icon: ClipboardCheck },
+    { id: 'follow_wd', label: 'Theo dõi WD', icon: ClipboardCheck },
     { id: 'seat_codes', label: 'Mã ghế', icon: Armchair },
     { id: 'cnb_ob', label: 'Chốt OB / CnB', icon: ClipboardList },
     { id: 'bonus', label: 'Bonus', icon: Gift },
@@ -353,7 +355,7 @@ export default function App() {
       {isMobile && navOpen && <div className="fixed inset-0 z-30 bg-slate-900/40" onClick={() => setNavOpen(false)} aria-hidden="true" />}
       <aside
         style={{ width: isMobile ? 260 : sidebarW }}
-        className={`relative shrink-0 bg-[#0F172A] text-slate-300 flex flex-col border-r border-[#1E293B] overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl max-md:transition-transform ${
+        className={`relative shrink-0 bg-[#1A2540] text-slate-300 flex flex-col border-r border-[#263352] overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl max-md:transition-transform ${
           navOpen ? '' : 'max-md:-translate-x-full'
         } ${sidebarDragging ? '' : 'md:transition-[width] md:duration-200 md:ease-out'}`}
       >
@@ -361,7 +363,7 @@ export default function App() {
           <img src={logoUrl} alt="THE SUPRA" className="w-9 h-9 shrink-0 object-contain" />
           {!collapsed && (
             <span className="min-w-0 flex-1 leading-tight">
-              <b className="block text-[13px] text-white whitespace-nowrap overflow-hidden text-ellipsis" title="THE SUPRA - RECRUITMENT">THE SUPRA - RECRUITMENT</b>
+              <b className="block text-[13px] text-white whitespace-nowrap overflow-hidden text-ellipsis" title="THE SUPRA - RECRUITMENT" data-no-i18n>THE SUPRA</b>
               <small className="text-xs text-slate-400 whitespace-nowrap">Quản lý tuyển dụng</small>
             </span>
           )}
@@ -369,7 +371,7 @@ export default function App() {
             type="button"
             onClick={toggleSidebar}
             title={collapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
-            className="max-md:hidden w-6 h-6 shrink-0 rounded-full border border-[#1E293B] bg-[#1E293B] text-slate-400 hover:text-sky-300 hover:border-sky-300 flex items-center justify-center shadow-sm"
+            className="max-md:hidden w-6 h-6 shrink-0 rounded-full border border-[#263352] bg-[#263352] text-slate-400 hover:text-sky-300 hover:border-sky-300 flex items-center justify-center shadow-sm"
           >
             {collapsed ? <ChevronsRight className="w-3.5 h-3.5" /> : <ChevronsLeft className="w-3.5 h-3.5" />}
           </button>
@@ -410,8 +412,8 @@ export default function App() {
                             collapsed ? 'justify-center py-2.5' : 'gap-2.5 px-3 py-2'
                           } ${
                             isActive
-                              ? 'bg-[#1E293B] text-white font-semibold'
-                              : 'text-slate-300 font-medium hover:bg-[#1E293B] hover:text-white'
+                              ? 'bg-[#263352] text-white font-semibold'
+                              : 'text-slate-300 font-medium hover:bg-[#263352] hover:text-white'
                           } ${ready ? '' : 'opacity-50'}`}
                         >
                           <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-sky-300' : 'text-slate-400'}`} />
@@ -436,7 +438,7 @@ export default function App() {
             </span>
           </div>
         ) : (
-          <div className="px-5 py-4 border-t border-[#1E293B] text-[11.5px] text-slate-400 space-y-0.5 whitespace-nowrap">
+          <div className="px-5 py-4 border-t border-[#263352] text-[11.5px] text-slate-400 space-y-0.5 whitespace-nowrap">
             <div className="text-white text-[13px] font-semibold truncate" data-no-i18n>{user.full_name || user.username}</div>
             <div className="truncate">
               Vai trò: <span className="uppercase font-mono-tabular text-slate-300">{user.role}</span>
@@ -458,51 +460,83 @@ export default function App() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white border-b border-[#ECEEF2] px-3 md:px-4 lg:px-6 flex items-center justify-between gap-2 md:gap-3 lg:gap-8 shrink-0">
+        {/* Tab Tổng quan: thanh trên cùng cùng màu xanh với khung đầu trang (OverviewHome.tsx) để thành một dải liền. */}
+        <header
+          className={`h-14 px-3 md:px-4 lg:px-6 flex items-center justify-between gap-2 md:gap-3 lg:gap-8 shrink-0 ${
+            darkTop ? 'bg-[#1A2540] text-white' : 'bg-white border-b border-[#ECEEF2]'
+          }`}
+        >
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setNavOpen(true)}
               aria-label="Mở menu"
-              className="md:hidden shrink-0 p-1.5 -ml-1 rounded-md text-slate-700 hover:bg-slate-100"
+              className={`md:hidden shrink-0 p-1.5 -ml-1 rounded-md ${darkTop ? 'text-white hover:bg-white/10' : 'text-slate-700 hover:bg-slate-100'}`}
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="text-sm font-bold text-slate-900 whitespace-nowrap min-w-0 truncate lg:shrink-0">
+            <div className={`text-sm font-bold whitespace-nowrap min-w-0 truncate lg:shrink-0 ${darkTop ? 'text-white' : 'text-slate-900'}`}>
               {TITLES[activeTab]}
             </div>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden lg:block text-xs text-slate-600 whitespace-nowrap">
-              <strong className="text-slate-900" data-no-i18n>{user.username}</strong>
-              <span className="mx-1.5">·</span>
-              <span>{user.role === 'admin' ? 'Admin' : user.pic_code || 'PIC'}</span>
-            </div>
-
-            <AlertsBell onOpenCandidate={openCandidateById} onGoTasks={() => setActiveTab('tasks')} />
+            <AlertsBell dark={darkTop} onOpenCandidate={openCandidateById} onGoTasks={() => setActiveTab('tasks')} />
             <TodoLoginPopup userId={user.id} onGoTasks={() => setActiveTab('tasks')} />
 
-            <LangSwitch />
+            <LangSwitch className={darkTop ? 'border-white/30 bg-white' : ''} />
 
-            <button
-              type="button"
-              onClick={() => setShowPasswordModal(true)}
-              title="Đổi mật khẩu"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-md hover:bg-slate-200 transition-colors whitespace-nowrap"
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Đổi MK</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-100 transition-colors whitespace-nowrap"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Đăng xuất</span>
-            </button>
+            {/* Menu tài khoản: gộp Đổi mật khẩu + Đăng xuất (trước là 2 nút rời trên thanh trên cùng). */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setAccountOpen((o) => !o)}
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                className={`inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-2.5 text-xs transition-colors whitespace-nowrap ${
+                  darkTop ? 'border-white/25 bg-white/10 text-white/80 hover:bg-white/15' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold uppercase ${darkTop ? 'bg-white text-[#1A2540]' : 'bg-[#1C2E8C] text-white'}`} data-no-i18n>
+                  {(user.full_name || user.username).trim().charAt(0)}
+                </span>
+                <span className="hidden lg:inline">
+                  <strong className={darkTop ? 'text-white' : 'text-slate-900'} data-no-i18n>{user.username}</strong>
+                  <span className="mx-1.5">·</span>
+                  <span>{user.role === 'admin' ? 'Admin' : user.pic_code || 'PIC'}</span>
+                </span>
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${accountOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {accountOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setAccountOpen(false)} aria-hidden />
+                  <div role="menu" className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                    <div className="border-b border-slate-100 px-3.5 py-2.5 lg:hidden">
+                      <strong className="block text-sm text-slate-900" data-no-i18n>{user.username}</strong>
+                      <span className="text-xs text-slate-500">{user.role === 'admin' ? 'Admin' : user.pic_code || 'PIC'}</span>
+                    </div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setAccountOpen(false); setShowPasswordModal(true); }}
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                    >
+                      <KeyRound className="h-4 w-4 text-slate-500" />
+                      <span>Đổi mật khẩu</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setAccountOpen(false); handleLogout(); }}
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-red-700 hover:bg-red-50"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      <span>Đăng xuất</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </header>
 
