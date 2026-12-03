@@ -10,7 +10,10 @@ import { seatService } from '../services/seatService.ts';
 import { adminService } from '../services/adminService.ts';
 import { wdService } from '../services/wdService.ts';
 import { ffmService } from '../services/ffmService.ts';
-import { defaultWeek, totalsForWeek, type FfmPosition } from '../../../shared/ffm.ts';
+import {
+  addDays, buildFfmSites, buildOverview, countDropdownPending, countSeatOpen, countWdOpen, ddmm, filterTasks, localIso, mondayOf,
+  toDate, WEEKDAY, type SiteRow, type TaskFilter,
+} from './overviewCalc.ts';
 import { greetingByHour } from './LoginScreen.tsx';
 import buildingUrl from '../assets/supra-building.jpg';
 
@@ -23,27 +26,6 @@ interface Props {
 }
 
 type Scope = 'mine' | 'team';
-type TaskFilter = 'all' | 'late' | 'today' | 'next';
-
-/* ---------- ngày dạng 'YYYY-MM-DD' (theo ngày server rr_today, tính bằng UTC để không lệch múi giờ) ---------- */
-const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
-const toIso = (d: Date) => d.toISOString().slice(0, 10);
-const addDays = (iso: string, n: number) => {
-  const d = toDate(iso);
-  d.setUTCDate(d.getUTCDate() + n);
-  return toIso(d);
-};
-const mondayOf = (iso: string) => addDays(iso, -((toDate(iso).getUTCDay() + 6) % 7));
-const ddmm = (iso: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
-const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-const localIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
-const isInterview = (k: CalendarEvent['kind']) => k === 'r1' || k === 'r2' || k === 'interview';
-
-interface SiteRow { site: string; request: number; actual: number; gap: number; ffmRq: number | null }
 
 interface Data {
   today: string;
@@ -61,22 +43,7 @@ async function loadFfmSites(): Promise<{ sites: SiteRow[]; week: string | null }
   const years = await ffmService.years();
   if (!years.length) return { sites: [], week: null };
   const { positions } = await ffmService.load(years[0]);
-  const week = defaultWeek(positions);
-  if (!week) return { sites: [], week: null };
-  const bySite = new Map<string, FfmPosition[]>();
-  for (const p of positions) {
-    const list = bySite.get(p.site) || [];
-    list.push(p);
-    bySite.set(p.site, list);
-  }
-  const sites = [...bySite.entries()]
-    .map(([site, list]) => {
-      const t = totalsForWeek(list, week);
-      return { site, request: t.request, actual: t.actual, gap: t.gap, ffmRq: t.ffmRq };
-    })
-    .filter((r) => r.request > 0)
-    .sort((a, b) => (a.ffmRq ?? 0) - (b.ffmRq ?? 0));
-  return { sites, week };
+  return buildFfmSites(positions);
 }
 
 const settled = <T,>(r: PromiseSettledResult<T>, fallback: T): T => (r.status === 'fulfilled' ? r.value : fallback);
@@ -119,9 +86,9 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       tasks: [...late, ...tasksRes.tasks].filter((k) => k.status !== 'done'),
       events: settled(calR, { events: [] as CalendarEvent[], truncated: false }).events,
       alerts: settled(alertsR, null),
-      seatOpen: seats.filter((s) => (s.status === 'gui' || s.status === 'xac_nhan') && (team || isAdmin || s.owner_id === user.id)).length,
-      ddPending: settled(ddR, []).filter((r) => r.status === 'pending').length,
-      wdOpen: new Set(settled(wdR, []).map((s) => s.record_id)).size,
+      seatOpen: countSeatOpen(seats, { team, isAdmin, userId: user.id }),
+      ddPending: countDropdownPending(settled(ddR, [])),
+      wdOpen: countWdOpen(settled(wdR, [])),
       sites: ffm.sites,
       ffmWeek: ffm.week,
     });
@@ -132,38 +99,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
     load();
   }, [load]);
 
-  const view = useMemo(() => {
-    if (!data) return null;
-    const { today } = data;
-    const in7 = addDays(today, 7);
-    const status = (k: TaskItem): Exclude<TaskFilter, 'all'> => (k.due && k.due < today ? 'late' : k.due === today ? 'today' : 'next');
-    const tasks = [...data.tasks].sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.due_time || '').localeCompare(b.due_time || ''));
-    const counts = { all: tasks.length, late: 0, today: 0, next: 0 };
-    for (const k of tasks) counts[status(k)] += 1;
-    const evToday = data.events.filter((e) => e.date === today && e.kind !== 'task').sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
-    const interviewsToday = evToday.filter((e) => isInterview(e.kind));
-    const obSoon = data.events.filter((e) => e.kind === 'ob' && e.date >= today && e.date <= in7);
-    const from = mondayOf(today);
-    const days = Array.from({ length: 14 }, (_, i) => addDays(from, i)).filter((d) => {
-      const w = toDate(d).getUTCDay();
-      return w !== 0 && w !== 6;
-    });
-    const bars = days.map((d) => {
-      const ev = data.events.filter((e) => e.date === d);
-      return {
-        d,
-        r1: ev.filter((e) => e.kind === 'r1').length,
-        r2: ev.filter((e) => e.kind === 'r2' || e.kind === 'interview').length,
-        ob: ev.filter((e) => e.kind === 'ob').length,
-      };
-    });
-    const maxBar = Math.max(1, ...bars.map((b) => b.r1 + b.r2 + b.ob));
-    const stuck = [
-      ...(data.alerts?.missing_docs || []).map((c) => ({ ...c, why: 'Offer còn thiếu giấy tờ', detail: c.detail })),
-      ...(data.alerts?.passed_no_hr || []).map((c) => ({ ...c, why: 'Đạt R2, chưa có thông tin nhân sự', detail: '' })),
-    ];
-    return { today, status, tasks, counts, evToday, interviewsToday, obSoon, bars, maxBar, stuck };
-  }, [data]);
+  const view = useMemo(() => (data ? buildOverview(data) : null), [data]);
 
   const markDone = async (k: TaskItem) => {
     setBusyTask(k.id);
@@ -199,7 +135,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
     today: { label: 'Hôm nay', cls: 'bg-[#E6ECFB] text-[#1C2E8C]' },
     next: { label: 'Sắp tới', cls: 'bg-slate-100 text-slate-700' },
   };
-  const shownTasks = view ? view.tasks.filter((k) => filter === 'all' || view.status(k) === filter).slice(0, 8) : [];
+  const shownTasks = view ? filterTasks(view, filter) : [];
 
   return (
     <div className="space-y-5 text-[#0F1A3D]">
