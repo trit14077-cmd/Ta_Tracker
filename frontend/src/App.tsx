@@ -9,7 +9,6 @@ import {
   Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown,
 } from 'lucide-react';
 import logoUrl from './assets/the-supra-logo.png';
-import loginHeroUrl from './assets/login-hero.svg';
 
 /** Lời chào theo giờ trong ngày của máy đang dùng. */
 function greetingByHour(date: Date): string {
@@ -307,84 +306,79 @@ export default function App() {
   if (!user) {
     const shownError = configError || loginError || startupError;
     return (
-      <div className="min-h-screen bg-slate-100 flex items-stretch">
-        {/* Ảnh minh họa bên trái (ẩn trên điện thoại) */}
+      <div className="min-h-screen relative overflow-hidden flex flex-col items-center justify-center p-4 md:p-8">
+        {/* Nền pastel: lavender, baby blue và trắng, không dùng ảnh */}
         <div
-          className="hidden md:flex flex-1 relative bg-slate-900 text-white bg-cover bg-center"
-          style={{ backgroundImage: `url(${loginHeroUrl})` }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-transparent to-transparent" aria-hidden="true" />
-          <div className="relative m-auto max-w-lg px-10">
-            <p className="text-sm font-semibold uppercase tracking-widest text-sky-300">THE SUPRA - RECRUITMENT</p>
-            <h2 className="mt-3 text-4xl font-bold leading-tight">{greetingByHour(new Date())}</h2>
-            <p className="mt-3 text-base text-slate-300">Đăng nhập để tiếp tục quản lý tuyển dụng.</p>
-          </div>
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at 15% 20%, #E0E7FF 0%, transparent 45%), radial-gradient(circle at 85% 25%, #DBEAFE 0%, transparent 45%), radial-gradient(circle at 50% 95%, #EDE9FE 0%, transparent 50%), #F5F7FF',
+          }}
+        />
+
+        <div className="absolute top-4 right-4 z-10">
+          <LangSwitch className="bg-white/80 backdrop-blur" />
         </div>
 
-        <div className="flex-1 md:flex-none md:w-[440px] flex items-center justify-center p-4 md:p-8">
-        <div className="bg-white border border-slate-200 rounded-lg shadow-sm max-w-md w-full overflow-hidden">
-          <div className="px-6 py-5 bg-slate-900 text-white relative">
-            <div className="flex justify-end mb-3 sm:mb-0 sm:absolute sm:top-4 sm:right-4">
-              <LangSwitch className="bg-white" />
-            </div>
-            <div className="flex items-center gap-3 sm:pr-24">
-              <span className="w-12 h-12 shrink-0 rounded-lg bg-white flex items-center justify-center">
-                <img src={logoUrl} alt="THE SUPRA" className="w-10 h-10 object-contain" />
-              </span>
-              <h1 className="text-lg font-bold tracking-tight">THE SUPRA - RECRUITMENT</h1>
-            </div>
-            <p className="text-xs text-slate-300 mt-1">
-              Hệ thống Quản lý & Theo dõi Ứng viên Tuyển dụng Nội bộ
-            </p>
+        <div className="relative z-10 w-full max-w-md">
+          <div className="text-center mb-6">
+            <img src={logoUrl} alt="THE SUPRA" className="mx-auto w-14 h-14 object-contain rounded-2xl bg-white p-1.5 shadow-sm" />
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-500">THE SUPRA - RECRUITMENT</p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{greetingByHour(new Date())}</h1>
+            <p className="mt-2 text-sm text-slate-500">Đăng nhập để tiếp tục quản lý tuyển dụng.</p>
           </div>
 
-          <form onSubmit={handleLogin} className="p-6 space-y-4">
-            {shownError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded text-xs text-red-700 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>{shownError}</span>
+          <div className="bg-white/80 backdrop-blur-xl border border-white rounded-3xl p-6 md:p-8 shadow-[0_20px_60px_-15px_rgba(79,70,229,0.25)]">
+            <p className="text-xs text-slate-500 mb-5">Hệ thống Quản lý & Theo dõi Ứng viên Tuyển dụng Nội bộ</p>
+
+            <form onSubmit={handleLogin} className="space-y-4">
+              {shownError && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{shownError}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Tên đăng nhập
+                </label>
+                <input
+                  type="text"
+                  required
+                  autoComplete="username"
+                  value={loginUsername}
+                  onChange={(e) => setLoginUsername(e.target.value)}
+                  placeholder="Nhập tên đăng nhập..."
+                  className="w-full h-11 px-4 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition"
+                />
               </div>
-            )}
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Tên đăng nhập
-              </label>
-              <input
-                type="text"
-                required
-                autoComplete="username"
-                value={loginUsername}
-                onChange={(e) => setLoginUsername(e.target.value)}
-                placeholder="Nhập tên đăng nhập..."
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-blue-600"
-              />
-            </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Mật khẩu
+                </label>
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Nhập mật khẩu..."
+                  className="w-full h-11 px-4 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition"
+                />
+              </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Mật khẩu
-              </label>
-              <input
-                type="password"
-                required
-                autoComplete="current-password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="Nhập mật khẩu..."
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-blue-600"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loggingIn || !!configError}
-              className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-md transition-colors disabled:opacity-50"
-            >
-              {loggingIn ? 'Đang xác thực...' : 'Đăng nhập hệ thống'}
-            </button>
-          </form>
-        </div>
+              <button
+                type="submit"
+                disabled={loggingIn || !!configError}
+                className="w-full h-11 mt-2 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-600 hover:to-sky-600 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition disabled:opacity-50"
+              >
+                {loggingIn ? 'Đang xác thực...' : 'Đăng nhập hệ thống'}
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     );
