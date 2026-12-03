@@ -30,6 +30,7 @@ import { RehireAdminView } from './components/RehireAdminView.tsx';
 import { AuditPurgeCard } from './components/AuditPurgeCard.tsx';
 import { DropdownAdminView } from './components/DropdownAdminView.tsx';
 import { HrFormConfigCard } from './components/HrFormConfigCard.tsx';
+import { StuckRulesCard } from './components/StuckRulesCard.tsx';
 import { ImportExcelView } from './components/ImportExcelView.tsx';
 import { ApplicationsInbox } from './components/ApplicationsInbox.tsx';
 import { SeatRequestsView } from './components/SeatRequestsView.tsx';
@@ -194,6 +195,18 @@ export default function App() {
   const [showApplications, setShowApplications] = useState(false);
   const [newApplications, setNewApplications] = useState(0);
   const [candListKey, setCandListKey] = useState(0);
+  // Task 28: chuông / trang chủ mở bảng ứng viên ở sẵn bộ lọc hồ sơ kẹt (bảng mới, sắp theo số ngày kẹt)
+  const [candStuck, setCandStuck] = useState<'' | 'stuck' | 'treo'>('');
+  const openStuckList = (level: 'stuck' | 'treo' = 'stuck') => {
+    setCandStuck(level);
+    setCandView('table');
+    setCandListKey((k) => k + 1);
+    setActiveTab('candidates');
+  };
+  // rời trang ứng viên thì bỏ bộ lọc dựng sẵn (bảng đang mở giữ bộ lọc của nó; lần dựng lại sau không tự lọc kẹt)
+  useEffect(() => {
+    if (activeTab !== 'candidates') setCandStuck('');
+  }, [activeTab]);
   const userId = user?.id;
   useEffect(() => {
     if (!userId) return;
@@ -484,7 +497,7 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <AlertsBell dark={darkTop} onOpenCandidate={openCandidateById} onGoTasks={() => setActiveTab('tasks')} onGoRehire={user.role === 'admin' ? () => setActiveTab('rehire') : undefined} />
+            <AlertsBell dark={darkTop} onOpenCandidate={openCandidateById} onGoTasks={() => setActiveTab('tasks')} onGoRehire={user.role === 'admin' ? () => setActiveTab('rehire') : undefined} onGoStuck={() => openStuckList('stuck')} />
             <TodoLoginPopup userId={user.id} onGoTasks={() => setActiveTab('tasks')} />
 
             <LangSwitch className={darkTop ? 'border-white/30 bg-white' : ''} />
@@ -545,7 +558,7 @@ export default function App() {
 
         <main className="flex-1 p-3 md:p-6 overflow-y-auto">
           {activeTab === 'overview' ? (
-            <OverviewHome user={user} onNavigate={(tab) => setActiveTab(tab)} onOpenCandidate={openCandidateById} />
+            <OverviewHome user={user} onNavigate={(tab) => setActiveTab(tab)} onOpenCandidate={openCandidateById} onOpenStuck={openStuckList} />
           ) : activeTab === 'users' && (user.role === 'admin' || user.can_create_interns) ? (
             <UserAdminView currentUserId={user.id} limited={user.role !== 'admin'} />
           ) : activeTab === 'candidates' ? (
@@ -624,6 +637,7 @@ export default function App() {
                   dropdowns={dropdowns}
                   globalSearch=""
                   onRefreshDropdowns={loadDropdowns}
+                  initialStuck={candStuck}
                 />
               )}
             </div>
@@ -639,6 +653,7 @@ export default function App() {
             <>
               <DropdownAdminView dropdowns={dropdowns} onRefresh={loadDropdowns} />
               <HrFormConfigCard />
+              <StuckRulesCard />
             </>
           ) : activeTab === 'rehire' && user.role === 'admin' ? (
             <RehireAdminView onOpenCandidate={openCandidateById} />

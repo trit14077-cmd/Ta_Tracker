@@ -10,6 +10,7 @@ import { seatService } from '../services/seatService.ts';
 import { adminService } from '../services/adminService.ts';
 import { wdService } from '../services/wdService.ts';
 import { ffmService } from '../services/ffmService.ts';
+import { stuckService, type StuckSummary } from '../services/stuckService.ts';
 import {
   addDays, buildFfmSites, buildOverview, countDropdownPending, countSeatOpen, countWdOpen, ddmm, filterTasks, localIso, mondayOf,
   toDate, WEEKDAY, type SiteRow, type TaskFilter,
@@ -23,6 +24,8 @@ interface Props {
   user: UserProfile;
   onNavigate: (tab: OverviewTarget) => void;
   onOpenCandidate: (id: number) => void;
+  /** Task 28: mở bảng ứng viên lọc sẵn hồ sơ kẹt / treo. */
+  onOpenStuck?: (level?: 'stuck' | 'treo') => void;
 }
 
 type Scope = 'mine' | 'team';
@@ -32,6 +35,9 @@ interface Data {
   tasks: TaskItem[];
   events: CalendarEvent[];
   alerts: AlertsData | null;
+  stuckSummary: StuckSummary | null;
+  stuckItems: StuckSummary['items'];
+  stuckCount: number;
   seatOpen: number;
   ddPending: number;
   wdOpen: number;
@@ -54,7 +60,7 @@ const PENDING_ACCENT = '#7DD3FC';
 
 const settled = <T,>(r: PromiseSettledResult<T>, fallback: T): T => (r.status === 'fulfilled' ? r.value : fallback);
 
-export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidate }) => {
+export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidate, onOpenStuck }) => {
   const { t } = useLang();
   const isAdmin = user.role === 'admin';
   const [scope, setScope] = useState<Scope>('mine');
@@ -70,7 +76,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
     const team = scope === 'team';
     const base = localIso();
     const from = mondayOf(base);
-    const [tasksR, teamLateR, calR, alertsR, seatR, ddR, wdR, ffmR] = await Promise.allSettled([
+    const [tasksR, teamLateR, calR, alertsR, seatR, ddR, wdR, ffmR, stuckR] = await Promise.allSettled([
       opsService.listTasks(team ? 'upcoming' : 'mine'),
       team ? opsService.listTasks('overdue') : Promise.resolve({ tasks: [] as TaskItem[], today: '' }),
       opsService.getCalendar(from, addDays(from, 13), team ? '' : isAdmin ? user.pic_code || '' : ''),
@@ -79,6 +85,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       isAdmin ? adminService.listDropdownRequests() : Promise.resolve([]),
       wdService.openSteps(),
       loadFfmSites(),
+      stuckService.summary(),
     ]);
     if (tasksR.status === 'rejected' && calR.status === 'rejected') {
       setError('Không tải được dữ liệu tổng quan.');
@@ -92,6 +99,9 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       tasks: [...late, ...tasksRes.tasks].filter((k) => k.status !== 'done'),
       events: settled(calR, { events: [] as CalendarEvent[], truncated: false }).events,
       alerts: settled(alertsR, null),
+      stuckSummary: settled<StuckSummary | null>(stuckR, null),
+      stuckItems: settled<StuckSummary | null>(stuckR, null)?.items || [],
+      stuckCount: settled<StuckSummary | null>(stuckR, null)?.stuck || 0,
       seatOpen: countSeatOpen(seats, { team, isAdmin, userId: user.id }),
       ddPending: countDropdownPending(settled(ddR, [])),
       wdOpen: countWdOpen(settled(wdR, [])),
@@ -408,13 +418,30 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
         <section className={`${card} flex-[2_1_320px]`}>
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-base font-bold">Hồ sơ đang kẹt</h3>
-            {view && view.stuck.length > 0 && <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-800" data-no-i18n>{view.stuck.length}</span>}
+            <div className="flex items-center gap-2">
+              {view && view.stuckTotal > 0 && <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-800" data-no-i18n>{view.stuckTotal}</span>}
+              {onOpenStuck && (data?.stuckCount || 0) > 0 && (
+                <button type="button" onClick={() => onOpenStuck('stuck')} className="inline-flex items-center gap-1 text-xs font-semibold text-[#1C2E8C] hover:underline">
+                  Xem tất cả hồ sơ kẹt <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
+          {/* Task 28 – Admin: số hồ sơ kẹt theo từng TA */}
+          {isAdmin && (data?.stuckSummary?.by_pic || []).some((p) => p.stuck > 0) && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {data!.stuckSummary!.by_pic.filter((p) => p.stuck > 0).slice(0, 12).map((p) => (
+                <span key={p.pic || '-'} className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800" data-no-i18n>
+                  {(p.pic || '—') + ': ' + p.stuck}
+                </span>
+              ))}
+            </div>
+          )}
           <ul className="mt-2">
             {!view || view.stuck.length === 0 ? (
               <li className="py-8 text-center text-sm text-[#56607F]">{loading ? 'Đang tải...' : 'Không có hồ sơ nào đang kẹt.'}</li>
             ) : (
-              view.stuck.slice(0, 6).map((c) => (
+              view.stuck.slice(0, 8).map((c) => (
                 <li key={`${c.why}-${c.candidate_id}`} className="border-t border-[#EEF1F6]">
                   <button type="button" onClick={() => onOpenCandidate(c.candidate_id)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-[#F7F9FD]">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E3E9F6] text-xs font-bold text-[#1C2E8C]" data-no-i18n>
@@ -430,6 +457,11 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
               ))
             )}
           </ul>
+          {onOpenStuck && (data?.stuckSummary?.treo || 0) > 0 && (
+            <button type="button" onClick={() => onOpenStuck('treo')} className="mt-2 w-full border-t border-[#EEF1F6] pt-2 text-left text-xs text-[#56607F] hover:text-[#1C2E8C]">
+              <span data-no-i18n>{data!.stuckSummary!.treo}</span> hồ sơ treo (chờ quá <span data-no-i18n>{data!.stuckSummary!.rules.stale_after}</span> ngày) không còn cảnh báo. Bấm để xem và dọn.
+            </button>
+          )}
         </section>
 
         <section className={`${card} flex-[3_1_520px]`}>
