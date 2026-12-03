@@ -258,9 +258,10 @@ function FfmDetail({ positions, week, editable, onEdit }: {
         <EditCell className={`${td} text-right`} editable={editable} display={p.ap} initial={numText(p.ap)} onCommit={posCommit('ap')} />
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'request'))} initial={numText(nv(v, 'request'))} onCommit={weekCommit('request')} />
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'actual_end'))} initial={numText(nv(v, 'actual_end'))} onCommit={weekCommit('actual_end')} />
-        <EditCell className={`${td} text-right ${toneClass[ffmTone(nv(v, 'ffm_ap'))]}`} editable={editable} display={pct(nv(v, 'ffm_ap'))} initial={pctText(nv(v, 'ffm_ap'))} onCommit={weekCommit('ffm_ap')} />
-        <EditCell className={`${td} text-right ${toneClass[ffmTone(nv(v, 'ffm_rq'))]}`} editable={editable} display={pct(nv(v, 'ffm_rq'))} initial={pctText(nv(v, 'ffm_rq'))} onCommit={weekCommit('ffm_rq')} />
-        <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'gap'))} initial={numText(nv(v, 'gap'))} onCommit={weekCommit('gap')} />
+        {/* FFM/AP, FFM/RQ và GAP là công thức trên sheet: chỉ hiển thị, không sửa tay */}
+        <EditCell className={`${td} text-right ${toneClass[ffmTone(nv(v, 'ffm_ap'))]}`} editable={false} display={pct(nv(v, 'ffm_ap'))} initial={pctText(nv(v, 'ffm_ap'))} onCommit={weekCommit('ffm_ap')} />
+        <EditCell className={`${td} text-right ${toneClass[ffmTone(nv(v, 'ffm_rq'))]}`} editable={false} display={pct(nv(v, 'ffm_rq'))} initial={pctText(nv(v, 'ffm_rq'))} onCommit={weekCommit('ffm_rq')} />
+        <EditCell className={`${td} text-right`} editable={false} display={num(nv(v, 'gap'))} initial={numText(nv(v, 'gap'))} onCommit={weekCommit('gap')} />
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'attrition'))} initial={numText(nv(v, 'attrition'))} onCommit={weekCommit('attrition')} />
         <EditCell className={td} editable={editable} display={textOf(v.status) || '—'} initial={textOf(v.status)} onCommit={weekCommit('status')} />
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'ob'))} initial={numText(nv(v, 'ob'))} onCommit={weekCommit('ob')} />
@@ -423,7 +424,7 @@ function Rpv2Table({ monthly, filter, editable, onEdit }: {
                 {months.map((m) => {
                   const v = byMonth.get(m)?.ffm_rq ?? null;
                   return (
-                    <EditCell key={m} className={`${td} text-right ${toneClass[ffmTone(v)]}`} editable={editable} display={pct(v)}
+                    <EditCell key={m} className={`${td} text-right ${toneClass[ffmTone(v)]}`} editable={false} display={pct(v)}
                       initial={pctText(v)} onCommit={(raw) => onEdit(dept, region, m, 'ffm_rq', raw)} />
                   );
                 })}
