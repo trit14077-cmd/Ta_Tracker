@@ -39,4 +39,27 @@ export const ffmService = {
     if (error) throw dbError(error, 'Không nhập được dữ liệu FFM.');
     return Number(data ?? 0);
   },
+
+  /** Site do admin thêm trong app (migration 0061). Chỉ admin đọc được. */
+  async listAddedSites(): Promise<FfmAddedSite[]> {
+    const { data, error } = await supabase.from('ffm_sites').select('dept,region,name,created_at').order('name').limit(1000);
+    if (error) throw dbError(error, 'Không tải được danh sách site đã thêm.');
+    return (data || []) as FfmAddedSite[];
+  },
+
+  /** Thêm site mới (chỉ admin). Báo lỗi tiếng Việt nếu trùng. */
+  async addSite(site: { dept: string; region: string; name: string }): Promise<void> {
+    const { error } = await supabase.rpc('ffm_site_add', { p_dept: site.dept, p_region: site.region, p_name: site.name });
+    if (error) {
+      if (error.code === 'PT409') throw new ApiError('Site này đã có trong danh sách (cùng Dept và vùng).', 409, 'DUPLICATE');
+      throw dbError(error, 'Không thêm được site.');
+    }
+  },
 };
+
+export interface FfmAddedSite {
+  dept: string;
+  region: string;
+  name: string;
+  created_at: string;
+}
