@@ -51,6 +51,8 @@ begin
       ('B2 board_page',                   'ta',    'select public.board_page(''{}'', '''')'),
       ('B3 board_page tìm tên',           'admin', 'select public.board_page(''{}'', ''văn'')'),
       ('B4 board_cards ô R1 trang 5',     'admin', 'select public.board_cards(''r1'', 120, ''{}'', '''')'),
+      ('B5 board_page chỉ hồ sơ kẹt',     'admin', 'select public.board_page(''{"stuck":"stuck"}'', '''')'),
+      ('B6 board_cards kẹt ô R1 trang 2', 'admin', 'select public.board_cards(''r1'', 30, ''{"stuck":"stuck"}'', '''')'),
       -- M6-1: lịch (gộp ngày R1/R2/OB của mọi hồ sơ trong tháng), công việc
       ('O1 calendar_range 1 tháng',       'admin', 'select public.calendar_range(''2026-10-01'', ''2026-10-31'', '''')'),
       ('O2 calendar_range 1 tháng',       'ta',    'select public.calendar_range(''2026-10-01'', ''2026-10-31'', '''')'),
