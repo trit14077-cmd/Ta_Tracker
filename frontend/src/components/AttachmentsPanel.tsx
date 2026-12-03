@@ -87,7 +87,7 @@ export const AttachmentsPanel: React.FC<{ candidateId: number; canEdit: boolean 
   return (
     <section>
       <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 pb-1 border-b border-slate-200">Salary Proposal và Payslips</h3>
-      <p className="text-[11px] text-slate-500 mb-2">Chỉ Admin và TA phụ trách hồ sơ này xem được. PDF, Word, Excel hoặc ảnh, tối đa 10 MB mỗi file, tối đa {max} file mỗi loại.</p>
+      <p className="text-xs text-slate-500 mb-2">Chỉ Admin và TA phụ trách hồ sơ này xem được. PDF, Word, Excel hoặc ảnh, tối đa 10 MB mỗi file, tối đa {max} file mỗi loại.</p>
       <input
         ref={pick}
         type="file"
@@ -110,7 +110,7 @@ export const AttachmentsPanel: React.FC<{ candidateId: number; canEdit: boolean 
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="text-xs font-bold text-slate-800">{k.label}</div>
-                  <div className="text-[11px] text-slate-500">{k.hint}</div>
+                  <div className="text-xs text-slate-500">{k.hint}</div>
                 </div>
                 {canEdit && k.applicable && (
                   <button
@@ -120,13 +120,13 @@ export const AttachmentsPanel: React.FC<{ candidateId: number; canEdit: boolean 
                       target.current = { kind: k.key, replaceId: 0 };
                       pick.current?.click();
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-blue-700 border border-blue-200 rounded hover:bg-blue-50 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200 rounded hover:bg-blue-50 disabled:opacity-50"
                   >
                     <Upload className="w-3 h-3" /> Tải lên
                   </button>
                 )}
               </div>
-              {!k.applicable && <p className="mt-2 text-[11px] text-amber-700">Không áp dụng cho Rank hiện tại của hồ sơ này.</p>}
+              {!k.applicable && <p className="mt-2 text-xs text-amber-700">Không áp dụng cho Rank hiện tại của hồ sơ này.</p>}
               <ul className="mt-2 space-y-1.5">
                 {mine.map((a) => (
                   <li key={a.id} className="text-xs flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-100 pt-1.5">
@@ -177,7 +177,7 @@ export const AttachmentsPanel: React.FC<{ candidateId: number; canEdit: boolean 
                     </span>
                   </li>
                 ))}
-                {mine.length === 0 && k.applicable && <li className="text-[11px] text-slate-400">Chưa có file.</li>}
+                {mine.length === 0 && k.applicable && <li className="text-xs text-slate-500">Chưa có file.</li>}
               </ul>
             </div>
           );

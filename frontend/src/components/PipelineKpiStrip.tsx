@@ -163,7 +163,7 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
         aria-pressed={on}
         title={`${s.hint}. ${on ? 'Bấm lại để hiện tất cả.' : 'Bấm để xem danh sách.'}`}
         onClick={() => onSelectSub(key)}
-        className={`w-full rounded px-1.5 py-0.5 text-[11px] leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${
+        className={`w-full rounded px-1.5 py-0.5 text-xs leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${
           tile ? 'flex flex-col items-center text-center' : 'flex items-center justify-between gap-2 text-left'
         } ${on ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-white/70'}`}
       >
@@ -210,8 +210,8 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
               {n === null ? '—' : n.toLocaleString('vi-VN')}
             </span>
           </span>
-          <span className="block min-h-[2rem] text-[11px] text-slate-600 leading-4">{t.hint}</span>
-          <span className="block min-h-[1rem] text-[11px] font-semibold text-red-700 leading-4">{failed > 0 ? `${failed} đã rớt` : ''}</span>
+          <span className="block min-h-[2rem] text-xs text-slate-600 leading-4">{t.hint}</span>
+          <span className="block min-h-[1rem] text-xs font-semibold text-red-700 leading-4">{failed > 0 ? `${failed} đã rớt` : ''}</span>
         </button>
         {/* Chân thẻ: luôn dính đáy, cùng chiều cao ở mọi thẻ để các dòng thẳng hàng */}
         <div className="mt-auto pt-1.5">

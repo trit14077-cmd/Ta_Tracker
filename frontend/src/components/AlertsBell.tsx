@@ -34,7 +34,7 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
   const group = (title: string, n: number, cls: string, body: React.ReactNode) =>
     n > 0 ? (
       <div className="py-1.5 border-t border-slate-100 first:border-t-0">
-        <div className={`px-2 text-[11px] font-bold uppercase tracking-wide ${cls}`}>
+        <div className={`px-2 text-xs font-bold uppercase tracking-wide ${cls}`}>
           {title} ({n})
         </div>
         {body}
@@ -45,7 +45,7 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
     <div ref={ref} className="relative">
       <button type="button" onClick={() => { setOpen((o) => !o); if (!open) load(); }} className="relative p-1.5 rounded-md text-slate-600 hover:bg-slate-100" title="Cảnh báo" aria-label="Cảnh báo">
         <Bell className="w-4 h-4" />
-        {total > 0 && <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center" data-no-i18n>{total > 99 ? '99+' : total}</span>}
+        {total > 0 && <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center" data-no-i18n>{total > 99 ? '99+' : total}</span>}
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-80 max-h-[70vh] overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg z-50 p-1.5 text-xs">
@@ -56,19 +56,19 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
               {group('Quá hạn', c!.overdue, 'text-red-700', data.overdue.map((t) => (
                 <button key={t.id} type="button" onClick={() => { setOpen(false); if (t.candidate_id) onOpenCandidate(t.candidate_id); else onGoTasks(); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50" data-no-i18n>
                   <span className="font-medium text-slate-900">{t.title}</span>
-                  <span className="block text-[11px] text-red-600">Hạn {fmtIso(t.due)}{t.candidate_code ? ` · ${t.candidate_code}` : ''}</span>
+                  <span className="block text-xs text-red-600">Hạn {fmtIso(t.due)}{t.candidate_code ? ` · ${t.candidate_code}` : ''}</span>
                 </button>
               )))}
               {group('Sắp đến hạn', c!.due_soon, 'text-amber-700', data.due_soon.map((t) => (
                 <button key={t.id} type="button" onClick={() => { setOpen(false); if (t.candidate_id) onOpenCandidate(t.candidate_id); else onGoTasks(); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50" data-no-i18n>
                   <span className="font-medium text-slate-900">{t.title}</span>
-                  <span className="block text-[11px] text-slate-500">Hạn {fmtIso(t.due)} {t.due_time}{t.candidate_code ? ` · ${t.candidate_code}` : ''}</span>
+                  <span className="block text-xs text-slate-500">Hạn {fmtIso(t.due)} {t.due_time}{t.candidate_code ? ` · ${t.candidate_code}` : ''}</span>
                 </button>
               )))}
               {todo > 0 && (
                 <button type="button" onClick={() => { setOpen(false); onGoTasks(); }} className="block w-full text-left px-2 py-2 border-t border-slate-100 first:border-t-0 hover:bg-slate-50" data-no-i18n>
                   <span className="font-medium text-slate-900">{todo} hồ sơ cần xử lý</span>
-                  <span className="block text-[11px] text-slate-500">
+                  <span className="block text-xs text-slate-500">
                     {c!.missing_docs} Offer thiếu giấy tờ, {c!.passed_no_hr} đạt R2 chưa có thông tin nhân sự. Xem ở tab Công việc.
                   </span>
                 </button>

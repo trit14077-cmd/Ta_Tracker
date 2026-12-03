@@ -139,7 +139,7 @@ export const LangProvider: React.FC<{ children: React.ReactNode }> = ({ children
 export const LangSwitch: React.FC<{ className?: string }> = ({ className }) => {
   const { lang, setLang } = useLang();
   return (
-    <span className={`inline-flex rounded-md border border-slate-200 overflow-hidden text-[11px] font-bold ${className || ''}`} data-no-i18n>
+    <span className={`inline-flex rounded-md border border-slate-200 overflow-hidden text-xs font-bold ${className || ''}`} data-no-i18n>
       {(['vi', 'en'] as Lang[]).map((l) => (
         <button
           key={l}

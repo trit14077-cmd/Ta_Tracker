@@ -400,7 +400,7 @@ export default function App() {
           {!collapsed && (
             <span className="min-w-0 flex-1 leading-tight">
               <b className="block text-[13px] text-[#111827] whitespace-nowrap overflow-hidden text-ellipsis" title="THE SUPRA - RECRUITMENT">THE SUPRA - RECRUITMENT</b>
-              <small className="text-[11px] text-[#6B7280] whitespace-nowrap">Quản lý tuyển dụng</small>
+              <small className="text-xs text-[#6B7280] whitespace-nowrap">Quản lý tuyển dụng</small>
             </span>
           )}
           <button
@@ -532,14 +532,14 @@ export default function App() {
                 >
                   <Inbox className="w-3.5 h-3.5" /> Ứng tuyển online
                   {newApplications > 0 && (
-                    <span className="ml-0.5 min-w-[18px] px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] leading-none" data-no-i18n>
+                    <span className="ml-0.5 min-w-[18px] px-1.5 py-0.5 rounded-full bg-red-600 text-white text-xs leading-none" data-no-i18n>
                       {newApplications > 99 ? '99+' : newApplications}
                     </span>
                   )}
                 </button>
                 {showKanban && (
                   <label className="inline-flex items-center gap-1.5 h-8 px-2.5 bg-white border border-slate-200 rounded-lg shadow-sm min-w-0 w-full sm:w-auto">
-                    <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                     <input
                       value={kanbanSearch}
                       onChange={(e) => setKanbanSearch(e.target.value)}
@@ -639,7 +639,7 @@ export default function App() {
             <FfmView user={user} />
           ) : (
             <div className="bg-white border border-slate-200 rounded-lg p-8 text-center text-xs text-slate-600 space-y-2">
-              <Construction className="w-8 h-8 text-slate-400 mx-auto" />
+              <Construction className="w-8 h-8 text-slate-500 mx-auto" />
               <div className="text-sm font-semibold text-slate-800">{TITLES[activeTab]}</div>
               <p>Màn hình này đang được chuyển sang hệ thống mới. Trong thời gian chuyển đổi, vui lòng tiếp tục dùng hệ thống cũ.</p>
             </div>
@@ -690,7 +690,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={closePasswordModal}
-                className="text-slate-400 hover:text-slate-700 text-xs"
+                className="text-slate-500 hover:text-slate-700 text-xs"
               >
                 Đóng
               </button>

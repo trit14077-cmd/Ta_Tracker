@@ -26,7 +26,7 @@ const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md bor
 const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-[11px] text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 const TIER_STYLE: Record<TierName, string> = {
@@ -37,7 +37,7 @@ const ObDetail: React.FC<{ row: TaCreditRow; colSpan: number }> = ({ row, colSpa
   <tr className="bg-slate-50">
     <td colSpan={colSpan} className="px-6 py-2">
       {!row.obs.length ? <span className="text-slate-500">Không có OB trong tháng.</span> : (
-        <table className="text-[11px]">
+        <table className="text-xs">
           <tbody>
             {row.obs.map((o) => (
               <tr key={o.record_id}>
@@ -221,7 +221,7 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
                 const notes = [r.problem ? TA_ROW_PROBLEM_LABELS[r.problem] : '', streak >= 3 ? `Dưới Base ${streak} kỳ liền – review performance` : ''].filter(Boolean);
                 return (
                   <Fragment key={r.pic}>
-                    <tr className={`border-t border-slate-100 ${r.problem ? 'text-slate-400' : ''}`}>
+                    <tr className={`border-t border-slate-100 ${r.problem ? 'text-slate-500' : ''}`}>
                       <td className="px-2 py-1.5">
                         {!locked && <button className="p-0.5 text-slate-500" onClick={() => toggle(r.pic)} aria-label="OB">{open.has(r.pic) ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}</button>}
                       </td>
@@ -237,7 +237,7 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
                       <td className="px-3 py-1.5">{r.tier && <span className={`px-1.5 rounded ${TIER_STYLE[r.tier]}`}>{r.tier}</span>}</td>
                       {[0, 1, 2, 3].map((k) => (
                         <td key={k} className="px-3 py-1.5 text-right tabular-nums">
-                          {r.tiers[k] ? <><div>{r.tiers[k].credits}</div><div className="text-[10px] text-slate-400">{fmtVnd(r.tiers[k].amount)}</div></> : ''}
+                          {r.tiers[k] ? <><div>{r.tiers[k].credits}</div><div className="text-xs text-slate-500">{fmtVnd(r.tiers[k].amount)}</div></> : ''}
                         </td>
                       ))}
                       <td className="px-3 py-1.5 text-right tabular-nums font-semibold">{fmtVnd(r.amount)}</td>
@@ -277,7 +277,7 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
           </table>
         </div>
       )}
-      <p className="text-[11px] text-slate-500">
+      <p className="text-xs text-slate-500">
         OB Joined trong tháng tính, làm đủ số ngày tối thiểu (ngày lịch, tính tới ngày nghỉ hoặc ngày chốt). Credit theo site / rank / vùng của OB; bonus lũy tiến theo Level + Region của TA. Hồ sơ bonus TA và mức tiền đổi ở tab Cấu hình.
       </p>
     </div>
@@ -305,7 +305,7 @@ const ProfileRow: React.FC<{ p: TaProfileRow; onSaved: () => void }> = ({ p, onS
     }
   };
   return (
-    <tr className={`border-t border-slate-100 ${p.pic_active ? '' : 'text-slate-400'}`}>
+    <tr className={`border-t border-slate-100 ${p.pic_active ? '' : 'text-slate-500'}`}>
       <td className="px-2 py-1 font-mono whitespace-nowrap">{p.pic}</td>
       <td className="px-2 py-1 whitespace-nowrap">{p.name}</td>
       <td className="px-2 py-1"><input className={`${input} w-24`} value={f.emp_id} onChange={(e) => setF({ ...f, emp_id: e.target.value })} /></td>

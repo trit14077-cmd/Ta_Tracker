@@ -26,11 +26,11 @@ const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md bor
 const input = 'w-full border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <label className="block space-y-1"><span className="text-[11px] text-slate-500">{label}</span>{children}</label>
+  <label className="block space-y-1"><span className="text-xs text-slate-500">{label}</span>{children}</label>
 );
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-[11px] text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 // Bốn cột của mỗi mốc, theo đúng tên cột trong sheet Sign-on.
@@ -255,7 +255,7 @@ const EditModal: React.FC<{ row: SignonRow; schemes: SignonScheme[]; onClose: ()
             <div className="text-sm font-semibold">Thông tin Sign-on</div>
             <div className="text-xs text-slate-500">{`${row.candidate_code} · ${row.full_name} · ${row.dc} · ${displayDateVn(row.ob_date)}`}</div>
           </div>
-          <button className="p-1 text-slate-400 hover:text-slate-700" onClick={onClose} aria-label="Đóng"><X className="w-4 h-4" /></button>
+          <button className="p-1 text-slate-500 hover:text-slate-700" onClick={onClose} aria-label="Đóng"><X className="w-4 h-4" /></button>
         </div>
         <Field label="Scheme">
           <select className={input} disabled={anyPaid} value={scheme} onChange={(e) => setScheme(e.target.value)}>
@@ -275,7 +275,7 @@ const EditModal: React.FC<{ row: SignonRow; schemes: SignonScheme[]; onClose: ()
           ))}
         </div>
         <Field label="Ghi chú (Remark)"><input className={input} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <div className="text-[11px] text-slate-500">Gợi ý: nghỉ việc trước hoặc đúng ngày mốc (chưa làm đủ số ngày) → Failed. Hold = chưa xét, để kỳ sau.</div>
+        <div className="text-xs text-slate-500">Gợi ý: nghỉ việc trước hoặc đúng ngày mốc (chưa làm đủ số ngày) → Failed. Hold = chưa xét, để kỳ sau.</div>
         {anyPaid && <div className="text-xs text-slate-500">Mốc đã chốt ở kỳ trước không sửa được; scheme chỉ đổi được khi chưa có mốc nào chốt.</div>}
         {err && <div className="text-xs text-red-600">{err}</div>}
         <div className="flex justify-end gap-2">
@@ -590,7 +590,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
         <MomDcTable keys={monthKeys} rows={mom.dcRows} />
       </section>}
       </div>
-      <p className="text-[11px] text-slate-500">
+      <p className="text-xs text-slate-500">
         Phạm vi: Rank 6 đã Joined tại site có scheme. Mốc = ngày vào + số ngày lịch của scheme. Kỳ P trả các mốc từ ngày 26 tháng trước đến ngày 25 tháng P, chưa trả ở kỳ trước. * = cờ admin sửa tay. Scheme đổi ở tab Cấu hình.
       </p>
       {editing && <EditModal row={editing} schemes={schemes} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void reload(); }} />}
@@ -654,7 +654,7 @@ const SchemeEditor: React.FC<{ form: SchemeForm; onCancel: () => void; onSaved: 
         <Field label="Hiệu lực từ ngày vào"><input type="date" className={input} value={f.effective_from} onChange={(e) => setF((o) => ({ ...o, effective_from: e.target.value }))} /></Field>
         <Field label="Hết hiệu lực (không bắt buộc)"><input type="date" className={input} value={f.effective_to} onChange={(e) => setF((o) => ({ ...o, effective_to: e.target.value }))} /></Field>
       </div>
-      <div className="text-[11px] text-slate-500">Các mốc: số ngày lịch tính từ ngày vào, mức tiền (để trống = Not Applicable).</div>
+      <div className="text-xs text-slate-500">Các mốc: số ngày lịch tính từ ngày vào, mức tiền (để trống = Not Applicable).</div>
       {f.milestones.map((m, i) => (
         <div key={i} className="flex items-center gap-2 text-xs">
           <span className="w-14">{`Mốc ${i + 1}`}</span>
@@ -662,7 +662,7 @@ const SchemeEditor: React.FC<{ form: SchemeForm; onCancel: () => void; onSaved: 
           <span>ngày</span>
           <input className={`${input} w-32`} value={m.amount} placeholder="N/A" onChange={(e) => setM(i, 'amount', e.target.value)} />
           <span>đ</span>
-          <button className="p-1 text-slate-400 hover:text-red-600" title="Xóa" onClick={() => setF((o) => ({ ...o, milestones: o.milestones.filter((_, j) => j !== i) }))}><Trash2 className="w-3.5 h-3.5" /></button>
+          <button className="p-1 text-slate-500 hover:text-red-600" title="Xóa" onClick={() => setF((o) => ({ ...o, milestones: o.milestones.filter((_, j) => j !== i) }))}><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
       ))}
       <button className={`${btn} border-slate-300`} disabled={f.milestones.length >= 6} onClick={() => setF((o) => ({ ...o, milestones: [...o.milestones, { days: '', amount: '' }] }))}>
@@ -706,7 +706,7 @@ export const SignonSchemeSettings: React.FC = () => {
         </thead>
         <tbody>
           {schemes.map((s) => (
-            <tr key={s.code} className={`border-t border-slate-100 ${s.active ? '' : 'text-slate-400'}`}>
+            <tr key={s.code} className={`border-t border-slate-100 ${s.active ? '' : 'text-slate-500'}`}>
               <td className="px-2 py-1.5 whitespace-nowrap">{s.code}</td>
               <td className="px-2 py-1.5">{s.sites.join(', ')}</td>
               <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{`${displayDateVn(s.effective_from)} → ${s.effective_to ? displayDateVn(s.effective_to) : '…'}`}</td>

@@ -343,7 +343,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
               { label: 'Chưa có PIC (cảnh báo)', value: preview.warningCount, cls: 'text-amber-700' },
             ].map((c) => (
               <div key={c.label} className="bg-white border border-slate-200 rounded-lg p-3">
-                <div className="text-[11px] font-semibold text-slate-500">{c.label}</div>
+                <div className="text-xs font-semibold text-slate-500">{c.label}</div>
                 <div className={`text-xl font-bold font-mono-tabular ${c.cls}`}>
                   {c.value.toLocaleString('vi-VN')}
                 </div>
@@ -625,7 +625,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
                               </div>
                             ))}
                             {errEntries.length === 0 && noticeEntries.length === 0 && (
-                              <span className="text-slate-400">Đạt toàn bộ kiểm tra</span>
+                              <span className="text-slate-500">Đạt toàn bộ kiểm tra</span>
                             )}
                           </td>
                         </tr>

@@ -14,9 +14,9 @@ const KIND_LABEL: Record<SummaryKind, string> = { ta_credit: '(2) TA Credit', on
 
 const Stat: React.FC<{ label: string; value: string; sub?: string; warn?: boolean }> = ({ label, value, sub, warn }) => (
   <div className={`bg-white border rounded-lg px-3 py-2 ${warn ? 'border-amber-300' : 'border-slate-200'}`}>
-    <div className="text-[11px] text-slate-500">{label}</div>
+    <div className="text-xs text-slate-500">{label}</div>
     <div className="text-sm font-semibold tabular-nums">{value}</div>
-    {sub && <div className={`text-[11px] ${warn ? 'text-amber-700' : 'text-slate-500'}`}>{sub}</div>}
+    {sub && <div className={`text-xs ${warn ? 'text-amber-700' : 'text-slate-500'}`}>{sub}</div>}
   </div>
 );
 
@@ -109,7 +109,7 @@ export const BonusSummaryPanel: React.FC = () => {
             {!loading && summary.rows.map((r, i) => (
               <tr key={r.key} className="border-t border-slate-100">
                 <td className="px-3 py-1.5 tabular-nums">{i + 1}</td>
-                <td className="px-3 py-1.5">{r.name}<span className="text-[10px] text-slate-400 ml-1">{r.type === 'ta' ? r.key.slice(3) : 'CTV'}</span></td>
+                <td className="px-3 py-1.5">{r.name}<span className="text-xs text-slate-500 ml-1">{r.type === 'ta' ? r.key.slice(3) : 'CTV'}</span></td>
                 <td className="px-3 py-1.5">{r.region}</td>
                 <td className="px-3 py-1.5">{r.title}</td>
                 <td className="px-3 py-1.5 tabular-nums">{r.emp_id}</td>

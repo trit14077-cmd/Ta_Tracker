@@ -91,7 +91,7 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
     <label className="block">
       <span className="text-slate-600">{label}</span>
       <textarea value={value} onChange={(e) => set(e.target.value)} rows={rows} className={input} data-no-i18n />
-      {hint && <span className="text-[11px] text-slate-400">{hint}</span>}
+      {hint && <span className="text-xs text-slate-500">{hint}</span>}
     </label>
   );
 
@@ -122,7 +122,7 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
               {photo && <button type="button" onClick={() => setPhoto('')} className="text-red-600 underline">Bỏ ảnh</button>}
             </div>
             {photoErr && <p className="text-red-700">{photoErr}</p>}
-            <p className="text-[11px] text-slate-500">Không có ảnh thì ô tròn hiện logo THE SUPRA. Ảnh chỉ dùng cho CV này, không lưu lên hệ thống.</p>
+            <p className="text-xs text-slate-500">Không có ảnh thì ô tròn hiện logo THE SUPRA. Ảnh chỉ dùng cho CV này, không lưu lên hệ thống.</p>
             <label className="block">
               <span className="text-slate-600">Họ tên</span>
               <input value={name} onChange={(e) => setName(e.target.value)} className={input} data-no-i18n />
@@ -147,20 +147,20 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
                   <input value={value} onChange={(e) => set(e.target.value)} className={input} data-no-i18n />
                 </label>
               ))}
-              <span className="text-[11px] text-slate-400">Lấy sẵn từ hồ sơ. Xóa trống ô nào thì mục đó không hiện trên CV.</span>
+              <span className="text-xs text-slate-500">Lấy sẵn từ hồ sơ. Xóa trống ô nào thì mục đó không hiện trên CV.</span>
             </div>
             {area('Giới thiệu ngắn', intro, setIntro, 3)}
             {area('Kinh nghiệm làm việc', experience, setExperience, 8, 'Mỗi dòng một ý. Dòng bắt đầu bằng "-" là gạch đầu dòng; dòng khác là tiêu đề (công việc, công ty, thời gian).')}
             {area('Học vấn', education, setEducation, 3, 'Ví dụ: Đại học Kinh tế TP.HCM, Quản trị kinh doanh (2015 - 2019)')}
             {area('Kỹ năng (cột trái)', skills, setSkills, 4, 'Mỗi dòng một kỹ năng. Để trống thì không hiện mục này.')}
             {area('Ngoại ngữ (cột trái)', languages, setLanguages, 2, 'Ví dụ: Tiếng Anh – B1')}
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               Nội dung sửa ở đây chỉ áp dụng cho CV này, không đổi hồ sơ. CV không bao giờ có lương, CCCD, ngân hàng hay bình luận nội bộ.
             </p>
             <button type="button" onClick={exportPdf} className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700">
               <FileDown className="w-3.5 h-3.5" /> Xuất PDF
             </button>
-            <p className="text-[11px] text-slate-500">Cửa sổ in mở ra: chọn máy in “Lưu dưới dạng PDF” (Save as PDF), bật “Đồ họa nền” (Background graphics) để giữ cột màu xanh, rồi bấm Lưu.</p>
+            <p className="text-xs text-slate-500">Cửa sổ in mở ra: chọn máy in “Lưu dưới dạng PDF” (Save as PDF), bật “Đồ họa nền” (Background graphics) để giữ cột màu xanh, rồi bấm Lưu.</p>
           </div>
           <div className="bg-slate-200 overflow-auto">
             <iframe title="Xem trước CV" srcDoc={html} className="block w-full h-[1180px] border-0" />

@@ -41,7 +41,7 @@ export const TranslationPanel: React.FC<{ candidateId: number; canEdit: boolean;
   return (
     <section>
       <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 pb-1 border-b border-slate-200">Bản dịch tiếng Anh</h3>
-      <p className="text-[11px] text-slate-500 mb-2">
+      <p className="text-xs text-slate-500 mb-2">
         Bấm “Sao chép prompt dịch”, dán vào Claude, kiểm tra kết quả rồi dán vào ô tiếng Anh và bấm Lưu. Bản gốc tiếng Việt không bị thay đổi.
       </p>
       {error && <p className="mb-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">{error}</p>}
@@ -53,16 +53,16 @@ export const TranslationPanel: React.FC<{ candidateId: number; canEdit: boolean;
           <div key={t.field_key} className="border border-slate-200 rounded-lg p-3 space-y-2">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-800">{FIELD_BY_KEY[t.field_key]?.label || t.field_key}</span>
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${st.cls}`}>{st.label}</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${st.cls}`}>{st.label}</span>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500">Bản gốc (tiếng Việt)</div>
+              <div className="text-xs text-slate-500">Bản gốc (tiếng Việt)</div>
               <div className="text-xs whitespace-pre-wrap bg-slate-50 border border-slate-200 rounded px-2 py-1.5 min-h-[2rem]" data-no-i18n>
                 {t.source_text || '—'}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500">Bản tiếng Anh</div>
+              <div className="text-xs text-slate-500">Bản tiếng Anh</div>
               <textarea
                 value={drafts[t.field_key] ?? ''}
                 disabled={!canEdit}
@@ -81,7 +81,7 @@ export const TranslationPanel: React.FC<{ candidateId: number; canEdit: boolean;
                   const ok = await copyText(translationPrompt(t.source_text));
                   setMsg(ok ? 'Đã sao chép prompt dịch. Dán vào Claude.' : 'Không sao chép được, hãy chọn và sao chép thủ công.');
                 }}
-                className="px-2.5 py-1 text-[11px] font-semibold text-blue-700 border border-blue-200 rounded hover:bg-blue-50 disabled:opacity-50"
+                className="px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200 rounded hover:bg-blue-50 disabled:opacity-50"
               >
                 Sao chép prompt dịch
               </button>
@@ -102,13 +102,13 @@ export const TranslationPanel: React.FC<{ candidateId: number; canEdit: boolean;
                       setBusy('');
                     }
                   }}
-                  className="px-2.5 py-1 text-[11px] font-semibold text-white bg-blue-600 rounded hover:bg-blue-700 disabled:opacity-50"
+                  className="px-2.5 py-1 text-xs font-semibold text-white bg-blue-600 rounded hover:bg-blue-700 disabled:opacity-50"
                 >
                   Lưu bản dịch
                 </button>
               )}
               {t.updated_at && (
-                <span className="text-[11px] text-slate-500" data-no-i18n>
+                <span className="text-xs text-slate-500" data-no-i18n>
                   Cập nhật bởi {t.updated_by}
                 </span>
               )}

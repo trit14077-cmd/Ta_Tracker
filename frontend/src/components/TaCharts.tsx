@@ -73,7 +73,7 @@ interface ComboProps { labels: string[]; bars: { name: string; color: string; va
 function Combo({ labels, bars, lines, rightPct, fixedMax }: ComboProps) {
   const W = 1160, H = 300, L = 46, R = 50, T = 24, B = 34;
   const n = labels.length;
-  if (!n) return <div className="text-sm text-slate-400 py-10 text-center">Chưa có dữ liệu.</div>;
+  if (!n) return <div className="text-sm text-slate-500 py-10 text-center">Chưa có dữ liệu.</div>;
   const maxL = Math.max(1, ...bars.flatMap((b) => b.vals));
   const rv = lines.flatMap((l) => l.vals.filter((v): v is number => v !== null));
   const maxR = fixedMax ?? Math.max(1, ...rv);
@@ -254,7 +254,7 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
                   className="w-20 h-8 px-2 border border-[#ECEEF2] rounded-lg text-[13px] text-right"
                 />
               ) : <b className="text-[13px] text-slate-900">{target || '–'}</b>}
-              {tgtMsg && <span className="text-[11px] text-emerald-600">{tgtMsg}</span>}
+              {tgtMsg && <span className="text-xs text-emerald-600">{tgtMsg}</span>}
             </label>
             <GranToggle gran={gA} set={setGA} />
           </div>
@@ -263,7 +263,7 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
           <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#0B7BD1' }} />OB</span>
           <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#C6EBFF' }} />Target</span>
           <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#F59E0B' }} />% Achievement</span>
-          <span className="ml-auto text-[11px] text-slate-400">
+          <span className="ml-auto text-xs text-slate-500">
             {isAdmin ? 'Target do Admin nhập, dùng chung cả team' : 'Target do Admin đặt'} · 12 kỳ gần nhất
           </span>
         </div>
@@ -276,7 +276,7 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
           lines={tg > 0 ? [{ name: '% Achievement', color: '#F59E0B', vals: serA.map((s) => s.t.ob / tg), fmt: (v) => fmtP0(v) }] : []}
           rightPct
         />
-        {tg === 0 && <p className="text-[12px] text-slate-400 -mt-2">{isAdmin ? 'Nhập Target OB / tháng ở góc phải' : 'Admin chưa đặt Target OB'} để hiện cột Target và đường % Achievement.</p>}
+        {tg === 0 && <p className="text-[12px] text-slate-500 -mt-2">{isAdmin ? 'Nhập Target OB / tháng ở góc phải' : 'Admin chưa đặt Target OB'} để hiện cột Target và đường % Achievement.</p>}
       </div>
 
       {/* Performance theo TA */}
@@ -302,7 +302,7 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
           {LINES.map((l) => (
             <button
               key={l.key} type="button" onClick={() => setOn((o) => ({ ...o, [l.key]: !o[l.key] }))}
-              className={`px-2.5 h-6 rounded-full border font-semibold ${on[l.key] ? 'text-white border-transparent' : 'text-slate-400 bg-white border-[#ECEEF2]'}`}
+              className={`px-2.5 h-6 rounded-full border font-semibold ${on[l.key] ? 'text-white border-transparent' : 'text-slate-500 bg-white border-[#ECEEF2]'}`}
               style={on[l.key] ? { background: l.color } : undefined}
             >{l.label}</button>
           ))}
@@ -341,12 +341,12 @@ const BAND_CLS: Record<string, string> = { none: 'text-slate-300', red: 'text-re
 function Dlt({ cur, prev, unit = '' }: { cur: number | null; prev: number | null; unit?: string }) {
   if (cur === null || prev === null) return null;
   const d = (cur - prev) * 100;
-  if (Math.abs(d) < 0.05) return <span className="text-[10px] text-slate-400"> ▬</span>;
-  return <span className={`text-[10px] font-bold ${d > 0 ? 'text-emerald-600' : 'text-red-500'}`}> {d > 0 ? '▲' : '▼'}{Math.abs(d).toFixed(1).replace('.', ',')}{unit}</span>;
+  if (Math.abs(d) < 0.05) return <span className="text-xs text-slate-500"> ▬</span>;
+  return <span className={`text-xs font-bold ${d > 0 ? 'text-emerald-600' : 'text-red-500'}`}> {d > 0 ? '▲' : '▼'}{Math.abs(d).toFixed(1).replace('.', ',')}{unit}</span>;
 }
 
 function ConversionTable({ ser }: { ser: PeriodTotals[] }) {
-  if (!ser.length) return <div className="text-sm text-slate-400 py-8 text-center">Chưa có dữ liệu.</div>;
+  if (!ser.length) return <div className="text-sm text-slate-500 py-8 text-center">Chưa có dữ liệu.</div>;
   const rows = [...ser].reverse(); // newest first
   type Stage = { head: string; cnt: (t: Totals) => number; den: (t: Totals) => number; thr: number };
   const stages: Stage[] = [
@@ -361,7 +361,7 @@ function ConversionTable({ ser }: { ser: PeriodTotals[] }) {
     <div className="overflow-auto max-h-[520px] rounded-xl border border-[#ECEEF2]">
       <table className="w-full text-[12.5px]">
         <thead className="sticky top-0 z-[1]">
-          <tr className="text-[11px] bg-slate-50 text-slate-500">
+          <tr className="text-xs bg-slate-50 text-slate-500">
             <th className="px-3 py-2" />
             <th className="px-2 py-2 text-center font-bold bg-sky-50 text-sky-700" colSpan={1 + stages.length}>Funnel · số người (tỷ lệ chuyển đổi)</th>
             <th className="px-2 py-2 text-center font-bold bg-emerald-50 text-emerald-700 border-l border-slate-200" colSpan={2}>Retention</th>

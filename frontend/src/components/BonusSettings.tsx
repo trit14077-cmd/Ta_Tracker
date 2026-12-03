@@ -114,7 +114,7 @@ export const ReferralSettings: React.FC = () => {
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-center">
               <input className={INPUT} value={k} placeholder="Tên DC" onChange={(e) => setByDc((o) => o.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} />
               <MoneyInput value={v} onChange={(nv) => setByDc((o) => o.map((x, j) => (j === i ? [x[0], nv] : x)))} />
-              <button className="p-2 text-slate-400 hover:text-red-600" title="Xóa dòng" onClick={() => setByDc((o) => o.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></button>
+              <button className="p-2 text-slate-500 hover:text-red-600" title="Xóa dòng" onClick={() => setByDc((o) => o.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
           <button className={BTN_GHOST} onClick={() => setByDc((o) => [...o, ['', '']])}><Plus className="w-4 h-4" /> Thêm DC</button>
@@ -245,7 +245,7 @@ export const TaCreditSettings: React.FC = () => {
             <div key={i} className="grid grid-cols-[1fr_9rem_auto] gap-3 items-center">
               <input className={INPUT} value={n} placeholder="Tên site" onChange={(e) => setSites((o) => o.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} />
               <NumInput value={c} suffix="credit" onChange={(v) => setSites((o) => o.map((x, j) => (j === i ? [x[0], v] : x)))} />
-              <button className="p-2 text-slate-400 hover:text-red-600" title="Xóa dòng" onClick={() => setSites((o) => o.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></button>
+              <button className="p-2 text-slate-500 hover:text-red-600" title="Xóa dòng" onClick={() => setSites((o) => o.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
           <button className={BTN_GHOST} onClick={() => setSites((o) => [...o, ['', '']])}><Plus className="w-4 h-4" /> Thêm site</button>

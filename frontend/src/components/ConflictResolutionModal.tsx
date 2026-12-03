@@ -44,7 +44,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-700 rounded"
+            className="p-1 text-slate-500 hover:text-slate-700 rounded"
           >
             <X className="w-5 h-5" />
           </button>
@@ -78,10 +78,10 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
                       <tr key={field.key} className="hover:bg-slate-50">
                         <td className="py-2 px-3 font-medium text-slate-800">{field.label}</td>
                         <td className="py-2 px-3 text-emerald-800 bg-emerald-50/40 font-mono-tabular">
-                          {sVal || <span className="text-slate-400 italic">(Trống)</span>}
+                          {sVal || <span className="text-slate-500 italic">(Trống)</span>}
                         </td>
                         <td className="py-2 px-3 text-blue-800 bg-blue-50/40 font-mono-tabular">
-                          {lVal || <span className="text-slate-400 italic">(Trống)</span>}
+                          {lVal || <span className="text-slate-500 italic">(Trống)</span>}
                         </td>
                       </tr>
                     );

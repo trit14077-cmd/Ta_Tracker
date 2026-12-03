@@ -87,7 +87,7 @@ export function CtvPicker({ user, value, disabled, onChange }: Props) {
                 <input className={input} placeholder="Tìm tên hoặc SĐT" value={text} onChange={(e) => setText(e.target.value)} autoFocus />
                 <ul className="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-md text-xs">
                   {shown.length === 0 ? (
-                    <li className="px-2 py-3 text-slate-400 italic">Không có CTV phù hợp.</li>
+                    <li className="px-2 py-3 text-slate-500 italic">Không có CTV phù hợp.</li>
                   ) : shown.map((c) => (
                     <li key={c.id}>
                       <button type="button" className={`w-full text-left px-2 py-1.5 hover:bg-slate-50 ${c.id === value ? 'bg-blue-50' : ''}`} onClick={() => pick(c.id)}>

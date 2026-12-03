@@ -46,12 +46,12 @@ const fmtP0 = (v: number | null) => (v === null || Number.isNaN(v) ? '–' : `${
 /** Change against the previous period: counts as a percentage, rates in points. */
 function Delta({ cur, prev, kind }: { cur: number | null; prev: number | null; kind: 'n' | 'p' }) {
   if (cur === null || prev === null || prev === 0 || Number.isNaN(cur) || Number.isNaN(prev)) {
-    return <span className="text-[11px] text-slate-400">–</span>;
+    return <span className="text-xs text-slate-500">–</span>;
   }
   const d = kind === 'p' ? (cur - prev) * 100 : ((cur - prev) / prev) * 100;
   const up = d >= 0;
   return (
-    <span className={`text-[11px] font-bold ${up ? 'text-emerald-600' : 'text-red-500'}`} title="So với kỳ trước">
+    <span className={`text-xs font-bold ${up ? 'text-emerald-600' : 'text-red-500'}`} title="So với kỳ trước">
       {up ? '▲' : '▼'} {Math.abs(d).toFixed(kind === 'p' ? 1 : 0).replace('.', ',')}
       {kind === 'p' ? ' đ' : '%'}
     </span>
@@ -282,7 +282,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
     const low = v < THRESH[key];
     return (
       <td className={`px-2 py-2 text-center font-semibold ${low ? 'text-red-600' : 'text-sky-600'}`}>
-        {Math.round(v * 100)}% <span className="text-[9px]">{low ? '▼' : '▲'}</span>
+        {Math.round(v * 100)}% <span className="text-xs">{low ? '▼' : '▲'}</span>
       </td>
     );
   };
@@ -303,7 +303,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
         <td className="px-2 py-2 text-center border-l border-slate-200">
           {rr.cr === null ? '–' : (
             <span className={rr.cr < THRESH.cr ? 'text-red-600 font-semibold' : 'text-sky-600 font-semibold'}>
-              {Math.round(rr.cr * 100)}% <span className="text-[9px]">{rr.cr < THRESH.cr ? '▼' : '▲'}</span>
+              {Math.round(rr.cr * 100)}% <span className="text-xs">{rr.cr < THRESH.cr ? '▼' : '▲'}</span>
             </span>
           )}
         </td>
@@ -320,7 +320,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
   const TrendChart = () => {
     const W = 1100, H = 280, L = 44, Rr = 44, Tt = 20, B = 36;
     const n = trendPts.length;
-    if (!n) return <div className="text-sm text-slate-400 py-10 text-center">Chưa có dữ liệu trong khoảng này.</div>;
+    if (!n) return <div className="text-sm text-slate-500 py-10 text-center">Chưa có dữ liệu trong khoảng này.</div>;
     const maxC = Math.max(1, ...trendPts.flatMap((p) => [p.ob, p.att]));
     const maxP = Math.max(0.05, ...trendPts.map((p) => p.churn || 0));
     const gw = (W - L - Rr) / n;
@@ -395,7 +395,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                 {PRESET_LABELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
               <input type="date" className="bg-transparent outline-none text-[12px] w-[118px]" value={from} disabled={preset !== 'custom'} onChange={(e) => { setPreset('custom'); setCFrom(e.target.value); }} />
-              <span className="text-slate-400">→</span>
+              <span className="text-slate-500">→</span>
               <input type="date" className="bg-transparent outline-none text-[12px] w-[118px]" value={to} disabled={preset !== 'custom'} onChange={(e) => { setPreset('custom'); setCTo(e.target.value); }} />
             </div>
             {user.role === 'admin' ? (
@@ -419,7 +419,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
               </select></div>
             <div className="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-1">
               <button type="button" onClick={() => setMore((m) => !m)} className="h-10 px-3 inline-flex items-center gap-1.5 text-[13px] font-semibold border border-[#ECEEF2] rounded-xl bg-white hover:bg-slate-50">
-                <SlidersHorizontal className="w-4 h-4" /> Lọc thêm {activeFilters > 0 && <span className="bg-blue-600 text-white rounded-full text-[10px] px-1.5">{activeFilters}</span>}
+                <SlidersHorizontal className="w-4 h-4" /> Lọc thêm {activeFilters > 0 && <span className="bg-blue-600 text-white rounded-full text-xs px-1.5">{activeFilters}</span>}
               </button>
               <button type="button" onClick={clearAll} className="h-10 px-3 text-[13px] border border-[#ECEEF2] rounded-xl bg-white hover:bg-slate-50">Xóa bộ lọc</button>
               <button type="button" onClick={load} disabled={loading} className="h-10 px-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-blue-700 border border-blue-200 rounded-xl hover:bg-blue-50 disabled:opacity-50">
@@ -460,12 +460,12 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                       <div className="face" style={{ background: bg, color: fg }}>
                         <div className="text-[11.5px] font-bold leading-tight">{c.name}<small className="block text-[9.5px] font-medium opacity-75">{c.abbr}</small></div>
                         <div className="text-[28px] font-extrabold tracking-tight leading-none mt-auto">{c.big}</div>
-                        <div className="mt-1 text-[11px] bg-white/95 text-slate-500 rounded-md px-1.5 py-0.5 self-start max-w-full overflow-hidden text-ellipsis whitespace-nowrap">{c.sub}</div>
+                        <div className="mt-1 text-xs bg-white/95 text-slate-500 rounded-md px-1.5 py-0.5 self-start max-w-full overflow-hidden text-ellipsis whitespace-nowrap">{c.sub}</div>
                       </div>
                       <div className="face back" style={{ borderTop: `3px solid ${bg}` }}>
-                        <div className="text-[11.5px] font-bold text-slate-600 pb-1 mb-1 border-b border-dashed border-slate-200">{c.name} <small className="font-medium text-slate-400">{c.abbr}</small></div>
+                        <div className="text-[11.5px] font-bold text-slate-600 pb-1 mb-1 border-b border-dashed border-slate-200">{c.name} <small className="font-medium text-slate-500">{c.abbr}</small></div>
                         {c.back.map(([l, v]) => (
-                          <div key={l} className="flex justify-between gap-2 text-[11px] py-[2px]"><span className="text-slate-500">{l}</span><b className="text-slate-900 text-right">{v}</b></div>
+                          <div key={l} className="flex justify-between gap-2 text-xs py-[2px]"><span className="text-slate-500">{l}</span><b className="text-slate-900 text-right">{v}</b></div>
                         ))}
                       </div>
                     </div>
@@ -487,17 +487,17 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                         {canFlip && <span className="absolute top-2.5 right-3 z-[2] text-[10.5px] font-semibold text-[#0B5CA8] bg-[#EAF4FF] border border-[#CFE6FF] rounded-full px-2.5 py-[3px] whitespace-nowrap">Lý do ↻</span>}
                         <div className={`font-semibold text-[12.5px] leading-tight text-[#111827] ${canFlip ? 'pr-16' : ''}`}>{d.title}<small className="ml-2 font-medium text-[#9CA3AF] text-[10.5px]">{d.sub}</small></div>
                         <div className="my-2"><Donut pass={d.pass} total={tot} /></div>
-                        <div className="text-[11px] text-slate-600 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 mt-auto">
-                          <div className="flex items-center gap-1 whitespace-nowrap"><i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: PASS_COLOR }} />Passed <b>{fmtN(d.pass)}</b> <span className="text-slate-400">{fmtP0(tot ? d.pass / tot : null)}</span></div>
-                          <div className="flex items-center gap-1 whitespace-nowrap"><i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: NON_COLOR }} />{d.nonLabel} <b>{fmtN(non)}</b> <span className="text-slate-400">{fmtP0(tot ? non / tot : null)}</span></div>
+                        <div className="text-xs text-slate-600 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 mt-auto">
+                          <div className="flex items-center gap-1 whitespace-nowrap"><i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: PASS_COLOR }} />Passed <b>{fmtN(d.pass)}</b> <span className="text-slate-500">{fmtP0(tot ? d.pass / tot : null)}</span></div>
+                          <div className="flex items-center gap-1 whitespace-nowrap"><i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: NON_COLOR }} />{d.nonLabel} <b>{fmtN(non)}</b> <span className="text-slate-500">{fmtP0(tot ? non / tot : null)}</span></div>
                         </div>
                       </div>
                       <div className={`face back ${card} p-4`}>
-                        <div className="font-extrabold text-[14px]">{d.title}<small className="ml-1.5 font-medium text-slate-400 text-[11px]">{d.sub}</small></div>
+                        <div className="font-extrabold text-[14px]">{d.title}<small className="ml-1.5 font-medium text-slate-500 text-xs">{d.sub}</small></div>
                         <div className="text-[12px] font-bold text-slate-600 mt-2">{d.reasonsTitle}</div>
-                        <div className="text-[11px] text-slate-400 mb-2">{d.note}</div>
+                        <div className="text-xs text-slate-500 mb-2">{d.note}</div>
                         <div className="flex-1 overflow-auto space-y-1.5">
-                          {d.reasons.length === 0 && <div className="text-[12px] text-slate-400">Chưa có lý do nào được ghi.</div>}
+                          {d.reasons.length === 0 && <div className="text-[12px] text-slate-500">Chưa có lý do nào được ghi.</div>}
                           {d.reasons.slice(0, 8).map(([name, n]) => {
                             const max = d.reasons[0][1] || 1;
                             return (
@@ -508,7 +508,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                             );
                           })}
                         </div>
-                        <div className="mt-auto pt-1 text-[10.5px] text-slate-400 text-center">↻ Quay lại</div>
+                        <div className="mt-auto pt-1 text-[10.5px] text-slate-500 text-center">↻ Quay lại</div>
                       </div>
                     </div>
                   </div>
@@ -550,12 +550,12 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                 </div>
               </div>
               {perfList.length === 0 ? (
-                <div className="text-sm text-slate-400 py-8 text-center">Không có dữ liệu cho kỳ này.</div>
+                <div className="text-sm text-slate-500 py-8 text-center">Không có dữ liệu cho kỳ này.</div>
               ) : (
                 <div className="overflow-auto max-h-[560px] rounded-xl border border-[#ECEEF2]">
                   <table className="w-full text-[12.5px]">
                     <thead className="sticky top-0 z-[1]">
-                      <tr className="text-[11px] text-slate-500 bg-slate-50">
+                      <tr className="text-xs text-slate-500 bg-slate-50">
                         <th className="px-3 py-2" />
                         <th colSpan={6} className="px-2 py-2 text-center font-bold bg-sky-50 text-sky-700">Funnel</th>
                         <th colSpan={4} className="px-2 py-2 text-center font-bold bg-emerald-50 text-emerald-700 border-l border-slate-200">Retention</th>

@@ -25,17 +25,17 @@ const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md bor
 const input = 'w-full border border-slate-300 rounded px-2 py-1 text-xs';
 
 const EligibleChip: React.FC<{ v: YesNo }> = ({ v }) => (
-  <span className={`px-1.5 rounded text-[11px] ${v === 'Yes' ? 'bg-emerald-50 text-emerald-700' : v === 'No' ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>
+  <span className={`px-1.5 rounded text-xs ${v === 'Yes' ? 'bg-emerald-50 text-emerald-700' : v === 'No' ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>
     {v || 'Chưa chọn'}
   </span>
 );
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <label className="block space-y-1"><span className="text-[11px] text-slate-500">{label}</span>{children}</label>
+  <label className="block space-y-1"><span className="text-xs text-slate-500">{label}</span>{children}</label>
 );
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-[11px] text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 type EditState = Pick<ReferralSource, 'referrer_name' | 'referrer_emp_id' | 'referrer_rank' | 'referrer_dc' | 'referrer_status' | 'referrer_last_day'
@@ -155,7 +155,7 @@ const EditModal: React.FC<{ row: ReferralRow; onClose: () => void; onSaved: () =
             <div className="text-sm font-semibold">Thông tin Referral</div>
             <div className="text-xs text-slate-500">{row.candidate_code} · {row.full_name} · {row.dc}</div>
           </div>
-          <button className="p-1 text-slate-400 hover:text-slate-700" onClick={onClose} aria-label="Đóng"><X className="w-4 h-4" /></button>
+          <button className="p-1 text-slate-500 hover:text-slate-700" onClick={onClose} aria-label="Đóng"><X className="w-4 h-4" /></button>
         </div>
         <fieldset disabled={refLocked} className="grid grid-cols-2 gap-2">
           <Field label="Người giới thiệu"><input className={input} value={f.referrer_name} onChange={(e) => set('referrer_name', e.target.value)} /></Field>
@@ -421,7 +421,7 @@ export const BonusReferralPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: 
           </tbody>
         </table>
       </div>
-      <p className="text-[11px] text-slate-500">
+      <p className="text-xs text-slate-500">
         Danh sách: hồ sơ nguồn Referrals đã Joined trong 12 tháng gần đây. Ứng viên Eligible = Yes được thưởng; người giới thiệu chỉ được khi cả hai Eligible = Yes. Mức tiền đổi ở tab Cấu hình.
       </p>
       {editing && <EditModal row={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void reload(); }} />}

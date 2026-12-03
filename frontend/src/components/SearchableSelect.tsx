@@ -118,7 +118,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             : 'border-slate-300 hover:border-slate-400 cursor-pointer'
         }`}
       >
-        <span className={`truncate ${value ? 'text-slate-900 font-medium' : 'text-slate-400'}`}>
+        <span className={`truncate ${value ? 'text-slate-900 font-medium' : 'text-slate-500'}`}>
           {value || placeholder}
         </span>
         <div className="flex items-center gap-1 shrink-0 ml-1">
@@ -131,12 +131,12 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 e.stopPropagation();
                 onChange('');
               }}
-              className="p-0.5 text-slate-400 hover:text-slate-700 rounded"
+              className="p-0.5 text-slate-500 hover:text-slate-700 rounded"
             >
               <X className="w-3.5 h-3.5" />
             </span>
           )}
-          <ChevronDown className="w-4 h-4 text-slate-400" />
+          <ChevronDown className="w-4 h-4 text-slate-500" />
         </div>
       </div>
 
@@ -147,7 +147,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
           className="z-[1000] bg-white border border-slate-200 rounded-md shadow-lg overflow-hidden"
         >
           <div className="p-2 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
-            <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
             <input
               ref={inputRef}
               type="text"
@@ -171,7 +171,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 return (
                   <React.Fragment key={opt}>
                   {showHeading && (
-                    <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500 bg-slate-100 sticky top-0">
+                    <div className="px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 bg-slate-100 sticky top-0">
                       {group}
                     </div>
                   )}
@@ -188,7 +188,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                     }`}
                   >
                     <span className="truncate">{opt}</span>
-                    {isSelected && <span className="text-[11px] text-blue-600 ml-2 shrink-0">Đã chọn</span>}
+                    {isSelected && <span className="text-xs text-blue-600 ml-2 shrink-0">Đã chọn</span>}
                   </button>
                   </React.Fragment>
                 );

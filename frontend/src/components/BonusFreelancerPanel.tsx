@@ -26,7 +26,7 @@ const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md bor
 const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-[11px] text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 const STATE_STYLE: Record<FreelancerState, string> = {
@@ -186,7 +186,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
         )}
       </div>
 
-      <div className="text-[11px] text-slate-500">
+      <div className="text-xs text-slate-500">
         {`Ứng viên đủ ${cfg.minDays} ngày lịch (OBD + ${cfg.minDays} ≤ ngày chốt) và chưa trả kỳ trước thì vào kỳ này. Mức / ứng viên theo số ứng viên của CTV trong kỳ, áp cho cả lô; PIT ${Math.round(cfg.pitRate * 100)}%.`}
       </div>
 
@@ -346,7 +346,7 @@ const FreelancerList: React.FC<{ freelancers: Freelancer[]; isAdmin: boolean; bu
   };
   return (
     <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-2">
-      <div className="text-[11px] text-slate-500">CTV không phải PIC, không có Emp ID. Mỗi CTV một dòng để đếm đúng số ứng viên / CTV; tắt CTV thì không còn trong danh sách chọn.</div>
+      <div className="text-xs text-slate-500">CTV không phải PIC, không có Emp ID. Mỗi CTV một dòng để đếm đúng số ứng viên / CTV; tắt CTV thì không còn trong danh sách chọn.</div>
       {isAdmin && !edit && <button className={`${btn} border-slate-300`} onClick={() => setEdit({ ...EMPTY })}><Plus className="w-3.5 h-3.5" /> Thêm CTV</button>}
       {edit && (
         <div className="flex flex-wrap items-center gap-2 border border-slate-200 rounded p-2">
@@ -367,7 +367,7 @@ const FreelancerList: React.FC<{ freelancers: Freelancer[]; isAdmin: boolean; bu
         <tbody>
           {!freelancers.length && <tr><td colSpan={6} className="px-2 py-4 text-center text-slate-500">Chưa có CTV nào.</td></tr>}
           {freelancers.map((f) => (
-            <tr key={f.id} className={`border-t border-slate-100 ${f.active ? '' : 'text-slate-400'}`}>
+            <tr key={f.id} className={`border-t border-slate-100 ${f.active ? '' : 'text-slate-500'}`}>
               <td className="px-2 py-1">{f.name}</td>
               <td className="px-2 py-1">{f.phone}</td>
               <td className="px-2 py-1">{f.region}</td>

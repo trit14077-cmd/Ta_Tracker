@@ -26,7 +26,7 @@ const toneClass: Record<ReturnType<typeof ffmTone>, string> = {
   bad: 'text-red-600 font-semibold', warn: 'text-amber-600 font-semibold', good: 'text-emerald-600 font-semibold', none: 'text-slate-500',
 };
 const card = 'bg-white border border-slate-200 rounded-lg';
-const th = 'px-2 py-1.5 text-left text-[11px] font-semibold text-slate-600 bg-slate-50 border-b border-slate-200 whitespace-nowrap';
+const th = 'px-2 py-1.5 text-left text-xs font-semibold text-slate-600 bg-slate-50 border-b border-slate-200 whitespace-nowrap';
 const td = 'px-2 py-1.5 text-xs text-slate-800 border-b border-slate-100 whitespace-nowrap';
 const sel = 'border border-slate-300 rounded px-2 py-1 text-xs bg-white';
 
@@ -177,7 +177,7 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
         </div>
       ) : sub === 'ffm' ? (
         <>
-          {isAdmin && <div className="text-[11px] text-slate-500">Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.</div>}
+          {isAdmin && <div className="text-xs text-slate-500">Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.</div>}
           <FfmDetail positions={filtered} week={week} editable={isAdmin} onEdit={editPosition} />
         </>
       ) : sub === 'summary' ? (
@@ -328,11 +328,11 @@ function FfmSummary({ positions, week, prevWeek }: { positions: FfmPosition[]; w
           return (
             <div key={dept} className={`${card} p-3`}>
               <div className="text-xs font-semibold text-slate-800">{dept}</div>
-              <div className="mt-1 text-[11px] text-slate-600">AP {t.ap} · Request {t.request} · Actual {t.actual} · GAP {t.gap}</div>
+              <div className="mt-1 text-xs text-slate-600">AP {t.ap} · Request {t.request} · Actual {t.actual} · GAP {t.gap}</div>
               <div className="mt-1 text-xs">
                 FFM/AP <span className={toneClass[ffmTone(t.ffmAp)]}>{pct(t.ffmAp)}</span> · FFM/RQ <span className={toneClass[ffmTone(t.ffmRq)]}>{pct(t.ffmRq)}</span>
                 {deltaPp(t.ffmRq, p?.ffmRq) !== null && (
-                  <span className="ml-1 text-[11px] text-slate-500">({(deltaPp(t.ffmRq, p?.ffmRq) ?? 0) >= 0 ? '▲' : '▼'} {Math.abs(deltaPp(t.ffmRq, p?.ffmRq) ?? 0)} điểm so với tuần {prevWeek})</span>
+                  <span className="ml-1 text-xs text-slate-500">({(deltaPp(t.ffmRq, p?.ffmRq) ?? 0) >= 0 ? '▲' : '▼'} {Math.abs(deltaPp(t.ffmRq, p?.ffmRq) ?? 0)} điểm so với tuần {prevWeek})</span>
                 )}
               </div>
             </div>
@@ -376,10 +376,10 @@ function FfmSummary({ positions, week, prevWeek }: { positions: FfmPosition[]; w
 function Kpi({ label, value, delta }: { label: string; value: string; delta?: number | null }) {
   return (
     <div className={`${card} p-3`}>
-      <div className="text-[11px] text-slate-500">{label}</div>
+      <div className="text-xs text-slate-500">{label}</div>
       <div className="text-lg font-semibold text-slate-900">{value}</div>
       {delta !== undefined && delta !== null && (
-        <div className={`text-[11px] ${delta >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)} điểm so với tuần trước</div>
+        <div className={`text-xs ${delta >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)} điểm so với tuần trước</div>
       )}
     </div>
   );
@@ -482,18 +482,18 @@ function SitePanel({ positions }: { positions: FfmPosition[] }) {
     <div className={`${card} p-3 space-y-3`}>
       <div className="flex flex-wrap items-end gap-2 text-xs">
         <label className="space-y-0.5">
-          <span className="block text-[11px] text-slate-500">Dept</span>
+          <span className="block text-xs text-slate-500">Dept</span>
           <input list="ffm-dept-options" className={`${sel} w-44`} value={dept} onChange={(e) => setDept(e.target.value)} placeholder="VD: Ambient Retail" />
           <datalist id="ffm-dept-options">{depts.map((d) => <option key={d} value={d} />)}</datalist>
         </label>
         <label className="space-y-0.5">
-          <span className="block text-[11px] text-slate-500">Vùng</span>
+          <span className="block text-xs text-slate-500">Vùng</span>
           <select className={sel} value={region} onChange={(e) => setRegion(e.target.value)}>
             {FFM_REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         </label>
         <label className="space-y-0.5">
-          <span className="block text-[11px] text-slate-500">Tên site</span>
+          <span className="block text-xs text-slate-500">Tên site</span>
           <input className={`${sel} w-56`} value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: DC Quảng Ngãi" />
         </label>
         <button type="button" disabled={busy} onClick={submit}
@@ -505,7 +505,7 @@ function SitePanel({ positions }: { positions: FfmPosition[] }) {
 
       <div className="grid md:grid-cols-2 gap-3">
         <div>
-          <div className="text-[11px] font-semibold text-slate-600 mb-1">Site đã thêm trong app ({added.length})</div>
+          <div className="text-xs font-semibold text-slate-600 mb-1">Site đã thêm trong app ({added.length})</div>
           {added.length === 0 ? (
             <div className="text-xs text-slate-500">Chưa có.</div>
           ) : (
@@ -521,7 +521,7 @@ function SitePanel({ positions }: { positions: FfmPosition[] }) {
           )}
         </div>
         <div>
-          <div className="text-[11px] font-semibold text-slate-600 mb-1">Site từ sheet năm đang xem ({fromSheet.length})</div>
+          <div className="text-xs font-semibold text-slate-600 mb-1">Site từ sheet năm đang xem ({fromSheet.length})</div>
           <div className="max-h-48 overflow-auto">
             <table className="min-w-full">
               <tbody>
@@ -535,7 +535,7 @@ function SitePanel({ positions }: { positions: FfmPosition[] }) {
           </div>
         </div>
       </div>
-      <p className="text-[11px] text-slate-500">Site mới chưa có vị trí. Vị trí và số liệu sẽ có sau lần nhập sheet kế tiếp, khi sheet có dòng cho site này.</p>
+      <p className="text-xs text-slate-500">Site mới chưa có vị trí. Vị trí và số liệu sẽ có sau lần nhập sheet kế tiếp, khi sheet có dòng cho site này.</p>
     </div>
   );
 }
@@ -579,10 +579,10 @@ function ImportPanel({ year, onDone }: { year: number; onDone: (year: number) =>
       </div>
       <div className="grid md:grid-cols-2 gap-2">
         <label className="text-xs text-slate-700">Tab FFM (copy từ A1 trên Google Sheets, dán vào đây)
-          <textarea className="mt-1 w-full h-32 border border-slate-300 rounded p-2 text-[11px] font-mono" value={ffmText} onChange={(e) => setFfmText(e.target.value)} />
+          <textarea className="mt-1 w-full h-32 border border-slate-300 rounded p-2 text-xs font-mono" value={ffmText} onChange={(e) => setFfmText(e.target.value)} />
         </label>
         <label className="text-xs text-slate-700">Tab rpv2 (tuỳ chọn, copy từ A1)
-          <textarea className="mt-1 w-full h-32 border border-slate-300 rounded p-2 text-[11px] font-mono" value={rpv2Text} onChange={(e) => setRpv2Text(e.target.value)} />
+          <textarea className="mt-1 w-full h-32 border border-slate-300 rounded p-2 text-xs font-mono" value={rpv2Text} onChange={(e) => setRpv2Text(e.target.value)} />
         </label>
       </div>
       <div className="flex items-center gap-2">

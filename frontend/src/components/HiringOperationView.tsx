@@ -71,14 +71,14 @@ const RowForm: React.FC<{ init: HoInput; title: string; busy: boolean; onCancel:
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {HO_COLUMNS.filter((k) => !HO_LONG.includes(k)).map((k) => (
             <label key={k} className={`block ${k === 'address' || k === 'work_time' ? 'col-span-2' : ''}`}>
-              <span className="block text-[11px] text-slate-600 mb-0.5">{HO_LABELS[k]}{k === 'position' ? ' *' : ''}</span>
+              <span className="block text-xs text-slate-600 mb-0.5">{HO_LABELS[k]}{k === 'position' ? ' *' : ''}</span>
               <input className={input} value={v[k]} onChange={set(k)} />
             </label>
           ))}
         </div>
         {HO_LONG.map((k) => (
           <label key={k} className="block">
-            <span className="block text-[11px] text-slate-600 mb-0.5">{HO_LABELS[k]}</span>
+            <span className="block text-xs text-slate-600 mb-0.5">{HO_LABELS[k]}</span>
             <textarea rows={k === 'requirements' ? 6 : 3} className={input} value={v[k]} onChange={set(k)} />
           </label>
         ))}
@@ -115,7 +115,7 @@ const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; o
   return (
     <div className="border border-blue-200 bg-blue-50/40 rounded-lg p-3 space-y-2">
       <div className="text-xs font-semibold text-slate-700">Dán dữ liệu từ Google Sheets</div>
-      <p className="text-[11px] text-slate-600">
+      <p className="text-xs text-slate-600">
         Trong sheet <b>Hiring Operation</b>, chọn vùng A:W (có thể kèm dòng tiêu đề), nhấn Ctrl+C rồi dán vào ô dưới.
         Ô gộp để trống Dept / Vùng / Site sẽ tự lấy từ dòng trước.
       </p>

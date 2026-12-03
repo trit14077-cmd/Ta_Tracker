@@ -58,7 +58,7 @@ const PathForm: React.FC<{
           const listId = `seat-org-dl-${k}`;
           return (
             <label key={k} className="block">
-              <span className="block text-[11px] text-slate-600 mb-0.5">{SEAT_ORG_LABEL[k]}{k === 'ban' ? ' *' : ''}</span>
+              <span className="block text-xs text-slate-600 mb-0.5">{SEAT_ORG_LABEL[k]}{k === 'ban' ? ' *' : ''}</span>
               <input
                 className={`${inputCls} ${errors[k] ? 'border-red-400' : 'border-slate-300'}`}
                 value={values[k]}
@@ -68,12 +68,12 @@ const PathForm: React.FC<{
               <datalist id={listId}>
                 {seatOrgOptions(all, k, values).map((o) => <option key={o} value={o} />)}
               </datalist>
-              {errors[k] && <span className="block text-[11px] text-red-600 mt-0.5">{errors[k]}</span>}
+              {errors[k] && <span className="block text-xs text-red-600 mt-0.5">{errors[k]}</span>}
             </label>
           );
         })}
         <label className="block">
-          <span className="block text-[11px] text-slate-600 mb-0.5">Vùng (khóa theo nhánh)</span>
+          <span className="block text-xs text-slate-600 mb-0.5">Vùng (khóa theo nhánh)</span>
           <select
             className={`${inputCls} ${errors.vung ? 'border-red-400' : 'border-slate-300'}`}
             value={values.vung}
@@ -82,13 +82,13 @@ const PathForm: React.FC<{
             <option value="">— Không khóa —</option>
             {SEAT_ORG_REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
-          {errors.vung && <span className="block text-[11px] text-red-600 mt-0.5">{errors.vung}</span>}
+          {errors.vung && <span className="block text-xs text-red-600 mt-0.5">{errors.vung}</span>}
         </label>
       </div>
-      <div className="text-[11px] text-slate-500">
+      <div className="text-xs text-slate-500">
         Vùng: khi TA chọn tới nhánh mà mọi nhánh con cùng một vùng, ô Vùng tự điền và không đổi được.
       </div>
-      <div className="text-[11px] text-slate-500">
+      <div className="text-xs text-slate-500">
         Được dừng ở giữa (để trống các cấp sau), không được bỏ trống cấp giữa rồi điền cấp sau.
       </div>
       {failure && <div className="text-xs text-red-700">{failure}</div>}
@@ -218,7 +218,7 @@ export const SeatOrgTreeAdmin: React.FC<{ onClose: () => void }> = ({ onClose })
             />
           )}
 
-          <div className="text-[11px] text-slate-500">Bấm vào một giá trị để đổi tên cho mọi nhánh bên dưới nó.</div>
+          <div className="text-xs text-slate-500">Bấm vào một giá trị để đổi tên cho mọi nhánh bên dưới nó.</div>
           <div className="border border-slate-200 rounded-lg overflow-x-auto">
             <table className="min-w-full text-xs">
               <thead className="bg-slate-50 text-slate-600">
@@ -237,7 +237,7 @@ export const SeatOrgTreeAdmin: React.FC<{ onClose: () => void }> = ({ onClose })
                 {!loading && visible.map((r, idx) => {
                   const prev = visible[idx - 1];
                   return (
-                    <tr key={r.id} className={`border-t border-slate-100 ${r.active ? '' : 'bg-slate-50 text-slate-400'}`}>
+                    <tr key={r.id} className={`border-t border-slate-100 ${r.active ? '' : 'bg-slate-50 text-slate-500'}`}>
                       {SEAT_ORG_LEVELS.map((k, i) => {
                         // Giá trị trùng dòng trên (cùng nhánh cha) in mờ để dễ nhìn cây.
                         const same = prev && SEAT_ORG_LEVELS.slice(0, i + 1).every((x) => prev[x] === r[x]);
@@ -259,7 +259,7 @@ export const SeatOrgTreeAdmin: React.FC<{ onClose: () => void }> = ({ onClose })
                       })}
                       <td className="px-2 py-1.5 whitespace-nowrap">{r.vung || <span className="text-slate-300">—</span>}</td>
                       <td className="px-2 py-1.5 whitespace-nowrap">
-                        <span className={`px-1.5 py-0.5 rounded text-[11px] ${r.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>
+                        <span className={`px-1.5 py-0.5 rounded text-xs ${r.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>
                           {r.active ? 'Đang dùng' : 'Đã tắt'}
                         </span>
                       </td>

@@ -135,12 +135,12 @@ export const CandidateDetailModal: React.FC<Props> = ({
                 ({String(candidate.candidate_code || '')})
               </span>
               {archived && (
-                <span className="text-[11px] font-semibold text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">
+                <span className="text-xs font-semibold text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">
                   Đã lưu trữ
                 </span>
               )}
             </div>
-            <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+            <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
               <span>Chi tiết hồ sơ ứng viên</span>
               <StageBadge candidate={candidate as unknown as Record<string, unknown>} />
             </div>
@@ -180,7 +180,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-700 rounded"
+              className="p-1.5 text-slate-500 hover:text-slate-700 rounded"
               title="Đóng (Esc)"
             >
               <X className="w-4 h-4" />
@@ -220,7 +220,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
 
         {error && <div className="px-5 py-2 text-xs text-red-700 bg-red-50 border-b border-red-200">{error}</div>}
         {!canEdit && (
-          <div className="px-5 py-2 text-[11px] text-slate-500 bg-slate-50 border-b border-slate-200">
+          <div className="px-5 py-2 text-xs text-slate-500 bg-slate-50 border-b border-slate-200">
             Chế độ chỉ xem. Bạn không phải là PIC phụ trách hồ sơ này ({String(candidate.pic || '—')}).
           </div>
         )}
@@ -262,7 +262,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
                 <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2.5">
                   {fields.map((f) => (
                     <div key={f.key} className={f.multiline ? 'sm:col-span-2 lg:col-span-3' : ''}>
-                      <dt className="text-[11px] text-slate-500">
+                      <dt className="text-xs text-slate-500">
                         <span className="font-mono-tabular mr-1">#{f.index}</span>
                         {f.label}
                       </dt>

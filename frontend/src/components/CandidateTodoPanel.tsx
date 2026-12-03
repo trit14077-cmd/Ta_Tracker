@@ -54,11 +54,11 @@ export const CandidateTodoPanel: React.FC<{ onOpenCandidate: (id: number) => voi
           </span>
           <div>
             <h3 className="text-sm font-bold text-slate-900 leading-tight">Hồ sơ cần xử lý</h3>
-            <p className="text-[11px] text-slate-500">Bấm vào một dòng để mở hồ sơ ứng viên.</p>
+            <p className="text-xs text-slate-500">Bấm vào một dòng để mở hồ sơ ứng viên.</p>
           </div>
         </div>
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -84,7 +84,7 @@ export const CandidateTodoPanel: React.FC<{ onOpenCandidate: (id: number) => voi
               <Icon className={`w-5 h-5 shrink-0 ${s.tone}`} />
               <span className="flex-1 min-w-0">
                 <span className="block text-xs font-bold text-slate-900">{s.label}</span>
-                <span className="block text-[11px] text-slate-500">{s.hint}</span>
+                <span className="block text-xs text-slate-500">{s.hint}</span>
               </span>
               <span className={`text-2xl font-extrabold tabular-nums ${s.tone}`} data-no-i18n>{n.toLocaleString('vi-VN')}</span>
             </button>
@@ -114,11 +114,11 @@ export const CandidateTodoPanel: React.FC<{ onOpenCandidate: (id: number) => voi
                     {open === 'missing_docs' ? (
                       <span className="flex flex-wrap gap-1">
                         {String((p as { detail?: string }).detail ?? '').split(',').map((d) => d.trim()).filter(Boolean).map((d) => (
-                          <span key={d} className={`px-2 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap ${sec.chip}`}>{d}</span>
+                          <span key={d} className={`px-2 py-0.5 rounded-full border text-xs font-medium whitespace-nowrap ${sec.chip}`}>{d}</span>
                         ))}
                       </span>
                     ) : (
-                      <span className={`px-2 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap ${sec.chip}`}>Nhập thông tin nhân sự</span>
+                      <span className={`px-2 py-0.5 rounded-full border text-xs font-medium whitespace-nowrap ${sec.chip}`}>Nhập thông tin nhân sự</span>
                     )}
                   </td>
                   <td className="pr-2 md:pr-3 text-slate-300 group-hover:text-blue-600"><ChevronRight className="w-4 h-4" /></td>

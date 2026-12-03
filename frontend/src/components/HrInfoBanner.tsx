@@ -76,7 +76,7 @@ export const HrInfoBanner: React.FC<{ candidate: CandidateLike; canEdit: boolean
         </button>
         <ClipboardList className="w-4 h-4 text-emerald-700 shrink-0" />
         <span className="text-emerald-900 font-semibold">Ứng viên đã đạt vòng 2 — cần thu thập thông tin nhân sự.</span>
-        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_CLS[status]}`}>{HR_STATUS_LABELS[status]}</span>
+        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_CLS[status]}`}>{HR_STATUS_LABELS[status]}</span>
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -246,9 +246,9 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
             data-no-i18n
           />
         )}
-        {err ? <p className="mt-1 text-[11px] text-red-600">{err}</p> : f.hint ? <p className="mt-1 text-[11px] text-slate-500">{f.hint}</p> : null}
+        {err ? <p className="mt-1 text-xs text-red-600">{err}</p> : f.hint ? <p className="mt-1 text-xs text-slate-500">{f.hint}</p> : null}
         {f.key === 'id_number' && dupMessage(dups) && (
-          <p className="mt-1 text-[11px] font-bold text-red-700 flex items-start gap-1">
+          <p className="mt-1 text-xs font-bold text-red-700 flex items-start gap-1">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {dupMessage(dups)}
           </p>
         )}
@@ -264,7 +264,7 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
             <div className="text-sm font-bold text-slate-900 truncate">
               Thông tin nhân sự — {String(candidate.full_name || '')} <span className="text-slate-500 font-semibold">({String(candidate.candidate_code || '')})</span>
             </div>
-            <div className="text-[11px] text-slate-500 flex items-center gap-2">
+            <div className="text-xs text-slate-500 flex items-center gap-2">
               <span className={`px-2 py-0.5 rounded-full font-semibold ${STATUS_CLS[info ? info.status : 'none']}`}>{HR_STATUS_LABELS[info ? info.status : 'none']}</span>
               {info?.status === 'verified' && <span data-no-i18n>Xác nhận bởi {info.verified_by}</span>}
               {!locked && missing > 0 && <span>Còn {missing} trường bắt buộc chưa nhập</span>}
@@ -321,7 +321,7 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
               </section>
             ))
           )}
-          <p className="text-[11px] text-slate-500">Thông tin này chỉ Admin và TA phụ trách hồ sơ xem được. Nhật ký chỉ ghi tên các trường đã đổi, không ghi nội dung.</p>
+          <p className="text-xs text-slate-500">Thông tin này chỉ Admin và TA phụ trách hồ sơ xem được. Nhật ký chỉ ghi tên các trường đã đổi, không ghi nội dung.</p>
         </div>
 
         {!loading && (

@@ -7,7 +7,7 @@ interface StatusChipProps {
 
 export const StatusChip: React.FC<StatusChipProps> = ({ value }) => {
   const v = (value || '').trim();
-  if (!v) return <span className="text-slate-400 text-xs">—</span>;
+  if (!v) return <span className="text-slate-500 text-xs">—</span>;
 
   const lower = v.toLowerCase();
 

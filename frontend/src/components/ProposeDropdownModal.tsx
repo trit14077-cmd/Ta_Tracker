@@ -82,7 +82,7 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-700 rounded"
+            className="p-1 text-slate-500 hover:text-slate-700 rounded"
           >
             <X className="w-4 h-4" />
           </button>
