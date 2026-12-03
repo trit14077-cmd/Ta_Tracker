@@ -12,6 +12,8 @@ export type FfmWeekField = (typeof FFM_WEEK_FIELDS)[number];
 export type FfmWeekValues = Partial<Record<FfmWeekField, number | string | null>>;
 
 export interface FfmPosition {
+  /** id trong bảng ffm_positions (có khi đọc từ server; dùng để sửa). */
+  id?: number;
   dept: string;
   region: string;
   site: string;

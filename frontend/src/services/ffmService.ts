@@ -3,6 +3,7 @@
 import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
 import type { FfmMonthly, FfmPosition } from '../../../shared/ffm.ts';
+import type { FfmPatch } from '../../../shared/ffmEdit.ts';
 
 function dbError(error: { code?: string } | null, fallback: string): ApiError {
   const code = error?.code || 'ERROR';
@@ -20,7 +21,7 @@ export const ffmService = {
 
   async load(year: number): Promise<{ positions: FfmPosition[]; monthly: FfmMonthly[] }> {
     const [pos, mon] = await Promise.all([
-      supabase.from('ffm_positions').select('dept,region,site,position,pic,rank,ap,weeks').eq('year', year).limit(5000),
+      supabase.from('ffm_positions').select('id,dept,region,site,position,pic,rank,ap,weeks').eq('year', year).limit(5000),
       supabase.from('ffm_monthly').select('month,dept,region,ap,request,actual,ffm_rq').eq('year', year).limit(5000),
     ]);
     if (pos.error) throw dbError(pos.error, 'Không tải được dữ liệu FFM.');
@@ -38,6 +39,21 @@ export const ffmService = {
     });
     if (error) throw dbError(error, 'Không nhập được dữ liệu FFM.');
     return Number(data ?? 0);
+  },
+
+  /** Sửa một vị trí (admin): trường cấp vị trí và/hoặc số liệu theo tuần. */
+  async savePosition(id: number, patch: FfmPatch): Promise<void> {
+    const { error } = await supabase.rpc('ffm_position_save', { p_id: id, p: patch });
+    if (error) {
+      if (error.code === 'PT409') throw new ApiError('Vị trí này đã có trong năm với cùng Dept, vùng, site.', 409, 'DUPLICATE');
+      throw dbError(error, 'Không lưu được thay đổi FFM.');
+    }
+  },
+
+  /** Sửa AP hoặc FFM/RQ theo tháng (admin, tab RPV2). */
+  async saveMonthly(year: number, month: number, dept: string, region: string, patch: { ap?: number | null; ffm_rq?: number | null }): Promise<void> {
+    const { error } = await supabase.rpc('ffm_monthly_save', { p_year: year, p_month: month, p_dept: dept, p_region: region, p: patch });
+    if (error) throw dbError(error, 'Không lưu được số theo tháng.');
   },
 
   /** Site do admin thêm trong app (migration 0061). Chỉ admin đọc được. */
