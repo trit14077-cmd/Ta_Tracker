@@ -259,9 +259,9 @@ export const CandidateDetailModal: React.FC<Props> = ({
                     {missingDocs.map((k) => FIELD_CATALOG.find((f) => f.key === k)?.label).join(', ')}
                   </p>
                 )}
-                <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2.5">
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
                   {fields.map((f) => (
-                    <div key={f.key} className={f.multiline ? 'sm:col-span-2 lg:col-span-3' : ''}>
+                    <div key={f.key} className={f.multiline ? 'sm:col-span-2' : ''}>
                       <dt className="text-xs text-slate-500">
                         <span className="font-mono-tabular mr-1">#{f.index}</span>
                         {f.label}
