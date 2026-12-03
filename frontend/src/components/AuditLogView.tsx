@@ -98,6 +98,7 @@ export const AuditLogView: React.FC = () => {
             <option value="IMPORT_ROLLBACK">IMPORT_ROLLBACK (Hoàn tác lô nhập)</option>
             <option value="DROPDOWN">DROPDOWN (Danh mục)</option>
             <option value="USER">USER (Tài khoản)</option>
+            <option value="REHIRE">REHIRE (Không tuyển lại)</option>
           </select>
         </div>
       </div>

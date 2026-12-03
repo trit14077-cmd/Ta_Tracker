@@ -159,6 +159,8 @@ export class ApiError extends Error {
   code: string;
   fields?: Record<string, string>;
   currentRow?: CandidateRecord;
+  /** details của lỗi Edge (VD task 21 REHIRE_WARNING: { matches }) */
+  details?: Record<string, unknown>;
 
   constructor(message: string, status: number, code: string, fields?: Record<string, string>, currentRow?: CandidateRecord) {
     super(message);
@@ -211,7 +213,7 @@ type DupRow = { id: number; candidate_code: string; full_name: string; pic: stri
 export async function fnError(error: unknown, fallback: string): Promise<ApiError> {
   const ctx = (error as { context?: Response }).context;
   let status = 500;
-  let body: { error?: { code?: string; message?: string; fields?: Record<string, string>; details?: { current?: Record<string, unknown> } } } = {};
+  let body: { error?: { code?: string; message?: string; fields?: Record<string, string>; details?: { current?: Record<string, unknown>; [k: string]: unknown } } } = {};
   if (ctx && typeof ctx.json === 'function') {
     status = ctx.status || 500;
     try {
@@ -225,7 +227,9 @@ export async function fnError(error: unknown, fallback: string): Promise<ApiErro
     const cur = e.details?.current;
     return new ApiError(e.message || 'Hồ sơ vừa được người khác cập nhật.', 409, 'ROW_CONFLICT', undefined, cur ? hydrateCandidate(cur) : undefined);
   }
-  return new ApiError(e.message || fallback, status, e.code || 'ERROR', e.fields);
+  const out = new ApiError(e.message || fallback, status, e.code || 'ERROR', e.fields);
+  if (e.details && typeof e.details === 'object') out.details = e.details;
+  return out;
 }
 
 async function callRecordsSave(body: Record<string, unknown>, fallback: string) {
@@ -315,13 +319,14 @@ export const candidateService = {
     return hydrateCandidate(data as Record<string, unknown>);
   },
 
-  async createCandidate(record: Record<string, unknown>): Promise<{ candidate: CandidateRecord; notices: Record<string, string>; phoneDuplicates: DupRow[] }> {
-    return callRecordsSave({ op: 'create', values: record }, 'Không tạo được hồ sơ.');
+  /** rehireAck: đã tick "Đã xem cảnh báo" (task 21) – server từ chối lưu nếu khớp danh sách mà thiếu tick. */
+  async createCandidate(record: Record<string, unknown>, rehireAck = false): Promise<{ candidate: CandidateRecord; notices: Record<string, string>; phoneDuplicates: DupRow[] }> {
+    return callRecordsSave({ op: 'create', values: record, ...(rehireAck ? { rehire_ack: true } : {}) }, 'Không tạo được hồ sơ.');
   },
 
-  async updateCandidate(id: number, payload: { row_version?: number; [key: string]: unknown }) {
+  async updateCandidate(id: number, payload: { row_version?: number; [key: string]: unknown }, rehireAck = false) {
     const { row_version, id: _id, ...changes } = payload;
-    return callRecordsSave({ op: 'patch', id, expected_version: Number(row_version || 0), changes }, 'Không lưu được hồ sơ.');
+    return callRecordsSave({ op: 'patch', id, expected_version: Number(row_version || 0), changes, ...(rehireAck ? { rehire_ack: true } : {}) }, 'Không lưu được hồ sơ.');
   },
 
   async toggleArchiveCandidate(id: number, archived: boolean, rowVersion = 1): Promise<CandidateRecord> {

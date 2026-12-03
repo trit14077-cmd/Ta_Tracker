@@ -197,6 +197,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/loss_reasons_test.sql 2>&1 | tee loss_reasons.log
           grep -q "LOSS_REASONS_TEST_PASSED" loss_reasons.log
+      - name: Không tuyển lại (0064) – đề xuất / duyệt / gỡ, khớp SĐT / email / CCCD, quyền, nhật ký (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/do_not_rehire_test.sql 2>&1 | tee do_not_rehire.log
+          grep -q "DO_NOT_REHIRE_TEST_PASSED" do_not_rehire.log
       - name: 20 phiên đồng thời tạo mã cùng PIC không trùng
         run: bash supabase/tests/concurrency_codes.sh
 

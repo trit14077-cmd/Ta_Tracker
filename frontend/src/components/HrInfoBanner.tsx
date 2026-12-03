@@ -6,6 +6,8 @@ import { AlertTriangle, ClipboardList, Link2, X } from 'lucide-react';
 import { ApiError, candidateService } from '../services/candidateService.ts';
 import { hrService as dataService, type HrDuplicates, type HrFormResponse, type HrInfoRecord } from '../services/hrService.ts';
 import { copyText } from '../../../shared/aiPrompts.ts';
+import { rehireService, type RehireMatch } from '../services/rehireService.ts';
+import { RehireWarningBox } from './RehireWarningBox.tsx';
 import { HR_FIELDS, HR_GROUPS, HR_STATUS_LABELS, HrField, hrEligible, hrMissingCount } from '../../../shared/hrInfoRules.ts';
 
 const STATUS_CLS: Record<string, string> = {
@@ -114,6 +116,8 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
   const [data, setData] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dups, setDups] = useState<HrDuplicates | null>(null);
+  // Task 21: CCCD khớp danh sách không tuyển lại (chỉ cảnh báo ở đây; hồ sơ hiện cờ đỏ trong danh sách)
+  const [rehire, setRehire] = useState<RehireMatch[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   // câu trả lời Google Form (gộp từ nút "Link trả lời" cũ)
@@ -221,6 +225,9 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
       value: data[f.key] ?? '',
       disabled: locked,
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setData((d) => ({ ...d, [f.key]: e.target.value })),
+      onBlur: f.key === 'id_number'
+        ? () => { rehireService.check({ idNumber: dataRef.current.id_number }, id).then(setRehire, () => setRehire([])); }
+        : undefined,
     };
     return (
       <div key={f.key} className={f.type === 'textarea' ? 'md:col-span-2' : ''}>
@@ -252,6 +259,7 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {dupMessage(dups)}
           </p>
         )}
+        {f.key === 'id_number' && rehire.length > 0 && <RehireWarningBox matches={rehire} compact />}
       </div>
     );
   };

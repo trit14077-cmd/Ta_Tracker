@@ -15,6 +15,7 @@ import {
   X,
   Columns,
   AlertTriangle,
+  ShieldAlert,
 } from 'lucide-react';
 import { FIELD_CATALOG, VISIBLE_FIELDS, SECTIONS, type FieldDefinition } from '../../../shared/fieldCatalog.ts';
 import { StageBadge } from './StageBadge.tsx';
@@ -41,6 +42,7 @@ import { CandidateDetailModal } from './CandidateDetailModal.tsx';
 import { CommentsPanel } from './CommentsPanel.tsx';
 import { requiredDocuments } from '../../../shared/documentRules.ts';
 import { DatePickButton } from './DatePickButton.tsx';
+import { MATCHED_BY_LABEL, rehireService } from '../services/rehireService.ts';
 
 interface CandidateTableViewProps {
   user: UserProfile;
@@ -82,6 +84,18 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     setFormModal(null);
   };
   const [items, setItems] = useState<CandidateRecord[]>([]);
+  // Task 21: cờ đỏ "không nên tuyển lại" cho các hồ sơ đang hiện (id -> nhóm lý do)
+  const [rehireFlags, setRehireFlags] = useState<Record<string, { reason_group: string; matched_by: string[] }>>({});
+  useEffect(() => {
+    const ids = items.map((r) => Number(r.id)).filter((n) => n > 0);
+    let live = true;
+    if (!ids.length) {
+      setRehireFlags({});
+      return;
+    }
+    rehireService.flags(ids).then((f) => { if (live) setRehireFlags(f); }, () => undefined);
+    return () => { live = false; };
+  }, [items]);
   // KPI cards (Lead, R1, SU, LU, R2, OB) above the list; rows are dragged onto them (Google version only).
   const kpiEnabled = candidateService.supportsAttachments();
   const dragRef = useRef<DraggedCandidate | null>(null);
@@ -1091,6 +1105,14 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         {field.key === 'full_name' && (
                           <div className="mt-0.5 flex flex-wrap items-center gap-1">
                             <StageBadge candidate={row as unknown as Record<string, unknown>} />
+                            {rehireFlags[String(row.id)] && (
+                              <span
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-bold bg-red-600 text-white"
+                                title={`Không nên tuyển lại: ${rehireFlags[String(row.id)].reason_group} (khớp ${rehireFlags[String(row.id)].matched_by.map((k) => MATCHED_BY_LABEL[k] || k).join(', ')})`}
+                              >
+                                <ShieldAlert className="w-3 h-3" /> Không tuyển lại
+                              </span>
+                            )}
                             {row.cccd_dup && (
                               <span
                                 className="px-1.5 py-0.5 rounded text-xs font-bold bg-red-50 text-red-700 border border-red-200"

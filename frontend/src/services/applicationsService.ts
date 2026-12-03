@@ -36,6 +36,8 @@ export interface ApplicationItem {
   handled_by: string;
   handled_at: string;
   dup: { count: number; codes: string[] } | null;
+  /** Task 21 (0064): nhóm lý do nếu SĐT / email khớp danh sách không nên tuyển lại (ứng viên không được báo). */
+  rehire?: string | null;
 }
 
 /** Trang tuyển dụng đi kèm app (khi Admin chưa đặt trang trên tên miền công ty). */

@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { LangSwitch } from './i18n.tsx';
 import {
-  Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, LogOut, KeyRound,
+  Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, ShieldAlert, LogOut, KeyRound,
   ClipboardCheck, ChevronsLeft, ChevronsRight, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
   Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown, LayoutDashboard,
 } from 'lucide-react';
@@ -26,6 +26,7 @@ import { TargetsView } from './components/TargetsView.tsx';
 import { AlertsBell } from './components/AlertsBell.tsx';
 import { TodoLoginPopup } from './components/TodoLoginPopup.tsx';
 import { AuditLogView } from './components/AuditLogView.tsx';
+import { RehireAdminView } from './components/RehireAdminView.tsx';
 import { AuditPurgeCard } from './components/AuditPurgeCard.tsx';
 import { DropdownAdminView } from './components/DropdownAdminView.tsx';
 import { HrFormConfigCard } from './components/HrFormConfigCard.tsx';
@@ -41,7 +42,7 @@ import { FfmView } from './components/FfmView.tsx';
 import { applicationsService } from './services/applicationsService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from './services/candidateService.ts';
 
-type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'ctv' | 'ffm';
+type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'ctv' | 'ffm' | 'rehire';
 
 const SIDEBAR_MIN = 68; // icons only
 const SIDEBAR_DEFAULT = 240;
@@ -67,9 +68,10 @@ const TITLES: Record<NavTab, string> = {
   hiring_operation: 'Hiring Operation: JD và điều kiện từng vị trí theo site',
   ctv: 'CTV: danh sách, hồ sơ, hiệu quả và trả tiền cho cộng tác viên',
   ffm: 'FFM: tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng',
+  rehire: 'Không tuyển lại: danh sách ứng viên không nên tuyển lại',
 };
 // Màn hình đã chuyển sang hệ mới. Các mục khác hiện mờ cho tới khi chuyển xong (IMPLEMENTATION_TASKS M4–M7).
-const READY: NavTab[] = ['overview', 'users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'ctv', 'ffm'];
+const READY: NavTab[] = ['overview', 'users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'ctv', 'ffm', 'rehire'];
 
 export default function App() {
   const [sidebarW, setSidebarW] = useState<number>(() => {
@@ -335,6 +337,7 @@ export default function App() {
     { id: 'droplist', label: 'Drop-list', icon: ListFilter, adminOnly: true },
     { id: 'audit', label: 'Nhật ký', icon: History },
     { id: 'users', label: 'Tài khoản', icon: ShieldCheck, adminOnly: true },
+    { id: 'rehire', label: 'Không tuyển lại', icon: ShieldAlert, adminOnly: true },
   ];
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || user.role === 'admin' || (item.id === 'users' && Boolean(user.can_create_interns)));
   // 5 nhóm theo mockup task 32 (menu gom nhóm, thay cho danh sách phẳng 17 mục).
@@ -343,7 +346,7 @@ export default function App() {
     { title: 'Vận hành', ids: ['interview_flow', 'hiring_operation', 'seat_codes', 'cnb_ob'] },
     { title: 'Tiền thưởng và CTV', ids: ['bonus', 'ctv'] },
     { title: 'Báo cáo', ids: ['reports', 'ffm'] },
-    { title: 'Cài đặt', ids: ['import_excel', 'droplist', 'audit', 'users'] },
+    { title: 'Cài đặt', ids: ['import_excel', 'droplist', 'rehire', 'audit', 'users'] },
   ];
   const navGroups = NAV_GROUPS
     .map((group) => ({ title: group.title, items: group.ids.map((id) => visibleNavItems.find((item) => item.id === id)).filter((item): item is (typeof navItems)[number] => Boolean(item)) }))
@@ -481,7 +484,7 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <AlertsBell dark={darkTop} onOpenCandidate={openCandidateById} onGoTasks={() => setActiveTab('tasks')} />
+            <AlertsBell dark={darkTop} onOpenCandidate={openCandidateById} onGoTasks={() => setActiveTab('tasks')} onGoRehire={user.role === 'admin' ? () => setActiveTab('rehire') : undefined} />
             <TodoLoginPopup userId={user.id} onGoTasks={() => setActiveTab('tasks')} />
 
             <LangSwitch className={darkTop ? 'border-white/30 bg-white' : ''} />
@@ -637,6 +640,8 @@ export default function App() {
               <DropdownAdminView dropdowns={dropdowns} onRefresh={loadDropdowns} />
               <HrFormConfigCard />
             </>
+          ) : activeTab === 'rehire' && user.role === 'admin' ? (
+            <RehireAdminView onOpenCandidate={openCandidateById} />
           ) : activeTab === 'audit' ? (
             <div className="space-y-4">
               <AuditLogView />

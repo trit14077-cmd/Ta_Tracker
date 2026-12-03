@@ -94,3 +94,21 @@ export function prepareRows(rows: Record<string, unknown>[], meta: { sheet?: str
   });
   return { accepted, rejected };
 }
+
+/** Task 21 (0064): dòng đã nhập -> mục gửi RPC rehire_scan (chỉ dòng có SĐT hoặc email). key = index của dòng trong lô gửi lên. */
+export function rehireScanItems(rows: PreparedRow[], rejectedIdx: Set<number>): { key: number; phone: string; email: string }[] {
+  return rows
+    .filter((r) => !rejectedIdx.has(r.index))
+    .map((r) => ({ key: r.index, phone: String(r.values.phone ?? '').trim(), email: String(r.values.email ?? '').trim() }))
+    .filter((x) => x.phone || x.email);
+}
+
+/** Kết quả rehire_scan -> cảnh báo theo dòng (sheet, số dòng, mã UV, nhóm lý do). Không chặn nhập. */
+export function rehireWarnings(rows: PreparedRow[], hits: { key: number; reason_group: string }[]):
+  { index: number; sheet: string; row_number: number; candidate_code: string; reason_group: string }[] {
+  const byIdx = new Map(rows.map((r) => [r.index, r]));
+  return hits.flatMap((h) => {
+    const r = byIdx.get(Number(h.key));
+    return r ? [{ index: r.index, sheet: r.sheet, row_number: r.row_number, candidate_code: String(r.values.candidate_code ?? ''), reason_group: h.reason_group }] : [];
+  });
+}

@@ -6,6 +6,7 @@ import { dupText } from '../../../shared/dup.ts';
 import { formatVndDisplay } from '../../../shared/validation.ts';
 import { candidateService, type CandidateRecord } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
+import { RehirePanel } from './RehirePanel.tsx';
 import { CommentsPanel } from './CommentsPanel.tsx';
 import { StatusChip } from './StatusChip.tsx';
 import { CvBuilderModal } from './CvBuilderModal.tsx';
@@ -232,6 +233,13 @@ export const CandidateDetailModal: React.FC<Props> = ({
               {dupText(candidate.dup)}
             </p>
           )}
+          {/* Task 21: trạng thái / nút đề xuất không tuyển lại */}
+          <RehirePanel
+            recordId={Number(candidate.id)}
+            title={[candidate.candidate_code, candidate.full_name].filter(Boolean).join(' · ')}
+            canPropose={user.role === 'admin' || canEdit}
+            isAdmin={user.role === 'admin'}
+          />
           {/* Workday ở đầu trang để thấy ngay đang vướng đâu. Chỉ có nghĩa sau khi ứng viên Joined; TA chủ hồ sơ sửa, Admin chỉ xem */}
           {String(candidate.ob_status || '') === 'Joined' && (
             <WdChecklistButton

@@ -7,7 +7,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { BODY_MAX_IMPORT, BodyTooLarge, corsHeaders, readJsonLimited, TOO_LARGE_MESSAGE } from '../admin-users/logic.ts';
 import { buildConfig, mapRpcError, type ApiError } from '../records-save/logic.ts';
-import { parseImportRequest, prepareRows } from './logic.ts';
+import { parseImportRequest, prepareRows, rehireScanItems, rehireWarnings } from './logic.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -84,14 +84,22 @@ Deno.serve(async (req) => {
     const prep = prepareRows(r.rows, r.meta, await loadConfig());
     let imported = 0;
     let rejected = prep.rejected;
+    let rehire: ReturnType<typeof rehireWarnings> = [];
     if (prep.accepted.length) {
       const { data, error } = await db.rpc('import_records', { p_actor: prof.id, p_batch_id: batchId, p_rows: prep.accepted });
       if (error) return fail(mapRpcError(error));
       const res = data as { imported: number; rejected: { index: number; errors: Record<string, string> }[] };
       imported = res.imported;
       rejected = [...rejected, ...res.rejected].sort((a, b) => a.index - b.index);
+      // Task 21: dòng đã nhập trùng danh sách không tuyển lại => chỉ cảnh báo (hồ sơ vẫn vào, danh sách hiện cờ đỏ)
+      const items = rehireScanItems(prep.accepted, new Set(res.rejected.map((x) => x.index)));
+      if (items.length) {
+        const scan = await db.rpc('rehire_scan', { p_items: items });
+        if (scan.error) console.error('records-import rehire_scan', scan.error.message);
+        else rehire = rehireWarnings(prep.accepted, (scan.data ?? []) as { key: number; reason_group: string }[]);
+      }
     }
-    return json(200, { imported, rejected, batch_id: batchId });
+    return json(200, { imported, rejected, batch_id: batchId, rehire });
   } catch (e) {
     console.error('records-import', (e as Error).message);
     return fail({ status: 500, code: 'SERVER_ERROR', message: 'Lỗi máy chủ khi nhập dữ liệu. Vui lòng thử lại.' });

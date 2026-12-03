@@ -23,6 +23,7 @@ import type {
   ImportRowsResponse,
   ImportSheetReport,
   ImportStatusResponse,
+  RehireImportWarning,
 } from './importService.ts';
 
 const IMPORT_MAX_ROWS = 50000;
@@ -445,10 +446,11 @@ export function createGasImport(deps: GasImportDeps) {
     void (async () => {
       let imported = 0;
       let rejected = 0;
+      const rehire: RehireImportWarning[] = [];
       try {
         for (let i = 0; i < valid.length; i += IMPORT_CHUNK_SIZE) {
           const slice = valid.slice(i, i + IMPORT_CHUNK_SIZE);
-          const res = await deps.request<{ imported: number; rejected: unknown[] }>('/api/import/chunk', {
+          const res = await deps.request<{ imported: number; rejected: unknown[]; rehire?: RehireImportWarning[] }>('/api/import/chunk', {
             method: 'POST',
             body: JSON.stringify({
               rows: slice.map((r) => r.raw),
@@ -457,13 +459,14 @@ export function createGasImport(deps: GasImportDeps) {
           });
           imported += res.imported;
           rejected += res.rejected.length;
+          rehire.push(...(res.rehire ?? []));
           b.progress.done = Math.min(i + IMPORT_CHUNK_SIZE, valid.length);
         }
         await deps.request('/api/import/finish', {
           method: 'POST',
           body: JSON.stringify({ fileName: b.fileName, imported, invalid: invalidCount, duplicates: duplicateCount, rejected }),
         });
-        b.result = { importedCount: imported, skippedCount: invalidCount, duplicateCount, raceSkippedCount: rejected };
+        b.result = { importedCount: imported, skippedCount: invalidCount, duplicateCount, raceSkippedCount: rejected, rehire };
         b.state = 'done';
       } catch (e) {
         b.state = 'error';

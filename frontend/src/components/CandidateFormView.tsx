@@ -53,6 +53,8 @@ import { AttachmentsPanel } from './AttachmentsPanel.tsx';
 import { WdChecklistButton } from './WdChecklistButton.tsx';
 import { CtvPicker } from './CtvPicker.tsx';
 import { ctvService } from '../services/ctvService.ts';
+import { rehireService, type RehireMatch } from '../services/rehireService.ts';
+import { RehireWarningBox } from './RehireWarningBox.tsx';
 import type { WdSummary } from '../../../shared/wdFlow.ts';
 
 /** Các ô WD cũ do checklist tự tính (khoá khi hồ sơ đã có bước WD); khớp app.wd_refresh. */
@@ -184,6 +186,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     { candidate_code: string; full_name: string; pic: string; position?: string }[]
   >([]);
   const [empIdCheckFailed, setEmpIdCheckFailed] = useState<boolean>(false);
+  // Task 21: SĐT / email khớp danh sách không nên tuyển lại => khung đỏ + tick "Đã xem cảnh báo" mới lưu được
+  const [rehireMatches, setRehireMatches] = useState<RehireMatch[]>([]);
+  const [rehireAck, setRehireAck] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [bannerMessage, setBannerMessage] = useState<{
     type: 'success' | 'error';
@@ -233,6 +238,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     setPhoneDuplicates([]);
     setEmpIdDuplicates([]);
     setEmpIdCheckFailed(false);
+    setRehireMatches([]);
+    setRehireAck(false);
     setBannerMessage(null);
   }, [editingCandidate]);
 
@@ -335,6 +342,24 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     }
   };
 
+  // Task 21: chỉ kiểm SĐT / email mới nhập hoặc vừa đổi (sửa hồ sơ cũ không bắt tick lại – server làm y hệt).
+  const updateRehire = (list: RehireMatch[]) => {
+    setRehireMatches((prev) => {
+      if (prev.map((m) => m.id).join(',') !== list.map((m) => m.id).join(',')) setRehireAck(false);
+      return list;
+    });
+  };
+  const runRehireCheck = async (phone: string, email: string) => {
+    const same = (a: unknown, b: string) => String(a ?? '').trim().toLowerCase() === b.trim().toLowerCase();
+    const p = isEditMode && same(editingCandidate?.phone, phone) ? '' : phone;
+    const e = isEditMode && same(editingCandidate?.email, email) ? '' : email;
+    try {
+      updateRehire(await rehireService.check({ phone: p, email: e }, editingCandidate?.id));
+    } catch {
+      // không kiểm được thì thôi: server kiểm lại khi lưu
+    }
+  };
+
   // Phone blur handler: normalize 0854498989 -> 854498989, tell user, and check duplicates
   const handlePhoneBlur = async () => {
     const raw = values.phone;
@@ -362,6 +387,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       return;
     }
 
+    void runRehireCheck(norm.normalized, values.email || '');
     try {
       const checkRes = await candidateService.checkPhoneDuplicate(
         norm.normalized,
@@ -377,6 +403,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   // Email blur handler: kiểm tra trùng (không chặn lưu)
   const handleEmailBlur = async () => {
     const email = (values.email || '').trim();
+    void runRehireCheck(values.phone || '', email);
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setEmailDuplicates([]);
       setEmailCheckFailed(false);
@@ -606,13 +633,18 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     }
     delete payloadToSend.cv_file;
 
+    if (rehireMatches.length > 0 && !rehireAck) {
+      setBannerMessage({ type: 'error', text: 'Ứng viên có trong danh sách không nên tuyển lại. Hãy đọc khung cảnh báo đỏ và tick "Đã xem cảnh báo" trước khi lưu.' });
+      return;
+    }
+
     setSaving(true);
     try {
       if (isEditMode && editingCandidate) {
         const res = await candidateService.updateCandidate(editingCandidate.id, {
           ...payloadToSend,
           row_version: overrideRowVersion ?? rowVersion,
-        });
+        }, rehireAck);
         if (Object.keys(docFiles).length) {
           const up = await uploadStagedDocs(res.candidate);
           res.candidate = up.cand;
@@ -638,7 +670,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
           : { type: 'success', text: `Đã lưu cập nhật hồ sơ "${res.candidate.candidate_code}" (Phiên bản v${res.candidate.row_version}).` });
         onSaved(res.candidate, stayForNext);
       } else {
-        const res = await candidateService.createCandidate(payloadToSend);
+        const res = await candidateService.createCandidate(payloadToSend, rehireAck);
         if (Object.keys(docFiles).length) {
           const up = await uploadStagedDocs(res.candidate);
           res.candidate = up.cand;
@@ -667,6 +699,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
           setFieldErrors({});
           setFieldNotices(res.notices || {});
           setPhoneDuplicates(res.phoneDuplicates || []);
+          setRehireMatches([]);
+          setRehireAck(false);
           setBannerMessage({
             type: 'success',
             text: `Đã tạo hồ sơ "${res.candidate.candidate_code}" thành công. Sẵn sàng nhập ứng viên tiếp theo.`,
@@ -680,6 +714,12 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       if (err instanceof ApiError) {
         if (err.status === 409 && err.code === 'ROW_CONFLICT' && err.currentRow) {
           setConflictRow(err.currentRow);
+          return;
+        }
+        if (err.code === 'REHIRE_WARNING') {
+          setRehireMatches(((err.details?.matches as RehireMatch[] | undefined) ?? []));
+          setRehireAck(false);
+          setBannerMessage({ type: 'error', text: err.message });
           return;
         }
         if (err.code === 'VALIDATION_FAILED' && err.fields) {
@@ -846,6 +886,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
           <p className="font-semibold">Không kiểm tra được trùng số điện thoại — vui lòng kiểm tra thủ công trước khi lưu.</p>
         </div>
       )}
+
+      <RehireWarningBox matches={rehireMatches} ack={rehireAck} onAck={setRehireAck} />
 
       {/* Duplicate phone non-blocking warning */}
       {phoneDuplicates.length > 0 && (

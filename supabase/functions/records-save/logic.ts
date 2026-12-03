@@ -17,8 +17,8 @@ export function canAccessPic(actor: Actor, pic: unknown): boolean {
 }
 
 export type SaveRequest =
-  | { op: 'create'; values: Record<string, unknown>; from_application_id?: number }
-  | { op: 'patch'; id: number; expected_version: number; changes: Record<string, unknown> }
+  | { op: 'create'; values: Record<string, unknown>; from_application_id?: number; rehire_ack?: boolean }
+  | { op: 'patch'; id: number; expected_version: number; changes: Record<string, unknown>; rehire_ack?: boolean }
   | { op: 'move'; id: number; expected_version: number; target_box: string }
   | { op: 'archive' | 'restore'; id: number; expected_version: number }
   | { op: 'confirm_hire' | 'reopen_hire'; id: number };
@@ -48,7 +48,7 @@ export function parseRequest(body: unknown): { ok: true; req: SaveRequest } | { 
     case 'create':
       if (!isObj(b.values)) return bad('Thiếu values.');
       if (b.from_application_id !== undefined && !posInt(b.from_application_id)) return bad('from_application_id không hợp lệ.');
-      return { ok: true, req: { op: 'create', values: b.values, from_application_id: b.from_application_id as number | undefined } };
+      return { ok: true, req: { op: 'create', values: b.values, from_application_id: b.from_application_id as number | undefined, rehire_ack: b.rehire_ack === true } };
     case 'patch':
     case 'move':
     case 'archive':
@@ -57,7 +57,7 @@ export function parseRequest(body: unknown): { ok: true; req: SaveRequest } | { 
       if (!posInt(b.expected_version)) return bad('Thiếu expected_version (phiên bản hồ sơ đang mở).');
       if (b.op === 'patch') {
         if (!isObj(b.changes)) return bad('Thiếu changes.');
-        return { ok: true, req: { op: 'patch', id: b.id as number, expected_version: b.expected_version as number, changes: b.changes } };
+        return { ok: true, req: { op: 'patch', id: b.id as number, expected_version: b.expected_version as number, changes: b.changes, rehire_ack: b.rehire_ack === true } };
       }
       if (b.op === 'move') {
         if (typeof b.target_box !== 'string') return bad('Thiếu target_box.');
@@ -197,4 +197,27 @@ export function mapRpcError(e: { code?: string; message?: string; details?: stri
 export function maskDuplicates(rows: { id: number; candidate_code: string; full_name: string; pic: string | null }[], actor: Actor) {
   if (actor.role === 'admin') return rows;
   return rows.map((r) => (canAccessPic(actor, r.pic) ? r : { id: 0, candidate_code: '(ẩn)', full_name: 'Ứng viên của PIC khác', pic: '' }));
+}
+
+// ===== Task 21 (0064): danh sách không tuyển lại =====
+export interface RehireMatch { id: number; full_name: string; reason_group: string; note: string; approved_at: string; expires_at: string; matched_by: string[] }
+
+/** SĐT / email cần kiểm khi lưu: tạo mới = cả hai; sửa = chỉ trường thực sự đổi (sửa hồ sơ cũ không bắt tick lại). null = không cần kiểm. */
+export function rehireKeys(op: 'create' | 'patch', changes: Record<string, unknown>, existing?: Record<string, string>):
+  { phone: string; email: string } | null {
+  const val = (k: string) => String(changes[k] ?? '').trim();
+  if (op === 'create') {
+    const k = { phone: val('phone'), email: val('email') };
+    return k.phone || k.email ? k : null;
+  }
+  const changed = (k: string) => k in changes && val(k) !== '' && val(k).toLowerCase() !== String(existing?.[k] ?? '').trim().toLowerCase();
+  const k = { phone: changed('phone') ? val('phone') : '', email: changed('email') ? val('email') : '' };
+  return k.phone || k.email ? k : null;
+}
+
+/** Khớp danh sách mà người lưu chưa tick "Đã xem cảnh báo" => 409 REHIRE_WARNING (form hiện khung đỏ từ details.matches). */
+export function rehireBlock(matches: RehireMatch[], ack: boolean | undefined): ApiError | null {
+  if (!matches.length || ack) return null;
+  return err(409, 'REHIRE_WARNING', 'Ứng viên này có trong danh sách không nên tuyển lại. Hãy đọc cảnh báo và tick "Đã xem cảnh báo" trước khi lưu.',
+    { details: { matches } });
 }
