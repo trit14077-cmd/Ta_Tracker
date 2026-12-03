@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { TaCharts } from './TaCharts.tsx';
+import { LossReasonsChart } from './LossReasonsChart.tsx';
 import type { UserProfile } from '../services/authService.ts';
 import { reportService, type OptionKey, type ReportFilters, type ReportMeta, type ReportReasons } from '../services/reportService.ts';
 import { donutsFromReasons } from '../services/reportAdapters.ts';
@@ -473,6 +474,8 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                 );
               })}
             </div>
+
+            <LossReasonsChart from={from} to={to} filters={filters} reloadKey={reloadKey} cardClass={card} />
 
             {/* 5 donuts */}
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">

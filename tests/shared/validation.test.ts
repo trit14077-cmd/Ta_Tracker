@@ -127,17 +127,66 @@ describe('trạng thái → lý do (run.mjs:289-296)', () => {
     ['R1 không có Canceled', { r1_status: 'Canceled' }, false],
     ['R1 Failed + lý do hợp lệ', { r1_status: 'Failed', r1_sub_status: 'Độ tuổi' }, true],
     ['R1 Passed kèm lý do', { r1_status: 'Passed', r1_sub_status: 'Lương' }, false],
-    ['R1 Failed + lý do chỉ của R2', { r1_status: 'Failed', r1_sub_status: 'Thái độ' }, false],
+    ['R1 Failed + lý do chỉ của Onboard', { r1_status: 'Failed', r1_sub_status: 'Không đến' }, false],
+    // task 20: R1 không có Canceled nên Failed nhận cả lý do phía ứng viên
+    ['R1 Failed + lý do phía ứng viên', { r1_status: 'Failed', r1_sub_status: 'Xa nơi ở' }, true],
     ['R2 Failed + Thái độ', { r2_status: 'Failed', r2_sub_status: 'Thái độ' }, true],
     ['R2 Failed + lý do phía ứng viên', { r2_status: 'Failed', r2_sub_status: 'Lương' }, false],
+    ['R2 Canceled + Nhận việc nơi khác', { r2_status: 'Canceled', r2_sub_status: 'Nhận việc nơi khác' }, true],
+    ['R2 Canceled + lý do phía công ty', { r2_status: 'Canceled', r2_sub_status: 'Thái độ' }, false],
+    ['R2 KIV kèm lý do', { r2_status: 'KIV', r2_sub_status: 'Lương' }, false],
+    ['R2 KIV không lý do', { r2_status: 'KIV' }, true],
     ['OB Joined kèm lý do', { ob_status: 'Joined', ob_sub_status: 'Lương' }, false],
+    ['OB Canceled + Phụ cấp, chế độ', { ob_status: 'Canceled', ob_sub_status: 'Phụ cấp, chế độ' }, true],
   ])('%s', (_name, extra, ok) => {
     expect(v(extra as Record<string, string>).valid).toBe(ok);
   });
-  it('Failed thiếu lý do chỉ là cảnh báo', () => {
-    const r = v({ r1_status: 'Failed' });
+});
+
+describe('task 20: bắt buộc lý do khi mất ứng viên', () => {
+  it.each([
+    ['R1 Failed', { r1_status: 'Failed' }, 'r1_sub_status'],
+    ['R2 Failed', { r2_status: 'Failed' }, 'r2_sub_status'],
+    ['R2 Canceled', { r2_status: 'Canceled' }, 'r2_sub_status'],
+    ['OB Canceled', { ob_status: 'Canceled' }, 'ob_sub_status'],
+  ])('%s thiếu lý do bị chặn khi lưu từ form', (_n, extra, key) => {
+    const r = v(extra as Record<string, string>);
+    expect(r.valid).toBe(false);
+    expect(r.errors[key]).toMatch(/cần có lý do/);
+  });
+  it('nhập Excel (lenient) thiếu lý do chỉ cảnh báo', () => {
+    const r = v({ r1_status: 'Failed' }, { lenient: true });
     expect(r.valid).toBe(true);
-    expect(Object.keys(r.notices).length).toBeGreaterThan(0);
+    expect(r.notices.r1_sub_status).toMatch(/chưa có lý do/);
+  });
+  it('sửa hồ sơ cũ thiếu lý do: form bắt chọn', () => {
+    const existing = { ...v({}).sanitized, r2_status: 'Canceled', r2_sub_status: '' };
+    const r = validateAndComputeCandidate({ phone: '912345678' }, cfg, { existingValues: existing, isPartialPatch: true });
+    expect(r.errors.r2_sub_status).toBeTruthy();
+  });
+  it.each([
+    ['r1', { r1_status: 'Không liên lạc được' }, 'r1_sub_status', 'Không liên lạc được'],
+    ['r2', { r2_status: 'Không liên lạc được' }, 'r2_sub_status', 'Không liên lạc được'],
+    ['ob Noshow', { ob_status: 'Noshow' }, 'ob_sub_status', 'Không đến'],
+    ['ob', { ob_status: 'Không liên lạc được' }, 'ob_sub_status', 'Không liên lạc được'],
+  ])('tự điền lý do (%s)', (_n, extra, key, reason) => {
+    const r = v(extra as Record<string, string>);
+    expect(r.errors[key]).toBeUndefined();
+    expect(r.sanitized[key]).toBe(reason);
+  });
+  it('Pending không bắt buộc lý do', () => {
+    expect(v({ r1_status: 'Pending' }).valid).toBe(true);
+  });
+  it('"Lý do cá nhân khác" bắt buộc ghi chú', () => {
+    const r = v({ r2_status: 'Canceled', r2_sub_status: 'Lý do cá nhân khác' });
+    expect(r.errors.r2_note).toMatch(/cần ghi chú/);
+    expect(v({ r2_status: 'Canceled', r2_sub_status: 'Lý do cá nhân khác', r2_note: 'Chuyển nhà' }).valid).toBe(true);
+  });
+  it('"Lý do cá nhân khác" có sẵn từ trước, chưa ghi chú: chỉ cảnh báo', () => {
+    const existing = { ...v({}).sanitized, ob_status: 'Canceled', ob_sub_status: 'Lý do cá nhân khác', ob_note: '' };
+    const r = validateAndComputeCandidate({ phone: '912345678' }, cfg, { existingValues: existing, isPartialPatch: true });
+    expect(r.errors.ob_note).toBeUndefined();
+    expect(r.notices.ob_note).toBeTruthy();
   });
 });
 

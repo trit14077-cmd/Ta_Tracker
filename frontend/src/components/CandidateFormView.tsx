@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { FIELD_CATALOG, SECTIONS, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
-import { REASON_FIELD, type ReasonRound, allowedReasons } from '../../../shared/reasonRules.ts';
+import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
 import { sortWdSteps, wdStepGroup, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { requiredDocuments, visibleDocumentKeys, docFolderName, docFileName } from '../../../shared/documentRules.ts';
 import { copyText, summaryPrompt } from '../../../shared/aiPrompts.ts';
@@ -306,13 +306,16 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         next.rank = info?.ranks[0] || '';
       }
 
-      // Status -> reason: changing a status clears a reason that does not fit it
+      // Status -> reason: changing a status clears a reason that does not fit it, and fills the only reason
+      // of "Không liên lạc được" / Noshow (task 20).
       for (const round of Object.keys(REASON_FIELD) as ReasonRound[]) {
         const { status, sub } = REASON_FIELD[round];
-        if (key === status && next[sub]) {
+        if (key !== status) continue;
+        if (next[sub]) {
           const allowed = allowedReasons(round, rawVal);
           if (allowed && !allowed.includes(next[sub])) next[sub] = '';
         }
+        if (!next[sub]) next[sub] = autoReason(round, rawVal);
       }
 
       return next;
@@ -444,6 +447,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
 
     return withCurrent(allActive);
   };
+
+  // Task 20: reason (and its note for "Lý do cá nhân khác") marked required while the status means a lost candidate.
+  const reasonRequiredKeys = useMemo(() => requiredReasonKeys(values), [values]);
 
   const validationValues = useMemo(
     () => (isEditMode ? values : { ...values, candidate_code: autoCode || 'AUTO' }),
@@ -1001,7 +1007,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   const disabled = !canEdit || isReadonly || isPicLockedForPicUser || isAutoFilled || isStepLocked || (field.sectionId === 11 && user.role === 'admin') || (wdHasSteps && WD_SUMMARY_KEYS.includes(field.key));
                   const errText = fieldErrors[field.key];
                   const noticeText = fieldNotices[field.key];
-                  const isRequired = Boolean(field.required || (field.requiredOnCreate && !isEditMode) || requiredDocKeys.includes(field.key));
+                  const isRequired = Boolean(field.required || (field.requiredOnCreate && !isEditMode) || requiredDocKeys.includes(field.key) || reasonRequiredKeys.includes(field.key));
 
                   let displayValue = values[field.key] ?? '';
                   if (field.key === 'created_at' && !displayValue) {

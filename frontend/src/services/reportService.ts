@@ -8,7 +8,20 @@ import { cleanFilters, type ReportFilters, type ReportReasons } from './reportAd
 
 export type { ReportFilters, ReportReasons } from './reportAdapters.ts';
 
-export type OptionKey = 'pic' | 'site' | 'source' | 'sub_source' | 'region' | 'dept' | 'position';
+export interface LossReasonRecord {
+  id: number;
+  code: string;
+  name: string;
+  pic: string;
+  site: string;
+  position: string;
+  stage: 'r1' | 'r2' | 'ob';
+  status: string;
+  note: string;
+  date: string;
+}
+
+export type OptionKey ='pic' | 'site' | 'source' | 'sub_source' | 'region' | 'dept' | 'position';
 export interface ReportMeta {
   today: string;
   minDate: string;
@@ -55,6 +68,16 @@ export const reportService = {
   /** Lý do cho 5 biểu đồ tròn (ghép bằng donutsFromReasons). */
   async getReasons(from: string, to: string, filters: ReportFilters): Promise<ReportReasons> {
     return rpc('report_reasons', { p_from: from, p_to: to, p_filters: cleanFilters(filters) }, 'lý do');
+  },
+
+  /** Task 20: lý do mất ứng viên trong kỳ, [[bước, lý do, số], ...] (ghép bằng buildLossSummary). */
+  async getLossReasons(from: string, to: string, filters: ReportFilters): Promise<[string, string, number][]> {
+    return rpc('report_loss_reasons', { p_from: from, p_to: to, p_filters: cleanFilters(filters) }, 'lý do mất ứng viên');
+  },
+
+  /** Task 20: hồ sơ của một lý do (tối đa 300, mới nhất trước). */
+  async getLossReasonRows(from: string, to: string, filters: ReportFilters, reason: string): Promise<LossReasonRecord[]> {
+    return rpc('report_loss_reason_rows', { p_from: from, p_to: to, p_filters: cleanFilters(filters), p_reason: reason }, 'danh sách hồ sơ');
   },
 
   /** = periodSeries(rows, ps, today) */
