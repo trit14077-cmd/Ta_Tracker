@@ -46,6 +46,9 @@ async function loadFfmSites(): Promise<{ sites: SiteRow[]; week: string | null }
   return buildFfmSites(positions);
 }
 
+/** Màu nhấn cho các dòng "Chờ bạn xử lý": cam (OB), xanh (R1), xanh nhạt — cùng bộ màu với biểu đồ 2 tuần. */
+const PENDING_ACCENTS = ['#F2A766', '#8FB4FF', '#B9D0FF'];
+
 const settled = <T,>(r: PromiseSettledResult<T>, fallback: T): T => (r.status === 'fulfilled' ? r.value : fallback);
 
 export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidate }) => {
@@ -144,7 +147,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
         // Tràn sát header và sidebar: bù lại padding p-3 md:p-6 của <main> (App.tsx); padding ngang bằng padding của <main>
         // để chữ trong khung thẳng hàng với các thẻ bên dưới.
         className="-mx-3 -mt-3 md:-mx-6 md:-mt-6 px-3 py-5 md:px-6 md:py-7 text-white bg-cover bg-[center_30%] flex flex-wrap gap-5"
-        style={{ backgroundImage: `linear-gradient(90deg, rgba(11,23,71,.94) 0%, rgba(11,23,71,.80) 50%, rgba(11,23,71,.45) 100%), url(${buildingUrl})` }}
+        style={{ backgroundImage: `linear-gradient(rgba(11,23,71,.88), rgba(11,23,71,.88)), url(${buildingUrl})` }}
       >
         <div className="flex-[3_1_520px] min-w-0 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -246,30 +249,37 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
           </div>
         </div>
 
-        <aside className="flex-[2_1_300px] min-w-0 rounded-2xl bg-white/95 p-4 md:p-5 text-[#0F1A3D] flex flex-col gap-3">
+        {/* Kính mờ cùng tông với các ô số (không dùng nền trắng); mỗi dòng một màu nhấn lấy từ biểu đồ. */}
+        <aside className="flex-[2_1_300px] min-w-0 rounded-2xl border border-white/20 bg-white/10 backdrop-blur-md p-4 md:p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h3 className="text-[15px] font-bold">Chờ bạn xử lý</h3>
-            {pending.length > 0 && <span className="rounded-full bg-[#FDEBDD] px-2.5 py-0.5 text-xs font-bold text-[#8A3E0B]" data-no-i18n>{pending.length}</span>}
+            {pending.length > 0 && <span className="rounded-full bg-[#F2A766] px-2.5 py-0.5 text-xs font-bold text-[#0B1747]" data-no-i18n>{pending.length}</span>}
           </div>
           {pending.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center text-sm text-[#56607F]">
-              <CheckCircle2 className="h-8 w-8 text-[#8FA0C8]" />
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center text-sm text-[#B9C6EA]">
+              <CheckCircle2 className="h-8 w-8 text-[#8FB4FF]" />
               <span>{loading ? 'Đang tải...' : 'Không có việc nào đang chờ.'}</span>
             </div>
           ) : (
-            pending.map((p) => {
+            pending.map((p, i) => {
               const Icon = p.icon;
+              const accent = PENDING_ACCENTS[i % PENDING_ACCENTS.length];
               return (
                 <button
                   key={p.key}
                   type="button"
                   onClick={() => onNavigate(p.go)}
-                  className="flex items-center gap-3 rounded-xl border border-[#E5E9F3] bg-white p-3 text-left hover:border-[#1C2E8C]/40 hover:bg-[#F7F9FD] transition"
+                  className="group flex items-center gap-3.5 rounded-xl bg-white/[.06] px-3.5 py-3 text-left ring-1 ring-inset ring-white/10 hover:bg-white/[.12] hover:ring-white/25 transition"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#EEF1F8] text-[#1C2E8C]"><Icon className="h-[18px] w-[18px]" /></span>
-                  <span className="min-w-0 flex-1 text-[13.5px] font-semibold">{p.title}</span>
-                  <span className="text-lg font-extrabold text-[#1C2E8C]" data-no-i18n>{p.n}</span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-[#8FA0C8]" />
+                  <span
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                    style={{ backgroundColor: `${accent}2E`, color: accent, boxShadow: `inset 0 0 0 1px ${accent}55` }}
+                  >
+                    <Icon className="h-[18px] w-[18px]" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-[13.5px] font-semibold text-[#E6EBF8]">{p.title}</span>
+                  <span className="text-2xl font-extrabold leading-none tabular-nums text-white" data-no-i18n>{p.n}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-white/40 transition group-hover:translate-x-0.5 group-hover:text-white" />
                 </button>
               );
             })
