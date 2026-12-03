@@ -327,7 +327,7 @@ export default function App() {
             <div className="flex justify-end mb-3 sm:mb-0 sm:absolute sm:top-4 sm:right-4">
               <LangSwitch className="bg-white" />
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 sm:pr-24">
               <span className="w-12 h-12 shrink-0 rounded-lg bg-white flex items-center justify-center">
                 <img src={logoUrl} alt="THE SUPRA" className="w-10 h-10 object-contain" />
               </span>
