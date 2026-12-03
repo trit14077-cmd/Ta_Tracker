@@ -12,6 +12,8 @@ export const NEW_EN: Record<string, string> = {
   'Chào buổi chiều': 'Good afternoon',
   'Chào buổi tối': 'Good evening',
   'Đăng nhập để tiếp tục quản lý tuyển dụng.': 'Sign in to continue managing recruitment.',
+  'Hiện mật khẩu': 'Show password',
+  'Ẩn mật khẩu': 'Hide password',
   'Tuyển dụng': 'Recruitment',
   'Vận hành': 'Operations',
   'Tiền thưởng và CTV': 'Bonus & CTV',

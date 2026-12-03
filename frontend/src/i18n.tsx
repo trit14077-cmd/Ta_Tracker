@@ -135,9 +135,30 @@ export const LangProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 };
 
-/** Small VI | EN switch. */
-export const LangSwitch: React.FC<{ className?: string }> = ({ className }) => {
+/** Small VI | EN switch. `pill` = rounded navy version used on the login screen. */
+export const LangSwitch: React.FC<{ className?: string; variant?: 'default' | 'pill' }> = ({ className, variant = 'default' }) => {
   const { lang, setLang } = useLang();
+  if (variant === 'pill') {
+    return (
+      <span
+        className={`inline-flex rounded-full border border-white bg-white/85 p-1 text-xs font-bold shadow-[0_2px_8px_rgba(28,46,140,0.08)] ${className || ''}`}
+        data-no-i18n
+      >
+        {(['vi', 'en'] as Lang[]).map((l) => (
+          <button
+            key={l}
+            type="button"
+            onClick={() => setLang(l)}
+            aria-pressed={lang === l}
+            className={`h-8 min-w-11 rounded-full px-3 transition ${lang === l ? 'bg-[#1C2E8C] text-white' : 'text-[#4A5478] hover:text-[#1C2E8C]'}`}
+            title={l === 'vi' ? 'Tiếng Việt' : 'English'}
+          >
+            {l.toUpperCase()}
+          </button>
+        ))}
+      </span>
+    );
+  }
   return (
     <span className={`inline-flex rounded-md border border-slate-200 overflow-hidden text-xs font-bold ${className || ''}`} data-no-i18n>
       {(['vi', 'en'] as Lang[]).map((l) => (
