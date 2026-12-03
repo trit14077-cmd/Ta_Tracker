@@ -1131,7 +1131,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         setDetailRow(row);
                       }}
                       title={canDrag ? 'Kéo thả vào thẻ R1 / SU / LU / OB ở trên để chuyển bước. Nhấp đúp để xem toàn bộ thông tin' : 'Nhấp đúp để xem toàn bộ thông tin'}
-                      className={`group transition-colors cursor-pointer ${row.is_archived ? 'bg-slate-100/70 text-slate-500' : 'hover:bg-slate-50'
+                      className={`group h-11 transition-colors cursor-pointer ${row.is_archived ? 'bg-slate-100/70 text-slate-500' : 'hover:bg-slate-50'
                         }`}
                     >
                       {/* Row Action Cell */}
