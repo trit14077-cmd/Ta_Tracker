@@ -1091,6 +1091,18 @@ export const NEW_EN: Record<string, string> = {
   'Không lưu được dòng ma trận.': 'Could not save the matrix row.',
   'Không xóa được dòng ma trận.': 'Could not delete the matrix row.',
   'Không nhập được ma trận.': 'Could not import the matrix.',
+  'Đổi người đánh giá': 'Replace assessor',
+  'Đổi ở mọi ô R2, R3, R4 có đúng tên này, ở cả hai luồng VH và BO. Ô ghi nhiều tên cùng lúc không đổi, sửa tay bằng nút bút chì.':
+    'Replaces this exact name in every R2, R3 and R4 cell, in both the VH and BO flows. Cells listing several names are not changed; edit them with the pencil button.',
+  'Người cần thay': 'Person to replace',
+  'Chọn người...': 'Choose a person...',
+  'Người mới': 'New person',
+  'Họ tên người thay thế': 'Full name of the replacement',
+  'Tên mới trùng tên cũ.': 'The new name is the same as the old one.',
+  'Vòng': 'Round',
+  'Đang đổi...': 'Replacing...',
+  'Đổi': 'Replace',
+  'Không đổi được người đánh giá.': 'Could not replace the assessor.',
   // ---- Tab FFM: FfmView, ffmService (migration 0060)
   'FFM: tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng': 'FFM: weekly fill rate, summary and monthly comparison',
   'Tất cả Dept': 'All Dept',

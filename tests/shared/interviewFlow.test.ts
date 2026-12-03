@@ -5,6 +5,8 @@ import {
   MATRIX_COLUMNS,
   filterMatrix,
   fixVietnamese,
+  listAssessors,
+  planAssessorReplace,
   nextStepNo,
   parseMatrixPaste,
   parseTsv,
@@ -158,5 +160,35 @@ describe('migration 0054', () => {
     for (const k of MATRIX_COLUMNS.filter((c) => c !== 'flow')) {
       expect(SQL54).toContain(`${k} = regexp_replace(normalize(${k}, NFC)`);
     }
+  });
+});
+
+describe('đổi người đánh giá hàng loạt', () => {
+  const mk = (over: Partial<MatrixRow>): MatrixRow => ({
+    id: 1, active: true, flow: 'BO', dept: 'Transformation', region: 'Miền Nam', unit: 'Head Office', position: 'Opex Analyst', pic: '', rank: '4C',
+    r1_role: 'TA/TAM', r2_role: '', r2_assessor: '', test: '', r3_role: '', r3_assessor: '', r4_role: '', r4_assessor: '', ...over,
+  });
+  const rows = [
+    mk({ id: 1, r2_assessor: 'Nguyễn Thái Dương', r3_assessor: 'Nguyễn Thị Kim Anh' }),
+    mk({ id: 2, r2_assessor: 'Nguyễn Thị Kim Anh' }),
+    mk({ id: 3, flow: 'VH', r2_assessor: '  nguyễn thị  kim anh ', r4_assessor: 'Nguyễn Thị Kim Anh' }),
+    mk({ id: 4, r2_assessor: 'Nguyễn Thị Kim Anh / Filips' }),
+    mk({ id: 5, r2_assessor: 'Nguyễn Thị Kim Anh 2' }),
+  ];
+  it('liệt kê người đánh giá kèm số ô, gộp khoảng trắng và hoa thường', () => {
+    const list = listAssessors(rows);
+    expect(list[0]).toEqual({ name: 'Nguyễn Thị Kim Anh', count: 4 });
+    expect(list.map((p) => p.name)).toContain('Nguyễn Thái Dương');
+    expect(list).toHaveLength(4);
+  });
+  it('chỉ đổi ô trùng đúng tên, ở mọi luồng và mọi vòng R2 / R3 / R4', () => {
+    const plan = planAssessorReplace(rows, 'Nguyễn Thị Kim Anh', '  Trần Văn  B ');
+    expect(plan.to).toBe('Trần Văn B');
+    expect(plan.ids).toEqual({ r2_assessor: [2, 3], r3_assessor: [1], r4_assessor: [3] });
+    expect(plan.cells).toBe(4);
+    expect(plan.rows.map((r) => [r.row.id, r.keys])).toEqual([[1, ['r3_assessor']], [2, ['r2_assessor']], [3, ['r2_assessor', 'r4_assessor']]]);
+  });
+  it('tên trống thì không đổi gì', () => {
+    expect(planAssessorReplace(rows, '  ', 'X').cells).toBe(0);
   });
 });

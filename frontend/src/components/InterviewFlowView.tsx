@@ -3,7 +3,7 @@
 //  - Trong một luồng: "Quy trình" (sơ đồ swimlane + khung chi tiết bước) và "Interview Matrix" (ma trận của luồng đó).
 // Mọi tài khoản xem được; chỉ admin sửa (thêm, sửa, ẩn, xóa, đổi thứ tự bước; thêm/sửa/xóa/dán ma trận từ Google Sheets).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, ExternalLink, EyeOff, Link2, Paperclip, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, ExternalLink, EyeOff, Link2, Paperclip, Pencil, Plus, Trash2, Upload, UserCog, X } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
 import { interviewFlowService, type FlowStepInput } from '../services/interviewFlowService.ts';
 import {
@@ -18,9 +18,12 @@ import {
   PHASE_LABELS,
   emptyMatrixInput,
   filterMatrix,
+  listAssessors,
   nextStepNo,
   parseMatrixPaste,
+  planAssessorReplace,
   splitForms,
+  type AssessorKey,
   type FlowEdge,
   type FlowStep,
   type MatrixInput,
@@ -494,6 +497,89 @@ const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; o
   );
 };
 
+// Người đánh giá nghỉ / đổi người: thay tên ở mọi ô R2, R3, R4 (cả hai luồng) một lần.
+const ROUND_OF: Record<AssessorKey, string> = { r2_assessor: 'R2', r3_assessor: 'R3', r4_assessor: 'R4' };
+
+const ReplaceAssessorPanel: React.FC<{ allRows: MatrixRow[]; onDone: (msg: string) => void; onCancel: () => void }> = ({ allRows, onDone, onCancel }) => {
+  const people = useMemo(() => listAssessors(allRows), [allRows]);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const plan = useMemo(() => planAssessorReplace(allRows, from, to), [allRows, from, to]);
+  // Cho phép đổi chỉ hoa thường (sửa chính tả); chỉ chặn khi tên mới y hệt tên cũ.
+  const same = Boolean(plan.to) && plan.to === plan.from;
+  const canSubmit = !busy && plan.cells > 0 && Boolean(plan.to) && !same;
+
+  const submit = async () => {
+    if (!window.confirm(`Đổi "${plan.from}" thành "${plan.to}" ở ${plan.cells} ô (${plan.rows.length} dòng)?`)) return;
+    setBusy(true);
+    setErr('');
+    try {
+      const n = await interviewFlowService.replaceAssessor(plan);
+      onDone(`Đã đổi ${n} ô từ "${plan.from}" sang "${plan.to}".`);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="border border-blue-200 bg-blue-50/40 rounded-lg p-3 space-y-2">
+      <div className="text-xs font-semibold text-slate-700">Đổi người đánh giá</div>
+      <p className="text-xs text-slate-600">
+        Đổi ở mọi ô R2, R3, R4 có đúng tên này, ở cả hai luồng VH và BO. Ô ghi nhiều tên cùng lúc không đổi, sửa tay bằng nút bút chì.
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <label className="block">
+          <span className="block text-xs text-slate-600 mb-0.5">Người cần thay</span>
+          <select className={input} value={from} onChange={(e) => setFrom(e.target.value)}>
+            <option value="">Chọn người...</option>
+            {people.map((p) => <option key={p.name} value={p.name}>{`${p.name} (${p.count} ô)`}</option>)}
+          </select>
+        </label>
+        <label className="block">
+          <span className="block text-xs text-slate-600 mb-0.5">Người mới</span>
+          <input className={input} value={to} onChange={(e) => setTo(e.target.value)} placeholder="Họ tên người thay thế" />
+        </label>
+      </div>
+      {same && <div className="text-xs text-red-700">Tên mới trùng tên cũ.</div>}
+      {plan.rows.length > 0 && (
+        <div className="max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-md">
+          <table className="min-w-full text-xs">
+            <thead className="bg-slate-50 sticky top-0">
+              <tr>
+                <th className="px-2 py-1 text-left font-medium text-slate-600">Flow</th>
+                <th className="px-2 py-1 text-left font-medium text-slate-600">Unit</th>
+                <th className="px-2 py-1 text-left font-medium text-slate-600">Vị trí</th>
+                <th className="px-2 py-1 text-left font-medium text-slate-600">Vòng</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {plan.rows.map(({ row, keys }) => (
+                <tr key={row.id}>
+                  <td className="px-2 py-1">{row.flow}</td>
+                  <td className="px-2 py-1">{row.unit}</td>
+                  <td className="px-2 py-1">{row.position}</td>
+                  <td className="px-2 py-1">{keys.map((k) => ROUND_OF[k]).join(', ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {err && <div className="text-xs text-red-700">{err}</div>}
+      <div className="flex gap-2 justify-end">
+        <button className={btnGhost} onClick={onCancel}>Hủy</button>
+        <button className={btnPrimary} disabled={!canSubmit} onClick={() => void submit()}>
+          {busy ? 'Đang đổi...' : plan.cells > 0 ? `Đổi ${plan.cells} ô` : 'Đổi'}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 const Round: React.FC<{ role: string; who?: string }> = ({ role, who }) =>
   role || who ? <div><span className="font-medium">{role || '?'}</span>{who ? <span className="text-slate-600">: {who}</span> : null}</div> : <span className="text-slate-300">-</span>;
 
@@ -510,6 +596,7 @@ const MatrixTab: React.FC<{
   const [filter, setFilter] = useState({ flow, region: '', dept: '', q: '' });
   const [form, setForm] = useState<{ id: number | null; init: MatrixInput } | null>(null);
   const [importing, setImporting] = useState(false);
+  const [replacing, setReplacing] = useState(false);
 
   const regions = useMemo(() => [...new Set(rows.map((r) => r.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')), [rows]);
   const depts = useMemo(() => [...new Set(rows.map((r) => r.dept).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')), [rows]);
@@ -542,7 +629,9 @@ const MatrixTab: React.FC<{
         <button className={btnGhost} onClick={onOpenDiagram}>Sơ đồ <ArrowRight className="w-3.5 h-3.5" /></button>
         {isAdmin && (
           <div className="ml-auto flex gap-2">
-            <button className={btnGhost} onClick={() => setImporting((v) => !v)}><ClipboardPaste className="w-3.5 h-3.5" /> Dán từ Sheets</button>
+            <button className={btnGhost} disabled={allRows.length === 0}
+              onClick={() => { setImporting(false); setReplacing((v) => !v); }}><UserCog className="w-3.5 h-3.5" /> Đổi người đánh giá</button>
+            <button className={btnGhost} onClick={() => { setReplacing(false); setImporting((v) => !v); }}><ClipboardPaste className="w-3.5 h-3.5" /> Dán từ Sheets</button>
             <button className={btnPrimary} onClick={() => setForm({ id: null, init: { ...emptyMatrixInput(), flow } })}><Plus className="w-3.5 h-3.5" /> Thêm dòng</button>
           </div>
         )}
@@ -551,6 +640,10 @@ const MatrixTab: React.FC<{
       {importing && isAdmin && (
         <ImportPanel hasData={allRows.length > 0} onCancel={() => setImporting(false)}
           onDone={(msg) => { setImporting(false); setNotice({ ok: true, text: msg }); void onChanged(); }} />
+      )}
+      {replacing && isAdmin && (
+        <ReplaceAssessorPanel allRows={allRows} onCancel={() => setReplacing(false)}
+          onDone={(msg) => { setReplacing(false); setNotice({ ok: true, text: msg }); void onChanged(); }} />
       )}
       {rows.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-lg p-6 text-center text-xs text-slate-600">
