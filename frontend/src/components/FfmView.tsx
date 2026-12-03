@@ -2,12 +2,13 @@
 // RPV2 (so theo tháng). Dữ liệu lấy từ sheet; admin dán lại mỗi năm qua "Nhập từ Sheets".
 import React, { useEffect, useMemo, useState } from 'react';
 import type { UserProfile } from '../services/authService.ts';
-import { ffmService } from '../services/ffmService.ts';
+import { ffmService, type FfmAddedSite } from '../services/ffmService.ts';
 import {
   defaultWeek, distinctValues, ffmTone, filterPositions, parseFfmTable, parseFfmTsv, parseRpv2Table,
   totalsByDept, totalsByDeptRegion, totalsForWeek, type FfmFilter, type FfmMonthly, type FfmPosition, type FfmTotals,
   type FfmWeekField, type FfmWeekValues,
 } from '../../../shared/ffm.ts';
+import { FFM_REGIONS, validateNewSite } from '../../../shared/ffmSites.ts';
 
 type Sub = 'ffm' | 'summary' | 'rpv2';
 
@@ -44,6 +45,7 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const [week, setWeek] = useState<string | null>(null);
   const [filter, setFilter] = useState<FfmFilter>({});
   const [importOpen, setImportOpen] = useState(false);
+  const [siteOpen, setSiteOpen] = useState(false);
 
   useEffect(() => {
     ffmService.years().then((ys) => {
@@ -104,10 +106,16 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
           </select>
         )}
         {isAdmin && (
-          <button type="button" className="ml-auto text-xs border border-slate-300 rounded px-2 py-1 hover:bg-slate-50"
-            onClick={() => setImportOpen((v) => !v)}>
-            {importOpen ? 'Đóng nhập liệu' : 'Nhập từ Sheets'}
-          </button>
+          <div className="ml-auto flex gap-1">
+            <button type="button" className="text-xs border border-slate-300 rounded px-2 py-1 hover:bg-slate-50"
+              onClick={() => setSiteOpen((v) => !v)}>
+              {siteOpen ? 'Đóng quản lý site' : 'Quản lý site'}
+            </button>
+            <button type="button" className="text-xs border border-slate-300 rounded px-2 py-1 hover:bg-slate-50"
+              onClick={() => setImportOpen((v) => !v)}>
+              {importOpen ? 'Đóng nhập liệu' : 'Nhập từ Sheets'}
+            </button>
+          </div>
         )}
       </div>
 
@@ -119,6 +127,8 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
           </button>
         ))}
       </div>
+
+      {siteOpen && isAdmin && <SitePanel positions={positions} />}
 
       {importOpen && isAdmin && (
         <ImportPanel year={year} onDone={(y) => { setImportOpen(false); setYear(y); ffmService.years().then(setYears).catch(() => {}); }} />
@@ -337,6 +347,109 @@ function Rpv2Table({ monthly, filter }: { monthly: FfmMonthly[]; filter: FfmFilt
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/* ---------- Quản lý site (admin): xem site từ sheet + site đã thêm, thêm site mới ---------- */
+function SitePanel({ positions }: { positions: FfmPosition[] }) {
+  const [added, setAdded] = useState<FfmAddedSite[]>([]);
+  const [dept, setDept] = useState('');
+  const [region, setRegion] = useState<string>(FFM_REGIONS[0]);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const reload = () => ffmService.listAddedSites().then(setAdded).catch((e: Error) => setMsg({ ok: false, text: e.message }));
+  useEffect(() => { reload(); }, []);
+
+  // Site từ sheet: lấy từ vị trí của năm đang xem (tính theo dept + vùng + site).
+  const fromSheet = useMemo(() => {
+    const m = new Map<string, { dept: string; region: string; name: string }>();
+    for (const p of positions) {
+      if (!p.site) continue;
+      m.set(`${p.dept}|${p.region}|${p.site}`, { dept: p.dept, region: p.region, name: p.site });
+    }
+    return [...m.values()].sort((a, b) => a.dept.localeCompare(b.dept, 'vi') || a.region.localeCompare(b.region, 'vi') || a.name.localeCompare(b.name, 'vi'));
+  }, [positions]);
+  const depts = useMemo(() => [...new Set([...fromSheet, ...added].map((s) => s.dept))].sort((a, b) => a.localeCompare(b, 'vi')), [fromSheet, added]);
+
+  const submit = async () => {
+    setMsg(null);
+    const existing = [...fromSheet, ...added];
+    const err = validateNewSite({ dept, region, name }, existing);
+    if (err) { setMsg({ ok: false, text: err }); return; }
+    setBusy(true);
+    try {
+      await ffmService.addSite({ dept: dept.trim(), region, name: name.trim() });
+      setMsg({ ok: true, text: `Đã thêm site "${name.trim()}".` });
+      setName('');
+      await reload();
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={`${card} p-3 space-y-3`}>
+      <div className="flex flex-wrap items-end gap-2 text-xs">
+        <label className="space-y-0.5">
+          <span className="block text-[11px] text-slate-500">Dept</span>
+          <input list="ffm-dept-options" className={`${sel} w-44`} value={dept} onChange={(e) => setDept(e.target.value)} placeholder="VD: Ambient Retail" />
+          <datalist id="ffm-dept-options">{depts.map((d) => <option key={d} value={d} />)}</datalist>
+        </label>
+        <label className="space-y-0.5">
+          <span className="block text-[11px] text-slate-500">Vùng</span>
+          <select className={sel} value={region} onChange={(e) => setRegion(e.target.value)}>
+            {FFM_REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+        </label>
+        <label className="space-y-0.5">
+          <span className="block text-[11px] text-slate-500">Tên site</span>
+          <input className={`${sel} w-56`} value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: DC Quảng Ngãi" />
+        </label>
+        <button type="button" disabled={busy} onClick={submit}
+          className="text-xs bg-slate-800 text-white rounded px-3 py-1.5 disabled:opacity-50">
+          {busy ? 'Đang thêm…' : 'Thêm site'}
+        </button>
+        {msg && <span className={`text-xs ${msg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{msg.text}</span>}
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-3">
+        <div>
+          <div className="text-[11px] font-semibold text-slate-600 mb-1">Site đã thêm trong app ({added.length})</div>
+          {added.length === 0 ? (
+            <div className="text-xs text-slate-500">Chưa có.</div>
+          ) : (
+            <table className="min-w-full">
+              <tbody>
+                {added.map((s) => (
+                  <tr key={`${s.dept}|${s.region}|${s.name}`}>
+                    <td className={td}>{s.name}</td><td className={td}>{s.dept}</td><td className={td}>{s.region}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        <div>
+          <div className="text-[11px] font-semibold text-slate-600 mb-1">Site từ sheet năm đang xem ({fromSheet.length})</div>
+          <div className="max-h-48 overflow-auto">
+            <table className="min-w-full">
+              <tbody>
+                {fromSheet.map((s) => (
+                  <tr key={`${s.dept}|${s.region}|${s.name}`}>
+                    <td className={td}>{s.name}</td><td className={td}>{s.dept}</td><td className={td}>{s.region}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p className="text-[11px] text-slate-500">Site mới chưa có vị trí. Vị trí và số liệu sẽ có sau lần nhập sheet kế tiếp, khi sheet có dòng cho site này.</p>
     </div>
   );
 }
