@@ -151,7 +151,7 @@ begin
     end if;
     -- Task 29: khớp danh sách "Không nên tuyển lại" (tính 1 lần cho cả câu)
     if p_filters ->> 'rehire' = '1' then
-      v_where := v_where || ' and v.id = any ((select public.rr_rehire_ids()))';
+      v_where := v_where || ' and v.id = any ((select public.rr_rehire_ids())::bigint[])';
     end if;
   end if;
   -- lọc / sắp xếp theo kẹt mới cần lateral trong câu chọn trang; còn lại chỉ tính cho các dòng của trang
