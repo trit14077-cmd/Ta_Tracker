@@ -1607,6 +1607,24 @@ export const NEW_EN: Record<string, string> = {
   'Gemini đang lỗi, thử lại sau.': 'Gemini is having problems, try again later.',
   'Gemini đang hết lượt miễn phí, thử lại sau ít phút hoặc dùng cách copy lời nhắc.': 'Gemini free quota is used up; try again in a few minutes or copy the prompt instead.',
   'Gemini không nhận yêu cầu (có thể sai tên model). Báo Admin kiểm tra cài đặt.': 'Gemini rejected the request (the model name may be wrong). Ask Admin to check the settings.',
+  // Task 31: khung brief một cột
+  'CV ứng viên': 'Candidate CV',
+  'PDF hoặc .docx': 'PDF or .docx',
+  'Phần sẽ gửi Gemini': 'Text to be sent to Gemini',
+  'Thu gọn': 'Collapse',
+  'Xem lại': 'Review',
+  'Nhận xét sau phỏng vấn': 'Post-interview notes',
+  'Thông tin ứng viên': 'Candidate details',
+  'Không gửi sang AI': 'Not sent to the AI',
+  'Hôn nhân': 'Marital status',
+  'Viết brief bằng Gemini': 'Write the brief with Gemini',
+  'Chọn CV và tick xác nhận trước.': 'Choose a CV and tick the confirmation first.',
+  'Hôm nay đã hết lượt Gemini. Gõ kinh nghiệm bằng tay bên dưới.': 'No Gemini uses left today. Type the experience by hand below.',
+  'Không bắt buộc. Lời nhắc không có họ tên, năm sinh, địa chỉ hay lương.': 'Optional. The prompt has no name, birth year, address or salary.',
+  'Dán đoạn AI đã viết (để trống thì dùng nguyên các ý bên trên)': 'Paste the AI text (leave empty to use the points above as they are)',
+  'Brief': 'Brief',
+  'Thông tin vừa đổi nhưng brief đang giữ phần bạn sửa tay.': 'The details changed, but the brief still keeps your manual edits.',
+  'Cập nhật lại (bỏ phần sửa tay)': 'Refresh (drop manual edits)',
 };
 
 // Danh từ trong các câu ghép "Không tải được …" / "Không tìm thấy … hoặc …" / "… chưa có trong hệ thống mới"
@@ -1627,6 +1645,8 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   // Task 31: AI viết brief
   [/^Hôm nay còn (\d+)\/(\d+) lượt$/, (_, a, b) => `${a}/${b} uses left today`],
   [/^Đã che: (.*)\.$/, (_, x) => `Masked: ${x}.`],
+  [/^Còn (\d+) lượt hôm nay$/, (_, n) => `${n} uses left today`],
+  [/^Phần sẽ gửi Gemini\. Đã che: (.*)\.$/, (_, x) => `Text to be sent to Gemini. Masked: ${x}.`],
   [/^Vẫn còn (\d+) chỗ giống số điện thoại \/ email \/ CCCD \/ link\. Che hết mới gửi được\.$/, (_, n) => `${n} spots still look like a phone / email / ID / link. Mask them all before sending.`],
   [/^Bạn đã dùng hết (\d+) lượt hôm nay\. Mai dùng tiếp, hoặc dùng cách copy lời nhắc\.$/, (_, n) => `You have used all ${n} uses today. Continue tomorrow, or copy the prompt instead.`],
   [/^(CV|Nhận xét) quá dài \(tối đa ([\d.]+) ký tự\)\.$/, (_, w, n) => `${w === 'CV' ? 'The CV' : 'The notes'} is too long (max ${n} characters).`],
