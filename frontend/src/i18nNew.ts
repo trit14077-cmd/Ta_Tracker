@@ -1636,6 +1636,12 @@ export const NEW_EN: Record<string, string> = {
   'Xóa khoảng ngày': 'Clear date range',
   'Khoảng ngày (V1 / OB)': 'Date range (R1 / OB)',
   'Hủy': 'Cancel',
+  // Giao diện mới (PR3): màn Ứng viên
+  'Hồ sơ đang xem': 'Records in view',
+  'Đang phỏng vấn': 'Interviewing',
+  'Mở hồ sơ để sửa': 'Open record to edit',
+  'Xem hồ sơ (chỉ xem)': 'View record (read only)',
+  'Bình luận nội bộ': 'Internal comments',
   // Task 31: khung brief một cột
   'CV ứng viên': 'Candidate CV',
   'PDF hoặc .docx': 'PDF or .docx',

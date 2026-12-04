@@ -4,7 +4,6 @@ import { boardPosition, BOARD_SUBS } from '../../../shared/pipelineRules.ts';
 import {
   Search,
   Filter,
-  Download,
   Plus,
   Edit3,
   MessageSquare,
@@ -40,6 +39,8 @@ import {
 } from '../services/candidateService.ts';
 import { canEditPic, type UserProfile } from '../services/authService.ts';
 import { StatusChip } from './StatusChip.tsx';
+import { RowActionsMenu } from './RowActionsMenu.tsx';
+import { useHeroKpis } from './PageHero.tsx';
 import { SearchableSelect } from './SearchableSelect.tsx';
 import { ConflictResolutionModal } from './ConflictResolutionModal.tsx';
 import { CandidateFormView } from './CandidateFormView.tsx';
@@ -121,6 +122,18 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   // Clicking a sub-indicator of a card shows only its candidates ('' = none). It always sits inside `box`.
   const [sub, setSub] = useState('');
   const [total, setTotal] = useState<number>(0);
+  // Giao diện mới (PR3): thẻ số trên đầu trang = số hồ sơ đang xem + số chính của dải KPI.
+  const [boardCounts, setBoardCounts] = useState<{ lead: number; interviewing: number; ob: number } | null>(null);
+  useHeroKpis([
+    { label: 'Hồ sơ đang xem', value: total },
+    ...(boardCounts
+      ? [
+          { label: 'Lead', value: boardCounts.lead },
+          { label: 'Đang phỏng vấn', value: boardCounts.interviewing },
+          { label: 'Onboard', value: boardCounts.ob },
+        ]
+      : []),
+  ]);
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(25);
   const [totalPages, setTotalPages] = useState<number>(1);
@@ -417,6 +430,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         <PipelineKpiStrip
           pic={user.role === 'admin' ? filters.pic : ''}
           refreshKey={kpiKey}
+          onCounts={setBoardCounts}
           dragRef={dragRef}
           activeBox={box}
           activeSub={sub}
@@ -453,10 +467,19 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             <button
               type="button"
               onClick={onCreateNew}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold text-white bg-[#10205E] rounded-lg hover:bg-[#1B2F7A] transition-colors"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               <span>Nhập ứng viên mới</span>
+            </button>
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={handleExport}
+              className="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              <span>{exporting ? 'Đang xuất...' : 'Xuất Excel (76 cột)'}</span>
             </button>
             {localSearch.trim() && (
               <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
@@ -472,36 +495,27 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               type="button"
               onClick={() => setShowGroupBar((prev) => !prev)}
               aria-expanded={showGroupBar}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${showGroupBar
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              className={`inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap ${showGroupBar
+                ? 'bg-[#E8ECF8] text-[#10205E] border-[#10205E]'
+                : 'bg-white text-[#10205E] border-[#D5DBE6] hover:bg-slate-50'
                 }`}
             >
-              <Columns className="w-3.5 h-3.5" />
+              <Columns className="w-4 h-4" />
               <span>Nhóm cột</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowFilters((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${showFilters
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              className={`inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap ${showFilters
+                ? 'bg-[#E8ECF8] text-[#10205E] border-[#10205E]'
+                : 'bg-white text-[#10205E] border-[#D5DBE6] hover:bg-slate-50'
                 }`}
             >
-              <Filter className="w-3.5 h-3.5" />
+              <Filter className="w-4 h-4" />
               <span>Bộ lọc nâng cao</span>
             </button>
 
-            <button
-              type="button"
-              disabled={exporting}
-              onClick={handleExport}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md hover:bg-emerald-100 disabled:opacity-60 transition-colors whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>{exporting ? 'Đang xuất...' : 'Xuất Excel (76 cột)'}</span>
-            </button>
           </div>
         </div>
 
@@ -801,11 +815,11 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               }`}
             title={customCols ? 'Đang dùng cột tùy chỉnh' : 'Tùy chỉnh cột'}
           >
-            <Columns className="w-3.5 h-3.5" /> Tùy chỉnh cột
+            <Columns className="w-4 h-4" /> Tùy chỉnh cột
           </button>
           {showGroupBar && (<>
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 mr-1">
-            <Columns className="w-3.5 h-3.5" />
+            <Columns className="w-4 h-4" />
             <span>Nhóm cột (Click để ẩn/hiện):</span>
           </span>
           {SECTIONS.map((sec) => {
@@ -1193,32 +1207,21 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                     >
                       {/* Row Action Cell */}
                       <td className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-2 px-2 border-r border-slate-200 text-center">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => onEditCandidate(row)}
-                            title={
-                              editable
-                                ? 'Mở biểu mẫu chỉnh sửa chi tiết'
-                                : 'Xem chi tiết hồ sơ (Chỉ xem)'
-                            }
-                            className="p-1 text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setCommentRow(row);
-                            }}
-                            title="Bình luận nội bộ về hồ sơ này"
-                            aria-label={`Bình luận về ${String(row.full_name || row.candidate_code)}`}
-                            className="p-1 text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded transition-colors"
-                          >
-                            <MessageSquare className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                        <RowActionsMenu
+                          label={`Thao tác với ${String(row.full_name || row.candidate_code)}`}
+                          actions={[
+                            {
+                              label: editable ? 'Mở hồ sơ để sửa' : 'Xem hồ sơ (chỉ xem)',
+                              icon: <Edit3 className="w-3.5 h-3.5" />,
+                              onClick: () => onEditCandidate(row),
+                            },
+                            {
+                              label: 'Bình luận nội bộ',
+                              icon: <MessageSquare className="w-3.5 h-3.5" />,
+                              onClick: () => setCommentRow(row),
+                            },
+                          ]}
+                        />
                       </td>
 
                       {/* Pinned Code & Full Name */}

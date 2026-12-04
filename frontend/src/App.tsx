@@ -45,7 +45,7 @@ import { InterviewFlowView } from './components/InterviewFlowView.tsx';
 import { HiringOperationView } from './components/HiringOperationView.tsx';
 import { CtvView } from './components/CtvView.tsx';
 import { FfmView } from './components/FfmView.tsx';
-import { PageHero, PAGE_DESCRIPTIONS } from './components/PageHero.tsx';
+import { HeroKpiContext, PageHero, PAGE_DESCRIPTIONS, type HeroKpi } from './components/PageHero.tsx';
 import { applicationsService } from './services/applicationsService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from './services/candidateService.ts';
 
@@ -199,6 +199,8 @@ export default function App() {
   const [changingPass, setChangingPass] = useState<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  // Thẻ số trên đầu trang (PageHero) do màn hình đang mở đưa lên qua useHeroKpis.
+  const [heroKpis, setHeroKpis] = useState<HeroKpi[] | undefined>(undefined);
   // Danh sách ứng viên: kiểu xem Bảng / Kanban (nhớ trong trình duyệt như hệ cũ, khóa 'supra.candidateView').
   const [candView, setCandView] = useState<'table' | 'kanban'>(() => {
     try {
@@ -616,8 +618,9 @@ export default function App() {
           </div>
         </header>
 
+        <HeroKpiContext.Provider value={setHeroKpis}>
         <main className="app-main flex-1 p-3 md:p-6 overflow-y-auto">
-          {activeTab !== 'overview' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} />}
+          {activeTab !== 'overview' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} />}
           {activeTab === 'overview' ? (
             <OverviewHome user={user} onNavigate={(tab) => setActiveTab(tab)} onOpenCandidate={openCandidateById} onOpenStuck={openStuckList} />
           ) : activeTab === 'users' && (user.role === 'admin' || user.can_create_interns) ? (
@@ -751,6 +754,7 @@ export default function App() {
             </div>
           )}
         </main>
+        </HeroKpiContext.Provider>
       </div>
 
       {/* Form sửa hồ sơ mở từ Kanban, Công việc, Lịch */}
