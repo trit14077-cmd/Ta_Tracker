@@ -9,7 +9,7 @@ returns table (
   record_id bigint,
   candidate_code text,
   full_name text,
-  position text,
+  "position" text,
   site text,
   pic text,
   ob_date date,
