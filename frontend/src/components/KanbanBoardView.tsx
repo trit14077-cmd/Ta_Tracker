@@ -481,7 +481,10 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                   </span>
                 </div>
                 <div className="text-xs text-slate-600 leading-tight">{col.sub}</div>
-                {c && c.failed > 0 && <div className="text-xs font-semibold text-red-700 mt-0.5">{c.failed} đã rớt</div>}
+                {/* luôn chừa 1 dòng để đầu 5 cột cao bằng nhau, thẻ đầu tiên thẳng hàng */}
+                <div className="text-xs font-semibold text-red-700 mt-0.5 min-h-4" aria-hidden={!(c && c.failed > 0)}>
+                  {c && c.failed > 0 ? `${c.failed} đã rớt` : ' '}
+                </div>
               </header>
 
               <div className={`flex-1 p-2 space-y-2 overflow-y-auto min-h-[180px] max-h-[calc(100vh-330px)] ${ok ? st.drop : ''}`}>
