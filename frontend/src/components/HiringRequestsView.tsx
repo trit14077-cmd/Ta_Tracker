@@ -324,7 +324,7 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
 };
 
 // ============ bảng ============
-const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrView) => void }> = ({ views, total, onOpen }) => (
+const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrView) => void; emptyHint?: string }> = ({ views, total, onOpen, emptyHint }) => (
   <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm overflow-x-auto">
     <table className="w-full text-sm">
       <thead>
@@ -347,6 +347,9 @@ const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrVie
           <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{num(total.gap)}</td>
           <td />
         </tr>
+        {emptyHint && (
+          <tr className="border-t border-[#EEF1F6]"><td className="px-3 py-6 text-center text-slate-500" colSpan={17}>{emptyHint}</td></tr>
+        )}
         {views.map((v) => (
           <tr key={v.id} className="border-t border-[#EEF1F6] hover:bg-slate-50 cursor-pointer" onClick={() => onOpen(v)}>
             <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{v.dept || '–'}</td>
@@ -408,6 +411,8 @@ const DeptTable: React.FC<{ rows: HrSummary[]; total: HrSummary }> = ({ rows, to
 // ============ màn hình ============
 export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const isAdmin = user.role === 'admin';
+  // Admin và TA (role pic) đều thêm / sửa / xóa yêu cầu; dán từ Google Sheets chỉ admin.
+  const canEdit = isAdmin || user.role === 'pic';
   const today = localIso();
   const [rows, setRows] = useState<HrRow[]>([]);
   const [stats, setStats] = useState<HrStats[]>([]);
@@ -504,9 +509,9 @@ export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) =>
             {opts.year.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
         </FilterField>
-        {isAdmin && (
+        {canEdit && (
           <FilterActions>
-            <button className={BTN.outline} onClick={() => setImporting(true)}><ClipboardPaste className="w-4 h-4" />Dán từ Google Sheets</button>
+            {isAdmin && <button className={BTN.outline} onClick={() => setImporting(true)}><ClipboardPaste className="w-4 h-4" />Dán từ Google Sheets</button>}
             <button className={BTN.primary} onClick={() => setForm({ id: null, init: emptyHrInput(today) })}><Plus className="w-4 h-4" />Thêm yêu cầu</button>
           </FilterActions>
         )}
@@ -523,15 +528,20 @@ export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) =>
 
       {loading ? (
         <div className="text-sm text-slate-500 py-6 text-center">Đang tải...</div>
+      ) : tab === 'list' ? (
+        <ListTable
+          views={shown}
+          total={total}
+          onOpen={(v) => setOpenId(v.id)}
+          emptyHint={views.length === 0 ? (canEdit ? 'Chưa có yêu cầu nào. Bấm “Thêm yêu cầu” để bắt đầu.' : 'Chưa có yêu cầu nào. Admin hoặc TA sẽ nhập yêu cầu tuyển dụng.') : shown.length === 0 ? 'Không có yêu cầu nào khớp bộ lọc' : undefined}
+        />
       ) : views.length === 0 ? (
         <EmptyState
           title="Chưa có yêu cầu tuyển dụng nào"
-          hint={isAdmin ? 'Thêm từng yêu cầu hoặc dán cả bảng từ file theo dõi tuyển dụng BO trên Google Sheets.' : 'Admin sẽ nhập các yêu cầu tuyển dụng; sau đó bạn gắn hồ sơ của mình vào yêu cầu.'}
+          hint={canEdit ? 'Thêm yêu cầu ở tab Danh sách yêu cầu để bắt đầu.' : 'Admin hoặc TA sẽ nhập các yêu cầu tuyển dụng.'}
         />
       ) : shown.length === 0 ? (
         <EmptyState kind="filtered" title="Không có yêu cầu nào khớp bộ lọc" />
-      ) : tab === 'list' ? (
-        <ListTable views={shown} total={total} onOpen={(v) => setOpenId(v.id)} />
       ) : (
         <DeptTable rows={byDept} total={total} />
       )}
@@ -539,7 +549,7 @@ export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) =>
       {open && !form && (
         <Detail
           view={open}
-          isAdmin={isAdmin}
+          isAdmin={canEdit}
           onClose={() => setOpenId(null)}
           onEdit={() => setForm({ id: open.id, init: editInput(open) })}
           onDelete={() => void remove(open)}

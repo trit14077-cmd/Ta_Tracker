@@ -32,14 +32,21 @@ begin
 
   execute 'set local role authenticated';
 
-  -- TA không thêm được yêu cầu
+  -- TA thêm được yêu cầu (0070), và sửa được yêu cầu của mình
   perform set_config('request.jwt.claim.sub', t1::text, true);
+  insert into public.hiring_requests (position, request_date) values ('X', '2026-07-01');
+  assert (select count(*) from public.hiring_requests where position = 'X') = 1, 'TA thêm được yêu cầu'; c := c + 1;
+  delete from public.hiring_requests where position = 'X';
+  assert (select count(*) from public.hiring_requests where position = 'X') = 0, 'TA xóa được yêu cầu'; c := c + 1;
+
+  -- người không phải admin / TA (không có pic) không ghi được: đăng nhập bằng user không có hồ sơ profile
+  perform set_config('request.jwt.claim.sub', gen_random_uuid()::text, true);
   ok := false;
   begin
-    insert into public.hiring_requests (position, request_date) values ('X', '2026-07-01');
+    insert into public.hiring_requests (position, request_date) values ('Y', '2026-07-01');
   exception when insufficient_privilege then ok := true;
   end;
-  assert ok, 'TA không được thêm yêu cầu'; c := c + 1;
+  assert ok, 'người lạ không được thêm yêu cầu'; c := c + 1;
 
   -- admin thêm 2 yêu cầu
   perform set_config('request.jwt.claim.sub', a::text, true);
