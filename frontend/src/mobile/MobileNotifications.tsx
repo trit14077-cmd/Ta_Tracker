@@ -121,10 +121,11 @@ interface Props {
   onOpenCandidate: (id: number) => void;
   onGoStuck: () => void;
   onGoApplications: () => void;
+  onGoApprovals: () => void;
   onUseDesktop: () => void;
 }
 
-export const MobileNotifications: React.FC<Props> = ({ user, notices, onOpenAccount, onOpenCandidate, onGoStuck, onGoApplications, onUseDesktop }) => {
+export const MobileNotifications: React.FC<Props> = ({ user, notices, onOpenAccount, onOpenCandidate, onGoStuck, onGoApplications, onGoApprovals, onUseDesktop }) => {
   const { items, loaded, failed, unread, isRead, markRead, reload } = notices;
   // Vào màn là tải lại cho mới
   useEffect(() => {
@@ -136,6 +137,7 @@ export const MobileNotifications: React.FC<Props> = ({ user, notices, onOpenAcco
     const a = n.action;
     if (a.kind === 'stuck') onGoStuck();
     else if (a.kind === 'applications') onGoApplications();
+    else if (a.kind === 'approvals') onGoApprovals();
     else if (a.kind === 'candidate') onOpenCandidate(a.id);
     else if (a.kind === 'desktop') onUseDesktop();
   };

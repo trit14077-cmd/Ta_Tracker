@@ -5,10 +5,10 @@ export type UiPref = 'auto' | 'mobile' | 'desktop';
 export type UiKind = 'mobile' | 'desktop';
 
 /**
- * Bật tự chuyển sang bản điện thoại cho màn hẹp. Trong lúc làm dở (các PR của task 37) để false:
- * chỉ ai mở link có ?ui=mobile (hoặc đã chọn "bản điện thoại") mới thấy. PR cuối bật true.
+ * Tự chuyển sang bản điện thoại cho màn hẹp (dưới 768px). Bật từ PR 5/5 của task 37 (đủ màn cho TA và Admin).
+ * Muốn tắt nhanh: đặt false – khi đó chỉ link có ?ui=mobile mới mở bản điện thoại.
  */
-export const MOBILE_AUTO = false;
+export const MOBILE_AUTO = true;
 
 export const UI_PREF_KEY = 'ta_ui_mode';
 export const NARROW_QUERY = '(max-width: 767px)';

@@ -1,7 +1,7 @@
 // Task 37: phần tính toán của giao diện điện thoại (frontend/src/mobile/mobileLogic.ts).
 import { describe, expect, it } from 'vitest';
 import {
-  buildToday, callName, initial, lateLabel, longDate, mobileTabs, normalizePref, pickUi, prefFromSearch,
+  buildToday, callName, initial, lateLabel, longDate, MOBILE_AUTO, mobileTabs, normalizePref, pickUi, prefFromSearch,
 } from '../../frontend/src/mobile/mobileLogic.ts';
 
 const TODAY = '2026-12-04';
@@ -19,6 +19,11 @@ describe('chọn giao diện', () => {
     expect(pickUi(true, 'mobile', false)).toBe('mobile');
     expect(pickUi(true, 'auto', true)).toBe('mobile');
     expect(pickUi(true, 'auto', false)).toBe('desktop');
+  });
+  it('task 37 xong (PR 5/5): đã bật tự chuyển cho màn hẹp', () => {
+    expect(MOBILE_AUTO).toBe(true);
+    expect(pickUi(true, 'auto')).toBe('mobile');
+    expect(pickUi(false, 'auto')).toBe('desktop');
   });
   it('đọc lựa chọn đã lưu và trên link', () => {
     expect(normalizePref('mobile')).toBe('mobile');
