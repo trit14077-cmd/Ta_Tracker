@@ -1,6 +1,6 @@
 // Tab "Hiring Operation" (task 17, migration 0053): JD và điều kiện từng vị trí theo site (sheet Hiring Operation).
 // Danh sách gọn + bảng chi tiết khi bấm một dòng. Mọi tài khoản xem được; chỉ admin thêm / sửa / xóa / dán từ Google Sheets.
-import { BTN, FIELD, FilterActions, FilterCard, FilterField } from './ui.tsx';
+import { BTN, FIELD, FilterActions, FilterCard, FilterField, SEG, segBtn } from './ui.tsx';
 import { useHeroKpis } from './PageHero.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, ClipboardPaste, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
@@ -224,16 +224,16 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
           )}
         </FilterActions>
         <div className="w-full flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-lg bg-slate-100 p-1 text-sm" role="tablist">
+        <div className={SEG} role="tablist">
           {([['search', 'Tra cứu'], ['table', 'Bảng']] as const).map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
-              className={`px-3 h-8 rounded-md ${mode === id ? 'bg-[#10205E] text-white font-semibold' : 'text-slate-600 hover:text-slate-900'}`}>{label}</button>
+            <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
+              className={segBtn(mode === id)}>{label}</button>
           ))}
         </div>
-        <div className="inline-flex rounded-lg bg-slate-100 p-1 text-sm">
+        <div className={SEG}>
           {HO_BUCKET_LABELS.map((b) => (
-            <button key={b.id} onClick={() => setFilter((f) => ({ ...f, bucket: b.id }))}
-              className={`px-3 h-8 rounded-md ${filter.bucket === b.id ? 'bg-white text-[#10205E] font-semibold shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>{b.label}</button>
+            <button key={b.id} type="button" onClick={() => setFilter((f) => ({ ...f, bucket: b.id }))}
+              className={segBtn(filter.bucket === b.id)}>{b.label}</button>
           ))}
         </div>
         </div>
