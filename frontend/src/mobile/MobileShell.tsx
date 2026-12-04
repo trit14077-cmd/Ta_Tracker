@@ -11,6 +11,8 @@ import { initial, mobileTabs, type MobileTab } from './mobileLogic.ts';
 import { MobileHome } from './MobileHome.tsx';
 import { MobileSearch } from './MobileSearch.tsx';
 import { MobileCandidate } from './MobileCandidate.tsx';
+import { MobileQuickAdd } from './MobileQuickAdd.tsx';
+import { MobileCalendar } from './MobileCalendar.tsx';
 import type { QuickFilter } from './candidateLogic.ts';
 
 interface Props {
@@ -66,6 +68,10 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
     body = <MobileHome user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onGoCalendar={() => goTab('calendar')} onGoStuck={() => { setSearchFilter('stuck'); goTab('search'); }} />;
   } else if (tab === 'search') {
     body = <MobileSearch user={user} text={searchText} onTextChange={setSearchText} filter={searchFilter} onFilterChange={setSearchFilter} onOpenCandidate={openCandidate} onOpenAccount={openAccount} />;
+  } else if (tab === 'add') {
+    body = <MobileQuickAdd user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onCreated={(id) => { setChanged(true); openCandidate(id); }} />;
+  } else if (tab === 'calendar') {
+    body = <MobileCalendar user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} />;
   } else {
     body = <Pending title={TAB_META[tab].label} onUseDesktop={onUseDesktop} onOpenAccount={openAccount} user={user} />;
   }
