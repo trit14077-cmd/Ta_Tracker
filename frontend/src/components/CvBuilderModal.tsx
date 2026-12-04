@@ -5,6 +5,7 @@ import type { CandidateRecord } from '../services/candidateService.ts';
 import { positionEn } from '../../../shared/positionCatalog.ts';
 import { CV_LABELS, type CvData, type CvLang, GENDER_EN, cvHtml, yearOf } from '../../../shared/cvTemplate.ts';
 
+import { BTN } from './ui.tsx';
 const asBullets = (s: string) =>
   String(s || '')
     .split('\n')
@@ -157,7 +158,7 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
             <p className="text-xs text-slate-500">
               Nội dung sửa ở đây chỉ áp dụng cho CV này, không đổi hồ sơ. CV không bao giờ có lương, CCCD, ngân hàng hay bình luận nội bộ.
             </p>
-            <button type="button" onClick={exportPdf} className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A]">
+            <button type="button" onClick={exportPdf} className={`w-full ${BTN.primarySm}`}>
               <FileDown className="w-3.5 h-3.5" /> Xuất PDF
             </button>
             <p className="text-xs text-slate-500">Cửa sổ in mở ra: chọn máy in “Lưu dưới dạng PDF” (Save as PDF), bật “Đồ họa nền” (Background graphics) để giữ cột màu xanh, rồi bấm Lưu.</p>

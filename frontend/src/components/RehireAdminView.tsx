@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Search, ShieldAlert } from 'lucide-react';
 import { fmtRehireDate, rehireService, type RehireEntry } from '../services/rehireService.ts';
 
+import { BTN } from './ui.tsx';
 type Tab = 'pending' | 'active' | 'closed';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'pending', label: 'Chờ duyệt' },
@@ -67,7 +68,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
             <Search className="w-4 h-4 absolute left-2.5 top-3 text-slate-400" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, mã UV hoặc SĐT" className="h-10 pl-8 pr-2 w-60 border border-[#D5DBE6] rounded-lg focus:outline-none focus:border-[#10205E]" />
           </div>
-          <button type="submit" className="h-10 px-4 text-sm font-semibold rounded-lg bg-[#10205E] text-white hover:bg-[#1B2F7A]">Tìm</button>
+          <button type="submit" className={BTN.primary}>Tìm</button>
         </form>
       </div>
       <div className="px-4 pt-3 flex gap-1 border-b border-slate-200">
@@ -129,7 +130,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
                           <option value="12">12 tháng</option>
                           <option value="p">Vĩnh viễn</option>
                         </select>
-                        <button type="button" disabled={busyId === d.id} onClick={() => act(d.id, () => rehireService.review(d.id, true, notes[d.id] ?? '', Boolean(perm[d.id])))} className="h-8 px-3 font-semibold text-white bg-red-600 rounded-md hover:bg-red-700 disabled:opacity-50">
+                        <button type="button" disabled={busyId === d.id} onClick={() => act(d.id, () => rehireService.review(d.id, true, notes[d.id] ?? '', Boolean(perm[d.id])))} className={BTN.dangerSm}>
                           Duyệt
                         </button>
                         <button

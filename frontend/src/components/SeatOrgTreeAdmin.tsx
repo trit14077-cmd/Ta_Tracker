@@ -6,6 +6,7 @@ import { Pencil, Plus, Power, Trash2, X } from 'lucide-react';
 import { seatService, SeatValidationError, type SeatOrgRow } from '../services/seatService.ts';
 import { SEAT_ORG_LABEL, SEAT_ORG_LEVELS, SEAT_ORG_REGIONS, seatOrgOptions, type SeatOrgLevel, type SeatOrgPath } from '../../../shared/seatOrgTree.ts';
 
+import { BTN } from './ui.tsx';
 type PathValues = Required<SeatOrgPath>;
 const EMPTY: PathValues = { ban: '', don_vi: '', phong: '', doi: '', to_nhom: '', vung: '' };
 const pathText = (p: SeatOrgPath) => SEAT_ORG_LEVELS.map((k) => p[k]).filter(Boolean).join(' > ');
@@ -94,7 +95,7 @@ const PathForm: React.FC<{
       {failure && <div className="text-xs text-red-700">{failure}</div>}
       <div className="flex gap-2 justify-end">
         <button type="button" onClick={onCancel} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>Hủy</button>
-        <button type="submit" disabled={busy} className={`${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`}>
+        <button type="submit" disabled={busy} className={BTN.primarySm}>
           {busy ? 'Đang lưu...' : 'Lưu'}
         </button>
       </div>
@@ -197,7 +198,7 @@ export const SeatOrgTreeAdmin: React.FC<{ onClose: () => void }> = ({ onClose })
             <span className="text-xs text-slate-500 mr-auto">
               {`${activeCount} nhánh đang dùng · ${rows.length - activeCount} đã tắt · đang hiện ${visible.length}`}
             </span>
-            <button type="button" onClick={() => setEditing('new')} disabled={busy || editing !== null} className={`${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`}>
+            <button type="button" onClick={() => setEditing('new')} disabled={busy || editing !== null} className={BTN.primarySm}>
               <Plus className="w-3.5 h-3.5" /> Thêm nhánh
             </button>
           </div>

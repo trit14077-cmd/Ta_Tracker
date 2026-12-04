@@ -5,6 +5,7 @@ import { ShieldAlert, X } from 'lucide-react';
 import { ApiError } from '../services/candidateService.ts';
 import { fmtRehireDate, MATCHED_BY_LABEL, REHIRE_REASON_GROUPS, rehireService, type RehireEntry } from '../services/rehireService.ts';
 
+import { BTN } from './ui.tsx';
 const STATUS_TEXT: Record<string, { label: string; cls: string }> = {
   pending: { label: 'Đang chờ duyệt', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
   active: { label: 'Đã duyệt', cls: 'bg-red-50 text-red-800 border-red-300' },
@@ -77,7 +78,7 @@ export const RehireProposeModal: React.FC<{
         </div>
         <div className="flex justify-end gap-2 px-4 py-3 border-t border-slate-200 bg-slate-50">
           <button type="button" onClick={onClose} disabled={busy} className="h-8 px-3 border border-slate-300 rounded-md bg-white hover:bg-slate-50">Hủy</button>
-          <button type="button" onClick={submit} disabled={busy} className="h-8 px-3 font-semibold text-white bg-red-600 rounded-md hover:bg-red-700 disabled:opacity-50">
+          <button type="button" onClick={submit} disabled={busy} className={BTN.dangerSm}>
             {busy ? 'Đang gửi...' : isAdmin ? 'Đưa vào danh sách' : 'Gửi đề xuất'}
           </button>
         </div>

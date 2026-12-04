@@ -6,6 +6,7 @@ import type { DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { EVENT_TYPES, addDays } from '../../../shared/opsRules.ts';
 
+import { BTN } from './ui.tsx';
 type Mode = 'month' | 'week' | 'day' | 'agenda';
 type Kind = CalendarEvent['kind'];
 const MODES: { key: Mode; label: string }[] = [
@@ -289,7 +290,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
           <input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} className={input} title="Bắt đầu" />
           <input type="time" value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} className={input} title="Kết thúc" />
           <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Ghi chú" className={`${input} col-span-2 md:col-span-5`} data-no-i18n />
-          <button type="button" disabled={!form.title.trim() || !form.date} onClick={addEvent} className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50">
+          <button type="button" disabled={!form.title.trim() || !form.date} onClick={addEvent} className={BTN.primarySm}>
             <Plus className="w-3.5 h-3.5" /> Thêm
           </button>
         </div>

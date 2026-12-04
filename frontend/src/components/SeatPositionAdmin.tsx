@@ -5,6 +5,7 @@ import { Plus, X } from 'lucide-react';
 import { seatService, SeatValidationError, type SeatPositionRow } from '../services/seatService.ts';
 import { SEAT_RANKING_CODES } from '../../../shared/seatCodeRules.ts';
 
+import { BTN } from './ui.tsx';
 const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
 
 const AddForm: React.FC<{ all: SeatPositionRow[]; onCancel: () => void; onSaved: (msg: string) => void }> = ({ all, onCancel, onSaved }) => {
@@ -61,7 +62,7 @@ const AddForm: React.FC<{ all: SeatPositionRow[]; onCancel: () => void; onSaved:
       {failure && <div className="text-xs text-red-700">{failure}</div>}
       <div className="flex gap-2 justify-end">
         <button type="button" onClick={onCancel} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>Hủy</button>
-        <button type="submit" disabled={busy} className={`${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`}>
+        <button type="submit" disabled={busy} className={BTN.primarySm}>
           {busy ? 'Đang lưu...' : 'Lưu'}
         </button>
       </div>
@@ -158,7 +159,7 @@ export const SeatPositionAdmin: React.FC<{ onClose: () => void }> = ({ onClose }
               <input type="checkbox" checked={showOff} onChange={(e) => setShowOff(e.target.checked)} /> Hiện ranking đã tắt
             </label>
             <span className="text-xs text-slate-500 mr-auto">{`${activePositions} vị trí đang dùng · đang hiện ${groups.length}`}</span>
-            <button type="button" onClick={() => setAdding(true)} disabled={busy || adding} className={`${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`}>
+            <button type="button" onClick={() => setAdding(true)} disabled={busy || adding} className={BTN.primarySm}>
               <Plus className="w-3.5 h-3.5" /> Thêm vị trí / ranking
             </button>
           </div>
