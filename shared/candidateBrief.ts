@@ -72,7 +72,13 @@ export function briefPrompt(i: BriefInput): string {
 }
 
 /** Bản brief hoàn chỉnh. `body` = đoạn Claude viết (hoặc chính ý đầu dòng của TA nếu chưa dùng Claude). */
-export function composeBrief(body: string, f: BriefFacts, i: Pick<BriefInput, 'experience' | 'assessment' | 'interview'>): string {
+export function composeBrief(
+  body: string,
+  f: BriefFacts,
+  i: Pick<BriefInput, 'experience' | 'assessment' | 'interview'>,
+  /** Task 31 (mẫu brief từ CV): câu cố định "Qua quá trình phỏng vấn…" đặt ngay sau dòng lương. */
+  opts: { interviewLine?: string } = {},
+): string {
   const main = bullets(body).length
     ? bullets(body)
     : [...bullets(i.experience), ...bullets(i.assessment), ...bullets(i.interview)];
@@ -80,6 +86,7 @@ export function composeBrief(body: string, f: BriefFacts, i: Pick<BriefInput, 'e
   const cur = formatSalary(f.currentSalary);
   const exp = formatSalary(f.salaryExpectation);
   if (cur || exp) lines.push(`- ${[cur && `Lương hiện tại: ${cur}`, exp && `Lương kỳ vọng: ${exp}`].filter(Boolean).join('. ')}.`);
+  if (opts.interviewLine?.trim()) lines.push(`- ${opts.interviewLine.trim()}`);
   const personal = [f.birthYear && `Năm sinh: ${f.birthYear}`, f.marital].filter(Boolean).join(' – ');
   if (personal) lines.push(`- ${personal}.`);
   if (f.address.trim()) lines.push(`- Địa chỉ hiện tại: ${f.address.trim()}`);
