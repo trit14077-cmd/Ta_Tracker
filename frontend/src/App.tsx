@@ -6,11 +6,15 @@ import { LangSwitch } from './i18n.tsx';
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, ShieldAlert, LogOut, KeyRound,
   ClipboardCheck, ChevronsLeft, ChevronsRight, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
-  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown, LayoutDashboard,
+  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown, LayoutDashboard, Smartphone,
 } from 'lucide-react';
 import { OverviewHome } from './components/OverviewHome.tsx';
 import logoUrl from './assets/the-supra-logo.png';
 import { LoginScreen } from './components/LoginScreen.tsx';
+// Task 37: giao diện điện thoại riêng
+import { MobileLogin } from './mobile/MobileLogin.tsx';
+import { MobileShell } from './mobile/MobileShell.tsx';
+import { MOBILE_AUTO, NARROW_QUERY, UI_PREF_KEY, normalizePref, pickUi, prefFromSearch, type UiPref } from './mobile/mobileLogic.ts';
 import { authService, canEditPic, type UserProfile } from './services/authService.ts';
 import { configError } from './lib/supabase.ts';
 import { UserAdminView } from './components/UserAdminView.tsx';
@@ -114,12 +118,12 @@ export default function App() {
     saveSidebarW(w);
   };
   // Điện thoại (<768px): menu trái thành ngăn kéo ẩn mặc định, mở bằng nút ☰ ở thanh trên.
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia(NARROW_QUERY).matches);
   const [navOpen, setNavOpen] = useState(false);
   // Nhóm menu bấm để mở/đóng. Chưa bấm lần nào thì nhóm chứa tab đang mở sẽ mở sẵn.
   const [navGroupState, setNavGroupState] = useState<Record<string, boolean>>({});
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
+    const mq = window.matchMedia(NARROW_QUERY);
     const onChange = () => {
       setIsMobile(mq.matches);
       if (!mq.matches) setNavOpen(false);
@@ -128,6 +132,30 @@ export default function App() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
   const collapsed = !isMobile && sidebarCollapsed;
+
+  // Task 37: màn hẹp dùng giao diện điện thoại riêng; người dùng chọn "Xem bản máy tính" thì nhớ lại.
+  // ?ui=mobile | desktop | auto trên link ghi đè (để thử trước khi bật tự chuyển – xem MOBILE_AUTO).
+  const [uiPref, setUiPrefState] = useState<UiPref>(() => {
+    const fromUrl = prefFromSearch(window.location.search);
+    try {
+      if (fromUrl) localStorage.setItem(UI_PREF_KEY, fromUrl);
+      return fromUrl ?? normalizePref(localStorage.getItem(UI_PREF_KEY));
+    } catch {
+      return fromUrl ?? 'auto';
+    }
+  });
+  const setUiPref = (p: UiPref) => {
+    setUiPrefState(p);
+    try {
+      localStorage.setItem(UI_PREF_KEY, p);
+    } catch {
+      // storage may be blocked; the choice lasts until reload
+    }
+    window.scrollTo(0, 0);
+  };
+  const uiKind = pickUi(isMobile, uiPref);
+  // Đang xem bản máy tính trên màn hẹp: cho quay lại bản điện thoại (chỉ khi bản điện thoại đã mở cho người này)
+  const canUseMobileUi = isMobile && uiKind === 'desktop' && (MOBILE_AUTO || uiPref === 'desktop');
 
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authChecking, setAuthChecking] = useState<boolean>(true);
@@ -316,6 +344,21 @@ export default function App() {
   // 1. Unauthenticated Login Screen
   if (!user) {
     const shownError = configError || loginError || startupError;
+    if (uiKind === 'mobile') {
+      return (
+        <MobileLogin
+          username={loginUsername}
+          password={loginPassword}
+          onUsernameChange={setLoginUsername}
+          onPasswordChange={setLoginPassword}
+          onSubmit={handleLogin}
+          error={shownError || undefined}
+          loggingIn={loggingIn}
+          disabled={!!configError}
+          onUseDesktop={() => setUiPref('desktop')}
+        />
+      );
+    }
     return (
       <LoginScreen
         username={loginUsername}
@@ -328,6 +371,10 @@ export default function App() {
         disabled={!!configError}
       />
     );
+  }
+
+  if (uiKind === 'mobile') {
+    return <MobileShell user={user} onLogout={handleLogout} onUseDesktop={() => setUiPref('desktop')} />;
   }
 
   const darkTop = activeTab === 'overview';
@@ -540,6 +587,17 @@ export default function App() {
                       <KeyRound className="h-4 w-4 text-slate-500" />
                       <span>Đổi mật khẩu</span>
                     </button>
+                    {canUseMobileUi && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => { setAccountOpen(false); setUiPref('mobile'); }}
+                        className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                      >
+                        <Smartphone className="h-4 w-4 text-slate-500" />
+                        <span>Xem bản điện thoại</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       role="menuitem"
