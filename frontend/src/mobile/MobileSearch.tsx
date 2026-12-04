@@ -65,7 +65,6 @@ export const MobileSearch: React.FC<Props> = ({ user, text: q, onTextChange: set
 
   useEffect(() => {
     fetchPage(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, filter]);
 
   const filtered = filter !== 'all' || query !== '';
