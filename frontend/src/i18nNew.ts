@@ -1331,6 +1331,20 @@ export const NEW_EN: Record<string, string> = {
   'Kết quả': 'Result',
   'Thao tác': 'Actions',
   'Ứng viên': 'Candidate',
+  // Task 29: lưu bộ lọc
+  'Hồ sơ có ít nhất 1 bước bị loại / không đi tiếp thuộc nhóm lý do này': 'Candidates with at least one rejected / not continued step in this reason group',
+  'Khác / chưa ghi lý do': 'Other / no reason recorded',
+  'Không lưu được bộ lọc.': 'Could not save the filter.',
+  'Không xóa được bộ lọc.': 'Could not delete the filter.',
+  'Không lưu được bộ lọc dùng chung.': 'Could not save the shared filter.',
+  'chưa có': 'none yet',
+  'Bỏ mặc định': 'Remove default',
+  'Đặt làm mặc định khi mở bảng': 'Set as default when opening the table',
+  'Lưu các ô lọc và cách sắp xếp đang dùng (không lưu ô tìm kiếm)': 'Save the current filters and sorting (the search box is not saved)',
+  'Chọn ít nhất 1 ô lọc rồi lưu': 'Choose at least one filter, then save',
+  'Tên bộ lọc, VD "R1 Pending miền Bắc"': 'Filter name, e.g. "R1 Pending North"',
+  'Nhập tên bộ lọc.': 'Enter a filter name.',
+  'Chưa đăng nhập.': 'Not signed in.',
 };
 
 // Danh từ trong các câu ghép "Không tải được …" / "Không tìm thấy … hoặc …" / "… chưa có trong hệ thống mới"
