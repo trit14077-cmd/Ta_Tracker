@@ -6,6 +6,7 @@ export type NoticeTone = 'red' | 'amber' | 'blue' | 'green' | 'slate';
 export type NoticeAction =
   | { kind: 'stuck' }
   | { kind: 'applications' }
+  | { kind: 'approvals' }
   | { kind: 'candidate'; id: number }
   | { kind: 'desktop' }
   | { kind: 'none' };
@@ -39,7 +40,7 @@ export interface NoticesInput {
   stuckLabel: (state: string) => string;
   rehire: { pending: number; reviewed: { id: number; record_id: number | null; candidate_code: string; full_name: string; status: 'active' | 'rejected'; review_note: string; reviewed_at: string }[] } | null;
   apps: { id: number; full_name: string; created_at: string }[] | null;
-  /** Bản điện thoại chưa có trang Duyệt (phần 5) thì đề xuất chờ duyệt mở bản máy tính. */
+  /** Admin: đề xuất chờ duyệt mở mục Duyệt. */
   isAdmin: boolean;
 }
 
@@ -113,9 +114,9 @@ export function buildNotices(x: NoticesInput): Notice[] {
       key: `rehire-pending:${x.rehire.pending}`,
       tone: 'red',
       title: `${x.rehire.pending} đề xuất không tuyển lại chờ duyệt`,
-      sub: x.isAdmin ? 'Duyệt trên bản máy tính, trang Không tuyển lại' : 'Đang chờ Admin duyệt',
+      sub: x.isAdmin ? 'Bấm để mở mục Duyệt' : 'Đang chờ Admin duyệt',
       time: '',
-      action: x.isAdmin ? { kind: 'desktop' } : { kind: 'none' },
+      action: x.isAdmin ? { kind: 'approvals' } : { kind: 'none' },
     });
   }
   for (const r of x.rehire?.reviewed || []) {

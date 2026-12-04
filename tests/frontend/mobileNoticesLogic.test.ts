@@ -56,7 +56,7 @@ describe('buildNotices', () => {
     expect(list[1]).toMatchObject({ sub: 'Quá hạn 01/12 · IT9', action: { kind: 'candidate', id: 9 } });
     expect(list[2]).toMatchObject({ sub: 'Hạn 04/12 09:00', time: '09:00', action: { kind: 'desktop' } });
     expect(list[3]).toMatchObject({ title: '3 đơn ứng tuyển mới', sub: 'Bùi Văn Tài, Ngô Thị Yến, …', time: '12 phút trước', action: { kind: 'applications' } });
-    expect(list[4].action).toEqual({ kind: 'desktop' });
+    expect(list[4].action).toEqual({ kind: 'approvals' });
     expect(list[5]).toMatchObject({ title: 'Đề xuất không tuyển lại bị từ chối', sub: 'A · IT11 · Sai người', action: { kind: 'candidate', id: 11 } });
     expect(list[6]).toMatchObject({ title: '3 hồ sơ cần xử lý', sub: '1 Offer thiếu giấy tờ, 2 đạt R2 chưa có thông tin nhân sự' });
   });
