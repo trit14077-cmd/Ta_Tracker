@@ -1,0 +1,52 @@
+// Đầu trang có ảnh nền cho mọi tab (sếp yêu cầu 04/12: giống tab Tổng quan, OverviewHome.tsx).
+// Ảnh tòa nhà phủ xanh royal #10205E: đậm ở mép trên (nối thanh trên cùng) và bên trái (chữ luôn đọc được),
+// nhạt dần sang phải, mép dưới mờ dần vào nền trang. Tab nào có sẵn số chính thì truyền kpis (thẻ kính mờ).
+import React from 'react';
+import buildingUrl from '../assets/supra-building.jpg';
+
+export type HeroKpi = { label: string; value: React.ReactNode };
+
+export const PageHero: React.FC<{ title: string; description?: string; kpis?: HeroKpi[] }> = ({ title, description, kpis }) => (
+  <section
+    // Tràn sát thanh trên cùng và sidebar: bù padding p-3 md:p-6 của <main> (App.tsx).
+    className="-mx-3 -mt-3 md:-mx-6 md:-mt-6 mb-3 md:mb-4 px-3 md:px-6 pt-5 md:pt-6 pb-10 md:pb-12 text-white bg-cover bg-[center_38%]"
+    style={{
+      backgroundImage: `linear-gradient(180deg, rgba(245,248,250,0) 72%, rgba(245,248,250,1) 100%), linear-gradient(180deg, rgba(16,32,94,1) 0%, rgba(16,32,94,0) 30%), linear-gradient(90deg, rgba(16,32,94,.88) 0%, rgba(16,32,94,.6) 45%, rgba(16,32,94,.25) 100%), url(${buildingUrl})`,
+    }}
+  >
+    <h2 className="text-2xl md:text-[28px] font-extrabold leading-tight tracking-[-0.02em]">{title}</h2>
+    {description && <p className="mt-1 text-sm text-white/80 max-w-3xl">{description}</p>}
+    {kpis && kpis.length > 0 && (
+      <div className="mt-4 flex flex-wrap gap-3">
+        {kpis.map((k) => (
+          <div key={k.label} className="min-w-[140px] rounded-2xl border border-white/20 bg-[#10205E]/45 backdrop-blur-md px-4 py-3">
+            <div className="text-xs text-white/75">{k.label}</div>
+            <div className="mt-0.5 text-2xl font-extrabold tabular-nums" data-no-i18n>{k.value}</div>
+          </div>
+        ))}
+      </div>
+    )}
+  </section>
+);
+
+/** Một dòng mô tả dưới tên tab (tab Tổng quan có đầu trang riêng). */
+export const PAGE_DESCRIPTIONS: Record<string, string> = {
+  candidates: 'Hồ sơ ứng viên, lọc theo người phụ trách, vị trí, điểm làm việc và trạng thái.',
+  tasks: 'Việc cần làm của bạn và của nhóm.',
+  calendar: 'Lịch phỏng vấn và nhận việc.',
+  targets: 'Chỉ tiêu tuyển dụng theo kỳ.',
+  import_excel: 'Nhập dữ liệu ứng viên từ file Excel / CSV.',
+  reports: 'Báo cáo tuyển dụng theo TA.',
+  follow_wd: 'Theo dõi nhân sự đã nhận việc (Joined).',
+  droplist: 'Danh mục Drop-list và cài đặt hệ thống.',
+  audit: 'Nhật ký thay đổi dữ liệu.',
+  users: 'Quản trị tài khoản người dùng.',
+  seat_codes: 'Tạo và cấp mã ghế.',
+  cnb_ob: 'Chốt danh sách ngày 25 và kiểm hồ sơ.',
+  bonus: 'Bonus hàng tháng: Referral, Sign-on, TA.',
+  interview_flow: 'Quy trình tuyển dụng và ma trận phỏng vấn.',
+  hiring_operation: 'JD và điều kiện từng vị trí theo site.',
+  ctv: 'Danh sách, hồ sơ, hiệu quả và trả tiền cho cộng tác viên.',
+  ffm: 'Tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng.',
+  rehire: 'Danh sách ứng viên không nên tuyển lại.',
+};

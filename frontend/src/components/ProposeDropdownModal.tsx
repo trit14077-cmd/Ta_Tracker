@@ -105,7 +105,7 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
                 setListKey(e.target.value);
                 setParentValue('');
               }}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-blue-600"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#10205E]"
             >
               {listMeta.map((m) => (
                 <option key={m.listKey} value={m.listKey}>
@@ -124,7 +124,7 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
               value={proposedValue}
               onChange={(e) => setProposedValue(e.target.value)}
               placeholder="Nhập tên tùy chọn muốn bổ sung..."
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-blue-600"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-[#10205E]"
             />
           </div>
 
@@ -207,7 +207,7 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{submitting ? 'Đang gửi...' : 'Gửi đề xuất'}</span>

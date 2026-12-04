@@ -41,7 +41,7 @@ interface FlowData { steps: FlowStep[]; edges: FlowEdge[]; matrix: MatrixRow[]; 
 
 const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
 const btnGhost = `${btn} border-slate-300 text-slate-700 hover:bg-slate-50`;
-const btnPrimary = `${btn} border-blue-600 bg-blue-600 text-white hover:bg-blue-700`;
+const btnPrimary = `${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`;
 const input = 'w-full border border-slate-300 rounded-md px-2 py-1 text-xs';
 
 const NoticeBar: React.FC<{ n: Notice }> = ({ n }) =>
@@ -745,7 +745,7 @@ export const InterviewFlowView: React.FC<{ user: UserProfile }> = ({ user }) => 
   const tabBtn = (id: Tab, label: string) => (
     <button
       onClick={() => setTab(id)}
-      className={`px-3 py-1.5 text-xs rounded-md border ${tab === id ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
+      className={`px-3 py-1.5 text-xs rounded-md border ${tab === id ? 'bg-[#10205E] border-[#10205E] text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
     >
       {label}
     </button>

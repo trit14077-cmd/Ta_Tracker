@@ -182,7 +182,7 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
 
 /** Thanh trên của các màn thường (không phải Trang chủ / Số tổng). */
 export const TopBar: React.FC<{ title: string; sub?: string; user: UserProfile; onOpenAccount: () => void; onBack?: () => void }> = ({ title, sub, user, onOpenAccount, onBack }) => (
-  <header className={`sticky top-0 z-20 flex items-center gap-2 bg-[#1A2540] pb-3 pr-[18px] text-white ${onBack ? 'pl-1.5' : 'pl-[18px]'}`} style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
+  <header className={`sticky top-0 z-20 flex items-center gap-2 bg-[#10205E] pb-3 pr-[18px] text-white ${onBack ? 'pl-1.5' : 'pl-[18px]'}`} style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
     {onBack && <button type="button" onClick={onBack} aria-label="Quay lại" className="flex h-11 w-11 shrink-0 items-center justify-center"><ArrowLeft className="h-[22px] w-[22px]" /></button>}
     <div className="min-w-0 flex-1">
       <h1 className="truncate text-lg font-bold leading-tight">{title}</h1>

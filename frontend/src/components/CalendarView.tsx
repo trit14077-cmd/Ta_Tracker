@@ -209,7 +209,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
         )}
         <div className="ml-auto flex gap-1">
           {MODES.map((m) => (
-            <button key={m.key} type="button" onClick={() => setMode(m.key)} className={`px-3 py-1.5 text-xs rounded border ${mode === m.key ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>{m.label}</button>
+            <button key={m.key} type="button" onClick={() => setMode(m.key)} className={`px-3 py-1.5 text-xs rounded border ${mode === m.key ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>{m.label}</button>
           ))}
         </div>
       </div>
@@ -236,7 +236,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
               const other = d.slice(0, 7) !== anchor.slice(0, 7);
               return (
                 <button key={d} type="button" onClick={() => openDay(d)} className={`min-h-[84px] min-w-0 flex flex-col items-start justify-start text-left border-t border-l border-slate-100 p-0.5 sm:p-1 hover:bg-blue-50/40 ${other ? 'bg-slate-50/60' : ''}`} title="Bấm để xem lịch trong ngày">
-                  <span className={`inline-block text-xs font-semibold mb-0.5 ${d === today ? 'bg-blue-600 text-white rounded-full px-1.5' : other ? 'text-slate-300' : 'text-slate-600'}`} data-no-i18n>{Number(d.slice(8))}</span>
+                  <span className={`inline-block text-xs font-semibold mb-0.5 ${d === today ? 'bg-[#10205E] text-white rounded-full px-1.5' : other ? 'text-slate-300' : 'text-slate-600'}`} data-no-i18n>{Number(d.slice(8))}</span>
                   {list.length > 0 && <div className="hidden sm:block text-xs text-slate-500 mb-0.5" data-no-i18n>{list.length} lịch</div>}
                   {counters(list)}
                 </button>
@@ -289,7 +289,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
           <input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} className={input} title="Bắt đầu" />
           <input type="time" value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} className={input} title="Kết thúc" />
           <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Ghi chú" className={`${input} col-span-2 md:col-span-5`} data-no-i18n />
-          <button type="button" disabled={!form.title.trim() || !form.date} onClick={addEvent} className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded hover:bg-blue-700 disabled:opacity-50">
+          <button type="button" disabled={!form.title.trim() || !form.date} onClick={addEvent} className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50">
             <Plus className="w-3.5 h-3.5" /> Thêm
           </button>
         </div>

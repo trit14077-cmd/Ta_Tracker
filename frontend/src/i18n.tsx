@@ -166,7 +166,7 @@ export const LangSwitch: React.FC<{ className?: string; variant?: 'default' | 'p
           key={l}
           type="button"
           onClick={() => setLang(l)}
-          className={`px-2 py-1 ${lang === l ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}
+          className={`px-2 py-1 ${lang === l ? 'bg-[#10205E] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}
           title={l === 'vi' ? 'Tiếng Việt' : 'English'}
         >
           {l.toUpperCase()}

@@ -23,7 +23,7 @@ const TONE_PILL: Record<RankTone, string> = {
 };
 
 const act = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
-const actPrimary = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-blue-600 bg-blue-600 text-white hover:bg-blue-700';
+const actPrimary = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]';
 
 const CopyBtn: React.FC<{ text: string; label?: string; className?: string }> = ({ text, label = 'Copy', className = '' }) => {
   const [done, setDone] = useState(false);
@@ -84,7 +84,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
                 return (
                   <li key={x.id}>
                     <button type="button" onClick={() => { onSelect(x.id); setMobileOpen(true); }}
-                      className={`w-full text-left px-4 py-2.5 border-l-[3px] ${on ? 'border-blue-600 bg-blue-50' : 'border-transparent hover:bg-slate-50'} ${x.active ? '' : 'opacity-50'}`}>
+                      className={`w-full text-left px-4 py-2.5 border-l-[3px] ${on ? 'border-[#10205E] bg-blue-50' : 'border-transparent hover:bg-slate-50'} ${x.active ? '' : 'opacity-50'}`}>
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-[13px] font-semibold text-slate-800">{x.position}</span>
                         <span className={`shrink-0 text-xs font-bold ${TONE_TEXT[rankTone(x.ranking)]}`}>{x.ranking}</span>
@@ -164,7 +164,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
               <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {steps.map((s, i) => (
                   <li key={i} className="rounded-lg border border-slate-200 p-3">
-                    <span className="inline-flex w-6 h-6 items-center justify-center rounded-full bg-blue-600 text-white text-xs font-semibold mb-2">{i + 1}</span>
+                    <span className="inline-flex w-6 h-6 items-center justify-center rounded-full bg-[#10205E] text-white text-xs font-semibold mb-2">{i + 1}</span>
                     <div className="text-sm font-semibold text-slate-800">{s.title}</div>
                     {s.detail && <div className="text-sm text-slate-600 whitespace-pre-line">{s.detail}</div>}
                   </li>

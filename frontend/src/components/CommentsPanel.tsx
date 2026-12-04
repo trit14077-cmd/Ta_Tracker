@@ -82,13 +82,13 @@ export const CommentsPanel: React.FC<{ candidateId: number; user: UserProfile; r
               <div className="mt-1.5 space-y-1.5">
                 <textarea
                   rows={3} value={editText} maxLength={COMMENT_MAX} onChange={(e) => setEditText(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs rounded border border-slate-300 focus:outline-none focus:border-blue-600"
+                  className="w-full px-2 py-1.5 text-xs rounded border border-slate-300 focus:outline-none focus:border-[#10205E]"
                 />
                 <div className="flex gap-2">
                   <button
                     type="button" disabled={busy || !editText.trim()}
                     onClick={() => run(async () => { await candidateService.editComment(c.id, editText); setEditing(null); })}
-                    className="px-2.5 py-1 text-xs font-semibold text-white bg-blue-600 rounded disabled:opacity-50"
+                    className="px-2.5 py-1 text-xs font-semibold text-white bg-[#10205E] rounded disabled:opacity-50"
                   >Lưu</button>
                   <button type="button" onClick={() => setEditing(null)} className="px-2.5 py-1 text-xs text-slate-600 border border-slate-300 rounded">Hủy</button>
                 </div>
@@ -103,12 +103,12 @@ export const CommentsPanel: React.FC<{ candidateId: number; user: UserProfile; r
         <div className="mt-2 flex gap-2 items-end">
           <textarea
             rows={2} value={text} maxLength={COMMENT_MAX} onChange={(e) => setText(e.target.value)} placeholder="Viết bình luận nội bộ..."
-            className="flex-1 px-2 py-1.5 text-xs rounded border border-slate-300 focus:outline-none focus:border-blue-600"
+            className="flex-1 px-2 py-1.5 text-xs rounded border border-slate-300 focus:outline-none focus:border-[#10205E]"
           />
           <button
             type="button" disabled={busy || !text.trim()}
             onClick={() => run(async () => { await candidateService.addComment(candidateId, text); setText(''); })}
-            className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-white bg-blue-600 rounded disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-white bg-[#10205E] rounded disabled:opacity-50"
           >
             <Send className="w-3.5 h-3.5" /> Gửi
           </button>

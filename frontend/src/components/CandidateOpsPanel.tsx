@@ -76,7 +76,7 @@ const InterviewsBox: React.FC<{ candidateId: number; canEdit: boolean }> = ({ ca
             {INTERVIEW_RESULTS.map((r) => <option key={r} value={r}>{r || '— Kết quả —'}</option>)}
           </select>
           <input value={form.feedback} onChange={(e) => setForm({ ...form, feedback: e.target.value })} placeholder="Nhận xét" className={`${input} col-span-2`} data-no-i18n />
-          <button type="button" disabled={!form.date} onClick={add} className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded hover:bg-blue-700 disabled:opacity-50">
+          <button type="button" disabled={!form.date} onClick={add} className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50">
             <Plus className="w-3.5 h-3.5" /> Thêm buổi PV
           </button>
         </div>

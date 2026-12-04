@@ -42,7 +42,7 @@ function GranToggle({ gran, set }: { gran: Gran; set: (g: Gran) => void }) {
   return (
     <div className="inline-flex rounded-full border border-[#ECEEF2] bg-slate-50 p-0.5">
       {(['month', 'week'] as Gran[]).map((g) => (
-        <button key={g} type="button" onClick={() => set(g)} className={`px-3 h-7 rounded-full text-[12px] font-bold ${gran === g ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>
+        <button key={g} type="button" onClick={() => set(g)} className={`px-3 h-7 rounded-full text-[12px] font-bold ${gran === g ? 'bg-[#10205E] text-white' : 'text-slate-600'}`}>
           {g === 'month' ? 'MoM' : 'WoW'}
         </button>
       ))}
@@ -287,7 +287,7 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
           <div className="ml-auto flex items-center gap-2">
             <div className="inline-flex rounded-full border border-[#ECEEF2] bg-slate-50 p-0.5">
               {([['site', '× DC'], ['source', '× Source']] as ['site' | 'source', string][]).map(([k, l]) => (
-                <button key={k} type="button" onClick={() => { setDim(k); setPick(''); }} className={`px-3 h-7 rounded-full text-[12px] font-bold ${dim === k ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>{l}</button>
+                <button key={k} type="button" onClick={() => { setDim(k); setPick(''); }} className={`px-3 h-7 rounded-full text-[12px] font-bold ${dim === k ? 'bg-[#10205E] text-white' : 'text-slate-600'}`}>{l}</button>
               ))}
             </div>
             <select value={pick} onChange={(e) => setPick(e.target.value)} className="h-8 px-2 border border-[#ECEEF2] rounded-lg text-[12.5px] bg-white max-w-[190px]">

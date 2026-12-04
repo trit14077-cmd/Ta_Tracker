@@ -239,7 +239,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
             <button
               type="submit"
               disabled={busy}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] transition-colors disabled:opacity-50"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Tạo tài khoản</span>

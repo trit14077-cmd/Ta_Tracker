@@ -69,7 +69,7 @@ export const MobileCandidate: React.FC<Props> = ({ id, onBack, onChanged, onUseD
   const where = c ? [c.position, c.site].map(s).filter(Boolean).join(' · ') : '';
   return (
     <>
-      <header className="sticky top-0 z-20 flex items-center gap-1 bg-[#1A2540] pb-3 pl-1.5 pr-[18px] text-white" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
+      <header className="sticky top-0 z-20 flex items-center gap-1 bg-[#10205E] pb-3 pl-1.5 pr-[18px] text-white" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
         <button type="button" onClick={onBack} aria-label="Quay lại" className="flex h-11 w-11 shrink-0 items-center justify-center"><ArrowLeft className="h-[22px] w-[22px]" /></button>
         <div className="min-w-0 flex-1" data-no-i18n>
           <h1 className="truncate text-lg font-bold leading-tight">{c ? s(c.full_name) || s(c.candidate_code) : '…'}</h1>

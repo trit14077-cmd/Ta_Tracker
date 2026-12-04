@@ -783,7 +783,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={() => handleSave(false)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50 transition-colors whitespace-nowrap"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{saving ? 'Đang lưu...' : 'Lưu'}</span>
@@ -984,7 +984,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               title={failLocked ? `Đã khóa vì ứng viên rớt ở ${FAIL_LABEL[failedAt!]} (vẫn mở xem được)` : notYet ? `Ứng viên chưa tới bước này. ${hintFor(section.id)}` : locked ? 'Điền đủ các mục phía trước để mở mục này' : section.title}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border transition-colors ${
                 current
-                  ? `bg-blue-600 text-white border-blue-600 shadow-sm ${failLocked ? 'opacity-50' : ''}`
+                  ? `bg-[#10205E] text-white border-[#10205E] shadow-sm ${failLocked ? 'opacity-50' : ''}`
                   : failLocked
                   ? 'bg-slate-50 text-slate-500 border-slate-200 opacity-50 hover:opacity-70'
                   : locked
@@ -1347,7 +1347,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           className={`w-full px-3 py-2 text-sm rounded-md border transition-colors resize-y ${
                             disabled
                               ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
-                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
                           }`}
                         />
                       ) : (
@@ -1401,7 +1401,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
                               : errText
                               ? 'bg-white border-red-500 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-200'
-                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
                           } ${field.type === 'date' && !disabled ? 'pr-9' : ''}`}
                         />
                         {field.type === 'date' && (
@@ -1494,7 +1494,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   type="button"
                   disabled={step >= SECTIONS.length}
                   onClick={handleNext}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-40"
                 >
                   Mục tiếp theo <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -1530,7 +1530,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               type="button"
               disabled={saving}
               onClick={() => handleSave(false)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50 transition-colors"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{saving ? 'Đang lưu...' : 'Lưu'}</span>

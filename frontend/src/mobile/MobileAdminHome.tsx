@@ -130,7 +130,7 @@ export const MobileAdminHome: React.FC<Props> = ({ user, onOpenAccount, onGoStuc
                     type="button"
                     onClick={() => setStuckView(v)}
                     aria-pressed={stuckView === v}
-                    className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold ${stuckView === v ? 'border-[#1A2540] bg-[#1A2540] text-white' : 'border-[#E2E8F0] bg-white text-slate-700'}`}
+                    className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold ${stuckView === v ? 'border-[#10205E] bg-[#10205E] text-white' : 'border-[#E2E8F0] bg-white text-slate-700'}`}
                   >
                     {v === 'state' ? 'Kẹt theo bước' : 'Theo TA'}
                   </button>

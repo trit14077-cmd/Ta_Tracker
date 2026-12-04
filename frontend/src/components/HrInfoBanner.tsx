@@ -105,7 +105,7 @@ export const HrInfoBanner: React.FC<{ candidate: CandidateLike; canEdit: boolean
 };
 
 const inputCls = (err: boolean, disabled: boolean) =>
-  `w-full px-3 py-2 text-sm rounded-md border ${disabled ? 'bg-slate-100 text-slate-600 border-slate-200' : err ? 'bg-white border-red-500' : 'bg-white border-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100'}`;
+  `w-full px-3 py-2 text-sm rounded-md border ${disabled ? 'bg-slate-100 text-slate-600 border-slate-200' : err ? 'bg-white border-red-500' : 'bg-white border-slate-300 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'}`;
 
 /** The HR Information form of one candidate: fill it in, save a draft, submit it complete, then the TA verifies and locks it. */
 export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean; onClose: () => void }> = ({ candidate, canEdit, onClose }) => {
@@ -345,7 +345,7 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
                 <button type="button" disabled={busy} onClick={() => act(() => dataService.saveHrInfo(id, data, 'draft'), 'Đã lưu nháp.')} className="px-3 py-1.5 text-xs font-semibold text-slate-700 border border-slate-300 rounded-md bg-white hover:bg-slate-50 disabled:opacity-50">
                   Lưu nháp
                 </button>
-                <button type="button" disabled={busy} onClick={() => act(() => dataService.saveHrInfo(id, data, 'submit'), 'Đã lưu thông tin đầy đủ. Hãy kiểm tra lại rồi bấm Xác nhận.')} className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50">
+                <button type="button" disabled={busy} onClick={() => act(() => dataService.saveHrInfo(id, data, 'submit'), 'Đã lưu thông tin đầy đủ. Hãy kiểm tra lại rồi bấm Xác nhận.')} className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50">
                   Lưu (đã nhập đủ)
                 </button>
               </>

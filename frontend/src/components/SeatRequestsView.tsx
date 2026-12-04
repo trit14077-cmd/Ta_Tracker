@@ -262,7 +262,7 @@ const SeatForm: React.FC<{ initial: SeatRequest | null; onClose: () => void; onS
         {formError && <div className="mx-5 mb-3 text-xs text-red-700">{formError}</div>}
         <div className="px-5 py-3 border-t border-slate-200 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-3 py-1.5 text-xs rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50">Hủy</button>
-          <button type="submit" disabled={busy} className="px-3 py-1.5 text-xs rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">
+          <button type="submit" disabled={busy} className="px-3 py-1.5 text-xs rounded-md bg-[#10205E] text-white hover:bg-[#1B2F7A] disabled:opacity-50">
             {busy ? 'Đang lưu...' : 'Lưu'}
           </button>
         </div>
@@ -433,7 +433,7 @@ export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
           <button type="button" onClick={exportFile} disabled={busy || loading} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>
             <Download className="w-3.5 h-3.5" /> Xuất Excel{selected.length ? ` (${selected.length})` : ''}
           </button>
-          <button type="button" onClick={() => setEditing('new')} className={`${btn} border-blue-600 bg-blue-600 text-white hover:bg-blue-700`}>
+          <button type="button" onClick={() => setEditing('new')} className={`${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`}>
             <Plus className="w-3.5 h-3.5" /> Thêm dòng
           </button>
         </div>

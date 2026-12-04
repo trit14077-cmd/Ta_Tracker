@@ -332,7 +332,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
 
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A]"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Thêm tùy chọn</span>
@@ -372,7 +372,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                                 onClick={() =>
                                   handleRenameOption(opt.value, renamingOption.newValue)
                                 }
-                                className="p-1 bg-blue-600 text-white rounded"
+                                className="p-1 bg-[#10205E] text-white rounded"
                               >
                                 <Check className="w-3.5 h-3.5" />
                               </button>
@@ -445,7 +445,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
             <button
               type="button"
               onClick={handleSaveSubSourceMap}
-              className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A]"
             >
               Lưu bảng ánh xạ Source
             </button>
@@ -492,7 +492,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
               <button
                 type="button"
                 onClick={handleSaveHierarchy}
-                className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A]"
               >
                 Lưu phân cấp Địa điểm
               </button>
