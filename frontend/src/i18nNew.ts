@@ -1663,6 +1663,11 @@ export const NEW_EN: Record<string, string> = {
   'Đang hiện': 'Shown',
   'Chưa xong': 'Open',
   'Quá hạn': 'Overdue',
+  // Giao diện mới: nhóm Cài đặt / CTV
+  'Tổng CTV': 'Total collaborators',
+  'Đang hoạt động': 'Active',
+  'Tổng bản ghi': 'Total records',
+  'Tên, SĐT, TA': 'Name, phone, TA',
   // Task 31: khung brief một cột
   'CV ứng viên': 'Candidate CV',
   'PDF hoặc .docx': 'PDF or .docx',

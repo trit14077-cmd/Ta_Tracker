@@ -1,4 +1,5 @@
 // Chuyển từ OLD/src/components/AuditLogView.tsx (M6-5). Giữ giao diện; dữ liệu qua RPC list_audit (0019).
+import { useHeroKpis } from './PageHero.tsx';
 import React, { useState, useEffect, useCallback } from 'react';
 import { History, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { FIELD_BY_KEY } from '../../../shared/fieldCatalog.ts';
@@ -36,6 +37,9 @@ export const AuditLogView: React.FC = () => {
   useEffect(() => {
     loadLogs();
   }, [loadLogs]);
+
+  // Giao diện mới: tổng bản ghi lên đầu trang.
+  useHeroKpis([{ label: 'Tổng bản ghi', value: total }]);
 
   return (
     <div className="space-y-4">
