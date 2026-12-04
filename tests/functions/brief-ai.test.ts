@@ -1,7 +1,8 @@
 // Task 31: Edge brief-ai – kiểm tra yêu cầu, chặn lượt, đọc phản hồi Gemini.
 import { describe, expect, it } from 'vitest';
-import { gate, geminiError, geminiRequest, geminiText, parseRequest, usage } from '../../supabase/functions/brief-ai/logic.ts';
+import { canAccessPic, gate, geminiError, geminiRequest, geminiText, parseRequest, usage } from '../../supabase/functions/brief-ai/logic.ts';
 import { DEFAULT_BRIEF_AI } from '../../shared/briefAi.ts';
+import { canAccessPic as saveAccess } from '../../supabase/functions/records-save/logic.ts';
 
 const cv = 'HRIS Consultant tại Talentnet từ 02/2024, triển khai hệ thống cho 20 khách hàng.';
 
@@ -39,5 +40,15 @@ describe('brief-ai', () => {
     expect(geminiError(404).code).toBe('AI_BAD_REQUEST');
     expect(geminiError(403).code).toBe('AI_KEY_INVALID');
     expect(geminiError(500).code).toBe('AI_UNAVAILABLE');
+  });
+
+  it('quyền hồ sơ giống hệt records-save', () => {
+    const actors = [
+      { id: '1', role: 'admin' as const, pic_code: null },
+      { id: '2', role: 'pic' as const, pic_code: 'A' },
+      { id: '3', role: 'pic' as const, pic_code: 'A', managed_pics: ['B'] },
+      { id: '4', role: 'pic' as const, pic_code: null },
+    ];
+    for (const a of actors) for (const pic of ['A', 'B', 'C', '', null, 5]) expect(canAccessPic(a, pic)).toBe(saveAccess(a, pic));
   });
 });
