@@ -23,19 +23,18 @@ interface Tile {
   key: TileKey;
   label: string;
   hint: string;
+  /** Màu chấm nhỏ cạnh nhãn thẻ (thẻ nền royal, chữ trắng như thẻ đầu trang). */
   cls: string;
   filter: { box?: BoardCol; sub?: string };
   drop: BoardCol | null;
-  /** Màu chữ của nhãn thẻ, cùng họ màu với viền. */
-  tone: string;
 }
 const TILES: Tile[] = [
-  { key: 'lead', label: 'Lead', hint: 'Chưa Screening', cls: 'border-slate-300 bg-slate-50', tone: 'text-slate-700', filter: { box: 'lead' }, drop: 'lead' },
-  { key: 'r1', label: 'R1', hint: 'Đang ở vòng 1 (Screening)', cls: 'border-sky-300 bg-sky-50', tone: 'text-sky-800', filter: { box: 'r1' }, drop: 'r1' },
-  { key: 'su', label: 'SU', hint: 'Đạt R1, chưa lên lịch R2', cls: 'border-blue-300 bg-blue-50', tone: 'text-blue-800', filter: { sub: 'su' }, drop: 'lusu' },
-  { key: 'lu', label: 'LU', hint: 'Đã lên lịch R2, chưa có KQ', cls: 'border-indigo-300 bg-indigo-50', tone: 'text-indigo-800', filter: { sub: 'lu' }, drop: 'r2' },
-  { key: 'r2', label: 'R2', hint: 'Đã có kết quả vòng 2', cls: 'border-violet-300 bg-violet-50', tone: 'text-violet-800', filter: { sub: R2_RESULTS }, drop: null },
-  { key: 'ob', label: 'OB', hint: 'Onboard', cls: 'border-emerald-300 bg-emerald-50', tone: 'text-emerald-800', filter: { box: 'ob' }, drop: 'ob' },
+  { key: 'lead', label: 'Lead', hint: 'Chưa Screening', cls: 'bg-slate-300', filter: { box: 'lead' }, drop: 'lead' },
+  { key: 'r1', label: 'R1', hint: 'Đang ở vòng 1 (Screening)', cls: 'bg-sky-300', filter: { box: 'r1' }, drop: 'r1' },
+  { key: 'su', label: 'SU', hint: 'Đạt R1, chưa lên lịch R2', cls: 'bg-blue-300', filter: { sub: 'su' }, drop: 'lusu' },
+  { key: 'lu', label: 'LU', hint: 'Đã lên lịch R2, chưa có KQ', cls: 'bg-indigo-300', filter: { sub: 'lu' }, drop: 'r2' },
+  { key: 'r2', label: 'R2', hint: 'Đã có kết quả vòng 2', cls: 'bg-violet-300', filter: { sub: R2_RESULTS }, drop: null },
+  { key: 'ob', label: 'OB', hint: 'Onboard', cls: 'bg-emerald-300', filter: { box: 'ob' }, drop: 'ob' },
 ];
 const TILE_OF_DROP: Record<string, string> = { lead: 'Lead', r1: 'R1', lusu: 'SU', r2: 'LU', ob: 'OB' };
 /** Small clickable lines under a card (sub-indicators that are only a part of the card). */
@@ -69,11 +68,9 @@ interface Props {
   /** Clicking a card or a line: show only those candidates (clicking it again shows everyone). */
   onSelectBox: (box: BoardCol) => void;
   onSelectSub: (sub: string) => void;
-  /** Báo số chính lên màn hình cha (thẻ số trên đầu trang, giao diện mới). */
-  onCounts?: (c: { lead: number; interviewing: number; ob: number } | null) => void;
 }
 
-export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, onMoved, activeBox, activeSub, onSelectBox, onSelectSub, onCounts }) => {
+export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, onMoved, activeBox, activeSub, onSelectBox, onSelectSub }) => {
   const [counts, setCounts] = useState<Record<string, { total: number; failed: number }> | null>(() => candidateService.peekBoardCounts(pic)?.counts || null);
   const [subs, setSubs] = useState<Record<string, number> | null>(() => candidateService.peekBoardCounts(pic)?.subs || null);
   const [over, setOver] = useState('');
@@ -101,20 +98,6 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
   useEffect(() => {
     load();
   }, [load, refreshKey]);
-
-  useEffect(() => {
-    if (!onCounts) return;
-    if (!counts) {
-      onCounts(null);
-      return;
-    }
-    // Đang phỏng vấn = R1 + SU + LU (chưa có kết quả vòng 2).
-    onCounts({
-      lead: counts.lead?.total ?? 0,
-      interviewing: (counts.r1?.total ?? 0) + (subs?.su ?? 0) + (subs?.lu ?? 0),
-      ob: counts.ob?.total ?? 0,
-    });
-  }, [counts, subs, onCounts]);
 
   const flash = (type: 'ok' | 'err', text: string) => {
     setMsg({ type, text });
@@ -181,10 +164,10 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
         onClick={() => onSelectSub(key)}
         className={`w-full rounded px-1.5 py-0.5 text-xs leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${
           tile ? 'flex flex-col items-center text-center' : 'flex items-center justify-between gap-2 text-left'
-        } ${on ? 'bg-[#10205E] text-white' : 'text-slate-700 hover:bg-white/70'}`}
+        } ${on ? 'bg-white text-[#10205E]' : 'text-white/80 hover:bg-white/10'}`}
       >
         <span className={tile ? 'font-semibold' : ''}>{s.label}</span>
-        <span className={`font-bold tabular-nums ${on ? 'text-white' : red ? 'text-red-700' : 'text-slate-900'}`} data-no-i18n>
+        <span className={`font-bold tabular-nums ${on ? 'text-[#10205E]' : red ? 'text-red-300' : 'text-white'}`} data-no-i18n>
           {n.toLocaleString('vi-VN')}
         </span>
       </button>
@@ -211,27 +194,30 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
           e.preventDefault();
           drop(t);
         }}
-        className={`min-w-0 rounded-lg border-2 px-3 py-2.5 transition-colors hover:shadow-sm flex flex-col h-full ${t.cls} ${on ? '!border-[#10205E] ring-2 ring-blue-200' : ''} ${ok ? '!border-emerald-500 ring-2 ring-emerald-200' : ''} ${refused ? '!border-red-400 ring-2 ring-red-100' : ''} ${busy ? 'opacity-60' : ''}`}
+        className={`min-w-0 rounded-2xl border border-white/15 bg-gradient-to-br from-[#10205E] to-[#1B3279] text-white px-4 py-3 shadow-sm transition-shadow hover:shadow-md flex flex-col h-full ${on ? 'ring-2 ring-sky-400 ring-offset-2' : ''} ${ok ? 'ring-2 ring-emerald-400 ring-offset-2' : ''} ${refused ? 'ring-2 ring-red-400 ring-offset-2' : ''} ${busy ? 'opacity-60' : ''}`}
       >
         <button
           type="button"
           aria-pressed={on}
           title={on ? 'Bấm lại để hiện tất cả ứng viên' : `Bấm để chỉ xem ứng viên ${t.label} (${t.hint.toLowerCase()})`}
           onClick={() => click(t)}
-          className="text-left w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 rounded"
+          className="text-left w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded"
         >
           <span className="flex items-baseline justify-between gap-2">
-            <span className={`text-sm font-bold whitespace-nowrap ${t.tone}`}>{t.label}</span>
-            <span className="text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums" data-no-i18n>
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-white/80">
+              <span className={`h-2 w-2 rounded-full ${t.cls}`} aria-hidden />
+              {t.label}
+            </span>
+            <span className="text-2xl font-extrabold tracking-tight text-white tabular-nums" data-no-i18n>
               {n === null ? '—' : n.toLocaleString('vi-VN')}
             </span>
           </span>
-          <span className="block min-h-[2rem] text-xs text-slate-600 leading-4">{t.hint}</span>
-          <span className="block min-h-[1rem] text-xs font-semibold text-red-700 leading-4">{failed > 0 ? `${failed} đã rớt` : ''}</span>
+          <span className="block min-h-[2rem] text-xs text-white/65 leading-4">{t.hint}</span>
+          <span className="block min-h-[1rem] text-xs font-semibold text-red-300 leading-4">{failed > 0 ? `${failed} đã rớt` : ''}</span>
         </button>
         {/* Chân thẻ: luôn dính đáy, cùng chiều cao ở mọi thẻ để các dòng thẳng hàng */}
         <div className="mt-auto pt-1.5">
-          <div className="min-h-[2.75rem] border-t border-black/10 pt-1.5">
+          <div className="min-h-[2.75rem] border-t border-white/15 pt-1.5">
             {subs && LINES[t.key] && <div className="space-y-0.5">{LINES[t.key]!.map((k) => subButton(k, false))}</div>}
             {subs && t.key === 'r2' && <div className="grid grid-cols-3 gap-1">{R2_TILES.map((k) => subButton(k, true))}</div>}
           </div>
