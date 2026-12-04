@@ -44,13 +44,14 @@ import { BonusView } from './components/BonusView.tsx';
 import { InterviewFlowView } from './components/InterviewFlowView.tsx';
 import { HiringOperationView } from './components/HiringOperationView.tsx';
 import { HiringRequestsView } from './components/HiringRequestsView.tsx';
+import { HrProfilesView } from './components/HrProfilesView.tsx';
 import { CtvView } from './components/CtvView.tsx';
 import { FfmView } from './components/FfmView.tsx';
 import { HeroKpiContext, HeroSlotContext, PageHero, PAGE_DESCRIPTIONS, type HeroKpi } from './components/PageHero.tsx';
 import { applicationsService } from './services/applicationsService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from './services/candidateService.ts';
 
-type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'hiring_requests' | 'ctv' | 'ffm' | 'rehire';
+type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'hiring_requests' | 'hr_profiles' | 'ctv' | 'ffm' | 'rehire';
 
 const SIDEBAR_MIN = 68; // icons only
 const SIDEBAR_DEFAULT = 240;
@@ -75,12 +76,13 @@ const TITLES: Record<NavTab, string> = {
   interview_flow: 'Interview Flow: quy trình tuyển dụng và ma trận phỏng vấn',
   hiring_operation: 'Hiring Operation: JD và điều kiện từng vị trí theo site',
   hiring_requests: 'Yêu cầu tuyển dụng theo phòng ban (khối văn phòng / quản lý)',
+  hr_profiles: 'Hồ sơ nhân sự: thông tin nhân sự và checklist WD của người đã Joined',
   ctv: 'CTV: danh sách, hồ sơ, hiệu quả và trả tiền cho cộng tác viên',
   ffm: 'FFM: tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng',
   rehire: 'Không tuyển lại: danh sách ứng viên không nên tuyển lại',
 };
 // Màn hình đã chuyển sang hệ mới. Các mục khác hiện mờ cho tới khi chuyển xong (IMPLEMENTATION_TASKS M4–M7).
-const READY: NavTab[] = ['overview', 'users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'hiring_requests', 'ctv', 'ffm', 'rehire'];
+const READY: NavTab[] = ['overview', 'users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'hiring_requests', 'hr_profiles', 'ctv', 'ffm', 'rehire'];
 
 export default function App() {
   const [sidebarW, setSidebarW] = useState<number>(() => {
@@ -394,6 +396,7 @@ export default function App() {
     { id: 'calendar', label: 'Lịch', icon: CalendarDays },
     { id: 'targets', label: 'Chỉ tiêu', icon: Target },
     { id: 'hiring_requests', label: 'Yêu cầu tuyển dụng', icon: BriefcaseBusiness },
+    { id: 'hr_profiles', label: 'Hồ sơ nhân sự', icon: ClipboardList },
     { id: 'import_excel', label: 'Nhập Excel', icon: FileSpreadsheet, adminOnly: true },
     { id: 'reports', label: 'Báo cáo', icon: BarChart3 },
     { id: 'follow_wd', label: 'Theo dõi WD', icon: ClipboardCheck },
@@ -413,7 +416,7 @@ export default function App() {
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || user.role === 'admin' || (item.id === 'users' && Boolean(user.can_create_interns)));
   // 5 nhóm theo mockup task 32 (menu gom nhóm, thay cho danh sách phẳng 17 mục).
   const NAV_GROUPS: { title: string; ids: NavTab[] }[] = [
-    { title: 'Tuyển dụng', ids: ['overview', 'candidates', 'tasks', 'calendar', 'follow_wd', 'targets', 'hiring_requests'] },
+    { title: 'Tuyển dụng', ids: ['overview', 'candidates', 'tasks', 'calendar', 'follow_wd', 'targets', 'hiring_requests', 'hr_profiles'] },
     { title: 'Vận hành', ids: ['interview_flow', 'hiring_operation', 'seat_codes', 'cnb_ob'] },
     { title: 'Tiền thưởng và CTV', ids: ['bonus', 'ctv'] },
     { title: 'Báo cáo', ids: ['reports', 'ffm'] },
@@ -752,6 +755,8 @@ export default function App() {
             <HiringOperationView user={user} />
           ) : activeTab === 'hiring_requests' ? (
             <HiringRequestsView user={user} />
+          ) : activeTab === 'hr_profiles' ? (
+            <HrProfilesView user={user} />
           ) : activeTab === 'ctv' ? (
             <CtvView user={user} />
           ) : activeTab === 'ffm' ? (
