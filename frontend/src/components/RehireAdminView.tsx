@@ -64,10 +64,10 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
         </div>
         <form onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }} className="flex items-center gap-1.5">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2 top-2.5 text-slate-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, mã UV hoặc SĐT" className="h-8 pl-7 pr-2 w-56 border border-slate-300 rounded-md" />
+            <Search className="w-4 h-4 absolute left-2.5 top-3 text-slate-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, mã UV hoặc SĐT" className="h-10 pl-8 pr-2 w-60 border border-[#D5DBE6] rounded-lg focus:outline-none focus:border-[#10205E]" />
           </div>
-          <button type="submit" className="h-8 px-3 border border-slate-300 rounded-md bg-white hover:bg-slate-50">Tìm</button>
+          <button type="submit" className="h-10 px-4 text-sm font-semibold rounded-lg bg-[#10205E] text-white hover:bg-[#1B2F7A]">Tìm</button>
         </form>
       </div>
       <div className="px-4 pt-3 flex gap-1 border-b border-slate-200">

@@ -1,5 +1,7 @@
 // Tab "CTV" (task 18, migration 0058): danh sách CTV, hồ sơ, file đính kèm, hiệu quả, ghi nhận trả tiền.
 // Admin thấy và sửa tất cả; TA chỉ thấy và sửa CTV do mình phụ trách (RLS). Trả tiền: chỉ admin ghi, TA phụ trách chỉ xem.
+import { BTN, FIELD, FilterActions, FilterCard, FilterField } from './ui.tsx';
+import { useHeroKpis } from './PageHero.tsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Handshake, Paperclip, Plus, Trash2, Upload } from 'lucide-react';
 import { EmptyRow } from './EmptyState.tsx';
@@ -57,6 +59,11 @@ export function CtvView({ user }: { user: UserProfile }) {
   const perf = useMemo(() => performanceByCtv(records), [records]);
   const shown = useMemo(() => filterCtv(rows, filter), [rows, filter]);
   const sel = rows.find((r) => r.id === selected) ?? null;
+  // Giao diện mới: số CTV lên đầu trang.
+  useHeroKpis([
+    { label: 'Tổng CTV', value: rows.length },
+    { label: 'Đang hoạt động', value: rows.filter((r) => r.active).length },
+  ]);
   const canEdit = (c: Ctv) => isAdmin || (Boolean(user.pic_code) && c.pic === user.pic_code);
 
   const startNew = () => { setSelected(null); setDraft(emptyCtv(isAdmin ? '' : user.pic_code ?? '')); };
@@ -72,26 +79,33 @@ export function CtvView({ user }: { user: UserProfile }) {
   };
 
   return (
-    <div className="p-4 space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-semibold text-slate-800">CTV</h2>
-        <input className={`${input} max-w-[220px]`} placeholder="Tìm tên, SĐT, TA" value={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.value })} />
+    <div className="space-y-3">
+      <FilterCard>
+        <FilterField label="Tìm kiếm" className="w-56">
+          <input className={FIELD} placeholder="Tên, SĐT, TA" value={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.value })} />
+        </FilterField>
         {isAdmin && (
-          <select className={`${input} max-w-[140px]`} value={filter.pic} onChange={(e) => setFilter({ ...filter, pic: e.target.value })}>
-            <option value="">Tất cả TA</option>
-            {pics.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
+          <FilterField label="TA" className="w-40">
+            <select className={FIELD} value={filter.pic} onChange={(e) => setFilter({ ...filter, pic: e.target.value })}>
+              <option value="">Tất cả TA</option>
+              {pics.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </FilterField>
         )}
-        <select className={`${input} max-w-[120px]`} value={filter.region} onChange={(e) => setFilter({ ...filter, region: e.target.value as CtvFilter['region'] })}>
-          <option value="">Mọi vùng</option>
-          <option value="North">North</option>
-          <option value="South">South</option>
-        </select>
-        <label className="inline-flex items-center gap-1 text-xs text-slate-600">
+        <FilterField label="Vùng" className="w-36">
+          <select className={FIELD} value={filter.region} onChange={(e) => setFilter({ ...filter, region: e.target.value as CtvFilter['region'] })}>
+            <option value="">Mọi vùng</option>
+            <option value="North">North</option>
+            <option value="South">South</option>
+          </select>
+        </FilterField>
+        <label className="inline-flex items-center gap-1.5 h-10 text-sm text-slate-600">
           <input type="checkbox" checked={filter.activeOnly} onChange={(e) => setFilter({ ...filter, activeOnly: e.target.checked })} /> Chỉ đang hoạt động
         </label>
-        <button className={`${btnPrimary} ml-auto`} disabled={busy} onClick={startNew}><Plus className="w-3.5 h-3.5" /> Thêm CTV</button>
-      </div>
+        <FilterActions>
+          <button className={BTN.primary} disabled={busy} onClick={startNew}><Plus className="w-4 h-4" /> Thêm CTV</button>
+        </FilterActions>
+      </FilterCard>
       {notice && <p className={`text-xs ${notice.ok ? 'text-green-700' : 'text-red-700'}`}>{notice.text}</p>}
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
