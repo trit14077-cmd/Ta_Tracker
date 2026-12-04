@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { PipelineKpiStrip, type DraggedCandidate } from './PipelineKpiStrip.tsx';
+import { BTN } from './ui.tsx';
 import { boardPosition, BOARD_SUBS } from '../../../shared/pipelineRules.ts';
 import {
   Search,
@@ -946,7 +947,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-[#EEF1F6]">
               {loading ? (
                 Array.from({ length: 6 }).map((_, idx) => (
                   <tr key={idx} className="animate-pulse">
@@ -1008,7 +1009,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                       return (
                         <td
                           key={field.key}
-                          className={`py-1.5 px-2 border-r border-slate-200 bg-blue-50/50 align-top ${stickyClass}`}
+                          className={`py-1.5 px-2 border-r border-[#EEF1F6] bg-blue-50/50 align-top ${stickyClass}`}
                         >
                           <div className="space-y-1 min-w-[150px]">
                             {field.type === 'dropdown' ||
@@ -1087,7 +1088,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         key={field.key}
                         title={row.dup && (field.key === 'full_name' || field.key === 'phone') ? dupText(row.dup) : undefined}
                         style={row.dup && (field.key === 'full_name' || field.key === 'phone') ? { backgroundColor: '#fef2f2', color: '#b91c1c', fontWeight: 600 } : undefined}
-                        className={`py-2 px-3 border-r border-slate-200 whitespace-nowrap ${stickyClass} ${isMono ? 'font-mono-tabular' : ''
+                        className={`py-2 px-3 border-r border-[#EEF1F6] whitespace-nowrap ${stickyClass} ${isMono ? 'font-mono-tabular' : ''
                           } ${field.type === 'money' || field.type === 'percentage' ? 'text-right' : ''} ${''
                           }`}
                       >
@@ -1192,7 +1193,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         }`}
                     >
                       {/* Row Action Cell */}
-                      <td className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-2 px-2 border-r border-slate-200 text-center">
+                      <td className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-2 px-2 border-r border-[#EEF1F6] text-center">
                         <RowActionsMenu
                           label={`Thao tác với ${String(row.full_name || row.candidate_code)}`}
                           actions={[
@@ -1224,7 +1225,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         </div>
 
         {/* Pagination Footer */}
-        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+        <div className="px-4 py-3 bg-white border-t border-[#EEF1F6] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
           <div className="flex items-center gap-2">
             <span>
               Tổng số: <strong className="font-mono-tabular text-slate-900">{total}</strong> ứng viên
@@ -1237,7 +1238,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             )}
             <span>·</span>
             <span>
-              Gợi ý: Nhấp đúp vào ô bất kỳ (thuộc PIC của bạn) để sửa trực tiếp.
+              Gợi ý: Nhấp đúp vào một dòng để xem toàn bộ thông tin.
             </span>
           </div>
 
@@ -1248,7 +1249,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 setPageSize(Number(e.target.value));
                 setPage(1);
               }}
-              className="px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+              className="h-8 px-2 rounded-md border border-[#D5DBE6] bg-white text-xs text-slate-800 focus:outline-none focus:border-[#10205E]"
             >
               <option value={25}>25 dòng / trang</option>
               <option value={50}>50 dòng / trang</option>
@@ -1260,7 +1261,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="p-1.5 border border-slate-300 rounded bg-white hover:bg-slate-100 disabled:opacity-40"
+                className={`${BTN.outlineSm} !px-2`}
+                aria-label="Trang trước"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -1271,7 +1273,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="p-1.5 border border-slate-300 rounded bg-white hover:bg-slate-100 disabled:opacity-40"
+                className={`${BTN.outlineSm} !px-2`}
+                aria-label="Trang sau"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
