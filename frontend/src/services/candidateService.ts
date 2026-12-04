@@ -343,6 +343,23 @@ export const candidateService = {
     return hydrateCandidate(data as Record<string, unknown>);
   },
 
+  /** Ghi lượt mở hồ sơ (0071). Lỗi bị bỏ qua: việc ghi nhận không được làm hỏng màn hình. */
+  async logRecordView(id: number): Promise<void> {
+    try {
+      await supabase.rpc('record_view_log', { p_record_id: id });
+    } catch {
+      /* bỏ qua */
+    }
+  },
+
+  /** Lịch sử mở hồ sơ, chỉ admin (0071). */
+  async getRecordViews(id: number, limit = 10): Promise<{ total: number; last: { name: string; viewed_at: string }[] }> {
+    const { data, error } = await supabase.rpc('record_view_list', { p_record_id: id, p_limit: limit });
+    if (error) throw new ApiError('Không tải được lịch sử mở hồ sơ.', 500, error.code || 'ERROR');
+    const d = (data ?? {}) as { total?: number; last?: { name: string; viewed_at: string }[] };
+    return { total: Number(d.total || 0), last: d.last ?? [] };
+  },
+
   /** rehireAck: đã tick "Đã xem cảnh báo" (task 21) – server từ chối lưu nếu khớp danh sách mà thiếu tick. */
   async createCandidate(record: Record<string, unknown>, rehireAck = false): Promise<{ candidate: CandidateRecord; notices: Record<string, string>; phoneDuplicates: DupRow[] }> {
     return callRecordsSave({ op: 'create', values: record, ...(rehireAck ? { rehire_ack: true } : {}) }, 'Không tạo được hồ sơ.');
