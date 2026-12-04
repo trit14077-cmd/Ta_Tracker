@@ -6,7 +6,7 @@ import { LangSwitch } from './i18n.tsx';
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, ShieldAlert, LogOut, KeyRound,
   ClipboardCheck, ChevronsLeft, ChevronsRight, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
-  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown, LayoutDashboard, Smartphone,
+  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown, LayoutDashboard, Smartphone, BriefcaseBusiness,
 } from 'lucide-react';
 import { OverviewHome } from './components/OverviewHome.tsx';
 import logoUrl from './assets/the-supra-logo.png';
@@ -43,13 +43,14 @@ import { CnbObView } from './components/CnbObView.tsx';
 import { BonusView } from './components/BonusView.tsx';
 import { InterviewFlowView } from './components/InterviewFlowView.tsx';
 import { HiringOperationView } from './components/HiringOperationView.tsx';
+import { HiringRequestsView } from './components/HiringRequestsView.tsx';
 import { CtvView } from './components/CtvView.tsx';
 import { FfmView } from './components/FfmView.tsx';
 import { HeroKpiContext, HeroSlotContext, PageHero, PAGE_DESCRIPTIONS, type HeroKpi } from './components/PageHero.tsx';
 import { applicationsService } from './services/applicationsService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from './services/candidateService.ts';
 
-type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'ctv' | 'ffm' | 'rehire';
+type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'hiring_requests' | 'ctv' | 'ffm' | 'rehire';
 
 const SIDEBAR_MIN = 68; // icons only
 const SIDEBAR_DEFAULT = 240;
@@ -73,12 +74,13 @@ const TITLES: Record<NavTab, string> = {
   bonus: 'Bonus hàng tháng (Referral, Sign-on, TA)',
   interview_flow: 'Interview Flow: quy trình tuyển dụng và ma trận phỏng vấn',
   hiring_operation: 'Hiring Operation: JD và điều kiện từng vị trí theo site',
+  hiring_requests: 'Yêu cầu tuyển dụng theo phòng ban (khối văn phòng / quản lý)',
   ctv: 'CTV: danh sách, hồ sơ, hiệu quả và trả tiền cho cộng tác viên',
   ffm: 'FFM: tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng',
   rehire: 'Không tuyển lại: danh sách ứng viên không nên tuyển lại',
 };
 // Màn hình đã chuyển sang hệ mới. Các mục khác hiện mờ cho tới khi chuyển xong (IMPLEMENTATION_TASKS M4–M7).
-const READY: NavTab[] = ['overview', 'users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'ctv', 'ffm', 'rehire'];
+const READY: NavTab[] = ['overview', 'users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'hiring_requests', 'ctv', 'ffm', 'rehire'];
 
 export default function App() {
   const [sidebarW, setSidebarW] = useState<number>(() => {
@@ -391,6 +393,7 @@ export default function App() {
     { id: 'tasks', label: 'Công việc', icon: ListTodo },
     { id: 'calendar', label: 'Lịch', icon: CalendarDays },
     { id: 'targets', label: 'Chỉ tiêu', icon: Target },
+    { id: 'hiring_requests', label: 'Yêu cầu tuyển dụng', icon: BriefcaseBusiness },
     { id: 'import_excel', label: 'Nhập Excel', icon: FileSpreadsheet, adminOnly: true },
     { id: 'reports', label: 'Báo cáo', icon: BarChart3 },
     { id: 'follow_wd', label: 'Theo dõi WD', icon: ClipboardCheck },
@@ -410,7 +413,7 @@ export default function App() {
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || user.role === 'admin' || (item.id === 'users' && Boolean(user.can_create_interns)));
   // 5 nhóm theo mockup task 32 (menu gom nhóm, thay cho danh sách phẳng 17 mục).
   const NAV_GROUPS: { title: string; ids: NavTab[] }[] = [
-    { title: 'Tuyển dụng', ids: ['overview', 'candidates', 'tasks', 'calendar', 'follow_wd', 'targets'] },
+    { title: 'Tuyển dụng', ids: ['overview', 'candidates', 'tasks', 'calendar', 'follow_wd', 'targets', 'hiring_requests'] },
     { title: 'Vận hành', ids: ['interview_flow', 'hiring_operation', 'seat_codes', 'cnb_ob'] },
     { title: 'Tiền thưởng và CTV', ids: ['bonus', 'ctv'] },
     { title: 'Báo cáo', ids: ['reports', 'ffm'] },
@@ -747,6 +750,8 @@ export default function App() {
             <InterviewFlowView user={user} />
           ) : activeTab === 'hiring_operation' ? (
             <HiringOperationView user={user} />
+          ) : activeTab === 'hiring_requests' ? (
+            <HiringRequestsView user={user} />
           ) : activeTab === 'ctv' ? (
             <CtvView user={user} />
           ) : activeTab === 'ffm' ? (
