@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { BTN } from './ui.tsx';
 import { type FieldDefinition, SECTIONS } from '../../../shared/fieldCatalog.ts';
 
 interface Props {
@@ -110,11 +111,11 @@ export const ColumnCustomizer: React.FC<Props> = ({ fields, current, onSave, onR
         </ul>
         {error && <p className="mx-5 mb-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">{error}</p>}
         <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center gap-2">
-          <button type="button" disabled={busy} onClick={() => run(onReset)} className="px-3 py-1.5 text-xs text-slate-600 border border-slate-300 rounded-md bg-white">
+          <button type="button" disabled={busy} onClick={() => run(onReset)} className={BTN.outlineSm}>
             Về mặc định
           </button>
           <span className="flex-1" />
-          <button type="button" onClick={onClose} className="px-3 py-1.5 text-xs text-slate-600 border border-slate-300 rounded-md bg-white">
+          <button type="button" onClick={onClose} className={BTN.outlineSm}>
             Hủy
           </button>
           <button

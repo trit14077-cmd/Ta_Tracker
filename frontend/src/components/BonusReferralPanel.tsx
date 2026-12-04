@@ -1,6 +1,7 @@
 // Task #8 – Referral bonus theo kỳ lương. Thay file "Referral Payment_<Mon>'<YYYY>.xlsx".
 // Kỳ đang mở: tính từ hồ sơ + thông tin người giới thiệu (shared/bonus/referral.ts). Kỳ đã chốt: hiện ảnh chụp đã lưu.
 import { BTN } from './ui.tsx';
+import { ToneChip } from './StatusChip.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Download, Lock, LockOpen, Pencil, RefreshCw, X } from 'lucide-react';
 import type { BonusLineInput } from '../../../shared/bonus/period.ts';
@@ -26,9 +27,7 @@ const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md bor
 const input = 'w-full border border-slate-300 rounded px-2 py-1 text-xs';
 
 const EligibleChip: React.FC<{ v: YesNo }> = ({ v }) => (
-  <span className={`px-1.5 rounded text-xs ${v === 'Yes' ? 'bg-emerald-50 text-emerald-700' : v === 'No' ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>
-    {v || 'Chưa chọn'}
-  </span>
+  <ToneChip tone={v === 'Yes' ? 'ok' : v === 'No' ? 'fail' : 'wait'}>{v || 'Chưa chọn'}</ToneChip>
 );
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (

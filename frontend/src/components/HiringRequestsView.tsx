@@ -7,6 +7,7 @@ import { ClipboardPaste, Link2, Pencil, Plus, Search, Trash2, Unlink, X } from '
 import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab } from './ui.tsx';
 import { useHeroKpis } from './PageHero.tsx';
 import { EmptyState } from './EmptyState.tsx';
+import { ToneChip, type Tone } from './StatusChip.tsx';
 import { localIso } from './overviewCalc.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { hiringRequestService, type HrCandidate } from '../services/hiringRequestService.ts';
@@ -32,23 +33,15 @@ import {
 
 type Notice = { ok: boolean; text: string } | null;
 
-const TONE: Record<HrStatus, string> = {
-  sourcing: 'bg-slate-400 text-slate-600',
-  interviewing: 'bg-sky-500 text-sky-700',
-  waiting_ob: 'bg-amber-500 text-amber-700',
-  filled: 'bg-emerald-500 text-emerald-700',
-  hold: 'bg-violet-400 text-violet-700',
-  canceled: 'bg-red-400 text-red-700',
+const TONE: Record<HrStatus, Tone> = {
+  sourcing: 'other',
+  interviewing: 'info',
+  waiting_ob: 'wait',
+  filled: 'ok',
+  hold: 'hold',
+  canceled: 'fail',
 };
-const Chip: React.FC<{ s: HrStatus }> = ({ s }) => {
-  const [dot, text] = TONE[s].split(' ');
-  return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold ${text}`}>
-      <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden />
-      {HR_STATUS_LABELS[s]}
-    </span>
-  );
-};
+const Chip: React.FC<{ s: HrStatus }> = ({ s }) => <ToneChip tone={TONE[s]}>{HR_STATUS_LABELS[s]}</ToneChip>;
 
 const ddmm = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '–');
 const num = (n: number) => (n ? n.toLocaleString('vi-VN') : '–');

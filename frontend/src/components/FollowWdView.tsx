@@ -7,6 +7,7 @@ import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, type WdSummary } from '../../../sh
 import { canonicalAssignee, stageBreakdown, stepStats, waitDays } from '../../../shared/wdTracking.ts';
 import { wdService, type WdOpenStep, type WdProgress } from '../services/wdService.ts';
 import { WdStepsPanel } from './WdStepsPanel.tsx';
+import { ToneChip, type Tone } from './StatusChip.tsx';
 import {
   candidateService as dataService,
   ApiError,
@@ -75,11 +76,9 @@ const Pill: React.FC<{ n: number; tone: 'sky' | 'emerald' | 'slate' }> = ({ n, t
     <span className="text-slate-300">–</span>
   );
 
-const StatusChip: React.FC<{ value: string }> = ({ value }) => (
-  <span className={`inline-flex items-center px-3 py-1 rounded-full text-[12px] font-bold ${STATUS_PILL[value] || 'bg-slate-100 text-slate-700'}`}>
-    {value}
-  </span>
-);
+// Chỉ xem: dùng chip chung (chấm + chữ). Ô chọn trạng thái (người được sửa) vẫn giữ nền màu STATUS_PILL để dễ bấm.
+const WD_TONE: Record<string, Tone> = { 'In-Progress': 'info', Done: 'ok', 'Cut-off': 'other', [NONE]: 'wait' };
+const StatusChip: React.FC<{ value: string }> = ({ value }) => <ToneChip tone={WD_TONE[value] ?? 'other'}>{value}</ToneChip>;
 
 /** Một việc cần nhắc: hồ sơ nào, đang chờ bước nào, đã chờ mấy ngày (null = chưa có mốc, ví dụ dữ liệu nhập tay cũ). */
 interface RemindItem {

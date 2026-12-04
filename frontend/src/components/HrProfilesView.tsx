@@ -2,6 +2,7 @@
 // đã gửi form chưa, checklist WD xong bao nhiêu bước. Chỉ đọc (migration 0072).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { EmptyState } from './EmptyState.tsx';
+import { HR_STATUS_TONE, ToneChip } from './StatusChip.tsx';
 import { FilterActions, FilterCard, FilterField, FIELD, TH, TH_R, BTN } from './ui.tsx';
 import { hrProfileService, type HrProfileRow } from '../services/hrProfileService.ts';
 import { HR_FIELDS, HR_FIELD_BY_KEY, HR_GROUPS, HR_STATUS_LABELS } from '../../../shared/hrInfoRules.ts';
@@ -125,7 +126,7 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
                     <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{r.pic || '–'}</td>
                     <td className="px-3 py-2 whitespace-nowrap tabular-nums" data-no-i18n>{ddmm(r.ob_date)}</td>
                     <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{daysSince(r.ob_date, today)}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{INFO_LABEL[r.info_status]}</td>
+                    <td className="px-3 py-2 whitespace-nowrap"><ToneChip tone={HR_STATUS_TONE[r.info_status] ?? 'other'}>{INFO_LABEL[r.info_status]}</ToneChip></td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       {missing.length === 0 ? (
                         <span className="text-emerald-700 font-semibold">Đủ</span>
