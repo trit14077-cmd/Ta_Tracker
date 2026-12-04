@@ -1,5 +1,7 @@
 // Tab "Hiring Operation" (task 17, migration 0053): JD và điều kiện từng vị trí theo site (sheet Hiring Operation).
 // Danh sách gọn + bảng chi tiết khi bấm một dòng. Mọi tài khoản xem được; chỉ admin thêm / sửa / xóa / dán từ Google Sheets.
+import { BTN, FIELD, FilterActions, FilterCard, FilterField } from './ui.tsx';
+import { useHeroKpis } from './PageHero.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, ClipboardPaste, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
@@ -185,42 +187,57 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
 
   const th = 'px-2 py-1.5 text-left font-medium text-slate-600 whitespace-nowrap';
   const td = 'px-2 py-1.5 align-top';
-  const sel = `${input} max-w-[170px]`;
+  // Giao diện mới: số vị trí lên đầu trang.
+  useHeroKpis([
+    { label: 'Vị trí đang xem', value: list.length },
+    { label: 'Tổng vị trí', value: rows.length },
+  ]);
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-lg p-2">
-        <input className={`${input} max-w-[260px]`} placeholder="Tìm vị trí, site, phòng ban, lương..." value={filter.q}
-          onChange={(e) => setFilter((f) => ({ ...f, q: e.target.value }))} />
-        <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-xs" role="tablist">
+      <FilterCard>
+        <FilterField label="Tìm kiếm" className="w-64">
+          <input className={FIELD} placeholder="Vị trí, site, phòng ban, lương..." value={filter.q}
+            onChange={(e) => setFilter((f) => ({ ...f, q: e.target.value }))} />
+        </FilterField>
+        <FilterField label="Rank" className="w-36">
+          <select className={FIELD} value={filter.rank} onChange={(e) => setFilter((f) => ({ ...f, rank: e.target.value }))}>
+            <option value="">Mọi Rank</option>{ranks.map((r) => <option key={r}>{r}</option>)}
+          </select>
+        </FilterField>
+        <FilterField label="Dept">
+          <select className={FIELD} value={filter.dept} onChange={(e) => setFilter((f) => ({ ...f, dept: e.target.value }))}>
+            <option value="">Mọi Dept</option>{depts.map((d) => <option key={d}>{d}</option>)}
+          </select>
+        </FilterField>
+        <FilterField label="Site">
+          <select className={FIELD} value={filter.site} onChange={(e) => setFilter((f) => ({ ...f, site: e.target.value }))}>
+            <option value="">Mọi site</option>{sites.map((s) => <option key={s}>{s}</option>)}
+          </select>
+        </FilterField>
+        <FilterActions>
+          <button className={BTN.outline} onClick={() => void reload()}>Tải lại</button>
+          {isAdmin && (
+            <>
+              <button className={BTN.outline} onClick={() => setImporting((v) => !v)}><ClipboardPaste className="w-4 h-4" /> Dán từ Sheets</button>
+              <button className={BTN.primary} onClick={() => setForm({ id: null, init: emptyHoInput() })}><Plus className="w-4 h-4" /> Thêm dòng</button>
+            </>
+          )}
+        </FilterActions>
+        <div className="w-full flex flex-wrap items-center gap-2">
+        <div className="inline-flex rounded-lg bg-slate-100 p-1 text-sm" role="tablist">
           {([['search', 'Tra cứu'], ['table', 'Bảng']] as const).map(([id, label]) => (
             <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
-              className={`px-3 py-1.5 rounded ${mode === id ? 'bg-white text-blue-700 font-semibold shadow-sm' : 'text-slate-600'}`}>{label}</button>
+              className={`px-3 h-8 rounded-md ${mode === id ? 'bg-[#10205E] text-white font-semibold' : 'text-slate-600 hover:text-slate-900'}`}>{label}</button>
           ))}
         </div>
-        <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-xs">
+        <div className="inline-flex rounded-lg bg-slate-100 p-1 text-sm">
           {HO_BUCKET_LABELS.map((b) => (
             <button key={b.id} onClick={() => setFilter((f) => ({ ...f, bucket: b.id }))}
-              className={`px-2.5 py-1.5 rounded ${filter.bucket === b.id ? 'bg-white text-blue-700 font-semibold shadow-sm' : 'text-slate-600'}`}>{b.label}</button>
+              className={`px-3 h-8 rounded-md ${filter.bucket === b.id ? 'bg-white text-[#10205E] font-semibold shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>{b.label}</button>
           ))}
         </div>
-        <select className={sel} value={filter.rank} onChange={(e) => setFilter((f) => ({ ...f, rank: e.target.value }))}>
-          <option value="">Mọi Rank</option>{ranks.map((r) => <option key={r}>{r}</option>)}
-        </select>
-        <select className={sel} value={filter.dept} onChange={(e) => setFilter((f) => ({ ...f, dept: e.target.value }))}>
-          <option value="">Mọi Dept</option>{depts.map((d) => <option key={d}>{d}</option>)}
-        </select>
-        <select className={sel} value={filter.site} onChange={(e) => setFilter((f) => ({ ...f, site: e.target.value }))}>
-          <option value="">Mọi site</option>{sites.map((s) => <option key={s}>{s}</option>)}
-        </select>
-        <span className="text-xs text-slate-500">{list.length}/{rows.length} vị trí</span>
-        <button className={btnGhost} onClick={() => void reload()}>Tải lại</button>
-        {isAdmin && (
-          <div className="ml-auto flex gap-2">
-            <button className={btnGhost} onClick={() => setImporting((v) => !v)}><ClipboardPaste className="w-3.5 h-3.5" /> Dán từ Sheets</button>
-            <button className={btnPrimary} onClick={() => setForm({ id: null, init: emptyHoInput() })}><Plus className="w-3.5 h-3.5" /> Thêm dòng</button>
-          </div>
-        )}
-      </div>
+        </div>
+      </FilterCard>
       {notice && <div className={`text-xs rounded-md px-3 py-2 ${notice.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{notice.text}</div>}
       {importing && isAdmin && (
         <ImportPanel hasData={rows.length > 0} onCancel={() => setImporting(false)}
