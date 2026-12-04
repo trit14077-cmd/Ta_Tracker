@@ -1,6 +1,6 @@
 // Brief ứng viên gửi Hiring Manager (task tracking #13).
 import { describe, expect, it } from 'vitest';
-import { briefNeedsReview, briefPrompt, composeBrief, formatSalary, yearOfBirth } from '../../shared/candidateBrief.ts';
+import { briefNeedsReview, briefPrompt, composeBrief, formatSalary, groupThousands, yearOfBirth } from '../../shared/candidateBrief.ts';
 
 const input = { position: 'Thủ kho', experience: '- 2 năm thủ kho\nQuản lý 500 SKU', assessment: 'Thiếu tự tin', interview: '' };
 const facts = { birthYear: '1998', marital: 'Độc thân', address: 'P. A', hometown: 'Đồng Tháp', currentSalary: '15000000', salaryExpectation: '18-20 triệu' };
@@ -23,6 +23,15 @@ describe('candidateBrief', () => {
     expect(yearOfBirth('1998')).toBe('1998');
     expect(yearOfBirth('12/03/1998')).toBe('1998');
     expect(yearOfBirth('')).toBe('');
+  });
+
+  it('nhóm 3 số cho ô lương, chữ khác giữ nguyên', () => {
+    expect(groupThousands('8600000')).toBe('8.600.000');
+    expect(groupThousands('8.600.0001')).toBe('86.000.001');
+    expect(groupThousands('11,000,000')).toBe('11.000.000');
+    expect(groupThousands('')).toBe('');
+    expect(groupThousands('18-20 triệu')).toBe('18-20 triệu');
+    expect(formatSalary(groupThousands('8600000'))).toBe('8,6 triệu');
   });
 
   it('lời nhắc chỉ có nội dung TA gõ, không có thông tin cá nhân', () => {

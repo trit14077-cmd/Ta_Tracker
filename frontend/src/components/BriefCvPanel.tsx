@@ -1,66 +1,71 @@
-// Task 31: "Viết từ CV (Gemini)" trong khung brief. Chọn CV → đọc chữ trên trình duyệt → che thông tin cá nhân →
-// TA xem trước, che thêm, xác nhận → Gemini viết 2 dòng kinh nghiệm theo đoạn mẫu. Hiện số lượt còn lại trong ngày.
-import React, { useRef, useState } from 'react';
-import { FileText, Loader2, Sparkles, Upload } from 'lucide-react';
+// Task 31: phần chọn CV trong khung brief. Chọn CV → đọc chữ trên trình duyệt → che thông tin cá nhân →
+// TA xem trước, che thêm, xác nhận. Khi đủ điều kiện gửi, báo phần đã che lên khung brief (onReady);
+// nút "Viết brief bằng Gemini" và số lượt nằm ở khung brief.
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, FileText, Loader2, Upload } from 'lucide-react';
 import {
   briefAiService, extractCvText, leftoverPersonal, maskSelection, maskSummary, redactCv,
-  type BriefAiUsage, type KnownPersonal,
+  type KnownPersonal,
 } from '../services/briefAiService.ts';
 
-const btn = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border';
-
-export const BriefUsageBadge: React.FC<{ usage: BriefAiUsage }> = ({ usage }) => (
-  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${usage.remaining > 0 ? 'bg-violet-50 text-violet-700' : 'bg-red-50 text-red-700'}`}>
-    {`Hôm nay còn ${usage.remaining}/${usage.limit} lượt`}
-  </span>
-);
+const btn = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-40';
 
 export const BriefCvPanel: React.FC<{
   recordId: number;
   /** Tên file CV trong hồ sơ (rỗng = chưa có CV). */
   cvFileName: string;
   known: KnownPersonal;
-  notes: string;
-  usage: BriefAiUsage;
-  onUsage: (u: BriefAiUsage) => void;
-  onWritten: (text: string) => void;
-}> = ({ recordId, cvFileName, known, notes, usage, onUsage, onWritten }) => {
+  /** Phần CV đã che, đã xác nhận và không còn sót thông tin cá nhân; null = chưa gửi được. */
+  onReady: (text: string | null) => void;
+  /** true = CV vừa chọn không đọc được (ảnh scan, .doc cũ…), khung brief chuyển sang gõ tay. */
+  onReadFail: (failed: boolean) => void;
+}> = ({ recordId, cvFileName, known, onReady, onReadFail }) => {
   const [source, setSource] = useState('');
   const [preview, setPreview] = useState('');
   const [summary, setSummary] = useState('');
+  const [open, setOpen] = useState(true);
   const [confirmed, setConfirmed] = useState(false);
-  const [busy, setBusy] = useState<'' | 'read' | 'write'>('');
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const area = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  const leftover = preview ? leftoverPersonal(preview) : 0;
+  const ready = Boolean(preview) && confirmed && leftover === 0;
+  useEffect(() => {
+    onReady(ready ? preview : null);
+  }, [ready, preview, onReady]);
+
   const load = async (blob: Blob, name: string) => {
-    setBusy('read');
-    setMsg(null);
+    setBusy(true);
+    setError('');
     setConfirmed(false);
     try {
       const r = await extractCvText(blob, name);
       if (!r.ok) {
         setPreview('');
         setSource('');
-        setMsg({ ok: false, text: r.message });
+        setError(r.message);
+        onReadFail(true);
         return;
       }
       const red = redactCv(r.text, known);
       setPreview(red.text);
       setSummary(maskSummary(red.counts));
       setSource(name);
+      setOpen(true);
+      onReadFail(false);
     } finally {
-      setBusy('');
+      setBusy(false);
     }
   };
   const fromRecord = async () => {
-    setBusy('read');
+    setBusy(true);
     try {
       await load(await briefAiService.cvBlob(recordId), cvFileName);
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : 'Không tải được file CV.' });
-      setBusy('');
+      setError(e instanceof Error ? e.message : 'Không tải được file CV.');
+      setBusy(false);
     }
   };
 
@@ -74,38 +79,16 @@ export const BriefCvPanel: React.FC<{
     }
   };
 
-  const leftover = preview ? leftoverPersonal(preview) : 0;
-  const canWrite = Boolean(preview) && confirmed && leftover === 0 && usage.remaining > 0 && !busy;
-
-  const write = async () => {
-    setBusy('write');
-    setMsg(null);
-    try {
-      const r = await briefAiService.write(recordId, preview, notes);
-      onUsage(r.usage);
-      onWritten(r.text);
-      setMsg({ ok: true, text: 'Gemini đã viết xong. Kiểm tra, sửa lại ở ô bên dưới nếu cần.' });
-    } catch (e) {
-      const u = (e as { usage?: BriefAiUsage }).usage;
-      if (u) onUsage(u);
-      setMsg({ ok: false, text: e instanceof Error ? e.message : 'Gemini chưa viết được, thử lại sau.' });
-    } finally {
-      setBusy('');
-    }
-  };
-
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {Boolean(cvFileName) && (
-          <button type="button" disabled={Boolean(busy)} onClick={fromRecord}
-            className={`${btn} border-slate-300 text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-40`}>
-            <FileText className="w-3.5 h-3.5" /> Dùng CV trong hồ sơ
+          <button type="button" disabled={busy} onClick={fromRecord} className={btn}>
+            <FileText className="w-4 h-4" /> Dùng CV trong hồ sơ
           </button>
         )}
-        <button type="button" disabled={Boolean(busy)} onClick={() => fileInput.current?.click()}
-          className={`${btn} border-slate-300 text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-40`}>
-          <Upload className="w-3.5 h-3.5" /> {cvFileName ? 'Chọn file khác' : 'Chọn file CV'}
+        <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className={btn}>
+          <Upload className="w-4 h-4" /> {source || cvFileName ? 'Chọn file khác' : 'Chọn file CV'}
         </button>
         <input ref={fileInput} type="file" accept=".pdf,.docx" className="hidden"
           onChange={(e) => {
@@ -113,38 +96,42 @@ export const BriefCvPanel: React.FC<{
             e.target.value = '';
             if (f) void load(f, f.name);
           }} />
-        {busy === 'read' && <Loader2 className="w-4 h-4 animate-spin text-slate-400" />}
-        {source && <span className="text-xs text-slate-500">Đã đọc CV. Chỉ đọc trên máy bạn, chưa gửi đi đâu.</span>}
+        {busy ? <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+          : source ? <span className="text-sm text-slate-600 truncate max-w-[16rem]" data-no-i18n>{source}</span>
+            : <span className="text-xs text-slate-400">PDF hoặc .docx</span>}
       </div>
-      <p className="text-xs text-slate-500">PDF hoặc Word (.docx). CV ảnh scan không che được thông tin nên không gửi Gemini.</p>
+      {error && <p className="text-xs text-red-700">{error}</p>}
 
       {preview && (
-        <>
-          <div className="text-xs font-bold text-slate-500 uppercase pt-1">Phần sẽ gửi Gemini (đã che thông tin cá nhân)</div>
-          {summary && <p className="text-xs text-emerald-700">{`Đã che: ${summary}.`}</p>}
-          <textarea ref={area} className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs font-mono" rows={9} value={preview}
-            onChange={(e) => { setPreview(e.target.value); setConfirmed(false); }} data-no-i18n />
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={maskSelected} className={`${btn} border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100`}>
-              Che đoạn đang bôi đen
-            </button>
-            <span className="text-xs text-slate-500">Còn sót thông tin cá nhân thì bôi đen rồi bấm che, hoặc xóa thẳng trong ô.</span>
+        <div className="rounded-md border border-slate-200">
+          <button type="button" onClick={() => setOpen((v) => !v)}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-slate-600 hover:bg-slate-50">
+            <span>{summary ? `Phần sẽ gửi Gemini. Đã che: ${summary}.` : 'Phần sẽ gửi Gemini'}</span>
+            <span className="inline-flex items-center gap-1 text-slate-500">
+              {open ? <>Thu gọn <ChevronUp className="w-3.5 h-3.5" /></> : <>Xem lại <ChevronDown className="w-3.5 h-3.5" /></>}
+            </span>
+          </button>
+          {open && (
+            <div className="border-t border-slate-200 px-3 py-2 space-y-2">
+              <textarea ref={area} className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs text-slate-700 focus:border-slate-400 focus:outline-none" rows={8} value={preview}
+                onChange={(e) => { setPreview(e.target.value); setConfirmed(false); }} data-no-i18n />
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <button type="button" onClick={maskSelected} className="text-xs font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900">
+                  Che đoạn đang bôi đen
+                </button>
+                <span className="text-xs text-slate-400">Còn sót thông tin cá nhân thì bôi đen rồi bấm che, hoặc xóa thẳng trong ô.</span>
+              </div>
+            </div>
+          )}
+          <div className="border-t border-slate-200 px-3 py-2 space-y-1">
+            {leftover > 0 && <p className="text-xs text-red-700">{`Vẫn còn ${leftover} chỗ giống số điện thoại / email / CCCD / link. Che hết mới gửi được.`}</p>}
+            <label className="flex items-start gap-2 text-xs text-slate-700">
+              <input type="checkbox" className="mt-0.5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+              Tôi đã kiểm tra, phần trên không còn họ tên, số điện thoại, email, địa chỉ, CCCD của ứng viên.
+            </label>
           </div>
-          {leftover > 0 && <p className="text-xs text-red-700">{`Vẫn còn ${leftover} chỗ giống số điện thoại / email / CCCD / link. Che hết mới gửi được.`}</p>}
-          <label className="flex items-start gap-2 text-xs text-slate-700">
-            <input type="checkbox" className="mt-0.5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-            Tôi đã kiểm tra, phần trên không còn họ tên, số điện thoại, email, địa chỉ, CCCD của ứng viên.
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" disabled={!canWrite} onClick={write}
-              className={`${btn} border-violet-300 text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-40`}>
-              {busy === 'write' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} Viết theo mẫu
-            </button>
-            <BriefUsageBadge usage={usage} />
-          </div>
-        </>
+        </div>
       )}
-      {msg && <p className={`text-xs ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{msg.text}</p>}
     </div>
   );
 };

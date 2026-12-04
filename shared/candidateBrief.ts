@@ -36,6 +36,14 @@ const bullets = (s: string): string[] =>
     .filter(Boolean);
 
 /** "15000000" → "15 triệu"; "15,5 triệu" / chữ khác giữ nguyên. */
+/** Số tiền chỉ gồm chữ số (có thể đã có dấu chấm/phẩy/khoảng trắng) → nhóm 3 số bằng dấu chấm cho dễ đọc. */
+export function groupThousands(v: string): string {
+  const s = String(v ?? '');
+  if (!/^[\d.,\s]*$/.test(s)) return s;
+  const d = s.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  return d.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
 export function formatSalary(v: string): string {
   const s = String(v ?? '').trim();
   if (!/^\d[\d.,\s]*$/.test(s)) return s;
