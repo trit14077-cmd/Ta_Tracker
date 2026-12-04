@@ -1,0 +1,145 @@
+// Task 37: khung bản điện thoại – nội dung cuộn + thanh điều hướng dưới 5 mục + bảng tài khoản trượt từ dưới lên.
+// TA: Trang chủ, Tìm, Thêm, Lịch, Thông báo. Admin: Số tổng, Tìm, Duyệt, Lịch, Thông báo.
+// Các màn chưa làm (PR sau của task 37) hiện khung trống có nút mở bản máy tính.
+import React, { useEffect, useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { Bell, CalendarDays, ClipboardCheck, Hammer, Home, LayoutDashboard, LogOut, Monitor, Plus, Search, X } from 'lucide-react';
+import type { UserProfile } from '../services/authService.ts';
+import { LangSwitch } from '../i18n.tsx';
+import { EmptyState } from '../components/EmptyState.tsx';
+import { initial, mobileTabs, type MobileTab } from './mobileLogic.ts';
+import { MobileHome } from './MobileHome.tsx';
+
+interface Props {
+  user: UserProfile;
+  onLogout: () => void;
+  onUseDesktop: () => void;
+}
+
+const TAB_META: Record<MobileTab, { label: string; icon: LucideIcon }> = {
+  home: { label: 'Trang chủ', icon: Home },
+  admin_home: { label: 'Số tổng', icon: LayoutDashboard },
+  search: { label: 'Tìm', icon: Search },
+  add: { label: 'Thêm', icon: Plus },
+  approvals: { label: 'Duyệt', icon: ClipboardCheck },
+  calendar: { label: 'Lịch', icon: CalendarDays },
+  notifications: { label: 'Thông báo', icon: Bell },
+};
+
+export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) => {
+  const tabs = mobileTabs(user.role);
+  const [tab, setTab] = useState<MobileTab>(tabs[0]);
+  const [accountOpen, setAccountOpen] = useState(false);
+
+  // Mỗi lần đổi mục: cuộn lên đầu
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
+
+  const openAccount = () => setAccountOpen(true);
+  // Hồ sơ ứng viên trên điện thoại làm ở PR sau – tạm thời mở bản máy tính
+  const openCandidate = () => setTab('search');
+
+  let body: React.ReactNode;
+  if (tab === 'home') {
+    body = <MobileHome user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onGoCalendar={() => setTab('calendar')} onGoStuck={() => setTab('search')} />;
+  } else {
+    body = <Pending title={TAB_META[tab].label} onUseDesktop={onUseDesktop} onOpenAccount={openAccount} user={user} />;
+  }
+
+  return (
+    <div className="min-h-[100dvh] bg-[#F5F7FB] text-slate-900">
+      <main className="pb-[calc(64px+env(safe-area-inset-bottom))]">{body}</main>
+
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[#E2E8F0] bg-white"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        aria-label="Điều hướng chính"
+      >
+        {tabs.map((id) => {
+          const { label, icon: Icon } = TAB_META[id];
+          const on = tab === id;
+          if (id === 'add') {
+            return (
+              <button key={id} type="button" onClick={() => setTab(id)} aria-current={on ? 'page' : undefined} className="flex h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500">
+                <span className="flex h-8 w-10 items-center justify-center rounded-[10px] bg-[#2563EB] text-white"><Icon className="h-5 w-5" /></span>
+                <span className={on ? 'font-bold text-[#2563EB]' : ''}>{label}</span>
+              </button>
+            );
+          }
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              aria-current={on ? 'page' : undefined}
+              className={`flex h-16 flex-1 flex-col items-center justify-center gap-[3px] text-[11px] ${on ? 'font-bold text-[#2563EB]' : 'font-medium text-slate-500'}`}
+            >
+              <Icon className="h-[22px] w-[22px]" />
+              {label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {accountOpen && <AccountSheet user={user} onClose={() => setAccountOpen(false)} onLogout={onLogout} onUseDesktop={onUseDesktop} />}
+    </div>
+  );
+};
+
+/** Màn chưa có trên điện thoại (đang làm ở PR sau). */
+const Pending: React.FC<{ title: string; user: UserProfile; onUseDesktop: () => void; onOpenAccount: () => void }> = ({ title, user, onUseDesktop, onOpenAccount }) => (
+  <>
+    <TopBar title={title} user={user} onOpenAccount={onOpenAccount} />
+    <div className="p-4">
+      <div className="rounded-[14px] border border-[#E2E8F0] bg-white">
+        <EmptyState
+          icon={Hammer}
+          title="Màn này đang được làm cho điện thoại."
+          hint="Trong lúc chờ, bạn dùng bản máy tính để làm việc này."
+          actions={[{ label: 'Xem bản máy tính', icon: Monitor, onClick: onUseDesktop }]}
+        />
+      </div>
+    </div>
+  </>
+);
+
+/** Thanh trên của các màn thường (không phải Trang chủ / Số tổng). */
+export const TopBar: React.FC<{ title: string; user: UserProfile; onOpenAccount: () => void }> = ({ title, user, onOpenAccount }) => (
+  <header className="sticky top-0 z-20 flex items-center gap-2 bg-[#1A2540] px-[18px] pb-3 text-white" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
+    <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{title}</h1>
+    <button type="button" onClick={onOpenAccount} aria-label="Tài khoản" className="flex h-11 w-11 items-center justify-center">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2563EB] font-bold" data-no-i18n>{initial(user.full_name || user.username)}</span>
+    </button>
+  </header>
+);
+
+const AccountSheet: React.FC<{ user: UserProfile; onClose: () => void; onLogout: () => void; onUseDesktop: () => void }> = ({ user, onClose, onLogout, onUseDesktop }) => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const row = 'flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium active:bg-slate-100';
+  return (
+    <div className="fixed inset-0 z-40 flex flex-col justify-end bg-slate-900/40" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="Tài khoản" className="rounded-t-[22px] bg-white px-4 pt-2" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
+        <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-slate-300" />
+        <div className="flex items-center gap-3 px-1 py-2">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#2563EB] text-lg font-bold text-white" data-no-i18n>{initial(user.full_name || user.username)}</span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-bold" data-no-i18n>{user.full_name || user.username}</div>
+            <div className="text-[13px] text-slate-600">{user.role === 'admin' ? 'Admin' : <span data-no-i18n>{user.pic_code || 'PIC'}</span>}</div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Đóng" className="flex h-11 w-11 items-center justify-center text-slate-500"><X className="h-5 w-5" /></button>
+        </div>
+        <div className="flex items-center justify-between px-3 py-2">
+          <span className="text-[15px] font-medium">Ngôn ngữ</span>
+          <LangSwitch variant="pill" />
+        </div>
+        <button type="button" className={row} onClick={onUseDesktop}><Monitor className="h-5 w-5 text-slate-500" />Xem bản máy tính</button>
+        <button type="button" className={`${row} text-red-700`} onClick={onLogout}><LogOut className="h-5 w-5" />Đăng xuất</button>
+      </div>
+    </div>
+  );
+};
