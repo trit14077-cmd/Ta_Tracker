@@ -19,12 +19,41 @@ export function useHeroKpis(kpis: HeroKpi[] | undefined): void {
   useEffect(() => () => set(undefined), [set]);
 }
 
-export const PageHero: React.FC<{ title: string; description?: string; kpis?: HeroKpi[] }> = ({ title, description, kpis }) => (
+/**
+ * Chỗ trống trong đầu trang để một màn hình đặt khối riêng lên ảnh nền (vd. 6 thẻ bước tuyển của màn Ứng viên),
+ * giống tab Tổng quan đặt thẻ kính mờ trên ảnh. App.tsx giữ phần tử và cờ "đang dùng".
+ */
+export const HeroSlotContext = createContext<{ el: HTMLElement | null; setFilled: (on: boolean) => void }>({
+  el: null,
+  setFilled: () => {},
+});
+
+/** Trả về phần tử để createPortal vào đầu trang; trong lúc màn hình còn mở, đầu trang dùng nền liền như Tổng quan. */
+export function useHeroSlot(): HTMLElement | null {
+  const { el, setFilled } = useContext(HeroSlotContext);
+  useEffect(() => {
+    setFilled(true);
+    return () => setFilled(false);
+  }, [setFilled]);
+  return el;
+}
+
+export const PageHero: React.FC<{
+  title: string;
+  description?: string;
+  kpis?: HeroKpi[];
+  /** Phần tử chỗ trống (HeroSlotContext); filled = có màn hình đang đặt khối vào. */
+  slotRef?: (el: HTMLDivElement | null) => void;
+  filled?: boolean;
+}> = ({ title, description, kpis, slotRef, filled }) => (
   <section
     // Tràn sát thanh trên cùng và sidebar: bù padding p-3 md:p-6 của <main> (App.tsx).
-    className="-mx-3 -mt-3 md:-mx-6 md:-mt-6 mb-3 md:mb-4 px-3 md:px-6 pt-5 md:pt-6 pb-10 md:pb-12 text-white bg-cover bg-[center_38%]"
+    className={`-mx-3 -mt-3 md:-mx-6 md:-mt-6 mb-3 md:mb-4 px-3 md:px-6 pt-5 md:pt-6 ${filled ? 'pb-5 md:pb-6' : 'pb-10 md:pb-12'} text-white bg-cover bg-[center_38%]`}
     style={{
-      backgroundImage: `linear-gradient(180deg, rgba(245,248,250,0) 72%, rgba(245,248,250,1) 100%), linear-gradient(180deg, rgba(16,32,94,1) 0%, rgba(16,32,94,0) 30%), linear-gradient(90deg, rgba(16,32,94,.88) 0%, rgba(16,32,94,.6) 45%, rgba(16,32,94,.25) 100%), url(${buildingUrl})`,
+      // Có khối thẻ trên ảnh: nền liền tới mép dưới như Tổng quan (OverviewHome.tsx), không mờ dần vào nền trang.
+      backgroundImage: filled
+        ? `linear-gradient(180deg, rgba(16,32,94,1) 0%, rgba(16,32,94,0) 26%), linear-gradient(90deg, rgba(16,32,94,.84) 0%, rgba(16,32,94,.55) 45%, rgba(16,32,94,.2) 100%), url(${buildingUrl})`
+        : `linear-gradient(180deg, rgba(245,248,250,0) 72%, rgba(245,248,250,1) 100%), linear-gradient(180deg, rgba(16,32,94,1) 0%, rgba(16,32,94,0) 30%), linear-gradient(90deg, rgba(16,32,94,.88) 0%, rgba(16,32,94,.6) 45%, rgba(16,32,94,.25) 100%), url(${buildingUrl})`,
     }}
   >
     <h2 className="text-2xl md:text-[28px] font-extrabold leading-tight tracking-[-0.02em]">{title}</h2>
@@ -39,6 +68,7 @@ export const PageHero: React.FC<{ title: string; description?: string; kpis?: He
         ))}
       </div>
     )}
+    <div ref={slotRef} className={filled ? 'mt-5' : 'hidden'} />
   </section>
 );
 
