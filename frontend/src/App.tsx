@@ -35,6 +35,7 @@ import { AuditPurgeCard } from './components/AuditPurgeCard.tsx';
 import { DropdownAdminView } from './components/DropdownAdminView.tsx';
 import { HrFormConfigCard } from './components/HrFormConfigCard.tsx';
 import { StuckRulesCard } from './components/StuckRulesCard.tsx';
+import { BriefAiCard } from './components/BriefAiCard.tsx';
 import { ImportExcelView } from './components/ImportExcelView.tsx';
 import { ApplicationsInbox } from './components/ApplicationsInbox.tsx';
 import { SeatRequestsView } from './components/SeatRequestsView.tsx';
@@ -713,6 +714,7 @@ export default function App() {
               <DropdownAdminView dropdowns={dropdowns} onRefresh={loadDropdowns} />
               <HrFormConfigCard />
               <StuckRulesCard />
+              <BriefAiCard />
             </>
           ) : activeTab === 'rehire' && user.role === 'admin' ? (
             <RehireAdminView onOpenCandidate={openCandidateById} />
