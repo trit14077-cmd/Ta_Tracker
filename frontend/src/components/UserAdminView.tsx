@@ -112,7 +112,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
   return (
     <div className="space-y-5">
       {!limited && (
-        <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-slate-600">
             Thư mục Drive: mỗi TA một thư mục theo mã PIC, Intern dùng chung, cộng "TA Tracker Nhật ký". Bấm để tạo sẵn (không đụng tới file đã có).
           </p>
@@ -127,7 +127,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
         </div>
       )}
       {/* Create Account Form */}
-      <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-5 space-y-4">
         <div>
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <Users className="w-5 h-5 text-blue-600" />
@@ -286,7 +286,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
       )}
 
       {/* Users Table */}
-      <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">

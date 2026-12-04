@@ -36,14 +36,14 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 );
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 type EditState = Pick<ReferralSource, 'referrer_name' | 'referrer_emp_id' | 'referrer_rank' | 'referrer_dc' | 'referrer_status' | 'referrer_last_day'
   | 'disciplinary' | 'candidate_eligible' | 'referrer_eligible' | 'note'>;
 
 const th = 'px-3 py-2 font-medium whitespace-nowrap bg-slate-50 text-slate-600';
-const box = 'bg-white border border-slate-200 rounded-lg overflow-auto';
+const box = 'bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto';
 
 type PersonRow = { emp: string; name: string; dc: string; amount: number };
 const People: React.FC<{ title: string; head: string; nameHead: string; rows: PersonRow[]; total: number }> = ({ title, head, nameHead, rows, total }) => (
@@ -360,7 +360,7 @@ export const BonusReferralPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: 
       </div>
 
       {show === 'calc' && <ReferralCalc lines={result.lines} period={period} periods={periods} allLines={lines} />}
-      <div className={`bg-white border border-slate-200 rounded-lg overflow-auto ${show === 'calc' ? 'hidden' : ''}`}>
+      <div className={`bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto ${show === 'calc' ? 'hidden' : ''}`}>
         <table className="min-w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr className="border-b border-slate-200">

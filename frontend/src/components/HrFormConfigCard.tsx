@@ -23,7 +23,7 @@ export const HrFormConfigCard: React.FC = () => {
   };
   if (!hrCfg) return null;
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 mt-4">
+    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 mt-4">
       <h3 className="text-sm font-bold text-slate-900">Form thông tin nhân viên (Google Form của công ty)</h3>
       <p className="text-xs text-slate-600 mt-1">
         Nút “Link form” trong hồ sơ ứng viên đã đạt vòng 2 sao chép link này. Khi mở form thông tin nhân sự, hệ thống tự tìm câu trả lời của ứng viên trong sheet trả lời theo SĐT, rồi theo CCCD, và điền sẵn các ô còn trống. Sheet phải được chia sẻ (quyền xem) cho tài khoản Google chạy hệ thống.

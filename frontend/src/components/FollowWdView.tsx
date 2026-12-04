@@ -297,7 +297,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   };
 
   // ---------- shared pieces
-  const selectCls = 'h-10 px-3 text-[13px] border border-[#ECEEF2] rounded-xl bg-white text-[#111827] focus:outline-none focus:border-[#92EEFF]';
+  const selectCls = 'h-10 px-3 text-[13px] border border-[#ECEEF2] rounded-xl bg-white text-[#111827] focus:outline-none focus:border-[#10205E]';
   const card = 'bg-white rounded-2xl border border-[#ECEEF2] shadow-[0_1px_2px_rgba(17,24,39,0.04),0_6px_20px_rgba(17,24,39,0.05)]';
 
   const Filters = (

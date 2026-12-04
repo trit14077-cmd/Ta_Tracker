@@ -259,13 +259,13 @@ const FlowTab: React.FC<{
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-3 items-start">
-        <div className="bg-white border border-slate-200 rounded-lg p-2 overflow-x-auto">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-2 overflow-x-auto">
           {layout.nodes.length === 0
             ? <div className="text-xs text-slate-500 p-4">Luồng này chưa có bước nào.</div>
             : <InterviewSwimlane layout={layout} selectedId={selected} onSelect={setSelected} />}
         </div>
 
-        <aside className="bg-white border border-slate-200 rounded-lg p-3 space-y-3 lg:sticky lg:top-2">
+        <aside className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-3 lg:sticky lg:top-2">
           {!sel ? (
             <div className="text-xs text-slate-500">Chọn một bước trên sơ đồ để xem chi tiết.</div>
           ) : (
@@ -644,7 +644,7 @@ const MatrixTab: React.FC<{
           onDone={(msg) => { setReplacing(false); setNotice({ ok: true, text: msg }); void onChanged(); }} />
       )}
       {rows.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-lg">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm">
           <EmptyState
             kind={isAdmin ? 'empty' : 'no_access'}
             icon={Workflow}
@@ -654,7 +654,7 @@ const MatrixTab: React.FC<{
           />
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>

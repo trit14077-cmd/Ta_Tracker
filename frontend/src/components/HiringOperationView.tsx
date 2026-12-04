@@ -246,7 +246,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
       {loading ? (
         <div className="text-xs text-slate-500 p-4">Đang tải...</div>
       ) : rows.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-lg">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm">
           <EmptyState
             kind={isAdmin ? 'empty' : 'no_access'}
             icon={Building2}
@@ -261,7 +261,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
           onAddSameSite={(r) => setForm({ id: null, init: { ...emptyHoInput(), dept: r.dept, region: r.region, site: r.site, address: r.address, map_link: r.map_link } })}
           onDelete={askDelete} />
       ) : (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>

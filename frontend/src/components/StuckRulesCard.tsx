@@ -52,7 +52,7 @@ export const StuckRulesCard: React.FC = () => {
   );
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 mt-4">
+    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 mt-4">
       <h3 className="text-sm font-bold text-slate-900">Ngưỡng hồ sơ kẹt</h3>
       <p className="text-xs text-slate-600 mt-1">
         Hồ sơ nằm ở một bước chờ quá số ngày dưới đây thì hiện cờ cam "Kẹt", vào chuông và trang chủ. Chờ quá số ngày "treo" thì

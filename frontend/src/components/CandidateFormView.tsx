@@ -745,7 +745,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Top Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           {onCancel && (
             <button
@@ -968,7 +968,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       </datalist>
 
       {/* Step tabs */}
-      <div className="bg-white border border-slate-200 rounded-lg p-2 flex flex-wrap gap-1.5">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-2 flex flex-wrap gap-1.5">
         {SECTIONS.map((section) => {
           const failLocked = failedAt !== null && section.id > FAIL_SECTION[failedAt];
           const notYet = !failLocked && notReached(section.id);
@@ -1506,7 +1506,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
 
       {/* Bottom Sticky Action Bar */}
       {canEdit && (
-        <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-slate-600">
             {isDirty ? (
               <span className="text-amber-700 font-medium">

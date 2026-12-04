@@ -39,7 +39,7 @@ export const AuditPurgeCard: React.FC = () => {
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
       <div>
         <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
           <Archive className="w-4 h-4 text-slate-600" /> Lưu trữ nhật ký cũ (chỉ Admin)

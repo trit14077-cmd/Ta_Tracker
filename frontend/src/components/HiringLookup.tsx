@@ -61,7 +61,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
   );
 
   if (list.length === 0) {
-    return <div className="bg-white border border-slate-200 rounded-lg p-6 text-center text-xs text-slate-600">Không có vị trí nào khớp bộ lọc.</div>;
+    return <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-6 text-center text-xs text-slate-600">Không có vị trí nào khớp bộ lọc.</div>;
   }
 
   const r = selected;
@@ -73,7 +73,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
 
   return (
     <div className="grid md:grid-cols-[minmax(280px,340px)_1fr] gap-4 items-start">
-      <div className={`bg-white border border-slate-200 rounded-lg overflow-y-auto md:max-h-[calc(100vh-14rem)] ${mobileOpen ? 'hidden md:block' : ''}`}>
+      <div className={`bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-y-auto md:max-h-[calc(100vh-14rem)] ${mobileOpen ? 'hidden md:block' : ''}`}>
         {groups.map((g) => (
           <section key={g.site}>
             <h3 className="sticky top-0 z-10 bg-white px-4 pt-3 pb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{g.site}</h3>
@@ -103,7 +103,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
       </div>
 
       {r && (
-        <article className={`bg-white border border-slate-200 rounded-lg p-5 md:p-6 space-y-6 md:max-h-[calc(100vh-14rem)] md:overflow-y-auto ${mobileOpen ? '' : 'hidden md:block'}`}>
+        <article className={`bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-5 md:p-6 space-y-6 md:max-h-[calc(100vh-14rem)] md:overflow-y-auto ${mobileOpen ? '' : 'hidden md:block'}`}>
           <button type="button" onClick={() => setMobileOpen(false)} className="md:hidden inline-flex items-center gap-1 text-xs text-blue-700">
             <ArrowLeft className="w-3.5 h-3.5" /> Danh sách
           </button>

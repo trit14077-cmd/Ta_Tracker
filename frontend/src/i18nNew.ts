@@ -1659,6 +1659,10 @@ export const NEW_EN: Record<string, string> = {
   'Vị trí, site, phòng ban, lương...': 'Position, site, department, salary...',
   'Ban, vị trí, QL, mã ghế…': 'Unit, position, manager, seat code…',
   'Mã, Emp ID, tên, vị trí, site…': 'Code, Emp ID, name, position, site…',
+  // Giao diện mới: nhóm Tuyển dụng
+  'Đang hiện': 'Shown',
+  'Chưa xong': 'Open',
+  'Quá hạn': 'Overdue',
   // Task 31: khung brief một cột
   'CV ứng viên': 'Candidate CV',
   'PDF hoặc .docx': 'PDF or .docx',
