@@ -1645,7 +1645,6 @@ export const NEW_EN: Record<string, string> = {
   // Giao diện mới: nhóm Báo cáo
   'Năm': 'Year',
   'Tuần': 'Week',
-feat/ui-ops-group
   // Giao diện mới: nhóm Vận hành
   'Tìm kiếm': 'Search',
   'Vị trí đang xem': 'Positions in view',
@@ -1660,7 +1659,6 @@ feat/ui-ops-group
   'Vị trí, site, phòng ban, lương...': 'Position, site, department, salary...',
   'Ban, vị trí, QL, mã ghế…': 'Unit, position, manager, seat code…',
   'Mã, Emp ID, tên, vị trí, site…': 'Code, Emp ID, name, position, site…',
- main
   // Task 31: khung brief một cột
   'CV ứng viên': 'Candidate CV',
   'PDF hoặc .docx': 'PDF or .docx',
