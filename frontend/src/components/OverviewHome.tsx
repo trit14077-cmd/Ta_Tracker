@@ -17,6 +17,7 @@ import {
 } from './overviewCalc.ts';
 import { greetingByHour } from './LoginScreen.tsx';
 import { EmptyState } from './EmptyState.tsx';
+import { TH, TH_R } from './ui.tsx';
 import buildingUrl from '../assets/supra-building.jpg';
 
 export type OverviewTarget = 'tasks' | 'calendar' | 'ffm' | 'seat_codes' | 'droplist' | 'follow_wd';
@@ -499,11 +500,11 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
               <table className="w-full min-w-[440px] text-[13px]">
                 <thead>
                   <tr className="text-left text-xs text-[#56607F]">
-                    <th scope="col" className="px-1.5 py-2 font-semibold">Site</th>
-                    <th scope="col" className="px-1.5 py-2 text-right font-semibold">Request</th>
-                    <th scope="col" className="px-1.5 py-2 text-right font-semibold">Actual</th>
-                    <th scope="col" className="w-[36%] px-1.5 py-2 font-semibold">FFM/RQ</th>
-                    <th scope="col" className="px-1.5 py-2 text-right font-semibold">GAP</th>
+                    <th scope="col" className={TH}>Site</th>
+                    <th scope="col" className={TH_R}>Request</th>
+                    <th scope="col" className={TH_R}>Actual</th>
+                    <th scope="col" className={`w-[36%] ${TH}`}>FFM/RQ</th>
+                    <th scope="col" className={TH_R}>GAP</th>
                   </tr>
                 </thead>
                 <tbody data-no-i18n>
