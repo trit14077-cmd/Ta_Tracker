@@ -9,6 +9,7 @@ import {
   Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown, LayoutDashboard, Smartphone, BriefcaseBusiness,
 } from 'lucide-react';
 import { OverviewHome } from './components/OverviewHome.tsx';
+import { SEG, segBtn } from './components/ui.tsx';
 import logoUrl from './assets/the-supra-logo.png';
 import { LoginScreen } from './components/LoginScreen.tsx';
 // Task 37: giao diện điện thoại riêng
@@ -662,7 +663,7 @@ export default function App() {
                     />
                   </label>
                 )}
-                <div role="tablist" aria-label="Kiểu xem danh sách ứng viên" className="inline-flex p-0.5 rounded-lg border border-slate-200 bg-white shadow-sm">
+                <div role="tablist" aria-label="Kiểu xem danh sách ứng viên" className={SEG}>
                   {([
                     ['table', 'Bảng', Table2],
                     ['kanban', 'Kanban', SquareKanban],
@@ -675,9 +676,7 @@ export default function App() {
                         role="tab"
                         aria-selected={on}
                         onClick={() => chooseCandView(key)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
-                          on ? 'bg-[#10205E] text-white' : 'text-slate-600 hover:bg-slate-100'
-                        }`}
+                        className={segBtn(on)}
                       >
                         <Icon className="w-3.5 h-3.5" /> {label}
                       </button>

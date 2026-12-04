@@ -7,7 +7,7 @@ import type { DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { isoWeekKey } from '../../../shared/opsRules.ts';
 
-import { BTN } from './ui.tsx';
+import { BTN, SEG, segBtn } from './ui.tsx';
 const TYPES: { key: string; label: string }[] = [
   { key: 'day', label: 'Ngày' },
   { key: 'week', label: 'Tuần' },
@@ -74,9 +74,11 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   return (
     <div className="space-y-4">
       <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
-        {TYPES.map((t) => (
-          <button key={t.key} type="button" onClick={() => { setType(t.key); setKey(currentKey(t.key)); }} className={`h-9 px-3.5 text-sm font-medium rounded-lg border ${type === t.key ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-[#D5DBE6] text-[#10205E] bg-white hover:bg-slate-50'}`}>{t.label}</button>
-        ))}
+        <div className={SEG}>
+          {TYPES.map((t) => (
+            <button key={t.key} type="button" onClick={() => { setType(t.key); setKey(currentKey(t.key)); }} className={segBtn(type === t.key)}>{t.label}</button>
+          ))}
+        </div>
         {type === 'day' && <input type="date" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={input} />}
         {type === 'week' && <input type="week" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={input} />}
         {type === 'month' && <input type="month" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={input} />}

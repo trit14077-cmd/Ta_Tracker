@@ -43,6 +43,17 @@ export const FilterActions: React.FC<{ children: React.ReactNode }> = ({ childre
   <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>
 );
 
+/** Nhóm nút bật/tắt (chọn một trong vài chế độ xem): khung viền chung, nút đang chọn nền royal. Dùng: <div className={SEG}> + segBtn(on). */
+export const SEG = 'inline-flex flex-wrap p-0.5 gap-0.5 rounded-lg border border-[#D5DBE6] bg-white';
+export function segBtn(on: boolean): string {
+  return `inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${on ? 'bg-[#10205E] text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+}
+
+/** Chip lọc chọn một (ví dụ chọn tháng): nút tròn rời nhau, đang chọn nền royal. */
+export function chipBtn(on: boolean): string {
+  return `h-8 px-3 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap ${on ? 'bg-[#10205E] text-white border-[#10205E]' : 'bg-white text-slate-600 border-[#D5DBE6] hover:bg-slate-50'}`;
+}
+
 /** Tab con gạch chân xanh royal. */
 export function subTab(on: boolean): string {
   return `px-3 py-2 text-sm border-b-2 -mb-px transition-colors ${on ? 'border-[#10205E] text-[#10205E] font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'}`;

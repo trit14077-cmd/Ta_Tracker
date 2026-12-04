@@ -2,6 +2,7 @@
 // report_sources (cùng quy tắc periodSeries/sourceSeries) thay cho tính trên mảng dòng. Kỳ vẫn do usePeriods tạo.
 import React, { useEffect, useMemo, useState } from 'react';
 import { reportService, type OptionKey, type ReportFilters } from '../services/reportService.ts';
+import { SEG, segBtn } from './ui.tsx';
 import {
   Gran,
   MIN_SAMPLE,
@@ -40,9 +41,9 @@ const LINES: { key: 'leads' | 'r1' | 'lu' | 'su' | 'r2'; label: string; color: s
 
 function GranToggle({ gran, set }: { gran: Gran; set: (g: Gran) => void }) {
   return (
-    <div className="inline-flex rounded-full border border-[#ECEEF2] bg-slate-50 p-0.5">
+    <div className={SEG}>
       {(['month', 'week'] as Gran[]).map((g) => (
-        <button key={g} type="button" onClick={() => set(g)} className={`px-3 h-7 rounded-full text-[12px] font-bold ${gran === g ? 'bg-[#10205E] text-white' : 'text-slate-600'}`}>
+        <button key={g} type="button" onClick={() => set(g)} className={segBtn(gran === g)}>
           {g === 'month' ? 'MoM' : 'WoW'}
         </button>
       ))}
@@ -285,9 +286,9 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
           <h3 className="font-bold text-[15px]">Performance theo TA</h3>
           <span className="text-[12px] text-slate-500">OB và các bước funnel theo kỳ</span>
           <div className="ml-auto flex items-center gap-2">
-            <div className="inline-flex rounded-full border border-[#ECEEF2] bg-slate-50 p-0.5">
+            <div className={SEG}>
               {([['site', '× DC'], ['source', '× Source']] as ['site' | 'source', string][]).map(([k, l]) => (
-                <button key={k} type="button" onClick={() => { setDim(k); setPick(''); }} className={`px-3 h-7 rounded-full text-[12px] font-bold ${dim === k ? 'bg-[#10205E] text-white' : 'text-slate-600'}`}>{l}</button>
+                <button key={k} type="button" onClick={() => { setDim(k); setPick(''); }} className={segBtn(dim === k)}>{l}</button>
               ))}
             </div>
             <select value={pick} onChange={(e) => setPick(e.target.value)} className="h-8 px-2 border border-[#ECEEF2] rounded-lg text-[12.5px] bg-white max-w-[190px]">

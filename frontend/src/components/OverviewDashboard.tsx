@@ -3,7 +3,7 @@
 // cùng quy tắc – supabase/tests/report_parity_test.sql). Bộ lọc gửi lên server; thứ tự khi bằng nhau theo tên.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, RefreshCw, SlidersHorizontal } from 'lucide-react';
-import { BTN } from './ui.tsx';
+import { BTN, SEG, chipBtn, segBtn } from './ui.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { TaCharts } from './TaCharts.tsx';
 import { LossReasonsChart } from './LossReasonsChart.tsx';
@@ -294,7 +294,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
     const rr = rates(t);
     const er30Low = rr.er30 !== null && rr.er30 < THRESH.er30;
     return (
-      <tr key={name} className={isTot ? 'bg-slate-50 font-extrabold' : 'border-t border-slate-100'}>
+      <tr key={name} className={isTot ? 'bg-slate-50 font-extrabold border-t border-[#E6EAF1]' : 'border-t border-[#EEF1F6] hover:bg-slate-50'}>
         <td className="px-3 py-2 text-left whitespace-nowrap font-semibold">{name}</td>
         {[t.leads, t.r1, t.lu, t.su, t.r2, t.ob].map((v, i) => <td key={i} className="px-2 py-2 text-center">{fmtN(v)}</td>)}
         <td className="px-2 py-2 text-center border-l border-slate-200">{fmtN(t.er)}</td>
@@ -554,14 +554,14 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
             <div className={`${card} p-5`}>
               <div className="flex items-center gap-3 flex-wrap mb-3">
                 <h3 className="font-bold text-[15px]">Hiệu suất tuyển dụng theo tháng</h3>
-                <div className="inline-flex rounded-full border border-[#ECEEF2] bg-slate-50 p-0.5">
+                <div className={SEG}>
                   {([['pic', 'TA'], ['source', 'Source'], ['subSource', 'Sub_Source'], ['site', 'Site'], ['position', 'Position']] as const).map(([k, l]) => (
-                    <button key={k} type="button" onClick={() => setPerfDim(k)} className={`px-3 h-7 rounded-full text-[12px] font-bold ${perfDim === k ? 'bg-[#10205E] text-white' : 'text-slate-600'}`}>{l}</button>
+                    <button key={k} type="button" onClick={() => setPerfDim(k)} className={segBtn(perfDim === k)}>{l}</button>
                   ))}
                 </div>
                 <div className="flex flex-wrap gap-1.5 ml-auto">
                   {['all', ...months].map((m) => (
-                    <button key={m} type="button" onClick={() => setPerfMonth(m)} className={`px-3 h-8 rounded-full text-[12px] font-bold border ${perfMonth === m ? 'bg-[#10205E] text-white border-[#10205E]' : 'bg-white text-slate-600 border-[#ECEEF2] hover:bg-slate-50'}`}>
+                    <button key={m} type="button" onClick={() => setPerfMonth(m)} className={chipBtn(perfMonth === m)}>
                       {m === 'all' ? 'Tất cả' : monthLabel(m)}
                     </button>
                   ))}
@@ -570,7 +570,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
               {perfList.length === 0 ? (
                 <ReportEmpty />
               ) : (
-                <div className="overflow-auto max-h-[560px] rounded-xl border border-[#ECEEF2]">
+                <div className="overflow-auto max-h-[560px] rounded-xl border border-[#E6EAF1]">
                   <table className="w-full text-[12.5px]">
                     <thead className="sticky top-0 z-[1]">
                       <tr className="text-xs text-slate-500 bg-slate-50">

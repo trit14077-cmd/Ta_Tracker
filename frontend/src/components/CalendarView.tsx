@@ -6,7 +6,7 @@ import type { DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { EVENT_TYPES, addDays } from '../../../shared/opsRules.ts';
 
-import { BTN } from './ui.tsx';
+import { BTN, SEG, segBtn } from './ui.tsx';
 type Mode = 'month' | 'week' | 'day' | 'agenda';
 type Kind = CalendarEvent['kind'];
 const MODES: { key: Mode; label: string }[] = [
@@ -208,9 +208,9 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
             ))}
           </select>
         )}
-        <div className="ml-auto flex gap-1">
+        <div className={`ml-auto ${SEG}`}>
           {MODES.map((m) => (
-            <button key={m.key} type="button" onClick={() => setMode(m.key)} className={`h-9 px-3.5 text-sm font-medium rounded-lg border ${mode === m.key ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-[#D5DBE6] text-[#10205E] bg-white hover:bg-slate-50'}`}>{m.label}</button>
+            <button key={m.key} type="button" onClick={() => setMode(m.key)} className={segBtn(mode === m.key)}>{m.label}</button>
           ))}
         </div>
       </div>

@@ -2,7 +2,7 @@
 //  - Tab "Danh sách kỳ": mọi hồ sơ có OBD trong kỳ, đủ / thiếu điều kiện và lý do, thông tin nhân sự, giấy tờ. TA sửa trước ngày 25.
 //  - Tab "Đã chốt": ảnh chụp lúc chốt (gửi CnB), CnB kiểm hồ sơ (thay tab "C&B check HS Tháng N"), xuất Excel.
 // Quy tắc: shared/cnbRules.ts; template: shared/cnbTemplate.ts; dữ liệu: cnbService (migration 0040).
-import { BTN, FIELD, FilterField } from './ui.tsx';
+import { BTN, FIELD, FilterField, SEG, segBtn } from './ui.tsx';
 import { useHeroKpis } from './PageHero.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Download, Lock, LockOpen, Plus, RefreshCw, Trash2 } from 'lucide-react';
@@ -275,10 +275,10 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
       </div>
 
       <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
-        <div className="inline-flex rounded-lg bg-slate-100 p-1">
+        <div className={SEG}>
           {(['preview', 'locked'] as Tab[]).map((t) => (
             <button key={t} type="button" onClick={() => setTab(t)}
-              className={`px-3 h-8 rounded-md text-sm ${tab === t ? 'bg-[#10205E] text-white font-semibold' : 'text-slate-600 hover:text-slate-900'}`}>
+              className={segBtn(tab === t)}>
               {t === 'preview' ? `Danh sách kỳ (${rows.length})` : `Đã chốt (${items.length})`}
             </button>
           ))}

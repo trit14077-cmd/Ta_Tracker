@@ -7,7 +7,7 @@ import type { UserProfile } from '../services/authService.ts';
 import { TASK_PRIORITIES, TASK_TYPES } from '../../../shared/opsRules.ts';
 import { CandidateTodoPanel } from './CandidateTodoPanel.tsx';
 
-import { BTN } from './ui.tsx';
+import { BTN, SEG, segBtn } from './ui.tsx';
 export const fmtIso = (iso: string) => (iso ? iso.split('-').reverse().join('/') : '');
 const PRIO_CLS: Record<string, string> = { Cao: 'text-red-700 bg-red-50', 'Trung bình': 'text-amber-700 bg-amber-50', Thấp: 'text-slate-600 bg-slate-100' };
 
@@ -172,9 +172,9 @@ export const TasksView: React.FC<{ user: UserProfile; onOpenCandidate: (id: numb
         <p className="text-xs text-slate-500 mt-2">Việc gắn với một ứng viên thì thêm ở mục “Công việc” trong cửa sổ chi tiết hồ sơ.</p>
       </div>
       <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4">
-        <div className="flex flex-wrap gap-2 mb-3">
+        <div className={`${SEG} mb-3`}>
           {VIEWS.filter((v) => !v.adminOnly || user.role === 'admin').map((v) => (
-            <button key={v.key} type="button" onClick={() => setView(v.key)} className={`h-9 px-3.5 text-sm font-medium rounded-lg border ${view === v.key ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-[#D5DBE6] text-[#10205E] bg-white hover:bg-slate-50'}`}>
+            <button key={v.key} type="button" onClick={() => setView(v.key)} className={segBtn(view === v.key)}>
               {v.label}
             </button>
           ))}
