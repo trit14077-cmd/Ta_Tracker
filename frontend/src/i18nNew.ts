@@ -1729,6 +1729,8 @@ export const NEW_EN: Record<string, string> = {
   'Không có hồ sơ nào khớp bộ lọc': 'No records match the filters',
   'Form đã gửi': 'Forms sent',
   'Thông tin nhân sự còn thiếu': 'Missing HR information',
+  'Gợi ý: Nhấp đúp vào một dòng để xem toàn bộ thông tin.': 'Tip: double-click a row to see all of its information.',
+  'Trang sau': 'Next page',
   'Đủ': 'Complete',
   'Chưa có yêu cầu nào. Bấm “Thêm yêu cầu” để bắt đầu.': 'No requests yet. Click “Add request” to start.',
   'Chưa có yêu cầu nào. Admin hoặc TA sẽ nhập yêu cầu tuyển dụng.': 'No requests yet. An admin or TA will enter hiring requests.',
