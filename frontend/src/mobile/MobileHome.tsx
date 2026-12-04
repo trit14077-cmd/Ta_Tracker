@@ -1,7 +1,7 @@
 // Task 37: Trang chủ TA trên điện thoại – 3 số (việc hôm nay, quá hạn, hồ sơ kẹt), danh sách việc hôm nay, hồ sơ kẹt lâu nhất.
 // Cùng nguồn dữ liệu với Tổng quan bản máy tính (opsService, stuckService) nên cùng quyền.
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, Check, ChevronRight, RefreshCw } from 'lucide-react';
+import { CalendarClock, Check, ChevronRight, Inbox, RefreshCw } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
 import { opsService } from '../services/opsService.ts';
 import { stuckService, STUCK_STATE_LABEL, type StuckItem } from '../services/stuckService.ts';
@@ -18,6 +18,9 @@ interface Props {
   onOpenCandidate: (id: number) => void;
   onGoCalendar: () => void;
   onGoStuck: () => void;
+  /** Phần 4: số đơn ứng tuyển online mới (từ khung) và mở màn Đơn ứng tuyển. */
+  newApps: number;
+  onGoApplications: () => void;
 }
 
 interface Data {
@@ -29,7 +32,7 @@ interface Data {
   stuckItems: StuckItem[];
 }
 
-export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandidate, onGoCalendar, onGoStuck }) => {
+export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandidate, onGoCalendar, onGoStuck, newApps, onGoApplications }) => {
   const { t } = useLang();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
@@ -86,6 +89,14 @@ export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandida
           <Kpi value={data?.lateCount} label="Quá hạn" color="#B91C1C" />
           <Kpi value={data?.stuckCount} label="Hồ sơ kẹt" color="#C2410C" onClick={onGoStuck} />
         </div>
+
+        {newApps > 0 && (
+          <button type="button" onClick={onGoApplications} className="flex min-h-[52px] items-center gap-3 rounded-[14px] border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-2.5 text-left">
+            <Inbox className="h-5 w-5 shrink-0 text-[#2563EB]" />
+            <span className="min-w-0 flex-1 text-[14px] font-semibold text-slate-900">{`${newApps} đơn ứng tuyển online mới`}</span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+          </button>
+        )}
 
         <div className="flex items-center justify-between">
           <h2 className="text-[13px] font-bold tracking-[0.2px]">Việc hôm nay</h2>
