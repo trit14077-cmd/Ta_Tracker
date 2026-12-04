@@ -69,9 +69,11 @@ interface Props {
   /** Clicking a card or a line: show only those candidates (clicking it again shows everyone). */
   onSelectBox: (box: BoardCol) => void;
   onSelectSub: (sub: string) => void;
+  /** Báo số chính lên màn hình cha (thẻ số trên đầu trang, giao diện mới). */
+  onCounts?: (c: { lead: number; interviewing: number; ob: number } | null) => void;
 }
 
-export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, onMoved, activeBox, activeSub, onSelectBox, onSelectSub }) => {
+export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, onMoved, activeBox, activeSub, onSelectBox, onSelectSub, onCounts }) => {
   const [counts, setCounts] = useState<Record<string, { total: number; failed: number }> | null>(() => candidateService.peekBoardCounts(pic)?.counts || null);
   const [subs, setSubs] = useState<Record<string, number> | null>(() => candidateService.peekBoardCounts(pic)?.subs || null);
   const [over, setOver] = useState('');
@@ -99,6 +101,20 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
   useEffect(() => {
     load();
   }, [load, refreshKey]);
+
+  useEffect(() => {
+    if (!onCounts) return;
+    if (!counts) {
+      onCounts(null);
+      return;
+    }
+    // Đang phỏng vấn = R1 + SU + LU (chưa có kết quả vòng 2).
+    onCounts({
+      lead: counts.lead?.total ?? 0,
+      interviewing: (counts.r1?.total ?? 0) + (subs?.su ?? 0) + (subs?.lu ?? 0),
+      ob: counts.ob?.total ?? 0,
+    });
+  }, [counts, subs, onCounts]);
 
   const flash = (type: 'ok' | 'err', text: string) => {
     setMsg({ type, text });

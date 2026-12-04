@@ -1,10 +1,23 @@
 // Đầu trang có ảnh nền cho mọi tab (sếp yêu cầu 04/12: giống tab Tổng quan, OverviewHome.tsx).
 // Ảnh tòa nhà phủ xanh royal #10205E: đậm ở mép trên (nối thanh trên cùng) và bên trái (chữ luôn đọc được),
 // nhạt dần sang phải, mép dưới mờ dần vào nền trang. Tab nào có sẵn số chính thì truyền kpis (thẻ kính mờ).
-import React from 'react';
+import React, { createContext, useContext, useEffect } from 'react';
 import buildingUrl from '../assets/supra-building.jpg';
 
-export type HeroKpi = { label: string; value: React.ReactNode };
+export type HeroKpi = { label: string; value: string | number };
+
+/** App.tsx giữ thẻ số của tab đang mở; màn hình nào có số thì gọi useHeroKpis. */
+export const HeroKpiContext = createContext<(kpis: HeroKpi[] | undefined) => void>(() => {});
+
+/** Đưa thẻ số lên đầu trang; rời màn hình thì gỡ. Chỉ cập nhật khi nhãn/số đổi. */
+export function useHeroKpis(kpis: HeroKpi[] | undefined): void {
+  const set = useContext(HeroKpiContext);
+  const key = kpis ? JSON.stringify(kpis) : '';
+  useEffect(() => {
+    set(key ? (JSON.parse(key) as HeroKpi[]) : undefined);
+  }, [key, set]);
+  useEffect(() => () => set(undefined), [set]);
+}
 
 export const PageHero: React.FC<{ title: string; description?: string; kpis?: HeroKpi[] }> = ({ title, description, kpis }) => (
   <section
@@ -21,7 +34,7 @@ export const PageHero: React.FC<{ title: string; description?: string; kpis?: He
         {kpis.map((k) => (
           <div key={k.label} className="min-w-[140px] rounded-2xl border border-white/20 bg-[#10205E]/45 backdrop-blur-md px-4 py-3">
             <div className="text-xs text-white/75">{k.label}</div>
-            <div className="mt-0.5 text-2xl font-extrabold tabular-nums" data-no-i18n>{k.value}</div>
+            <div className="mt-0.5 text-2xl font-extrabold tabular-nums" data-no-i18n>{typeof k.value === 'number' ? k.value.toLocaleString('vi-VN') : k.value}</div>
           </div>
         ))}
       </div>
