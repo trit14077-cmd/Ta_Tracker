@@ -18,6 +18,10 @@ export const BTN = {
   outlineOn: `${base} text-[#10205E] bg-[#E8ECF8] border border-[#10205E]`,
 };
 
+/** Ô tiêu đề cột bảng dùng chung (chữ nhỏ, đậm, màu xám xanh như bảng Tổng quan). Căn phải thêm TH_R. */
+export const TH = 'px-1.5 py-2 font-semibold text-xs text-[#56607F] text-left';
+export const TH_R = 'px-1.5 py-2 font-semibold text-xs text-[#56607F] text-right';
+
 /** Ô chọn / ô nhập trong khung lọc (đặt trong FilterField để có nhãn nằm trên viền). */
 export const FIELD = 'w-full h-10 px-2.5 rounded-lg border border-[#D5DBE6] bg-white text-[13px] text-slate-800 focus:outline-none focus:border-[#10205E]';
 
