@@ -1,7 +1,7 @@
 // Chuyển từ OLD/src/App.tsx (M3-1): màn hình đăng nhập, khung (thanh menu kéo được, header), hộp đổi mật khẩu.
 // Giữ chữ/màu/bố cục cũ. Thay dataService (Apps Script) bằng authService (Supabase Auth). Các màn hình chưa chuyển
 // (M4+) vẫn hiện trong menu nhưng bị làm mờ, để người dùng quen vị trí. Bỏ: Workspace (D-09), tìm nhanh (cần M4-3).
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { LangSwitch } from './i18n.tsx';
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, ShieldAlert, LogOut, KeyRound,
@@ -45,7 +45,7 @@ import { InterviewFlowView } from './components/InterviewFlowView.tsx';
 import { HiringOperationView } from './components/HiringOperationView.tsx';
 import { CtvView } from './components/CtvView.tsx';
 import { FfmView } from './components/FfmView.tsx';
-import { HeroKpiContext, PageHero, PAGE_DESCRIPTIONS, type HeroKpi } from './components/PageHero.tsx';
+import { HeroKpiContext, HeroSlotContext, PageHero, PAGE_DESCRIPTIONS, type HeroKpi } from './components/PageHero.tsx';
 import { applicationsService } from './services/applicationsService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from './services/candidateService.ts';
 
@@ -201,6 +201,10 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   // Thẻ số trên đầu trang (PageHero) do màn hình đang mở đưa lên qua useHeroKpis.
   const [heroKpis, setHeroKpis] = useState<HeroKpi[] | undefined>(undefined);
+  // Chỗ trống trong đầu trang (vd. 6 thẻ bước tuyển màn Ứng viên đặt lên ảnh nền như Tổng quan).
+  const [heroSlotEl, setHeroSlotEl] = useState<HTMLDivElement | null>(null);
+  const [heroFilled, setHeroFilled] = useState(false);
+  const heroSlot = useMemo(() => ({ el: heroSlotEl, setFilled: setHeroFilled }), [heroSlotEl]);
   // Danh sách ứng viên: kiểu xem Bảng / Kanban (nhớ trong trình duyệt như hệ cũ, khóa 'supra.candidateView').
   const [candView, setCandView] = useState<'table' | 'kanban'>(() => {
     try {
@@ -619,8 +623,9 @@ export default function App() {
         </header>
 
         <HeroKpiContext.Provider value={setHeroKpis}>
+        <HeroSlotContext.Provider value={heroSlot}>
         <main className="app-main flex-1 p-3 md:p-6 overflow-y-auto">
-          {activeTab !== 'overview' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} />}
+          {activeTab !== 'overview' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} filled={heroFilled} />}
           {activeTab === 'overview' ? (
             <OverviewHome user={user} onNavigate={(tab) => setActiveTab(tab)} onOpenCandidate={openCandidateById} onOpenStuck={openStuckList} />
           ) : activeTab === 'users' && (user.role === 'admin' || user.can_create_interns) ? (
@@ -754,6 +759,7 @@ export default function App() {
             </div>
           )}
         </main>
+        </HeroSlotContext.Provider>
         </HeroKpiContext.Provider>
       </div>
 
