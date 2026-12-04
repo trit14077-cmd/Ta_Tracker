@@ -2,6 +2,8 @@
 //  - Tab "Danh sách kỳ": mọi hồ sơ có OBD trong kỳ, đủ / thiếu điều kiện và lý do, thông tin nhân sự, giấy tờ. TA sửa trước ngày 25.
 //  - Tab "Đã chốt": ảnh chụp lúc chốt (gửi CnB), CnB kiểm hồ sơ (thay tab "C&B check HS Tháng N"), xuất Excel.
 // Quy tắc: shared/cnbRules.ts; template: shared/cnbTemplate.ts; dữ liệu: cnbService (migration 0040).
+import { BTN, FIELD, FilterField } from './ui.tsx';
+import { useHeroKpis } from './PageHero.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Download, Lock, LockOpen, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { cnbService, type CnbBatch, type CnbItem, type CnbPreviewRow } from '../services/cnbService.ts';
@@ -150,6 +152,12 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [evaluated]);
   const okRows = evaluated.filter(({ ev }) => ev.ok).map(({ r }) => r);
+  // Giao diện mới: số của kỳ đang chọn lên đầu trang.
+  useHeroKpis([
+    { label: 'Trong kỳ', value: rows.length },
+    { label: 'Đủ điều kiện', value: okRows.length },
+    { label: 'Đã chốt', value: items.length },
+  ]);
 
   const lock = () => {
     const msg = `Chốt ${cy.label} (${displayDate(cy.from)} → ${displayDate(cy.to)}) với ${okRows.length} người đủ điều kiện?\n`
@@ -198,32 +206,31 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="text-sm font-semibold text-slate-800">Chốt OB / CnB</div>
-          <div className="text-xs text-slate-500">
-            Kỳ OB tháng T tính từ ngày 25 tháng trước đến ngày 24 tháng T, chốt ngày 25. Chỉ tính người "Chi lương" và còn làm việc.
-          </div>
+        <div className="text-xs text-slate-500 max-w-xl">
+          Kỳ OB tháng T tính từ ngày 25 tháng trước đến ngày 24 tháng T, chốt ngày 25. Chỉ tính người "Chi lương" và còn làm việc.
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select className="border border-slate-300 rounded-md px-2 py-1 text-xs" value={cycle} onChange={(e) => setCycle(e.target.value)}>
-            {cycles.map((k) => <option key={k} value={k}>{cycleOf(k).label} ({displayDate(cycleOf(k).from)} → {displayDate(cycleOf(k).to)})</option>)}
-          </select>
+        <div className="flex flex-wrap items-end gap-2 pt-2">
+          <FilterField label="Kỳ OB" className="w-72">
+            <select className={FIELD} value={cycle} onChange={(e) => setCycle(e.target.value)}>
+              {cycles.map((k) => <option key={k} value={k}>{cycleOf(k).label} ({displayDate(cycleOf(k).from)} → {displayDate(cycleOf(k).to)})</option>)}
+            </select>
+          </FilterField>
           <span className={`text-xs px-2 py-1 rounded-md ${locked ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
             {locked
               ? `Đã chốt ${batch?.locked_at ? new Date(batch.locked_at).toLocaleString('vi-VN') : ''} · ${batch?.item_count ?? 0} người`
               : left > 0 ? `Còn ${left} ngày tới ngày chốt (${displayDate(cy.lockDate)})` : left === 0 ? 'Hôm nay là ngày chốt' : `Quá ngày chốt ${-left} ngày`}
           </span>
-          <button type="button" onClick={() => void reload()} disabled={loading || busy} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>
-            <RefreshCw className="w-3.5 h-3.5" /> Tải lại
+          <button type="button" onClick={() => void reload()} disabled={loading || busy} className={BTN.outline}>
+            <RefreshCw className="w-4 h-4" /> Tải lại
           </button>
           {isAdmin && !locked && (
-            <button type="button" onClick={lock} disabled={busy || loading} className={`${btn} border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-700`}>
-              <Lock className="w-3.5 h-3.5" /> Chốt kỳ ({okRows.length})
+            <button type="button" onClick={lock} disabled={busy || loading} className={BTN.primary}>
+              <Lock className="w-4 h-4" /> Chốt kỳ ({okRows.length})
             </button>
           )}
           {isAdmin && locked && (
-            <button type="button" onClick={reopen} disabled={busy} className={`${btn} border-amber-300 text-amber-700 hover:bg-amber-50`}>
-              <LockOpen className="w-3.5 h-3.5" /> Mở lại kỳ
+            <button type="button" onClick={reopen} disabled={busy} className={BTN.warn}>
+              <LockOpen className="w-4 h-4" /> Mở lại kỳ
             </button>
           )}
         </div>
@@ -267,47 +274,53 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
         </table>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-lg p-3">
-        <div className="inline-flex rounded-md border border-slate-300 overflow-hidden">
+      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+        <div className="inline-flex rounded-lg bg-slate-100 p-1">
           {(['preview', 'locked'] as Tab[]).map((t) => (
             <button key={t} type="button" onClick={() => setTab(t)}
-              className={`px-3 py-1.5 text-xs ${tab === t ? 'bg-slate-800 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`}>
+              className={`px-3 h-8 rounded-md text-sm ${tab === t ? 'bg-[#10205E] text-white font-semibold' : 'text-slate-600 hover:text-slate-900'}`}>
               {t === 'preview' ? `Danh sách kỳ (${rows.length})` : `Đã chốt (${items.length})`}
             </button>
           ))}
         </div>
         {tab === 'preview' && (
-          <select className="border border-slate-300 rounded-md px-2 py-1 text-xs" value={show} onChange={(e) => setShow(e.target.value as Show)}>
-            <option value="all">Tất cả</option>
-            <option value="ok">Đủ điều kiện</option>
-            <option value="out">Bị loại</option>
-          </select>
+          <FilterField label="Hiện" className="w-40">
+            <select className={FIELD} value={show} onChange={(e) => setShow(e.target.value as Show)}>
+              <option value="all">Tất cả</option>
+              <option value="ok">Đủ điều kiện</option>
+              <option value="out">Bị loại</option>
+            </select>
+          </FilterField>
         )}
         {isAdmin && (
-          <select className="border border-slate-300 rounded-md px-2 py-1 text-xs" value={taFilter} onChange={(e) => setTaFilter(e.target.value)}>
-            <option value="">Tất cả TA</option>
-            {taList.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
+          <FilterField label="TA" className="w-40">
+            <select className={FIELD} value={taFilter} onChange={(e) => setTaFilter(e.target.value)}>
+              <option value="">Tất cả TA</option>
+              {taList.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </FilterField>
         )}
-        <input className="border border-slate-300 rounded-md px-2 py-1 text-xs w-48 mr-auto" placeholder="Tìm mã, Emp ID, tên, vị trí, site…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <FilterField label="Tìm kiếm" className="w-56 mr-auto">
+          <input className={FIELD} placeholder="Mã, Emp ID, tên, vị trí, site…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </FilterField>
         {tab === 'preview' ? (
           <>
-            <button type="button" disabled={busy || !okRows.length} onClick={() => exportRun(() => cnbService.exportShort(cycle, okRows))} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>
-              <Download className="w-3.5 h-3.5" /> Xem trước bản gọn ({okRows.length})
+            <button type="button" disabled={busy || !okRows.length} onClick={() => exportRun(() => cnbService.exportShort(cycle, okRows))} className={BTN.excel}>
+              <Download className="w-4 h-4" /> Xem trước bản gọn ({okRows.length})
             </button>
           </>
         ) : (
           <>
-            <button type="button" disabled={busy || !lockedSrc.length} onClick={() => exportRun(() => cnbService.exportShort(cycle, lockedSrc))} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>
-              <Download className="w-3.5 h-3.5" /> Bản gọn 16 cột
+            <button type="button" disabled={busy || !lockedSrc.length} onClick={() => exportRun(() => cnbService.exportShort(cycle, lockedSrc))} className={BTN.excel}>
+              <Download className="w-4 h-4" /> Bản gọn 16 cột
             </button>
             {isAdmin && (
-              <button type="button" disabled={busy || !lockedSrc.length} onClick={() => exportRun(() => cnbService.exportFull(cycle, lockedSrc))} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>
-                <Download className="w-3.5 h-3.5" /> Bản đầy đủ 98 cột
+              <button type="button" disabled={busy || !lockedSrc.length} onClick={() => exportRun(() => cnbService.exportFull(cycle, lockedSrc))} className={BTN.excel}>
+                <Download className="w-4 h-4" /> Bản đầy đủ 98 cột
               </button>
             )}
-            <button type="button" disabled={busy || !visibleItems.length} onClick={() => exportRun(() => cnbService.exportCheck(cycle, visibleItems))} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>
-              <Download className="w-3.5 h-3.5" /> Bảng kiểm hồ sơ
+            <button type="button" disabled={busy || !visibleItems.length} onClick={() => exportRun(() => cnbService.exportCheck(cycle, visibleItems))} className={BTN.excel}>
+              <Download className="w-4 h-4" /> Bảng kiểm hồ sơ
             </button>
           </>
         )}

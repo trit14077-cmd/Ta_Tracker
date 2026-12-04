@@ -1,5 +1,7 @@
 // Quy trình 1 – Mã ghế. TA nhập dòng ở tài khoản riêng, gửi HRBP; HRSS (admin) xác nhận, cấp mã và xuất file.
 // Quy tắc: shared/seatCodeRules.ts, shared/seatOrgTree.ts (docs/SEAT_CODE_RULES.md). Dữ liệu: seatService (0038, 0041).
+import { BTN, FIELD, FilterField } from './ui.tsx';
+import { useHeroKpis } from './PageHero.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Armchair, BarChart3, Briefcase, CheckCircle2, Download, Hash, Network, Pencil, Plus, RotateCcw, Send, Trash2 } from 'lucide-react';
 import { EmptyRow } from './EmptyState.tsx';
@@ -402,39 +404,40 @@ export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const selMine = selected.filter((r) => r.status === 'nhap' && mine(r)).length;
   const selGui = selected.filter((r) => r.status === 'gui').length;
   const selXn = selected.filter((r) => r.status === 'xac_nhan').length;
-
-  const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
+  // Giao diện mới: số dòng / ghế đang hiện lên đầu trang.
+  useHeroKpis([
+    { label: 'Dòng đang hiện', value: visible.length },
+    { label: 'Số ghế', value: visibleSeats },
+    { label: 'Tổng dòng', value: rows.length },
+  ]);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="text-sm font-semibold text-slate-800">Mã ghế</div>
-          <div className="text-xs text-slate-500">
-            Nhập ở tài khoản của bạn → gửi HRBP → HRBP xác nhận → HRSS cấp mã. Xuất file để đổ về sheet chung.
-          </div>
+        <div className="text-xs text-slate-500">
+          Nhập ở tài khoản của bạn → gửi HRBP → HRBP xác nhận → HRSS cấp mã. Xuất file để đổ về sheet chung.
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
-            <button type="button" onClick={() => setOrgAdmin(true)} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>
-              <Network className="w-3.5 h-3.5" /> Cây đơn vị
+            <button type="button" onClick={() => setOrgAdmin(true)} className={BTN.outline}>
+              <Network className="w-4 h-4" /> Cây đơn vị
             </button>
           )}
           {isAdmin && (
-            <button type="button" onClick={() => setPosAdmin(true)} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>
-              <Briefcase className="w-3.5 h-3.5" /> Vị trí – Ranking
+            <button type="button" onClick={() => setPosAdmin(true)} className={BTN.outline}>
+              <Briefcase className="w-4 h-4" /> Vị trí – Ranking
             </button>
           )}
           {isAdmin && (
-            <button type="button" onClick={setCounterValue} disabled={busy} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>
-              <Hash className="w-3.5 h-3.5" /> Mã đã cấp gần nhất: {counter ?? '—'}
+            <button type="button" onClick={setCounterValue} disabled={busy} className={BTN.outline}>
+              <Hash className="w-4 h-4" /> Mã đã cấp gần nhất: {counter ?? '—'}
             </button>
           )}
-          <button type="button" onClick={exportFile} disabled={busy || loading} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>
-            <Download className="w-3.5 h-3.5" /> Xuất Excel{selected.length ? ` (${selected.length})` : ''}
+          <button type="button" onClick={exportFile} disabled={busy || loading} className={BTN.excel}>
+            <Download className="w-4 h-4" /> Xuất Excel{selected.length ? ` (${selected.length})` : ''}
           </button>
-          <button type="button" onClick={() => setEditing('new')} className={`${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`}>
-            <Plus className="w-3.5 h-3.5" /> Thêm dòng
+          <button type="button" onClick={() => setEditing('new')} className={BTN.primary}>
+            <Plus className="w-4 h-4" /> Thêm dòng
           </button>
         </div>
       </div>
@@ -445,53 +448,63 @@ export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-lg p-3">
-        <select className="border border-slate-300 rounded-md px-2 py-1 text-xs" value={filter} onChange={(e) => setFilter(e.target.value as 'all' | SeatStatus)}>
-          <option value="all">Tất cả trạng thái ({rows.length})</option>
-          {SEAT_STATUSES.map((s) => <option key={s} value={s}>{SEAT_STATUS_LABEL[s]} ({countBy[s] ?? 0})</option>)}
-        </select>
-        {isAdmin && (
-          <select className="border border-slate-300 rounded-md px-2 py-1 text-xs" value={taFilter} onChange={(e) => setTaFilter(e.target.value)}>
-            <option value="">Tất cả TA</option>
-            {taList.map((t) => <option key={t} value={t}>{t}</option>)}
+      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+        <FilterField label="Trạng thái" className="w-56">
+          <select className={FIELD} value={filter} onChange={(e) => setFilter(e.target.value as 'all' | SeatStatus)}>
+            <option value="all">Tất cả trạng thái ({rows.length})</option>
+            {SEAT_STATUSES.map((s) => <option key={s} value={s}>{SEAT_STATUS_LABEL[s]} ({countBy[s] ?? 0})</option>)}
           </select>
+        </FilterField>
+        {isAdmin && (
+          <FilterField label="TA" className="w-40">
+            <select className={FIELD} value={taFilter} onChange={(e) => setTaFilter(e.target.value)}>
+              <option value="">Tất cả TA</option>
+              {taList.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </FilterField>
         )}
-        <select className="border border-slate-300 rounded-md px-2 py-1 text-xs" value={vungFilter} onChange={(e) => setVungFilter(e.target.value)}>
-          <option value="">Tất cả vùng</option>
-          {SEAT_REGIONS.map((v) => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <select className="border border-slate-300 rounded-md px-2 py-1 text-xs" value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)}>
-          <option value="">Tất cả tháng gửi</option>
-          {monthList.map((m) => <option key={m} value={m}>{m.slice(5)}/{m.slice(0, 4)}</option>)}
-        </select>
-        <input className="border border-slate-300 rounded-md px-2 py-1 text-xs w-44" placeholder="Tìm ban, vị trí, QL, mã ghế…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="button" onClick={toggleSummary} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>
-          <BarChart3 className="w-3.5 h-3.5" /> {summary ? 'Ẩn tổng hợp' : 'Tổng hợp'}
+        <FilterField label="Vùng" className="w-40">
+          <select className={FIELD} value={vungFilter} onChange={(e) => setVungFilter(e.target.value)}>
+            <option value="">Tất cả vùng</option>
+            {SEAT_REGIONS.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+        </FilterField>
+        <FilterField label="Tháng gửi" className="w-44">
+          <select className={FIELD} value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)}>
+            <option value="">Tất cả tháng gửi</option>
+            {monthList.map((m) => <option key={m} value={m}>{m.slice(5)}/{m.slice(0, 4)}</option>)}
+          </select>
+        </FilterField>
+        <FilterField label="Tìm kiếm" className="w-56">
+          <input className={FIELD} placeholder="Ban, vị trí, QL, mã ghế…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </FilterField>
+        <button type="button" onClick={toggleSummary} className={BTN.outline}>
+          <BarChart3 className="w-4 h-4" /> {summary ? 'Ẩn tổng hợp' : 'Tổng hợp'}
         </button>
-        <span className="text-xs text-slate-500 mr-auto">Đang hiện {visible.length} dòng / {visibleSeats} ghế · Đã chọn: {selected.length}</span>
+        <span className="text-xs text-slate-500 mr-auto self-center">Đang hiện {visible.length} dòng / {visibleSeats} ghế · Đã chọn: {selected.length}</span>
         {selMine > 0 && (
           <>
-            <button type="button" onClick={sendToHrbp} disabled={busy} className={`${btn} border-blue-300 text-blue-700 hover:bg-blue-50`}>
-              <Send className="w-3.5 h-3.5" /> Gửi HRBP ({selMine})
+            <button type="button" onClick={sendToHrbp} disabled={busy} className={BTN.primary}>
+              <Send className="w-4 h-4" /> Gửi HRBP ({selMine})
             </button>
-            <button type="button" onClick={removeDrafts} disabled={busy} className={`${btn} border-red-200 text-red-700 hover:bg-red-50`}>
-              <Trash2 className="w-3.5 h-3.5" /> Xóa nháp ({selMine})
+            <button type="button" onClick={removeDrafts} disabled={busy} className={BTN.danger}>
+              <Trash2 className="w-4 h-4" /> Xóa nháp ({selMine})
             </button>
           </>
         )}
         {isAdmin && selGui > 0 && (
           <>
-            <button type="button" onClick={hrbpConfirm} disabled={busy} className={`${btn} border-amber-300 text-amber-700 hover:bg-amber-50`}>
-              <CheckCircle2 className="w-3.5 h-3.5" /> HRBP xác nhận ({selGui})
+            <button type="button" onClick={hrbpConfirm} disabled={busy} className={BTN.primary}>
+              <CheckCircle2 className="w-4 h-4" /> HRBP xác nhận ({selGui})
             </button>
-            <button type="button" onClick={returnToTa} disabled={busy} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>
-              <RotateCcw className="w-3.5 h-3.5" /> Trả về TA ({selGui})
+            <button type="button" onClick={returnToTa} disabled={busy} className={BTN.outline}>
+              <RotateCcw className="w-4 h-4" /> Trả về TA ({selGui})
             </button>
           </>
         )}
         {isAdmin && selXn > 0 && (
-          <button type="button" onClick={issue} disabled={busy} className={`${btn} border-emerald-400 bg-emerald-600 text-white hover:bg-emerald-700`}>
-            <Hash className="w-3.5 h-3.5" /> Cấp mã ghế ({selXn})
+          <button type="button" onClick={issue} disabled={busy} className={BTN.primary}>
+            <Hash className="w-4 h-4" /> Cấp mã ghế ({selXn})
           </button>
         )}
       </div>

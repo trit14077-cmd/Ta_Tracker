@@ -52,10 +52,7 @@ const FLOW_ACCENT: Record<string, string> = { VH: '#2563eb', BO: '#7c3aed' };
 
 const FlowHome: React.FC<{ data: FlowData; onOpen: (flow: string, tab: Tab) => void }> = ({ data, onOpen }) => (
   <div className="max-w-3xl mx-auto space-y-4 py-2">
-    <div>
-      <h2 className="text-base font-semibold text-slate-800">Interview Flow</h2>
-      <p className="text-xs text-slate-500 mt-0.5">Chọn luồng để xem sơ đồ quy trình tuyển dụng và ma trận phỏng vấn.</p>
-    </div>
+    <p className="text-sm text-slate-600">Chọn luồng để xem sơ đồ quy trình tuyển dụng và ma trận phỏng vấn.</p>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       {Object.entries(FLOW_LABELS).map(([code, label]) => {
         const nSteps = data.steps.filter((s) => s.flow === code && s.active).length;
