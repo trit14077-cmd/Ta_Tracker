@@ -9,6 +9,9 @@ import { LangSwitch } from '../i18n.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { initial, mobileTabs, type MobileTab } from './mobileLogic.ts';
 import { MobileHome } from './MobileHome.tsx';
+import { MobileSearch } from './MobileSearch.tsx';
+import { MobileCandidate } from './MobileCandidate.tsx';
+import type { QuickFilter } from './candidateLogic.ts';
 
 interface Props {
   user: UserProfile;
@@ -30,26 +33,49 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
   const tabs = mobileTabs(user.role);
   const [tab, setTab] = useState<MobileTab>(tabs[0]);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [searchFilter, setSearchFilter] = useState<QuickFilter>('all');
+  // Hồ sơ đang mở (đè lên mục hiện tại; Quay lại thì về mục đó)
+  const [candidateId, setCandidateId] = useState<number | null>(null);
 
-  // Mỗi lần đổi mục: cuộn lên đầu
+  // Mỗi lần đổi mục / mở hồ sơ: cuộn lên đầu
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [tab]);
+  }, [tab, candidateId]);
+  // Lưu kết quả ở hồ sơ thì khi quay lại, tải lại mục đang mở (số kẹt, nhãn trạng thái)
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [changed, setChanged] = useState(false);
+  const [searchText, setSearchText] = useState('');
+  const closeCandidate = () => {
+    setCandidateId(null);
+    if (changed) {
+      setChanged(false);
+      setRefreshKey((k) => k + 1);
+    }
+  };
 
   const openAccount = () => setAccountOpen(true);
-  // Hồ sơ ứng viên trên điện thoại làm ở PR sau – tạm thời mở bản máy tính
-  const openCandidate = () => setTab('search');
+  const openCandidate = (id: number) => setCandidateId(id);
+  const goTab = (t: MobileTab) => {
+    closeCandidate();
+    setTab(t);
+  };
 
+  // Mục đang mở vẫn giữ (ẩn) khi xem hồ sơ, để Quay lại còn nguyên ô tìm và danh sách.
   let body: React.ReactNode;
   if (tab === 'home') {
-    body = <MobileHome user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onGoCalendar={() => setTab('calendar')} onGoStuck={() => setTab('search')} />;
+    body = <MobileHome user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onGoCalendar={() => goTab('calendar')} onGoStuck={() => { setSearchFilter('stuck'); goTab('search'); }} />;
+  } else if (tab === 'search') {
+    body = <MobileSearch user={user} text={searchText} onTextChange={setSearchText} filter={searchFilter} onFilterChange={setSearchFilter} onOpenCandidate={openCandidate} onOpenAccount={openAccount} />;
   } else {
     body = <Pending title={TAB_META[tab].label} onUseDesktop={onUseDesktop} onOpenAccount={openAccount} user={user} />;
   }
 
   return (
     <div className="min-h-[100dvh] bg-[#F5F7FB] text-slate-900">
-      <main className="pb-[calc(64px+env(safe-area-inset-bottom))]">{body}</main>
+      <main className="pb-[calc(64px+env(safe-area-inset-bottom))]">
+        {candidateId !== null && <MobileCandidate key={candidateId} id={candidateId} onBack={closeCandidate} onChanged={() => setChanged(true)} onUseDesktop={onUseDesktop} />}
+        <div key={refreshKey} hidden={candidateId !== null}>{body}</div>
+      </main>
 
       <nav
         className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[#E2E8F0] bg-white"
@@ -58,10 +84,10 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
       >
         {tabs.map((id) => {
           const { label, icon: Icon } = TAB_META[id];
-          const on = tab === id;
+          const on = tab === id && candidateId === null;
           if (id === 'add') {
             return (
-              <button key={id} type="button" onClick={() => setTab(id)} aria-current={on ? 'page' : undefined} className="flex h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500">
+              <button key={id} type="button" onClick={() => goTab(id)} aria-current={on ? 'page' : undefined} className="flex h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500">
                 <span className="flex h-8 w-10 items-center justify-center rounded-[10px] bg-[#2563EB] text-white"><Icon className="h-5 w-5" /></span>
                 <span className={on ? 'font-bold text-[#2563EB]' : ''}>{label}</span>
               </button>
@@ -71,7 +97,7 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
             <button
               key={id}
               type="button"
-              onClick={() => setTab(id)}
+              onClick={() => goTab(id)}
               aria-current={on ? 'page' : undefined}
               className={`flex h-16 flex-1 flex-col items-center justify-center gap-[3px] text-[11px] ${on ? 'font-bold text-[#2563EB]' : 'font-medium text-slate-500'}`}
             >
@@ -105,9 +131,12 @@ const Pending: React.FC<{ title: string; user: UserProfile; onUseDesktop: () => 
 );
 
 /** Thanh trên của các màn thường (không phải Trang chủ / Số tổng). */
-export const TopBar: React.FC<{ title: string; user: UserProfile; onOpenAccount: () => void }> = ({ title, user, onOpenAccount }) => (
+export const TopBar: React.FC<{ title: string; sub?: string; user: UserProfile; onOpenAccount: () => void }> = ({ title, sub, user, onOpenAccount }) => (
   <header className="sticky top-0 z-20 flex items-center gap-2 bg-[#1A2540] px-[18px] pb-3 text-white" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
-    <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{title}</h1>
+    <div className="min-w-0 flex-1">
+      <h1 className="truncate text-lg font-bold leading-tight">{title}</h1>
+      {sub && <p className="mt-0.5 truncate text-xs text-[#CBD5E1]">{sub}</p>}
+    </div>
     <button type="button" onClick={onOpenAccount} aria-label="Tài khoản" className="flex h-11 w-11 items-center justify-center">
       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2563EB] font-bold" data-no-i18n>{initial(user.full_name || user.username)}</span>
     </button>
