@@ -9,24 +9,30 @@ import { useLang } from '../i18n.tsx';
 import { localIso } from '../components/overviewCalc.ts';
 import { activeValues, EMPTY_QUICK_ADD, quickAddErrors, quickAddPayload, siteOptions, type QuickAddValues } from './quickAddLogic.ts';
 import { TopBar } from './MobileShell.tsx';
+import { applicationPrefill, type AppPrefillIn } from './noticesLogic.ts';
 
 interface Props {
   user: UserProfile;
   onOpenAccount: () => void;
   onOpenCandidate: (id: number) => void;
   onCreated: (id: number) => void;
+  /** Phần 4: nhận đơn ứng tuyển thành hồ sơ – điền sẵn, gửi kèm email/ghi chú, mã theo PIC của đơn. */
+  fromApp?: AppPrefillIn & { pic: string };
+  title?: string;
+  sub?: string;
+  onBack?: () => void;
 }
 
 type Dup = { id: number; candidate_code: string; full_name: string; pic: string };
 
 const FIELD = 'h-12 w-full rounded-xl border bg-white px-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-[#2563EB]/15';
 
-export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCandidate, onCreated }) => {
+export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCandidate, onCreated, fromApp, title, sub, onBack }) => {
   const { t } = useLang();
-  const pic = user.pic_code || '';
+  const pic = fromApp?.pic || user.pic_code || '';
   const [cfg, setCfg] = useState<DropdownDataResponse | null>(null);
   const [loadError, setLoadError] = useState('');
-  const [v, setV] = useState<QuickAddValues>(EMPTY_QUICK_ADD);
+  const [v, setV] = useState<QuickAddValues>(() => (fromApp ? { ...EMPTY_QUICK_ADD, full_name: fromApp.full_name, phone: fromApp.phone } : EMPTY_QUICK_ADD));
   const [tried, setTried] = useState(false);
   const [dups, setDups] = useState<Dup[]>([]);
   const [saving, setSaving] = useState(false);
@@ -71,6 +77,11 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
   const positions = useMemo(() => (cfg ? activeValues(cfg, 'position') : []), [cfg]);
   const subSources = useMemo(() => (cfg ? activeValues(cfg, 'sub_source') : []), [cfg]);
   const genders = useMemo(() => (cfg ? activeValues(cfg, 'gender') : []), [cfg]);
+  // Nhận đơn ứng tuyển: tải xong danh mục thì điền Vị trí / Site khớp tên; email + ghi chú gửi kèm khi lưu
+  const fromAppPrefill = useMemo(() => (fromApp && cfg ? applicationPrefill(fromApp, sites, positions) : null), [fromApp, cfg, sites, positions]);
+  useEffect(() => {
+    if (fromAppPrefill) setV((x) => ({ ...x, ...fromAppPrefill.values }));
+  }, [fromAppPrefill]);
   const errors = quickAddErrors(v);
   const shown = (k: keyof QuickAddValues) => (tried ? errors[k] : undefined);
   const set = (k: keyof QuickAddValues) => (val: string) => {
@@ -88,7 +99,7 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
     setError('');
     try {
       const code = await candidateService.nextCandidateCode(pic);
-      const res = await candidateService.createCandidate(quickAddPayload(v, pic, code, sites), ack);
+      const res = await candidateService.createCandidate({ ...fromAppPrefill?.extra, ...quickAddPayload(v, pic, code, sites) }, ack);
       setV(EMPTY_QUICK_ADD);
       setTried(false);
       setDups([]);
@@ -108,7 +119,7 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
     }
   };
 
-  const top = <TopBar title="Thêm ứng viên" sub="Chỉ các ô bắt buộc · bổ sung sau trên máy tính" user={user} onOpenAccount={onOpenAccount} />;
+  const top = <TopBar title={title || 'Thêm ứng viên'} sub={sub || 'Chỉ các ô bắt buộc · bổ sung sau trên máy tính'} user={user} onOpenAccount={onOpenAccount} onBack={onBack} />;
   if (!pic) {
     return (
       <>

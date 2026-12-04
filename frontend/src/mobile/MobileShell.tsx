@@ -3,7 +3,7 @@
 // Các màn chưa làm (PR sau của task 37) hiện khung trống có nút mở bản máy tính.
 import React, { useEffect, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Bell, CalendarDays, ClipboardCheck, Hammer, Home, LayoutDashboard, LogOut, Monitor, Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, Bell, CalendarDays, ClipboardCheck, Hammer, Home, Inbox, LayoutDashboard, LogOut, Monitor, Plus, Search, X } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
 import { LangSwitch } from '../i18n.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
@@ -13,6 +13,8 @@ import { MobileSearch } from './MobileSearch.tsx';
 import { MobileCandidate } from './MobileCandidate.tsx';
 import { MobileQuickAdd } from './MobileQuickAdd.tsx';
 import { MobileCalendar } from './MobileCalendar.tsx';
+import { MobileApplications } from './MobileApplications.tsx';
+import { MobileNotifications, useMobileNotices } from './MobileNotifications.tsx';
 import type { QuickFilter } from './candidateLogic.ts';
 
 interface Props {
@@ -38,11 +40,14 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
   const [searchFilter, setSearchFilter] = useState<QuickFilter>('all');
   // Hồ sơ đang mở (đè lên mục hiện tại; Quay lại thì về mục đó)
   const [candidateId, setCandidateId] = useState<number | null>(null);
+  // Đơn ứng tuyển online: không có trên thanh dưới, mở từ Trang chủ / Thông báo / bảng tài khoản
+  const [appsOpen, setAppsOpen] = useState(false);
+  const notices = useMobileNotices(user);
 
   // Mỗi lần đổi mục / mở hồ sơ: cuộn lên đầu
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [tab, candidateId]);
+  }, [tab, candidateId, appsOpen]);
   // Lưu kết quả ở hồ sơ thì khi quay lại, tải lại mục đang mở (số kẹt, nhãn trạng thái)
   const [refreshKey, setRefreshKey] = useState(0);
   const [changed, setChanged] = useState(false);
@@ -59,19 +64,33 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
   const openCandidate = (id: number) => setCandidateId(id);
   const goTab = (t: MobileTab) => {
     closeCandidate();
+    setAppsOpen(false);
     setTab(t);
+  };
+  const goApplications = () => {
+    closeCandidate();
+    setAccountOpen(false);
+    setAppsOpen(true);
+  };
+  const goStuck = () => {
+    setSearchFilter('stuck');
+    goTab('search');
   };
 
   // Mục đang mở vẫn giữ (ẩn) khi xem hồ sơ, để Quay lại còn nguyên ô tìm và danh sách.
   let body: React.ReactNode;
-  if (tab === 'home') {
-    body = <MobileHome user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onGoCalendar={() => goTab('calendar')} onGoStuck={() => { setSearchFilter('stuck'); goTab('search'); }} />;
+  if (appsOpen) {
+    body = <MobileApplications user={user} onBack={() => setAppsOpen(false)} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onChanged={notices.reload} />;
+  } else if (tab === 'home') {
+    body = <MobileHome user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onGoCalendar={() => goTab('calendar')} onGoStuck={goStuck} newApps={notices.newApps} onGoApplications={goApplications} />;
   } else if (tab === 'search') {
     body = <MobileSearch user={user} text={searchText} onTextChange={setSearchText} filter={searchFilter} onFilterChange={setSearchFilter} onOpenCandidate={openCandidate} onOpenAccount={openAccount} />;
   } else if (tab === 'add') {
     body = <MobileQuickAdd user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onCreated={(id) => { setChanged(true); openCandidate(id); }} />;
   } else if (tab === 'calendar') {
     body = <MobileCalendar user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} />;
+  } else if (tab === 'notifications') {
+    body = <MobileNotifications user={user} notices={notices} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onGoStuck={goStuck} onGoApplications={goApplications} onUseDesktop={onUseDesktop} />;
   } else {
     body = <Pending title={TAB_META[tab].label} onUseDesktop={onUseDesktop} onOpenAccount={openAccount} user={user} />;
   }
@@ -90,7 +109,7 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
       >
         {tabs.map((id) => {
           const { label, icon: Icon } = TAB_META[id];
-          const on = tab === id && candidateId === null;
+          const on = tab === id && candidateId === null && !appsOpen;
           if (id === 'add') {
             return (
               <button key={id} type="button" onClick={() => goTab(id)} aria-current={on ? 'page' : undefined} className="flex h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500">
@@ -105,16 +124,22 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
               type="button"
               onClick={() => goTab(id)}
               aria-current={on ? 'page' : undefined}
+              aria-label={id === 'notifications' && notices.unread > 0 ? `Thông báo, ${notices.unread} chưa đọc` : undefined}
               className={`flex h-16 flex-1 flex-col items-center justify-center gap-[3px] text-[11px] ${on ? 'font-bold text-[#2563EB]' : 'font-medium text-slate-500'}`}
             >
-              <Icon className="h-[22px] w-[22px]" />
+              <span className="relative">
+                <Icon className="h-[22px] w-[22px]" />
+                {id === 'notifications' && notices.unread > 0 && (
+                  <span className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-[10px] font-bold leading-none text-white" data-no-i18n>{notices.unread > 99 ? '99+' : notices.unread}</span>
+                )}
+              </span>
               {label}
             </button>
           );
         })}
       </nav>
 
-      {accountOpen && <AccountSheet user={user} onClose={() => setAccountOpen(false)} onLogout={onLogout} onUseDesktop={onUseDesktop} />}
+      {accountOpen && <AccountSheet user={user} onClose={() => setAccountOpen(false)} onLogout={onLogout} onUseDesktop={onUseDesktop} onGoApplications={goApplications} />}
     </div>
   );
 };
@@ -137,8 +162,9 @@ const Pending: React.FC<{ title: string; user: UserProfile; onUseDesktop: () => 
 );
 
 /** Thanh trên của các màn thường (không phải Trang chủ / Số tổng). */
-export const TopBar: React.FC<{ title: string; sub?: string; user: UserProfile; onOpenAccount: () => void }> = ({ title, sub, user, onOpenAccount }) => (
-  <header className="sticky top-0 z-20 flex items-center gap-2 bg-[#1A2540] px-[18px] pb-3 text-white" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
+export const TopBar: React.FC<{ title: string; sub?: string; user: UserProfile; onOpenAccount: () => void; onBack?: () => void }> = ({ title, sub, user, onOpenAccount, onBack }) => (
+  <header className={`sticky top-0 z-20 flex items-center gap-2 bg-[#1A2540] pb-3 pr-[18px] text-white ${onBack ? 'pl-1.5' : 'pl-[18px]'}`} style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
+    {onBack && <button type="button" onClick={onBack} aria-label="Quay lại" className="flex h-11 w-11 shrink-0 items-center justify-center"><ArrowLeft className="h-[22px] w-[22px]" /></button>}
     <div className="min-w-0 flex-1">
       <h1 className="truncate text-lg font-bold leading-tight">{title}</h1>
       {sub && <p className="mt-0.5 truncate text-xs text-[#CBD5E1]">{sub}</p>}
@@ -149,7 +175,7 @@ export const TopBar: React.FC<{ title: string; sub?: string; user: UserProfile; 
   </header>
 );
 
-const AccountSheet: React.FC<{ user: UserProfile; onClose: () => void; onLogout: () => void; onUseDesktop: () => void }> = ({ user, onClose, onLogout, onUseDesktop }) => {
+const AccountSheet: React.FC<{ user: UserProfile; onClose: () => void; onLogout: () => void; onUseDesktop: () => void; onGoApplications: () => void }> = ({ user, onClose, onLogout, onUseDesktop, onGoApplications }) => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -172,6 +198,7 @@ const AccountSheet: React.FC<{ user: UserProfile; onClose: () => void; onLogout:
           <span className="text-[15px] font-medium">Ngôn ngữ</span>
           <LangSwitch variant="pill" />
         </div>
+        <button type="button" className={row} onClick={onGoApplications}><Inbox className="h-5 w-5 text-slate-500" />Đơn ứng tuyển online</button>
         <button type="button" className={row} onClick={onUseDesktop}><Monitor className="h-5 w-5 text-slate-500" />Xem bản máy tính</button>
         <button type="button" className={`${row} text-red-700`} onClick={onLogout}><LogOut className="h-5 w-5" />Đăng xuất</button>
       </div>
