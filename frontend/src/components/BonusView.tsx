@@ -1,5 +1,6 @@
 // Bonus hàng tháng (task #8–#10). Admin: tính, chốt kỳ, xuất Excel trình duyệt, cấu hình mức tiền.
 // TA: "Bonus của tôi" – chỉ các khoản đã chốt có ta_pic = PIC của mình (RLS 0045). Quy tắc: shared/bonus/*.ts.
+import { subTab } from './ui.tsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Gift } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
@@ -84,7 +85,7 @@ export const BonusView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
       <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
         {tabs.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className={`px-3 py-2 text-xs -mb-px border-b-2 whitespace-nowrap shrink-0 ${tab === t.id ? 'border-[#0B5FFF] text-[#0B5FFF] font-semibold' : 'border-transparent text-slate-600'}`}>
+            className={`${subTab(tab === t.id)} whitespace-nowrap shrink-0`}>
             {t.label}
           </button>
         ))}

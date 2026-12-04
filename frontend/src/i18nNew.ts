@@ -1642,6 +1642,9 @@ export const NEW_EN: Record<string, string> = {
   'Mở hồ sơ để sửa': 'Open record to edit',
   'Xem hồ sơ (chỉ xem)': 'View record (read only)',
   'Bình luận nội bộ': 'Internal comments',
+  // Giao diện mới: nhóm Báo cáo
+  'Năm': 'Year',
+  'Tuần': 'Week',
   // Task 31: khung brief một cột
   'CV ứng viên': 'Candidate CV',
   'PDF hoặc .docx': 'PDF or .docx',
@@ -1681,6 +1684,8 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^Hôm nay còn (\d+)\/(\d+) lượt$/, (_, a, b) => `${a}/${b} uses left today`],
   [/^Đã che: (.*)\.$/, (_, x) => `Masked: ${x}.`],
   [/^Tháng (\d+)\/(\d+)$/, (_, m, y) => `${m}/${y}`],
+  [/^%FFM tuần (.+)$/, (_, w) => `%FFM week ${w}`],
+  [/^Tổng chi (.+)$/, (_, p) => `Total payout ${p}`],
   [/^Còn (\d+) lượt hôm nay$/, (_, n) => `${n} uses left today`],
   [/^Phần sẽ gửi Gemini\. Đã che: (.*)\.$/, (_, x) => `Text to be sent to Gemini. Masked: ${x}.`],
   [/^Vẫn còn (\d+) chỗ giống số điện thoại \/ email \/ CCCD \/ link\. Che hết mới gửi được\.$/, (_, n) => `${n} spots still look like a phone / email / ID / link. Mask them all before sending.`],

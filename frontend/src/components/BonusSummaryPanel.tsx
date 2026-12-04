@@ -1,5 +1,7 @@
 // Task #10 – Tổng hợp chi trả theo người nhận: (2) TA Credit + (3) Onsite + (4) Freelancer = (1) Total.
 // Thay sheet "Summary <Mon>'<YY>" của TA_Credit_Bonus_<Mon><YY>.xlsx. Chỉ lấy khoản đã chốt. Quy tắc: shared/bonus/summary.ts.
+import { useHeroKpis } from './PageHero.tsx';
+import { BTN } from './ui.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
@@ -7,7 +9,6 @@ import { vnTodayIso } from '../../../shared/cnbRules.ts';
 import { displayDateVn, fmtVnd, periodLabel, periodOfDate, periodShort, recentPeriodKeys, shiftPeriod } from '../../../shared/bonus/period.ts';
 import { SUMMARY_KINDS, buildPayoutSummary, payoutMom, type SummaryKind } from '../../../shared/bonus/summary.ts';
 
-const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
 const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const KIND_LABEL: Record<SummaryKind, string> = { ta_credit: '(2) TA Credit', onsite: '(3) Onsite', freelancer: '(4) Freelancer' };
@@ -65,18 +66,25 @@ export const BonusSummaryPanel: React.FC = () => {
   };
 
   const z = (n: number) => (n ? fmtVnd(n) : '');
+  // Giao diện mới: tổng chi kỳ đang chọn lên đầu trang.
+  useHeroKpis([
+    { label: `Tổng chi ${periodShort(period)}`, value: fmtVnd(summary.totals.total) },
+    { label: 'TA Credit', value: fmtVnd(summary.totals.credit) },
+    { label: 'Onsite', value: fmtVnd(summary.totals.onsite) },
+    { label: 'Freelancer', value: fmtVnd(summary.totals.freelancer) },
+  ]);
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs space-y-1 block">
-          <span className="text-slate-500 block">Kỳ lương</span>
+      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+        <label className="fl block min-w-[11rem]">
+          <span>Kỳ lương</span>
           <select className={input} value={period} onChange={(e) => setPeriod(e.target.value)}>
             {periodOptions.map((k) => <option key={k} value={k}>{periodLabel(k)}</option>)}
           </select>
         </label>
         <div className="flex-1" />
-        <button className={`${btn} border-slate-300`} disabled={loading} onClick={() => void reload()}><RefreshCw className="w-3.5 h-3.5" /> Tải lại</button>
-        <button className={`${btn} border-slate-300`} disabled={loading || !summary.rows.length} onClick={() => void exportXlsx()}><Download className="w-3.5 h-3.5" /> Xuất Excel</button>
+        <button className={BTN.outline} disabled={loading} onClick={() => void reload()}><RefreshCw className="w-4 h-4" /> Tải lại</button>
+        <button className={BTN.excel} disabled={loading || !summary.rows.length} onClick={() => void exportXlsx()}><Download className="w-4 h-4" /> Xuất Excel</button>
       </div>
 
       {notice && <div className={`text-xs px-3 py-2 rounded ${notice.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{notice.text}</div>}

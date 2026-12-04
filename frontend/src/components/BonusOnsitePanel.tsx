@@ -1,5 +1,6 @@
 // Task #10 (3) – TA Onsite Allowance theo kỳ lương (ngày onsite của chính tháng N trả ở kỳ N). Thay sheet "Onsite Allowance"
 // của file TA_Credit_Bonus_<Mon><YY>.xlsx. Kỳ đang mở: bảng ngày × TA admin tick rồi Lưu; kỳ đã chốt: ảnh chụp đã lưu.
+import { BTN } from './ui.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Lock, LockOpen, RefreshCw, Save } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod, type TaProfileRow } from '../services/bonusService.ts';
@@ -18,7 +19,6 @@ import {
   type OnsiteResult,
 } from '../../../shared/bonus/onsite.ts';
 
-const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
 const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
@@ -147,16 +147,16 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs space-y-1 block">
-          <span className="text-slate-500 block">Kỳ lương</span>
+      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+        <label className="fl block min-w-[11rem]">
+          <span>Kỳ lương</span>
           <select className={input} value={period} onChange={(e) => changePeriod(e.target.value)}>
             {periodOptions.map((k) => <option key={k} value={k}>{periodLabel(k)}</option>)}
           </select>
         </label>
         {!locked && (
-          <label className="text-xs space-y-1 block">
-            <span className="text-slate-500 block">Ngày chốt</span>
+          <label className="fl block min-w-[11rem]">
+            <span>Ngày chốt</span>
             <input type="date" className={input} value={asof} onChange={(e) => setAsof(e.target.value)} />
           </label>
         )}
@@ -164,17 +164,17 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
           {locked ? `Đã chốt ngày ${displayDateVn(cur?.asof_date)}` : 'Đang mở'}
         </span>
         <div className="flex-1" />
-        <button className={`${btn} border-slate-300`} disabled={loading || busy} onClick={() => { if (!dirty || window.confirm('Còn thay đổi chưa lưu. Bỏ các thay đổi này?')) void reload(); }}>
+        <button className={BTN.outline} disabled={loading || busy} onClick={() => { if (!dirty || window.confirm('Còn thay đổi chưa lưu. Bỏ các thay đổi này?')) void reload(); }}>
           <RefreshCw className="w-3.5 h-3.5" /> Tải lại
         </button>
-        <button className={`${btn} border-slate-300`} disabled={loading || busy || !result.lines.length} onClick={exportXlsx}><Download className="w-3.5 h-3.5" /> Xuất Excel</button>
+        <button className={BTN.excel} disabled={loading || busy || !result.lines.length} onClick={exportXlsx}><Download className="w-4 h-4" /> Xuất Excel</button>
         {isAdmin && !locked && (
-          <button className={`${btn} border-slate-300`} disabled={!dirty || busy} onClick={save}><Save className="w-3.5 h-3.5" /> {dirty ? `Lưu (${dirty} TA)` : 'Lưu'}</button>
+          <button className={BTN.outline} disabled={!dirty || busy} onClick={save}><Save className="w-4 h-4" /> {dirty ? `Lưu (${dirty} TA)` : 'Lưu'}</button>
         )}
         {isAdmin && !locked && (
-          <button className={`${btn} border-[#0B5FFF] bg-[#0B5FFF] text-white`} disabled={loading || busy || !!dirty || !result.lines.length} onClick={lock}><Lock className="w-3.5 h-3.5" /> Chốt kỳ</button>
+          <button className={BTN.primary} disabled={loading || busy || !!dirty || !result.lines.length} onClick={lock}><Lock className="w-4 h-4" /> Chốt kỳ</button>
         )}
-        {isAdmin && locked && <button className={`${btn} border-slate-300`} disabled={busy} onClick={reopen}><LockOpen className="w-3.5 h-3.5" /> Mở lại</button>}
+        {isAdmin && locked && <button className={BTN.outline} disabled={busy} onClick={reopen}><LockOpen className="w-4 h-4" /> Mở lại</button>}
       </div>
 
       {notice && <div className={`text-xs px-3 py-2 rounded ${notice.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{notice.text}</div>}

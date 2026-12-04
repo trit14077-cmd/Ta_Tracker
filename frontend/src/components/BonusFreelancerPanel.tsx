@@ -1,5 +1,6 @@
 // Task #10 (4) – Recruitment Bonus cho Freelancer / CTV theo kỳ lương (theo ngày chốt). Thay sheet "Freelancer Bonus"
 // của file TA_Credit_Bonus_<Mon><YY>.xlsx. Admin quản lý danh sách CTV, gán CTV cho hồ sơ, chốt kỳ. Quy tắc: shared/bonus/freelancer.ts.
+import { BTN } from './ui.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Lock, LockOpen, Plus, RefreshCw, Save } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
@@ -138,16 +139,16 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs space-y-1 block">
-          <span className="text-slate-500 block">Kỳ lương</span>
+      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+        <label className="fl block min-w-[11rem]">
+          <span>Kỳ lương</span>
           <select className={input} value={period} onChange={(e) => { setPeriod(e.target.value); setAsof(defaultCutoff(e.target.value, today)); }}>
             {periodOptions.map((k) => <option key={k} value={k}>{periodLabel(k)}</option>)}
           </select>
         </label>
         {!locked && (
-          <label className="text-xs space-y-1 block">
-            <span className="text-slate-500 block">Ngày chốt</span>
+          <label className="fl block min-w-[11rem]">
+            <span>Ngày chốt</span>
             <input type="date" className={input} value={asof} onChange={(e) => setAsof(e.target.value)} />
           </label>
         )}
@@ -155,12 +156,12 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
           {locked ? `Đã chốt ngày ${displayDateVn(cur?.asof_date)}` : 'Đang mở'}
         </span>
         <div className="flex-1" />
-        <button className={`${btn} border-slate-300`} disabled={loading || busy} onClick={() => void reload()}><RefreshCw className="w-3.5 h-3.5" /> Tải lại</button>
-        <button className={`${btn} border-slate-300`} disabled={loading || busy || !views.length} onClick={exportXlsx}><Download className="w-3.5 h-3.5" /> Xuất Excel</button>
+        <button className={BTN.outline} disabled={loading || busy} onClick={() => void reload()}><RefreshCw className="w-4 h-4" /> Tải lại</button>
+        <button className={BTN.excel} disabled={loading || busy || !views.length} onClick={exportXlsx}><Download className="w-4 h-4" /> Xuất Excel</button>
         {isAdmin && !locked && (
-          <button className={`${btn} border-[#0B5FFF] bg-[#0B5FFF] text-white`} disabled={loading || busy || !result?.lines.length} onClick={lock}><Lock className="w-3.5 h-3.5" /> Chốt kỳ</button>
+          <button className={BTN.primary} disabled={loading || busy || !result?.lines.length} onClick={lock}><Lock className="w-4 h-4" /> Chốt kỳ</button>
         )}
-        {isAdmin && locked && <button className={`${btn} border-slate-300`} disabled={busy} onClick={reopen}><LockOpen className="w-3.5 h-3.5" /> Mở lại</button>}
+        {isAdmin && locked && <button className={BTN.outline} disabled={busy} onClick={reopen}><LockOpen className="w-4 h-4" /> Mở lại</button>}
       </div>
 
       {notice && <div className={`text-xs px-3 py-2 rounded ${notice.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{notice.text}</div>}
@@ -175,7 +176,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
 
       <div className="flex flex-wrap items-center gap-2">
         {([['period', `Theo CTV (${groups.length})`], ['records', `Hồ sơ (${result?.rows.length ?? 0})`], ['freelancers', `Danh sách CTV (${freelancers.length})`]] as [View, string][])
-          .map(([v, l]) => <button key={v} className={`${btn} ${view === v ? 'border-[#0B5FFF] text-[#0B5FFF]' : 'border-slate-300'}`} onClick={() => setView(v)}>{l}</button>)}
+          .map(([v, l]) => <button key={v} className={`${btn} ${view === v ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setView(v)}>{l}</button>)}
         {view === 'records' && (
           <select className={`${input} ml-2`} value={filter} onChange={(e) => setFilter(e.target.value as RecordFilter)}>
             <option value="open">Chưa trả</option>
@@ -205,7 +206,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
                   <td className="px-3 py-1.5 whitespace-nowrap">{v.pic}</td>
                   <td className="px-3 py-1.5 whitespace-nowrap">{v.freelancer_name}</td>
                   <td className="px-3 py-1.5 whitespace-nowrap">
-                    {onOpenCandidate && v.record_id ? <button className="text-[#0B5FFF] hover:underline" title={v.candidate_code} onClick={() => onOpenCandidate(v.record_id as number)}>{v.full_name}</button> : v.full_name}
+                    {onOpenCandidate && v.record_id ? <button className="text-[#10205E] hover:underline" title={v.candidate_code} onClick={() => onOpenCandidate(v.record_id as number)}>{v.full_name}</button> : v.full_name}
                   </td>
                   <td className="px-3 py-1.5 font-mono">{v.cand_emp_id || '—'}</td>
                   <td className="px-3 py-1.5 whitespace-nowrap">{v.site}</td>
@@ -302,7 +303,7 @@ const RecordRow: React.FC<{
   return (
     <tr className="border-t border-slate-100">
       <td className="px-2 py-1 whitespace-nowrap">
-        {onOpenCandidate ? <button className="text-[#0B5FFF] hover:underline" onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
+        {onOpenCandidate ? <button className="text-[#10205E] hover:underline" onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
       </td>
       <td className="px-2 py-1">{r.full_name}</td>
       <td className="px-2 py-1">{r.site}</td>
@@ -358,7 +359,7 @@ const FreelancerList: React.FC<{ freelancers: Freelancer[]; isAdmin: boolean; bu
           </select>
           <input className={`${input} w-48`} placeholder="Ghi chú" value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} />
           <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> Bật</label>
-          <button className={`${btn} border-[#0B5FFF] bg-[#0B5FFF] text-white`} disabled={busy || !edit.name.trim()} onClick={() => void save()}><Save className="w-3.5 h-3.5" /> Lưu</button>
+          <button className={BTN.primary} disabled={busy || !edit.name.trim()} onClick={() => void save()}><Save className="w-3.5 h-3.5" /> Lưu</button>
           <button className={`${btn} border-slate-300`} onClick={() => setEdit(null)}>Hủy</button>
         </div>
       )}
@@ -373,7 +374,7 @@ const FreelancerList: React.FC<{ freelancers: Freelancer[]; isAdmin: boolean; bu
               <td className="px-2 py-1">{f.region}</td>
               <td className="px-2 py-1">{f.note}</td>
               <td className="px-2 py-1">{f.active ? '✓' : ''}</td>
-              <td className="px-2 py-1">{isAdmin && <button className="text-[#0B5FFF] hover:underline" onClick={() => setEdit({ ...f })}>Sửa</button>}</td>
+              <td className="px-2 py-1">{isAdmin && <button className="text-[#10205E] hover:underline" onClick={() => setEdit({ ...f })}>Sửa</button>}</td>
             </tr>
           ))}
         </tbody>

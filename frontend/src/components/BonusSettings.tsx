@@ -17,8 +17,8 @@ const isNum = (s: string) => s.trim() !== '' && Number.isFinite(Number(s));
 const toNum = (s: string) => Number(s.trim());
 const money = (n: number) => fmtDigits(String(Math.round(n)));
 
-const INPUT = 'w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]/30 focus:border-[#0B5FFF]';
-const BTN_PRIMARY = 'inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-[#0B5FFF] text-white hover:bg-[#0a4fd6] disabled:opacity-50';
+const INPUT = 'w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#10205E]/30 focus:border-[#10205E]';
+const BTN_PRIMARY = 'inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-[#10205E] text-white hover:bg-[#0a4fd6] disabled:opacity-50';
 const BTN_GHOST = 'inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-md border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50';
 
 const Card: React.FC<{ title: string; desc: string; children: React.ReactNode }> = ({ title, desc, children }) => (
