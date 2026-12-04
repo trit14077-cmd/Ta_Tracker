@@ -341,11 +341,11 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
   return (
     <div className="space-y-3">
       {/* Filters */}
-      <div className="bg-white border border-slate-200 rounded-lg p-3 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2.5 items-end">
+      <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap gap-2.5 items-end">
         {isAdmin && (
-          <div>
+          <div className="flex-1 min-w-[160px]">
             <label className="block text-xs font-semibold text-slate-600 mb-1">PIC phụ trách</label>
-            <select value={pic} onChange={(e) => setPic(e.target.value)} className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
+            <select value={pic} onChange={(e) => setPic(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
               <option value="">Tất cả PIC</option>
               {(dropdowns.lists.pic || []).map((o) => (
                 <option key={o.value} value={o.value}>{o.value}</option>
@@ -353,27 +353,27 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
             </select>
           </div>
         )}
-        <div>
+        <div className="flex-1 min-w-[160px]">
           <label className="block text-xs font-semibold text-slate-600 mb-1">Vị trí (Position)</label>
-          <select value={position} onChange={(e) => setPosition(e.target.value)} className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
+          <select value={position} onChange={(e) => setPosition(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
             <option value="">Tất cả vị trí</option>
             {(dropdowns.lists.position || []).map((o) => (
               <option key={o.value} value={o.value}>{o.value}</option>
             ))}
           </select>
         </div>
-        <div>
+        <div className="flex-1 min-w-[160px]">
           <label className="block text-xs font-semibold text-slate-600 mb-1">Khu vực (Region)</label>
-          <select value={region} onChange={(e) => setRegion(e.target.value)} className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
+          <select value={region} onChange={(e) => setRegion(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
             <option value="">Tất cả khu vực</option>
             {(dropdowns.lists.region || []).map((o) => (
               <option key={o.value} value={o.value}>{o.value}</option>
             ))}
           </select>
         </div>
-        <div>
+        <div className="flex-1 min-w-[160px]">
           <label className="block text-xs font-semibold text-slate-600 mb-1">Nguồn chính (Source)</label>
-          <select value={source} onChange={(e) => setSource(e.target.value)} className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
+          <select value={source} onChange={(e) => setSource(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
             <option value="">Tất cả Nguồn</option>
             {sources.map((s) => (
               <option key={s} value={s}>{s}</option>
@@ -381,13 +381,13 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
           </select>
         </div>
         <label
-          className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 py-1.5 cursor-pointer select-none"
+          className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 h-8 px-1 cursor-pointer select-none whitespace-nowrap"
           title="Hồ sơ nằm ở một bước chờ quá số ngày quy định (Cài đặt → Drop-list → Ngưỡng hồ sơ kẹt)"
         >
           <input type="checkbox" checked={stuckOnly} onChange={(e) => setStuckOnly(e.target.checked)} className="accent-amber-600" />
           Chỉ hồ sơ kẹt
         </label>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 ml-auto">
           {hasFilter && (
             <button
               type="button"
@@ -398,7 +398,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                 setSource('');
                 setStuckOnly(false);
               }}
-              className="px-2.5 py-1.5 text-xs font-semibold text-slate-700 border border-slate-300 rounded bg-white hover:bg-slate-50 whitespace-nowrap"
+              className="h-8 px-2.5 text-xs font-semibold text-slate-700 border border-slate-300 rounded bg-white hover:bg-slate-50 whitespace-nowrap"
             >
               Xóa lọc
             </button>
@@ -407,7 +407,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
             type="button"
             onClick={() => load()}
             title="Tải lại"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-blue-700 border border-blue-200 rounded bg-white hover:bg-blue-50 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold text-blue-700 border border-blue-200 rounded bg-white hover:bg-blue-50 whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> {refreshing ? 'Đang cập nhật…' : 'Tải lại'}
           </button>
@@ -481,7 +481,10 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                   </span>
                 </div>
                 <div className="text-xs text-slate-600 leading-tight">{col.sub}</div>
-                {c && c.failed > 0 && <div className="text-xs font-semibold text-red-700 mt-0.5">{c.failed} đã rớt</div>}
+                {/* luôn chừa 1 dòng để đầu 5 cột cao bằng nhau, thẻ đầu tiên thẳng hàng */}
+                <div className="text-xs font-semibold text-red-700 mt-0.5 min-h-4" aria-hidden={!(c && c.failed > 0)}>
+                  {c && c.failed > 0 ? `${c.failed} đã rớt` : ' '}
+                </div>
               </header>
 
               <div className={`flex-1 p-2 space-y-2 overflow-y-auto min-h-[180px] max-h-[calc(100vh-330px)] ${ok ? st.drop : ''}`}>
