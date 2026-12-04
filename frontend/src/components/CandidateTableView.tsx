@@ -45,6 +45,9 @@ import { CommentsPanel } from './CommentsPanel.tsx';
 import { requiredDocuments } from '../../../shared/documentRules.ts';
 import { DatePickButton } from './DatePickButton.tsx';
 import { MATCHED_BY_LABEL, rehireService } from '../services/rehireService.ts';
+import { SavedFiltersBar } from './SavedFiltersBar.tsx';
+import { EMPTY_FILTERS, type FilterValues } from '../services/savedFiltersService.ts';
+import { REASON_GROUP_LABEL } from '../../../shared/reasonRules.ts';
 
 interface CandidateTableViewProps {
   user: UserProfile;
@@ -126,43 +129,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   const [localSearch, setLocalSearch] = useState<string>(globalSearch);
   const [showFilters, setShowFilters] = useState<boolean>(false); // bộ lọc nâng cao ẩn mặc định, bấm nút để mở
   const [showGroupBar, setShowGroupBar] = useState<boolean>(false); // hàng "Nhóm cột" (10 nhóm) ẩn mặc định, bấm nút để mở
-  const [filters, setFilters] = useState<{
-    pic: string;
-    position: string;
-    site: string;
-    source: string;
-    r1_status: string;
-    r2_status: string;
-    ob_status: string;
-    emp_status: string;
-    tenor: string;
-    date_from_display: string;
-    date_to_display: string;
-    ob_month: string;
-    region: string;
-    location: string;
-    archived: boolean;
-    dup: boolean;
-    stuck: '' | 'stuck' | 'treo';
-  }>({
-    pic: '',
-    position: '',
-    site: '',
-    source: '',
-    r1_status: '',
-    r2_status: '',
-    ob_status: '',
-    emp_status: '',
-    tenor: '',
-    date_from_display: '',
-    date_to_display: '',
-    ob_month: '',
-    region: '',
-    location: '',
-    archived: false,
-    dup: false,
-    stuck: initialStuck,
-  });
+  const [filters, setFilters] = useState<FilterValues>({ ...EMPTY_FILTERS, stuck: initialStuck });
 
   // Column group (section 1..10) collapse state
   const [collapsedGroups, setCollapsedGroups] = useState<Record<number, boolean>>({});
@@ -223,6 +190,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       archived: filters.archived,
       dup: filters.dup,
       stuck: filters.stuck,
+      loss: filters.loss,
+      rehire: filters.rehire,
       box: box || undefined,
       sub: sub || undefined,
     };
@@ -520,6 +489,23 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           </div>
         </div>
 
+        {/* Task 29: bộ lọc đã lưu (nút nhanh) */}
+        <SavedFiltersBar
+          isAdmin={user.role === 'admin'}
+          filters={filters}
+          sortBy={sortBy}
+          sortDir={sortDir}
+          skipDefault={Boolean(initialStuck)}
+          onApply={(f, sb, sd) => {
+            setFilters(f);
+            setSortBy(sb);
+            setSortDir(sd);
+            setBox('');
+            setSub('');
+            setPage(1);
+          }}
+        />
+
         {/* Multi-criteria Filter Bar */}
         {showFilters && (
           <div className="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
@@ -730,6 +716,44 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Lý do mất ứng viên
+              </label>
+              <select
+                value={filters.loss}
+                onChange={(e) => {
+                  setFilters((f) => ({ ...f, loss: e.target.value }));
+                  setPage(1);
+                }}
+                title="Hồ sơ có ít nhất 1 bước bị loại / không đi tiếp thuộc nhóm lý do này"
+                className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded bg-white"
+              >
+                <option value="">Tất cả</option>
+                <option value="company">{REASON_GROUP_LABEL.company}</option>
+                <option value="candidate">{REASON_GROUP_LABEL.candidate}</option>
+                <option value="contact">{REASON_GROUP_LABEL.contact}</option>
+                <option value="other">Khác / chưa ghi lý do</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Không nên tuyển lại
+              </label>
+              <label className="inline-flex items-center gap-1.5 py-1.5 text-xs text-red-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={filters.rehire}
+                  onChange={(e) => {
+                    setFilters((f) => ({ ...f, rehire: e.target.checked }));
+                    setPage(1);
+                  }}
+                />
+                Chỉ hồ sơ có cờ
+              </label>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Từ ngày (DD/MM/YYYY)
               </label>
               <div className="relative w-full">
@@ -769,25 +793,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   type="button"
                   title="Xóa toàn bộ bộ lọc"
                   onClick={() => {
-                    setFilters({
-                      pic: '',
-                      position: '',
-                      site: '',
-                      source: '',
-                      r1_status: '',
-                      r2_status: '',
-                      ob_status: '',
-                      emp_status: '',
-                      tenor: '',
-                      date_from_display: '',
-                      date_to_display: '',
-                      ob_month: '',
-                      region: '',
-                      location: '',
-                      archived: false,
-                      dup: false,
-                      stuck: '',
-                    });
+                    setFilters({ ...EMPTY_FILTERS });
                     if (sortBy === 'stuck_days') setSortBy('id');
                     setLocalSearch('');
                     setPage(1);

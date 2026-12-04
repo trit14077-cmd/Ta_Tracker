@@ -54,6 +54,10 @@ export interface CandidateListParams {
   sub?: string;
   /** Task 28: chỉ hồ sơ kẹt ('stuck') hoặc treo > N ngày ('treo'). */
   stuck?: '' | 'stuck' | 'treo';
+  /** Task 29: nhóm lý do mất ứng viên ('company' | 'candidate' | 'contact' | 'other'). */
+  loss?: string;
+  /** Task 29: chỉ hồ sơ khớp danh sách "Không nên tuyển lại". */
+  rehire?: boolean;
 }
 
 export interface CandidateListResponse {
@@ -305,6 +309,8 @@ export const candidateService = {
     const exactKeys = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'ob_month', 'region', 'location'] as const;
     for (const k of exactKeys) if (params[k]) filters[k] = params[k]!;
     if (params.stuck) filters.stuck = params.stuck;
+    if (params.loss) filters.loss = params.loss;
+    if (params.rehire) filters.rehire = '1';
     const { data, error } = await supabase.rpc('list_candidates', {
       p_page: params.page || 1,
       p_page_size: params.pageSize || 25,
