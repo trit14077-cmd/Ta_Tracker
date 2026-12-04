@@ -2,7 +2,9 @@
 // thay vì tải mọi dòng (getReportRows) rồi tính bằng dashboardCalc, gọi RPC tổng hợp ở server (reportService,
 // cùng quy tắc – supabase/tests/report_parity_test.sql). Bộ lọc gửi lên server; thứ tự khi bằng nhau theo tên.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { BarChart3, LayoutGrid, RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { reportPrefsService } from '../services/reportPrefsService.ts';
+import { DEFAULT_REPORT_PREFS, REPORT_CARDS, REPORT_SECTIONS, isShown, toggleReportItem, type ReportPrefs } from '../../../shared/reportPrefs.ts';
 import { BTN, SEG, chipBtn, segBtn } from './ui.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { TaCharts } from './TaCharts.tsx';
@@ -118,6 +120,16 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
   const [pinned, setPinned] = useState<Record<string, boolean>>({});
   const [perfMonth, setPerfMonth] = useState<string>('all');
   const [perfDim, setPerfDim] = useState<'pic' | 'source' | 'subSource' | 'site' | 'position'>('pic');
+  // Tự chọn chỉ số (0073): danh sách thẻ / khối bị ẩn, theo tài khoản; đọc bản trong trình duyệt trước để không nháy.
+  const [rp, setRp] = useState<ReportPrefs>(() => reportPrefsService.peek());
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void reportPrefsService.get().then((p) => { if (alive) setRp(p); });
+    return () => { alive = false; };
+  }, []);
+  const saveRp = (next: ReportPrefs) => { setRp(next); reportPrefsService.set(next); };
+  const show = (id: string) => isShown(rp, id);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -434,8 +446,11 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                 {distinct('source').map((v) => <option key={v}>{v}</option>)}
               </select></div>
             <div className="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-1">
-              <button type="button" onClick={() => setMore((m) => !m)} className="h-10 px-3 inline-flex items-center gap-1.5 text-[13px] font-semibold border border-[#ECEEF2] rounded-xl bg-white hover:bg-slate-50">
+              <button type="button" onClick={() => setMore((m) => !m)} className={more ? BTN.outlineOn : BTN.outline}>
                 <SlidersHorizontal className="w-4 h-4" /> Lọc thêm {activeFilters > 0 && <span className="bg-[#10205E] text-white rounded-full text-xs px-1.5">{activeFilters}</span>}
+              </button>
+              <button type="button" onClick={() => setPicking((v) => !v)} className={picking ? BTN.outlineOn : BTN.outline} aria-expanded={picking}>
+                <LayoutGrid className="w-4 h-4" /> Chọn chỉ số {rp.hidden.length > 0 && <span className="bg-[#10205E] text-white rounded-full text-xs px-1.5" title="Số mục đang ẩn" data-no-i18n>−{rp.hidden.length}</span>}
               </button>
               <button type="button" onClick={clearAll} className={BTN.outline}>Xóa bộ lọc</button>
               <button type="button" onClick={load} disabled={loading} className={BTN.outline}>
@@ -455,6 +470,28 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                 <select className={sel} value={fPos} onChange={(e) => setFPos(e.target.value)}><option value="">Tất cả</option>{distinct('position').map((v) => <option key={v}>{v}</option>)}</select></div>
             </div>
           )}
+          {picking && (
+            <div className="rounded-xl border border-[#E6EAF1] bg-slate-50/60 p-3 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[13px] font-semibold text-[#0F1A3D]">Chọn chỉ số muốn xem</span>
+                <span className="text-xs text-slate-500">Lưu theo tài khoản của bạn, đổi máy vẫn giữ.</span>
+                <button type="button" className={`${BTN.outlineSm} ml-auto`} onClick={() => saveRp(DEFAULT_REPORT_PREFS)} disabled={rp.hidden.length === 0}>Hiện tất cả</button>
+              </div>
+              {([['Thẻ chỉ số', REPORT_CARDS], ['Biểu đồ và bảng', REPORT_SECTIONS]] as const).map(([title, items]) => (
+                <div key={title}>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-[#10205E] mb-1.5">{title}</div>
+                  <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+                    {items.map((it) => (
+                      <label key={it.id} className="inline-flex items-center gap-2 text-[13px] text-slate-700 cursor-pointer">
+                        <input type="checkbox" className="w-4 h-4 accent-[#10205E]" checked={show(it.id)} onChange={() => saveRp(toggleReportItem(rp, it.id))} />
+                        {it.label}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="text-[12px] text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>Kỳ đang xem: <b>{from.split('-').reverse().join('/')}</b> → <b>{to.split('-').reverse().join('/')}</b> · so với kỳ trước {pf.split('-').reverse().join('/')} → {pt.split('-').reverse().join('/')}</span>
             <span className="ml-auto">{updatedAt && `Cập nhật ${updatedAt} · `}{data?.counts.filtered ?? 0} / {data?.counts.all ?? 0} ứng viên</span>
@@ -466,9 +503,11 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
 
         {T && (
           <>
-            {/* 8 flip cards */}
+            {/* 8 flip cards (ẩn thẻ người dùng đã tắt; màu giữ theo vị trí gốc) */}
+            {cards.some((c) => show(c.id)) && (
             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
               {cards.map((c, i) => {
+                if (!show(c.id)) return null;
                 const [bg, fg] = CARD_COLORS[i];
                 return (
                   <div key={c.id} className={`flip3d ${pinned[c.id] ? 'pin' : ''}`} onClick={() => setPinned((p) => ({ ...p, [c.id]: !p[c.id] }))} title="Bấm để xem chi tiết">
@@ -489,10 +528,12 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                 );
               })}
             </div>
+            )}
 
-            <LossReasonsChart from={from} to={to} filters={filters} reloadKey={reloadKey} cardClass={card} />
+            {show('loss') && <LossReasonsChart from={from} to={to} filters={filters} reloadKey={reloadKey} cardClass={card} />}
 
             {/* 5 donuts */}
+            {show('donuts') && (
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
               {donutData.map((d) => {
                 const non = Math.max(0, d.total - d.pass);
@@ -533,8 +574,9 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                 );
               })}
             </div>
+            )}
 
-            <TaCharts filters={filters} options={meta?.options || NO_OPTIONS} reloadKey={reloadKey} to={to} today={today} minDate={minDate} isAdmin={user.role === 'admin'}
+            {show('ta') && <TaCharts filters={filters} options={meta?.options || NO_OPTIONS} reloadKey={reloadKey} to={to} today={today} minDate={minDate} isAdmin={user.role === 'admin'}
               trend={(
             <div className={`${card} p-5`}>
               <div className="flex items-center gap-3 mb-1">
@@ -548,9 +590,10 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
               <p className="text-[12px] text-slate-500 mb-1">% churn của tháng = số nghỉ trong tháng / (số đang làm đầu tháng + OB trong tháng).</p>
               <TrendChart />
             </div>
-              )} />
+              )} />}
 
             {/* Monthly performance by TA */}
+            {show('perf') && (
             <div className={`${card} p-5`}>
               <div className="flex items-center gap-3 flex-wrap mb-3">
                 <h3 className="font-bold text-[15px]">Hiệu suất tuyển dụng theo tháng</h3>
@@ -597,6 +640,15 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                 Tỷ lệ chỉ hiện khi có từ {MIN_SAMPLE} người trở lên ở mẫu số.
               </p>
             </div>
+            )}
+
+            {rp.hidden.length === REPORT_CARDS.length + REPORT_SECTIONS.length && (
+              <EmptyState
+                title="Bạn đang ẩn tất cả chỉ số"
+                hint="Bấm “Chọn chỉ số” để bật lại các thẻ và biểu đồ muốn xem."
+                actions={[{ label: 'Hiện tất cả', onClick: () => saveRp(DEFAULT_REPORT_PREFS) }]}
+              />
+            )}
           </>
         )}
       </div>
