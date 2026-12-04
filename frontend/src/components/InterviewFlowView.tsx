@@ -3,7 +3,8 @@
 //  - Trong một luồng: "Quy trình" (sơ đồ swimlane + khung chi tiết bước) và "Interview Matrix" (ma trận của luồng đó).
 // Mọi tài khoản xem được; chỉ admin sửa (thêm, sửa, ẩn, xóa, đổi thứ tự bước; thêm/sửa/xóa/dán ma trận từ Google Sheets).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, ExternalLink, EyeOff, Link2, Paperclip, Pencil, Plus, Trash2, Upload, UserCog, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, ExternalLink, EyeOff, Link2, Paperclip, Pencil, Plus, Trash2, Upload, UserCog, Workflow, X } from 'lucide-react';
+import { EmptyState } from './EmptyState.tsx';
 import type { UserProfile } from '../services/authService.ts';
 import { interviewFlowService, type FlowStepInput } from '../services/interviewFlowService.ts';
 import {
@@ -646,8 +647,14 @@ const MatrixTab: React.FC<{
           onDone={(msg) => { setReplacing(false); setNotice({ ok: true, text: msg }); void onChanged(); }} />
       )}
       {rows.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-lg p-6 text-center text-xs text-slate-600">
-          Chưa có dữ liệu ma trận.{isAdmin ? ' Bấm "Dán từ Sheets" để nạp từ sheet Interview_Matrix.' : ' Liên hệ admin để nạp dữ liệu.'}
+        <div className="bg-white border border-slate-200 rounded-lg">
+          <EmptyState
+            kind={isAdmin ? 'empty' : 'no_access'}
+            icon={Workflow}
+            title="Chưa có dữ liệu ma trận."
+            hint={isAdmin ? undefined : 'Liên hệ admin để nạp dữ liệu.'}
+            actions={isAdmin && !importing ? [{ label: 'Dán từ Sheets', icon: ClipboardPaste, onClick: () => { setReplacing(false); setImporting(true); } }] : []}
+          />
         </div>
       ) : (
         <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">

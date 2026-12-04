@@ -1,7 +1,8 @@
 // Tab "Hiring Operation" (task 17, migration 0053): JD và điều kiện từng vị trí theo site (sheet Hiring Operation).
 // Danh sách gọn + bảng chi tiết khi bấm một dòng. Mọi tài khoản xem được; chỉ admin thêm / sửa / xóa / dán từ Google Sheets.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ClipboardPaste, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Building2, ClipboardPaste, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { EmptyState } from './EmptyState.tsx';
 import { HiringLookup } from './HiringLookup.tsx';
 import type { UserProfile } from '../services/authService.ts';
 import { hiringOperationService } from '../services/hiringOperationService.ts';
@@ -228,8 +229,14 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
       {loading ? (
         <div className="text-xs text-slate-500 p-4">Đang tải...</div>
       ) : rows.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-lg p-6 text-center text-xs text-slate-600">
-          Chưa có dữ liệu Hiring Operation. {isAdmin ? 'Bấm "Dán từ Sheets" để nạp từ sheet Hiring Operation.' : 'Liên hệ admin để nạp dữ liệu.'}
+        <div className="bg-white border border-slate-200 rounded-lg">
+          <EmptyState
+            kind={isAdmin ? 'empty' : 'no_access'}
+            icon={Building2}
+            title="Chưa có dữ liệu Hiring Operation."
+            hint={isAdmin ? undefined : 'Liên hệ admin để nạp dữ liệu.'}
+            actions={isAdmin && !importing ? [{ label: 'Dán từ Sheets', icon: ClipboardPaste, onClick: () => setImporting(true) }] : []}
+          />
         </div>
       ) : mode === 'search' ? (
         <HiringLookup list={list} all={rows} selId={selId} onSelect={setSelId} isAdmin={isAdmin}

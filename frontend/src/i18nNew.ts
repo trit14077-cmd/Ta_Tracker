@@ -1345,6 +1345,36 @@ export const NEW_EN: Record<string, string> = {
   'Tên bộ lọc, VD "R1 Pending miền Bắc"': 'Filter name, e.g. "R1 Pending North"',
   'Nhập tên bộ lọc.': 'Enter a filter name.',
   'Chưa đăng nhập.': 'Not signed in.',
+  // Task 22: màn hình trống
+  'Không có đơn khớp bộ lọc.': 'No applications match the filter.',
+  'Chưa có đơn mới.': 'No new applications yet.',
+  'Gửi link ứng tuyển cho ứng viên để đơn về đây.': 'Send the application link to candidates and their applications will arrive here.',
+  'Copy link ứng tuyển': 'Copy application link',
+  'Không có đơn nào ở mục này.': 'No applications in this section.',
+  'Chưa có bonus nào được chốt cho bạn.': 'No bonus has been finalized for you yet.',
+  'Bonus TA Credit, Onsite, Recruitment sẽ hiện ở đây sau khi Admin chốt kỳ.': 'TA Credit, Onsite and Recruitment bonuses will appear here once the Admin closes the period.',
+  'Không có hồ sơ khớp bộ lọc.': 'No candidates match the filter.',
+  'Chưa có hồ sơ nào.': 'No candidates yet.',
+  'Thêm ứng viên đầu tiên hoặc nhập từ Excel.': 'Add the first candidate or import from Excel.',
+  'Thêm ứng viên': 'Add candidate',
+  'Không có CTV khớp bộ lọc.': 'No freelancers match the filter.',
+  'Chưa có dữ liệu Hiring Operation.': 'No Hiring Operation data yet.',
+  'Chưa có dữ liệu ma trận.': 'No matrix data yet.',
+  'Không có ai khớp bộ lọc ở bước này.': 'No one at this step matches the filter.',
+  'Chưa có ai ở bước này.': 'No one at this step yet.',
+  'Không có hồ sơ khớp bộ lọc trong kỳ này.': 'No candidates match the filter in this period.',
+  'Kỳ này chưa có hồ sơ.': 'No candidates in this period yet.',
+  'Xem toàn bộ thời gian': 'View all time',
+  'Hôm nay không có việc nào.': 'No tasks today.',
+  'Không có việc nào quá hạn.': 'No overdue tasks.',
+  'Chưa có việc nào sắp tới.': 'No upcoming tasks yet.',
+  'Xem lịch phỏng vấn': 'View interview calendar',
+  'Chưa có số FFM năm nay.': 'No FFM figures this year yet.',
+  'Không có yêu cầu khớp bộ lọc.': 'No requests match the filter.',
+  'Chưa có yêu cầu mã ghế nào.': 'No seat code requests yet.',
+  'Tạo yêu cầu': 'Create request',
+  'Admin sẽ nhập target cho kỳ này.': 'The Admin will enter targets for this period.',
+  'Nhập target': 'Enter target',
 };
 
 // Danh từ trong các câu ghép "Không tải được …" / "Không tìm thấy … hoặc …" / "… chưa có trong hệ thống mới"
@@ -1470,6 +1500,9 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^(\d+) nhánh đang dùng · (\d+) đã tắt · đang hiện (\d+)$/, (_, a, b, c) => `${a} active branches · ${b} disabled · showing ${c}`],
   [/^Đổi tên sẽ làm (\d+) nhánh trùng với nhánh có sẵn\. Xóa hoặc sửa nhánh trùng trước\.$/,
     (_, n) => `Renaming would make ${n} branches duplicate existing ones. Delete or edit the duplicates first.`],
+  // Task 22: màn hình trống
+  [/^Chưa có số FFM năm (\d{4})\.$/, (_, y) => `No FFM figures for ${y} yet.`],
+  [/^Đang bật (\d+) ô lọc( và ô tìm kiếm)?\.$/, (_, n, q) => `${n} filter${n === '1' ? '' : 's'}${q ? ' and the search box' : ''} on.`],
 ];
 
 /** Tiếng Anh cho câu mới của hệ mới; không biết thì trả nguyên văn (giống translateText). */

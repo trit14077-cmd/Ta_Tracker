@@ -1,5 +1,7 @@
 // Tab FFM (migration 0060): 3 màn con — FFM (chi tiết theo tuần), FFM Summary (tổng theo dept/region + so tuần trước),
 // RPV2 (so theo tháng). Dữ liệu lấy từ sheet; admin dán lại mỗi năm qua "Nhập từ Sheets".
+import { ClipboardPaste, TrendingUp } from 'lucide-react';
+import { EmptyState } from './EmptyState.tsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { UserProfile } from '../services/authService.ts';
 import { ffmService, type FfmAddedSite } from '../services/ffmService.ts';
@@ -172,8 +174,14 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
       {loading ? (
         <div className="text-xs text-slate-500">Đang tải FFM…</div>
       ) : positions.length === 0 && monthly.length === 0 ? (
-        <div className={`${card} p-6 text-center text-xs text-slate-600`}>
-          Chưa có dữ liệu FFM cho năm {year}. {isAdmin ? 'Bấm "Nhập từ Sheets" để dán dữ liệu.' : 'Liên hệ admin để nạp dữ liệu.'}
+        <div className={card}>
+          <EmptyState
+            kind={isAdmin ? 'empty' : 'no_access'}
+            icon={TrendingUp}
+            title={`Chưa có số FFM năm ${year}.`}
+            hint={isAdmin ? undefined : 'Liên hệ admin để nạp dữ liệu.'}
+            actions={isAdmin && !importOpen ? [{ label: 'Nhập từ Sheets', icon: ClipboardPaste, onClick: () => setImportOpen(true) }] : []}
+          />
         </div>
       ) : sub === 'ffm' ? (
         <>

@@ -2,7 +2,8 @@
 // thay vì tải mọi dòng (getReportRows) rồi tính bằng dashboardCalc, gọi RPC tổng hợp ở server (reportService,
 // cùng quy tắc – supabase/tests/report_parity_test.sql). Bộ lọc gửi lên server; thứ tự khi bằng nhau theo tên.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { BarChart3, RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { EmptyState } from './EmptyState.tsx';
 import { TaCharts } from './TaCharts.tsx';
 import { LossReasonsChart } from './LossReasonsChart.tsx';
 import type { UserProfile } from '../services/authService.ts';
@@ -321,7 +322,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
   const TrendChart = () => {
     const W = 1100, H = 280, L = 44, Rr = 44, Tt = 20, B = 36;
     const n = trendPts.length;
-    if (!n) return <div className="text-sm text-slate-500 py-10 text-center">Chưa có dữ liệu trong khoảng này.</div>;
+    if (!n) return <ReportEmpty />;
     const maxC = Math.max(1, ...trendPts.flatMap((p) => [p.ob, p.att]));
     const maxP = Math.max(0.05, ...trendPts.map((p) => p.churn || 0));
     const gw = (W - L - Rr) / n;
@@ -370,6 +371,19 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
     setPreset('ytd'); setCFrom(''); setCTo(''); setFPic(''); setFSite(''); setFSource('');
     setFRegion(''); setFDept(''); setFPos(''); setFSub('');
   };
+  // Task 22: kỳ chưa có số → gợi ý xem toàn bộ thời gian, hoặc bỏ các ô lọc đang bật
+  const reportFiltered = Boolean(fPic || fSite || fSource || fRegion || fDept || fPos || fSub);
+  const ReportEmpty = () => (
+    <EmptyState
+      kind={reportFiltered ? 'filtered' : 'empty'}
+      icon={reportFiltered ? undefined : BarChart3}
+      title={reportFiltered ? 'Không có hồ sơ khớp bộ lọc trong kỳ này.' : 'Kỳ này chưa có hồ sơ.'}
+      actions={[
+        ...(preset !== 'all' ? [{ label: 'Xem toàn bộ thời gian', onClick: () => setPreset('all') }] : []),
+        ...(reportFiltered ? [{ label: 'Xóa bộ lọc', onClick: clearAll }] : []),
+      ]}
+    />
+  );
   const activeFilters = [fPic, fSite, fSource, fRegion, fDept, fPos, fSub].filter(Boolean).length;
 
   return (
@@ -553,7 +567,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                 </div>
               </div>
               {perfList.length === 0 ? (
-                <div className="text-sm text-slate-500 py-8 text-center">Không có dữ liệu cho kỳ này.</div>
+                <ReportEmpty />
               ) : (
                 <div className="overflow-auto max-h-[560px] rounded-xl border border-[#ECEEF2]">
                   <table className="w-full text-[12.5px]">

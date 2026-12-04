@@ -1,6 +1,7 @@
 // Chuyển từ OLD/src/components/TargetsView.tsx (M6-1). Giữ giao diện; dữ liệu qua opsService (RPC 0015 + bảng qua PostgREST, RLS).
 import React, { useCallback, useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Target, Trash2 } from 'lucide-react';
+import { EmptyRow } from './EmptyState.tsx';
 import { opsService as dataService, type TargetRow } from '../services/opsService.ts';
 import type { DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
@@ -127,16 +128,20 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
               );
             })}
             {rows.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-3 py-6 text-center text-slate-500">Chưa có target cho kỳ này.</td>
-              </tr>
+              <EmptyRow
+                colSpan={isAdmin ? 7 : 6}
+                icon={Target}
+                title="Chưa có target cho kỳ này."
+                hint={isAdmin ? undefined : 'Admin sẽ nhập target cho kỳ này.'}
+                actions={isAdmin ? [{ label: 'Nhập target', onClick: () => document.getElementById('target-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }] : []}
+              />
             )}
           </tbody>
         </table>
       </div>
 
       {isAdmin && (
-        <div className="bg-white border border-slate-200 rounded-lg p-3">
+        <div id="target-form" className="bg-white border border-slate-200 rounded-lg p-3">
           <h3 className="text-sm font-bold text-slate-900 mb-2">Đặt target cho kỳ đang xem</h3>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
             <select value={form.pic} onChange={(e) => setForm({ ...form, pic: e.target.value })} className={input}>
