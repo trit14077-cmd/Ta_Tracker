@@ -2,6 +2,8 @@
 // RPV2 (so theo tháng). Dữ liệu lấy từ sheet; admin dán lại mỗi năm qua "Nhập từ Sheets".
 import { ClipboardPaste, TrendingUp } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
+import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab } from './ui.tsx';
+import { useHeroKpis } from './PageHero.tsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { UserProfile } from '../services/authService.ts';
 import { ffmService, type FfmAddedSite } from '../services/ffmService.ts';
@@ -114,51 +116,69 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const depts = useMemo(() => distinctValues(positions, 'dept'), [positions]);
   const regions = useMemo(() => distinctValues(positions, 'region'), [positions]);
   const pics = useMemo(() => distinctValues(positions, 'pic'), [positions]);
+  // Giao diện mới: số chính của tuần đang chọn (theo bộ lọc) lên đầu trang.
+  const heroTotals = useMemo(() => (week ? totalsForWeek(filtered, week) : null), [filtered, week]);
+  useHeroKpis(
+    heroTotals && sub !== 'rpv2'
+      ? [
+          { label: `%FFM tuần ${week}`, value: heroTotals.ffmRq === null ? '—' : `${Math.round(heroTotals.ffmRq * 100)}%` },
+          { label: 'Request', value: heroTotals.request },
+          { label: 'Actual', value: heroTotals.actual },
+          { label: 'GAP', value: heroTotals.gap },
+        ]
+      : undefined,
+  );
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold text-slate-800 mr-2">FFM</h2>
-        <select className={sel} value={year} onChange={(e) => setYear(Number(e.target.value))}>
-          {(years.length ? years : [year]).map((y) => <option key={y} value={y}>{y}</option>)}
-        </select>
+      <FilterCard>
+        <FilterField label="Năm" className="w-28">
+          <select className={FIELD} value={year} onChange={(e) => setYear(Number(e.target.value))}>
+            {(years.length ? years : [year]).map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+        </FilterField>
         {sub !== 'rpv2' && (
-          <select className={sel} value={week ?? ''} onChange={(e) => setWeek(e.target.value || null)}>
-            {weeks.map((w) => <option key={w} value={w}>Tuần {w}</option>)}
-          </select>
+          <FilterField label="Tuần" className="w-32">
+            <select className={FIELD} value={week ?? ''} onChange={(e) => setWeek(e.target.value || null)}>
+              {weeks.map((w) => <option key={w} value={w}>Tuần {w}</option>)}
+            </select>
+          </FilterField>
         )}
-        <select className={sel} value={filter.dept ?? ''} onChange={(e) => setFilter({ ...filter, dept: e.target.value || undefined })}>
-          <option value="">Tất cả Dept</option>
-          {depts.map((d) => <option key={d} value={d}>{d}</option>)}
-        </select>
-        <select className={sel} value={filter.region ?? ''} onChange={(e) => setFilter({ ...filter, region: e.target.value || undefined })}>
-          <option value="">Tất cả Region</option>
-          {regions.map((r) => <option key={r} value={r}>{r}</option>)}
-        </select>
-        {sub === 'ffm' && (
-          <select className={sel} value={filter.pic ?? ''} onChange={(e) => setFilter({ ...filter, pic: e.target.value || undefined })}>
-            <option value="">Tất cả PIC</option>
-            {pics.map((p) => <option key={p} value={p}>{p}</option>)}
+        <FilterField label="Dept">
+          <select className={FIELD} value={filter.dept ?? ''} onChange={(e) => setFilter({ ...filter, dept: e.target.value || undefined })}>
+            <option value="">Tất cả Dept</option>
+            {depts.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
+        </FilterField>
+        <FilterField label="Region">
+          <select className={FIELD} value={filter.region ?? ''} onChange={(e) => setFilter({ ...filter, region: e.target.value || undefined })}>
+            <option value="">Tất cả Region</option>
+            {regions.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+        </FilterField>
+        {sub === 'ffm' && (
+          <FilterField label="PIC">
+            <select className={FIELD} value={filter.pic ?? ''} onChange={(e) => setFilter({ ...filter, pic: e.target.value || undefined })}>
+              <option value="">Tất cả PIC</option>
+              {pics.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </FilterField>
         )}
         {isAdmin && (
-          <div className="ml-auto flex gap-1">
-            <button type="button" className="text-xs border border-slate-300 rounded px-2 py-1 hover:bg-slate-50"
-              onClick={() => setSiteOpen((v) => !v)}>
+          <FilterActions>
+            <button type="button" className={siteOpen ? BTN.outlineOn : BTN.outline} onClick={() => setSiteOpen((v) => !v)}>
               {siteOpen ? 'Đóng quản lý site' : 'Quản lý site'}
             </button>
-            <button type="button" className="text-xs border border-slate-300 rounded px-2 py-1 hover:bg-slate-50"
-              onClick={() => setImportOpen((v) => !v)}>
-              {importOpen ? 'Đóng nhập liệu' : 'Nhập từ Sheets'}
+            <button type="button" className={importOpen ? BTN.outlineOn : BTN.primary} onClick={() => setImportOpen((v) => !v)}>
+              <ClipboardPaste className="w-4 h-4" /> {importOpen ? 'Đóng nhập liệu' : 'Nhập từ Sheets'}
             </button>
-          </div>
+          </FilterActions>
         )}
-      </div>
+      </FilterCard>
 
       <div className="flex gap-1 border-b border-slate-200">
         {([['ffm', 'FFM'], ['summary', 'FFM Summary'], ['rpv2', 'RPV2']] as [Sub, string][]).map(([k, label]) => (
-          <button key={k} type="button" onClick={() => setSub(k)}
-            className={`px-3 py-1.5 text-xs border-b-2 -mb-px ${sub === k ? 'border-slate-800 text-slate-900 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+          <button key={k} type="button" onClick={() => setSub(k)} className={subTab(sub === k)}>
             {label}
           </button>
         ))}
@@ -505,7 +525,7 @@ function SitePanel({ positions }: { positions: FfmPosition[] }) {
           <input className={`${sel} w-56`} value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: DC Quảng Ngãi" />
         </label>
         <button type="button" disabled={busy} onClick={submit}
-          className="text-xs bg-slate-800 text-white rounded px-3 py-1.5 disabled:opacity-50">
+          className={BTN.primary}>
           {busy ? 'Đang thêm…' : 'Thêm site'}
         </button>
         {msg && <span className={`text-xs ${msg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{msg.text}</span>}
@@ -595,7 +615,7 @@ function ImportPanel({ year, onDone }: { year: number; onDone: (year: number) =>
       </div>
       <div className="flex items-center gap-2">
         <button type="button" disabled={busy} onClick={submit}
-          className="text-xs bg-slate-800 text-white rounded px-3 py-1.5 disabled:opacity-50">
+          className={BTN.primary}>
           {busy ? 'Đang nhập…' : 'Nhập'}
         </button>
         {msg && <span className="text-xs text-slate-700">{msg}</span>}

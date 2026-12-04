@@ -1,5 +1,6 @@
 // Task #9 – Sign-on bonus theo kỳ lương. Thay file "Sign-on Bonus Payment _ <Mon>'<YY> Pay Period.xlsx".
 // Kỳ đang mở: tính từ hồ sơ + scheme + cờ sửa tay (shared/bonus/signon.ts) theo NGÀY CHỐT. Kỳ đã chốt: ảnh chụp đã lưu.
+import { BTN } from './ui.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Lock, LockOpen, Pencil, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
@@ -280,7 +281,7 @@ const EditModal: React.FC<{ row: SignonRow; schemes: SignonScheme[]; onClose: ()
         {err && <div className="text-xs text-red-600">{err}</div>}
         <div className="flex justify-end gap-2">
           <button className={`${btn} border-slate-300`} onClick={onClose}>Hủy</button>
-          <button className={`${btn} border-[#0B5FFF] bg-[#0B5FFF] text-white`} disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
+          <button className={BTN.primary} disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
         </div>
       </div>
     </div>
@@ -483,22 +484,22 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
   const list = base.filter((r) => !needle
     || [r.candidate_code, r.full_name, r.emp_id, r.dc, r.scheme].some((t) => String(t ?? '').toLowerCase().includes(needle)));
   const tab = (id: Show, label: string) => (
-    <button className={`${btn} ${show === id ? 'border-[#0B5FFF] text-[#0B5FFF]' : 'border-slate-300'}`} onClick={() => setShow(id)}>{label}</button>
+    <button className={`${btn} ${show === id ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setShow(id)}>{label}</button>
   );
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs space-y-1 block">
-          <span className="text-slate-500 block">Kỳ lương</span>
+      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+        <label className="fl block min-w-[11rem]">
+          <span>Kỳ lương</span>
           <select className="border border-slate-300 rounded px-2 py-1 text-xs" value={period}
             onChange={(e) => { setPeriod(e.target.value); setAsof(defaultCutoff(e.target.value, today)); }}>
             {periodOptions.map((k) => <option key={k} value={k}>{periodLabel(k)}</option>)}
           </select>
         </label>
         {!locked && (
-          <label className="text-xs space-y-1 block">
-            <span className="text-slate-500 block">Ngày chốt</span>
+          <label className="fl block min-w-[11rem]">
+            <span>Ngày chốt</span>
             <input type="date" className="border border-slate-300 rounded px-2 py-1 text-xs" value={asof} onChange={(e) => setAsof(e.target.value)} />
           </label>
         )}
@@ -506,13 +507,13 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
           {locked ? `Đã chốt ngày ${displayDateVn(cur?.asof_date)}` : 'Đang mở'}
         </span>
         <div className="flex-1" />
-        <button className={`${btn} border-slate-300`} disabled={loading || busy} onClick={() => void reload()}><RefreshCw className="w-3.5 h-3.5" /> Tải lại</button>
-        <button className={`${btn} border-slate-300`} disabled={loading || busy || !result?.rows.length} onClick={exportXlsx}><Download className="w-3.5 h-3.5" /> Xuất Excel</button>
+        <button className={BTN.outline} disabled={loading || busy} onClick={() => void reload()}><RefreshCw className="w-4 h-4" /> Tải lại</button>
+        <button className={BTN.excel} disabled={loading || busy || !result?.rows.length} onClick={exportXlsx}><Download className="w-4 h-4" /> Xuất Excel</button>
         {isAdmin && !locked && (
-          <button className={`${btn} border-[#0B5FFF] bg-[#0B5FFF] text-white`} disabled={loading || busy || !result?.lines.length} onClick={lock}><Lock className="w-3.5 h-3.5" /> Chốt kỳ</button>
+          <button className={BTN.primary} disabled={loading || busy || !result?.lines.length} onClick={lock}><Lock className="w-4 h-4" /> Chốt kỳ</button>
         )}
         {isAdmin && locked && (
-          <button className={`${btn} border-slate-300`} disabled={busy} onClick={reopen}><LockOpen className="w-3.5 h-3.5" /> Mở lại</button>
+          <button className={BTN.outline} disabled={busy} onClick={reopen}><LockOpen className="w-4 h-4" /> Mở lại</button>
         )}
       </div>
 
@@ -536,7 +537,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
       <div className="space-y-6">
       <div className="flex gap-2">
         {([['data', 'Ghi dữ liệu'], ['calc', 'Tính toán']] as const).map(([id, label]) => (
-          <button key={id} className={`${btn} ${sub === id ? 'border-[#0B5FFF] text-[#0B5FFF]' : 'border-slate-300'}`} onClick={() => setSub(id)}>{label}</button>
+          <button key={id} className={`${btn} ${sub === id ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setSub(id)}>{label}</button>
         ))}
       </div>
       {sub === 'data' && <section className="min-w-0 w-full space-y-2">
@@ -562,7 +563,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
             {!loading && list.map((r) => (
               <tr key={r.record_id} className="border-t border-slate-100 align-top">
                 <td className="px-3 py-1.5 whitespace-nowrap">
-                  {onOpenCandidate ? <button className="text-[#0B5FFF] hover:underline" onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
+                  {onOpenCandidate ? <button className="text-[#10205E] hover:underline" onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
                 </td>
                 <td className="px-3 py-1.5 whitespace-nowrap">{r.full_name}</td>
                 <td className="px-3 py-1.5 font-mono">{r.emp_id || '—'}</td>
@@ -574,7 +575,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
                 {Array.from({ length: n }, (_, i) => <MilestoneCells key={i} m={r.milestones[i]} />)}
                 <td className="px-3 py-1.5 text-amber-700 border-l border-slate-200">{r.warnings.map((w) => SIGNON_WARNING_LABELS[w]).join('; ')}</td>
                 <td className="px-3 py-1.5">
-                  {isAdmin && !locked && <button className="p-1 text-slate-500 hover:text-[#0B5FFF]" title="Sửa" onClick={() => setEditing(r)}><Pencil className="w-3.5 h-3.5" /></button>}
+                  {isAdmin && !locked && <button className="p-1 text-slate-500 hover:text-[#10205E]" title="Sửa" onClick={() => setEditing(r)}><Pencil className="w-3.5 h-3.5" /></button>}
                 </td>
               </tr>
             ))}
@@ -676,7 +677,7 @@ const SchemeEditor: React.FC<{ form: SchemeForm; onCancel: () => void; onSaved: 
       {err && <div className="text-xs text-red-600">{err}</div>}
       <div className="flex justify-end gap-2">
         <button className={`${btn} border-slate-300`} onClick={onCancel}>Hủy</button>
-        <button className={`${btn} border-[#0B5FFF] bg-[#0B5FFF] text-white`} disabled={busy} onClick={save}><Save className="w-3.5 h-3.5" /> Lưu</button>
+        <button className={BTN.primary} disabled={busy} onClick={save}><Save className="w-3.5 h-3.5" /> Lưu</button>
       </div>
     </div>
   );
@@ -712,7 +713,7 @@ export const SignonSchemeSettings: React.FC = () => {
               <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{`${displayDateVn(s.effective_from)} → ${s.effective_to ? displayDateVn(s.effective_to) : '…'}`}</td>
               <td className="px-2 py-1.5 tabular-nums">{s.milestones.map((m) => `Ngày +${m.days}: ${m.amount == null ? 'không áp dụng' : fmtVnd(m.amount)}`).join(' · ')}</td>
               <td className="px-2 py-1.5">
-                <button className="p-1 text-slate-500 hover:text-[#0B5FFF]" title="Sửa" onClick={() => setForm(toForm(s))}><Pencil className="w-3.5 h-3.5" /></button>
+                <button className="p-1 text-slate-500 hover:text-[#10205E]" title="Sửa" onClick={() => setForm(toForm(s))}><Pencil className="w-3.5 h-3.5" /></button>
               </td>
             </tr>
           ))}
