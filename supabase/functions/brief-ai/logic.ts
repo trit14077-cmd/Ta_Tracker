@@ -3,6 +3,16 @@ import { CV_MAX_CHARS, NOTES_MAX_CHARS, type BriefAiSettings } from '../../../sh
 
 export interface ApiError { status: number; code: string; message: string }
 
+/** Người gọi. Giống Actor của records-save (chép lại để gói deploy không kéo theo validation/fieldCatalog). */
+export interface Actor { id: string; role: string; pic_code: string | null; managed_pics?: string[] }
+
+/** = records-save canAccessPic (test brief-ai.test.ts đối chiếu): Admin mọi PIC; TA PIC mình + PIC được ủy quyền. */
+export function canAccessPic(actor: Actor, pic: unknown): boolean {
+  if (actor.role === 'admin') return true;
+  const p = typeof pic === 'string' ? pic : '';
+  return !!p && !!actor.pic_code && (p === actor.pic_code || (actor.managed_pics ?? []).includes(p));
+}
+
 export type BriefAiRequest =
   | { op: 'status' }
   | { op: 'write'; record_id: number; cv: string; notes: string; confirmed: true };

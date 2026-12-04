@@ -7,9 +7,8 @@
 // Biến môi trường: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ALLOWED_ORIGINS, GEMINI_API_KEY (secret; thiếu => nút AI ẩn).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { BODY_MAX_JSON, BodyTooLarge, corsHeaders, readJsonLimited, TOO_LARGE_MESSAGE } from '../admin-users/logic.ts';
-import { canAccessPic, type Actor } from '../records-save/logic.ts';
 import { briefCvPrompt, cleanAiOutput, normalizeBriefAi, redactCv, vnDay } from '../../../shared/briefAi.ts';
-import { gate, geminiError, geminiRequest, geminiText, parseRequest, usage, type ApiError } from './logic.ts';
+import { canAccessPic, gate, geminiError, geminiRequest, geminiText, parseRequest, usage, type Actor, type ApiError } from './logic.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
