@@ -40,7 +40,6 @@ import {
 import { canEditPic, type UserProfile } from '../services/authService.ts';
 import { StatusChip } from './StatusChip.tsx';
 import { RowActionsMenu } from './RowActionsMenu.tsx';
-import { useHeroKpis } from './PageHero.tsx';
 import { SearchableSelect } from './SearchableSelect.tsx';
 import { ConflictResolutionModal } from './ConflictResolutionModal.tsx';
 import { CandidateFormView } from './CandidateFormView.tsx';
@@ -122,18 +121,6 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   // Clicking a sub-indicator of a card shows only its candidates ('' = none). It always sits inside `box`.
   const [sub, setSub] = useState('');
   const [total, setTotal] = useState<number>(0);
-  // Giao diện mới (PR3): thẻ số trên đầu trang = số hồ sơ đang xem + số chính của dải KPI.
-  const [boardCounts, setBoardCounts] = useState<{ lead: number; interviewing: number; ob: number } | null>(null);
-  useHeroKpis([
-    { label: 'Hồ sơ đang xem', value: total },
-    ...(boardCounts
-      ? [
-          { label: 'Lead', value: boardCounts.lead },
-          { label: 'Đang phỏng vấn', value: boardCounts.interviewing },
-          { label: 'Onboard', value: boardCounts.ob },
-        ]
-      : []),
-  ]);
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(25);
   const [totalPages, setTotalPages] = useState<number>(1);
@@ -430,7 +417,6 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         <PipelineKpiStrip
           pic={user.role === 'admin' ? filters.pic : ''}
           refreshKey={kpiKey}
-          onCounts={setBoardCounts}
           dragRef={dragRef}
           activeBox={box}
           activeSub={sub}
