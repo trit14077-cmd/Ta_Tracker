@@ -209,7 +209,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <input readOnly value={link || 'Đang lấy link...'} onFocus={(e) => e.currentTarget.select()} className="flex-1 min-w-[220px] px-3 py-2 text-xs border border-slate-300 rounded-md bg-slate-50 text-slate-700" data-no-i18n />
-            <button type="button" disabled={!link} onClick={copy} className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50">
+            <button type="button" disabled={!link} onClick={copy} className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50">
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} {copied ? 'Đã sao chép' : 'Sao chép link'}
             </button>
             {link && (
@@ -258,7 +258,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                 role="tab"
                 aria-selected={status === k}
                 onClick={() => setStatus(k)}
-                className={`px-3 py-2 text-xs font-semibold border-b-2 -mb-px ${status === k ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+                className={`px-3 py-2 text-xs font-semibold border-b-2 -mb-px ${status === k ? 'border-[#10205E] text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
               >
                 {label}
                 {counts[k] !== undefined && <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs" data-no-i18n>{counts[k]}</span>}
@@ -333,7 +333,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                       <button type="button" disabled={busyId === a.id} onClick={() => setAppStatus(a, 'skipped')} className="px-2.5 py-1.5 font-semibold text-slate-600 border border-slate-300 rounded-md bg-white hover:bg-slate-50 disabled:opacity-50">
                         Bỏ qua
                       </button>
-                      <button type="button" disabled={busyId === a.id} onClick={() => { setCreateMsg(''); setCreating(a); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50">
+                      <button type="button" disabled={busyId === a.id} onClick={() => { setCreateMsg(''); setCreating(a); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50">
                         <UserPlus className="w-3.5 h-3.5" /> Tạo hồ sơ
                       </button>
                     </>

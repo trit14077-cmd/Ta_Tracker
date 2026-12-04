@@ -50,7 +50,7 @@ const AddForm: React.FC<{ all: SeatPositionRow[]; onCancel: () => void; onSaved:
         <span className="block text-xs text-slate-600 mb-0.5">Ranking *</span>
         <div className="flex flex-wrap gap-1.5">
           {SEAT_RANKING_CODES.map((r) => (
-            <label key={r} className={`px-2 py-0.5 rounded border text-xs cursor-pointer ${picked.has(r) ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 text-slate-700'}`}>
+            <label key={r} className={`px-2 py-0.5 rounded border text-xs cursor-pointer ${picked.has(r) ? 'bg-[#10205E] border-[#10205E] text-white' : 'border-slate-300 text-slate-700'}`}>
               <input type="checkbox" className="sr-only" checked={picked.has(r)} onChange={() => toggle(r)} />
               {r}
             </label>
@@ -61,7 +61,7 @@ const AddForm: React.FC<{ all: SeatPositionRow[]; onCancel: () => void; onSaved:
       {failure && <div className="text-xs text-red-700">{failure}</div>}
       <div className="flex gap-2 justify-end">
         <button type="button" onClick={onCancel} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>Hủy</button>
-        <button type="submit" disabled={busy} className={`${btn} border-blue-600 bg-blue-600 text-white hover:bg-blue-700`}>
+        <button type="submit" disabled={busy} className={`${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`}>
           {busy ? 'Đang lưu...' : 'Lưu'}
         </button>
       </div>
@@ -158,7 +158,7 @@ export const SeatPositionAdmin: React.FC<{ onClose: () => void }> = ({ onClose }
               <input type="checkbox" checked={showOff} onChange={(e) => setShowOff(e.target.checked)} /> Hiện ranking đã tắt
             </label>
             <span className="text-xs text-slate-500 mr-auto">{`${activePositions} vị trí đang dùng · đang hiện ${groups.length}`}</span>
-            <button type="button" onClick={() => setAdding(true)} disabled={busy || adding} className={`${btn} border-blue-600 bg-blue-600 text-white hover:bg-blue-700`}>
+            <button type="button" onClick={() => setAdding(true)} disabled={busy || adding} className={`${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`}>
               <Plus className="w-3.5 h-3.5" /> Thêm vị trí / ranking
             </button>
           </div>

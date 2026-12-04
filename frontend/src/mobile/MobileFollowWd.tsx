@@ -58,7 +58,7 @@ export const MobileFollowWd: React.FC<Props> = ({ user, onBack, onOpenAccount, o
 
   const late = rows?.filter((r) => r.late) || [];
   const shown = lateOnly ? late : rows || [];
-  const pill = (on: boolean) => `h-9 rounded-full px-3.5 text-[13px] font-semibold ${on ? 'bg-[#1A2540] text-white' : 'border border-[#E2E8F0] bg-white text-slate-700'}`;
+  const pill = (on: boolean) => `h-9 rounded-full px-3.5 text-[13px] font-semibold ${on ? 'bg-[#10205E] text-white' : 'border border-[#E2E8F0] bg-white text-slate-700'}`;
 
   return (
     <>

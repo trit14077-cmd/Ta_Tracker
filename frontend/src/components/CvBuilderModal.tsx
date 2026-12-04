@@ -86,7 +86,7 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
     document.body.appendChild(frame);
   };
 
-  const input = 'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-blue-600';
+  const input = 'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[#10205E]';
   const area = (label: string, value: string, set: (v: string) => void, rows: number, hint?: string) => (
     <label className="block">
       <span className="text-slate-600">{label}</span>
@@ -109,7 +109,7 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
             <div className="flex items-center gap-2">
               <span className="font-semibold text-slate-700">Ngôn ngữ CV</span>
               {(['vi', 'en'] as CvLang[]).map((l) => (
-                <button key={l} type="button" onClick={() => setLang(l)} className={`px-2.5 py-1 rounded border ${lang === l ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 text-slate-700'}`}>
+                <button key={l} type="button" onClick={() => setLang(l)} className={`px-2.5 py-1 rounded border ${lang === l ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-slate-300 text-slate-700'}`}>
                   {l === 'vi' ? 'Tiếng Việt' : 'English'}
                 </button>
               ))}
@@ -157,7 +157,7 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
             <p className="text-xs text-slate-500">
               Nội dung sửa ở đây chỉ áp dụng cho CV này, không đổi hồ sơ. CV không bao giờ có lương, CCCD, ngân hàng hay bình luận nội bộ.
             </p>
-            <button type="button" onClick={exportPdf} className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700">
+            <button type="button" onClick={exportPdf} className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A]">
               <FileDown className="w-3.5 h-3.5" /> Xuất PDF
             </button>
             <p className="text-xs text-slate-500">Cửa sổ in mở ra: chọn máy in “Lưu dưới dạng PDF” (Save as PDF), bật “Đồ họa nền” (Background graphics) để giữ cột màu xanh, rồi bấm Lưu.</p>

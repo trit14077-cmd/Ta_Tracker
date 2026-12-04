@@ -1,4 +1,4 @@
-// Task 37: đầu trang Trang chủ / Số tổng – ảnh tòa nhà phủ xanh đậm (#1A2540) như Tổng quan bản máy tính, logo trắng, lời chào, ngày.
+// Task 37: đầu trang Trang chủ / Số tổng – ảnh tòa nhà phủ xanh đậm (#10205E) như Tổng quan bản máy tính, logo trắng, lời chào, ngày.
 import React from 'react';
 import type { UserProfile } from '../services/authService.ts';
 import { useLang } from '../i18n.tsx';
@@ -19,9 +19,9 @@ export const MobileHero: React.FC<Props> = ({ user, title, sub, today, onOpenAcc
   const { lang } = useLang();
   return (
     <header
-      className="flex items-center gap-2.5 bg-[#1A2540] bg-cover px-[18px] pb-5 text-white"
+      className="flex items-center gap-2.5 bg-[#10205E] bg-cover px-[18px] pb-5 text-white"
       style={{
-        backgroundImage: `linear-gradient(90deg, rgba(26,37,64,.92) 0%, rgba(26,37,64,.7) 50%, rgba(26,37,64,.35) 100%), url(${buildingUrl})`,
+        backgroundImage: `linear-gradient(90deg, rgba(16,32,94,.92) 0%, rgba(16,32,94,.7) 50%, rgba(16,32,94,.35) 100%), url(${buildingUrl})`,
         backgroundPosition: 'center 35%',
         paddingTop: 'max(20px, env(safe-area-inset-top))',
       }}

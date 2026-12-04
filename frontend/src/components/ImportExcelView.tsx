@@ -286,7 +286,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
               </span>
             </div>
             <div className="h-2 bg-blue-100 rounded overflow-hidden">
-              <div className="h-full bg-blue-600 transition-all" style={{ width: `${pct}%` }} />
+              <div className="h-full bg-[#10205E] transition-all" style={{ width: `${pct}%` }} />
             </div>
           </div>
         )}
@@ -535,7 +535,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
                 type="button"
                 disabled={importing || preview.validCount === 0}
                 onClick={handleCommit}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-40 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-40 transition-colors whitespace-nowrap"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>

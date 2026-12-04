@@ -161,11 +161,11 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       <section
         // Tràn sát header và sidebar: bù lại padding p-3 md:p-6 của <main> (App.tsx); padding ngang bằng padding của <main>
         // để chữ trong khung thẳng hàng với các thẻ bên dưới.
-        // Kiểu ảnh nền + kính mờ (theo mẫu gửi 03/12): ảnh tòa nhà hiện rõ; phủ #1A2540 đậm ở mép trên (nối liền thanh
+        // Kiểu ảnh nền + kính mờ (theo mẫu gửi 03/12): ảnh tòa nhà hiện rõ; phủ #10205E đậm ở mép trên (nối liền thanh
         // trên cùng, App.tsx darkTop) và bên trái (chữ chào luôn đọc được), nhạt dần sang phải. Các thẻ là kính tối có blur.
         className="-mx-3 -mt-3 md:-mx-6 md:-mt-6 px-3 py-5 md:px-6 md:py-6 text-white bg-cover bg-[center_38%] flex flex-col gap-5"
         style={{
-          backgroundImage: `linear-gradient(180deg, rgba(26,37,64,1) 0%, rgba(26,37,64,0) 26%), linear-gradient(90deg, rgba(26,37,64,.84) 0%, rgba(26,37,64,.55) 45%, rgba(26,37,64,.2) 100%), url(${buildingUrl})`,
+          backgroundImage: `linear-gradient(180deg, rgba(16,32,94,1) 0%, rgba(16,32,94,0) 26%), linear-gradient(90deg, rgba(16,32,94,.84) 0%, rgba(16,32,94,.55) 45%, rgba(16,32,94,.2) 100%), url(${buildingUrl})`,
         }}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -229,7 +229,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
                   key={s.label}
                   type="button"
                   onClick={() => onNavigate(s.go)}
-                  className="text-left rounded-2xl border border-white/20 bg-[#1A2540]/45 backdrop-blur-md px-4 py-3 hover:bg-[#1A2540]/60 transition"
+                  className="text-left rounded-2xl border border-white/20 bg-[#10205E]/45 backdrop-blur-md px-4 py-3 hover:bg-[#10205E]/60 transition"
                 >
                   <span className="block text-xs font-semibold text-[#F1F5F9]">{s.label}</span>
                   <span className={`mt-1.5 block text-3xl font-extrabold leading-none ${s.tone}`} data-no-i18n>{s.value ?? '–'}</span>
@@ -241,7 +241,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
               ))}
             </div>
 
-            <div className="flex flex-1 flex-col justify-between rounded-2xl border border-white/20 bg-[#1A2540]/45 backdrop-blur-md p-4">
+            <div className="flex flex-1 flex-col justify-between rounded-2xl border border-white/20 bg-[#10205E]/45 backdrop-blur-md p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[13px] font-bold">{scope === 'team' ? 'Lịch 2 tuần của cả team' : 'Lịch 2 tuần của tôi'}</span>
                 <div className="flex flex-wrap gap-3.5 text-xs text-[#E2E8F0]">
@@ -274,7 +274,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
           </div>
 
           {/* Kính mờ cùng tông với các ô số (không dùng nền trắng). */}
-          <aside className="flex-[2_1_300px] min-w-0 rounded-2xl border border-white/20 bg-[#1A2540]/45 backdrop-blur-md p-4 md:p-5 flex flex-col gap-3">
+          <aside className="flex-[2_1_300px] min-w-0 rounded-2xl border border-white/20 bg-[#10205E]/45 backdrop-blur-md p-4 md:p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h3 className="text-[15px] font-bold">Chờ bạn xử lý</h3>
               {pendingTotal > 0 && <span className="rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0B1747]" style={{ backgroundColor: WARN }} data-no-i18n>{pendingTotal}</span>}

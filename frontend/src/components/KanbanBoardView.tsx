@@ -671,7 +671,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                 autoFocus
                 disabled={moving}
                 onClick={confirmMove}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-60"
               >
                 {moving && <LoaderCircle className="w-3.5 h-3.5 animate-spin" />}
                 {moving ? 'Đang lưu...' : 'Xác nhận chuyển'}

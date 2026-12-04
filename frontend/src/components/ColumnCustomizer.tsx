@@ -84,7 +84,7 @@ export const ColumnCustomizer: React.FC<Props> = ({ fields, current, onSave, onR
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Tìm cột..."
-            className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-blue-600"
+            className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-[#10205E]"
           />
           <div className="mt-1 text-xs text-slate-500">
             <span>Đã chọn</span> {checked.size} / {fields.length}
@@ -121,7 +121,7 @@ export const ColumnCustomizer: React.FC<Props> = ({ fields, current, onSave, onR
             type="button"
             disabled={busy}
             onClick={() => run(() => onSave(order.filter((k) => checked.has(k)), order))}
-            className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50"
+            className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50"
           >
             Lưu cấu hình
           </button>

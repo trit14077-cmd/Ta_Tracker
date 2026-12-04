@@ -434,7 +434,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
               </select></div>
             <div className="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-1">
               <button type="button" onClick={() => setMore((m) => !m)} className="h-10 px-3 inline-flex items-center gap-1.5 text-[13px] font-semibold border border-[#ECEEF2] rounded-xl bg-white hover:bg-slate-50">
-                <SlidersHorizontal className="w-4 h-4" /> Lọc thêm {activeFilters > 0 && <span className="bg-blue-600 text-white rounded-full text-xs px-1.5">{activeFilters}</span>}
+                <SlidersHorizontal className="w-4 h-4" /> Lọc thêm {activeFilters > 0 && <span className="bg-[#10205E] text-white rounded-full text-xs px-1.5">{activeFilters}</span>}
               </button>
               <button type="button" onClick={clearAll} className="h-10 px-3 text-[13px] border border-[#ECEEF2] rounded-xl bg-white hover:bg-slate-50">Xóa bộ lọc</button>
               <button type="button" onClick={load} disabled={loading} className="h-10 px-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-blue-700 border border-blue-200 rounded-xl hover:bg-blue-50 disabled:opacity-50">
@@ -555,12 +555,12 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
                 <h3 className="font-bold text-[15px]">Hiệu suất tuyển dụng theo tháng</h3>
                 <div className="inline-flex rounded-full border border-[#ECEEF2] bg-slate-50 p-0.5">
                   {([['pic', 'TA'], ['source', 'Source'], ['subSource', 'Sub_Source'], ['site', 'Site'], ['position', 'Position']] as const).map(([k, l]) => (
-                    <button key={k} type="button" onClick={() => setPerfDim(k)} className={`px-3 h-7 rounded-full text-[12px] font-bold ${perfDim === k ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>{l}</button>
+                    <button key={k} type="button" onClick={() => setPerfDim(k)} className={`px-3 h-7 rounded-full text-[12px] font-bold ${perfDim === k ? 'bg-[#10205E] text-white' : 'text-slate-600'}`}>{l}</button>
                   ))}
                 </div>
                 <div className="flex flex-wrap gap-1.5 ml-auto">
                   {['all', ...months].map((m) => (
-                    <button key={m} type="button" onClick={() => setPerfMonth(m)} className={`px-3 h-8 rounded-full text-[12px] font-bold border ${perfMonth === m ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-[#ECEEF2] hover:bg-slate-50'}`}>
+                    <button key={m} type="button" onClick={() => setPerfMonth(m)} className={`px-3 h-8 rounded-full text-[12px] font-bold border ${perfMonth === m ? 'bg-[#10205E] text-white border-[#10205E]' : 'bg-white text-slate-600 border-[#ECEEF2] hover:bg-slate-50'}`}>
                       {m === 'all' ? 'Tất cả' : monthLabel(m)}
                     </button>
                   ))}

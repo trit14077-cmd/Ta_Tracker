@@ -69,7 +69,7 @@ export const TaskForm: React.FC<{ user: UserProfile; candidateId?: number; onSav
         ) : null}
       </div>
       <div className="flex items-center gap-2">
-        <button type="button" disabled={busy || !title.trim() || !due} onClick={save} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded hover:bg-blue-700 disabled:opacity-50">
+        <button type="button" disabled={busy || !title.trim() || !due} onClick={save} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50">
           <Plus className="w-3.5 h-3.5" /> Thêm việc
         </button>
         {error && <span className="text-xs text-red-700">{error}</span>}
@@ -166,7 +166,7 @@ export const TasksView: React.FC<{ user: UserProfile; onOpenCandidate: (id: numb
       <div className="bg-white border border-slate-200 rounded-lg p-4">
         <div className="flex flex-wrap gap-2 mb-3">
           {VIEWS.filter((v) => !v.adminOnly || user.role === 'admin').map((v) => (
-            <button key={v.key} type="button" onClick={() => setView(v.key)} className={`px-3 py-1.5 text-xs rounded-md border ${view === v.key ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>
+            <button key={v.key} type="button" onClick={() => setView(v.key)} className={`px-3 py-1.5 text-xs rounded-md border ${view === v.key ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>
               {v.label}
             </button>
           ))}

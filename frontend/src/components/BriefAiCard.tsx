@@ -64,7 +64,7 @@ export const BriefAiCard: React.FC = () => {
       </label>
       <div className="mt-3 flex items-center gap-3">
         <button type="button" disabled={busy || Boolean(err)} onClick={save}
-          className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded hover:bg-blue-700 disabled:opacity-50">
+          className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50">
           Lưu
         </button>
         <button type="button" disabled={busy} onClick={() => setS({ ...DEFAULT_BRIEF_AI })}

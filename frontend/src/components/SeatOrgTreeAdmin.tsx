@@ -94,7 +94,7 @@ const PathForm: React.FC<{
       {failure && <div className="text-xs text-red-700">{failure}</div>}
       <div className="flex gap-2 justify-end">
         <button type="button" onClick={onCancel} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>Hủy</button>
-        <button type="submit" disabled={busy} className={`${btn} border-blue-600 bg-blue-600 text-white hover:bg-blue-700`}>
+        <button type="submit" disabled={busy} className={`${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`}>
           {busy ? 'Đang lưu...' : 'Lưu'}
         </button>
       </div>
@@ -197,7 +197,7 @@ export const SeatOrgTreeAdmin: React.FC<{ onClose: () => void }> = ({ onClose })
             <span className="text-xs text-slate-500 mr-auto">
               {`${activeCount} nhánh đang dùng · ${rows.length - activeCount} đã tắt · đang hiện ${visible.length}`}
             </span>
-            <button type="button" onClick={() => setEditing('new')} disabled={busy || editing !== null} className={`${btn} border-blue-600 bg-blue-600 text-white hover:bg-blue-700`}>
+            <button type="button" onClick={() => setEditing('new')} disabled={busy || editing !== null} className={`${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`}>
               <Plus className="w-3.5 h-3.5" /> Thêm nhánh
             </button>
           </div>

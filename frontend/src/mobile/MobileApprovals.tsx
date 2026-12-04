@@ -155,7 +155,7 @@ export const MobileApprovals: React.FC<Props> = ({ user, onOpenAccount, onOpenCa
                   </label>
                   <div className="mt-2 flex gap-2" role="radiogroup" aria-label="Thời hạn">
                     {([false, true] as const).map((p) => (
-                      <button key={String(p)} type="button" role="radio" aria-checked={Boolean(perm[d.id]) === p} onClick={() => setPerm((x) => ({ ...x, [d.id]: p }))} className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold ${Boolean(perm[d.id]) === p ? 'border-[#1A2540] bg-[#1A2540] text-white' : 'border-[#E2E8F0] bg-white text-slate-700'}`}>
+                      <button key={String(p)} type="button" role="radio" aria-checked={Boolean(perm[d.id]) === p} onClick={() => setPerm((x) => ({ ...x, [d.id]: p }))} className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold ${Boolean(perm[d.id]) === p ? 'border-[#10205E] bg-[#10205E] text-white' : 'border-[#E2E8F0] bg-white text-slate-700'}`}>
                         {p ? 'Vĩnh viễn' : '12 tháng'}
                       </button>
                     ))}

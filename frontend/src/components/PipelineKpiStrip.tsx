@@ -165,7 +165,7 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
         onClick={() => onSelectSub(key)}
         className={`w-full rounded px-1.5 py-0.5 text-xs leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${
           tile ? 'flex flex-col items-center text-center' : 'flex items-center justify-between gap-2 text-left'
-        } ${on ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-white/70'}`}
+        } ${on ? 'bg-[#10205E] text-white' : 'text-slate-700 hover:bg-white/70'}`}
       >
         <span className={tile ? 'font-semibold' : ''}>{s.label}</span>
         <span className={`font-bold tabular-nums ${on ? 'text-white' : red ? 'text-red-700' : 'text-slate-900'}`} data-no-i18n>
@@ -195,7 +195,7 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
           e.preventDefault();
           drop(t);
         }}
-        className={`min-w-0 rounded-lg border-2 px-3 py-2.5 transition-colors hover:shadow-sm flex flex-col h-full ${t.cls} ${on ? '!border-blue-600 ring-2 ring-blue-200' : ''} ${ok ? '!border-emerald-500 ring-2 ring-emerald-200' : ''} ${refused ? '!border-red-400 ring-2 ring-red-100' : ''} ${busy ? 'opacity-60' : ''}`}
+        className={`min-w-0 rounded-lg border-2 px-3 py-2.5 transition-colors hover:shadow-sm flex flex-col h-full ${t.cls} ${on ? '!border-[#10205E] ring-2 ring-blue-200' : ''} ${ok ? '!border-emerald-500 ring-2 ring-emerald-200' : ''} ${refused ? '!border-red-400 ring-2 ring-red-100' : ''} ${busy ? 'opacity-60' : ''}`}
       >
         <button
           type="button"

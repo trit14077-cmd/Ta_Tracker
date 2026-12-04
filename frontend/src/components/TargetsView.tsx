@@ -74,7 +74,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
     <div className="space-y-4">
       <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap items-center gap-2">
         {TYPES.map((t) => (
-          <button key={t.key} type="button" onClick={() => { setType(t.key); setKey(currentKey(t.key)); }} className={`px-3 py-1.5 text-xs rounded border ${type === t.key ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>{t.label}</button>
+          <button key={t.key} type="button" onClick={() => { setType(t.key); setKey(currentKey(t.key)); }} className={`px-3 py-1.5 text-xs rounded border ${type === t.key ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>{t.label}</button>
         ))}
         {type === 'day' && <input type="date" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={input} />}
         {type === 'week' && <input type="week" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={input} />}
@@ -154,7 +154,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
             </select>
             <input value={form.dept} onChange={(e) => setForm({ ...form, dept: e.target.value })} placeholder="Phòng ban (để trống = tất cả)" className={input} data-no-i18n />
             <input type="number" min={0} value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder="Target" className={input} />
-            <button type="button" disabled={form.value === ''} onClick={save} className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded hover:bg-blue-700 disabled:opacity-50">Lưu target</button>
+            <button type="button" disabled={form.value === ''} onClick={save} className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50">Lưu target</button>
           </div>
           {msg && <p className="text-xs text-emerald-700 mt-1">{msg}</p>}
           <p className="text-xs text-slate-500 mt-2">Cùng TA, vị trí và phòng ban thì lưu lại sẽ cập nhật target cũ. Bấm vào một dòng để sửa.</p>

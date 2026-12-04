@@ -63,7 +63,7 @@ export const CandidateTodoPanel: React.FC<{ onOpenCandidate: (id: number) => voi
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Tìm mã hoặc tên ứng viên..."
-            className="w-64 pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-blue-600"
+            className="w-64 pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-[#10205E]"
           />
         </div>
       </div>

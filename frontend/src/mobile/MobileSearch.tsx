@@ -91,7 +91,7 @@ export const MobileSearch: React.FC<Props> = ({ user, text: q, onTextChange: set
               type="button"
               onClick={() => onFilterChange(f.key)}
               aria-pressed={filter === f.key}
-              className={`h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold ${filter === f.key ? 'border-[#1A2540] bg-[#1A2540] text-white' : 'border-[#E2E8F0] bg-white text-slate-700'}`}
+              className={`h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold ${filter === f.key ? 'border-[#10205E] bg-[#10205E] text-white' : 'border-[#E2E8F0] bg-white text-slate-700'}`}
             >
               {f.label}
             </button>
