@@ -1527,6 +1527,31 @@ export const NEW_EN: Record<string, string> = {
   'Mở trên máy tính để dùng các mục này': 'Open on a computer to use these',
   'Về trang chủ': 'Back to home',
   'Mục chỉ có trên máy tính': 'Desktop-only features',
+  // Task 37 (bổ sung): Checklist WD + Theo dõi WD + Admin thêm ứng viên trên điện thoại
+  'Đang làm': 'In progress',
+  'Xong': 'Done',
+  'Tiến độ': 'Progress',
+  'Bên xử lý': 'Handled by',
+  'Chờ ai:': 'Waiting for:',
+  '· chờ': '· waiting for',
+  'Chờ': 'Waiting for',
+  'Đang chờ': 'Waiting',
+  'GĐ': 'Stage',
+  'hôm nay': 'today',
+  'VD: BU HRD': 'e.g. BU HRD',
+  'Không còn bước đang làm': 'No step in progress',
+  'Không còn bước đang làm.': 'No step in progress.',
+  'Chưa đánh dấu bước nào': 'No step marked yet',
+  'Chưa đánh dấu bước nào.': 'No step marked yet.',
+  'Bấm lại nút đang chọn để bỏ. Các bước có thể chạy song song.': 'Tap the selected button again to clear it. Steps can run in parallel.',
+  'Không có hồ sơ nào chờ quá 3 ngày.': 'No record has waited more than 3 days.',
+  'Không còn hồ sơ nào có bước WD đang làm.': 'No record has a WD step in progress.',
+  'Chỉ hồ sơ đã OB. Báo cáo WD đầy đủ, đánh dấu nhiều hồ sơ một lúc: bản máy tính (Follow WD).': 'Onboarded records only. Full WD report and bulk marking: desktop (Follow WD).',
+  'Không tải được danh sách WD.': 'Could not load the WD list.',
+  'Admin thêm hộ · mã theo TA được chọn': 'Added by Admin · code follows the chosen TA',
+  'Mã ứng viên theo TA này': 'Candidate code follows this TA',
+  'Chọn TA phụ trách.': 'Choose the TA in charge.',
+  'Chọn TA': 'Choose TA',
 };
 
 // Danh từ trong các câu ghép "Không tải được …" / "Không tìm thấy … hoặc …" / "… chưa có trong hệ thống mới"
@@ -1544,6 +1569,18 @@ const noun = (s: string) => NOUN_EN[s] ?? translateText(s);
 
 // [mẫu, cách dựng câu tiếng Anh] – giá trị chen vào (tên, mã, số) giữ nguyên
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [
+  // Task 37 (bổ sung): Checklist WD + Theo dõi WD
+  [/^Checklist WD (\d+)\/(\d+)$/, (_, a, b) => `WD checklist ${a}/${b}`],
+  [/^(\d+)\/(\d+) bước$/, (_, a, b) => `${a}/${b} steps`],
+  [/^(\d+) ngày$/, (_, n) => `${n} day${n === '1' ? '' : 's'}`],
+  [/^Xong cả giai đoạn (\d+)$/, (_, n) => `Mark stage ${n} Done`],
+  [/^(\d+) hồ sơ còn bước WD đang làm$/, (_, n) => `${n} records with a WD step in progress`],
+  [/^Hồ sơ còn bước WD đang làm · (\d+)$/, (_, n) => `Records with a WD step in progress · ${n}`],
+  [/^Tất cả · (\d+)$/, (_, n) => `All · ${n}`],
+  [/^Chờ trên 3 ngày · (\d+)$/, (_, n) => `Waiting over 3 days · ${n}`],
+  [/^Có (\d+) bước đứng trước chưa đánh dấu\. Đặt các bước đó là Xong luôn\?$/, (_, n) => `${n} earlier steps are not marked. Mark them Done too?`],
+  [/^Đánh dấu Xong (\d+) bước còn lại của giai đoạn (\d+)\? Bước đã Xong hoặc Cut-off được giữ nguyên\.$/,
+    (_, n, st) => `Mark the remaining ${n} steps of stage ${st} Done? Steps already Done or Cut-off stay as they are.`],
   // Task 37 (phần 5)
   [/^(\d+) mục cần xử lý$/, (_, n) => `${n} items to handle`],
   [/^Duyệt, (\d+) mục chờ$/, (_, n) => `Approvals, ${n} waiting`],

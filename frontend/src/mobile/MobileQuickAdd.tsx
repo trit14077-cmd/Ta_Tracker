@@ -21,15 +21,18 @@ interface Props {
   title?: string;
   sub?: string;
   onBack?: () => void;
+  /** Bổ sung: Admin thêm hộ – chọn TA phụ trách ở đầu form, mã ứng viên tạo theo TA được chọn. */
+  choosePic?: boolean;
 }
 
 type Dup = { id: number; candidate_code: string; full_name: string; pic: string };
 
 const FIELD = 'h-12 w-full rounded-xl border bg-white px-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-[#2563EB]/15';
 
-export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCandidate, onCreated, fromApp, title, sub, onBack }) => {
+export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCandidate, onCreated, fromApp, title, sub, onBack, choosePic }) => {
   const { t } = useLang();
-  const pic = fromApp?.pic || user.pic_code || '';
+  const [picChoice, setPicChoice] = useState('');
+  const pic = choosePic ? picChoice : fromApp?.pic || user.pic_code || '';
   const [cfg, setCfg] = useState<DropdownDataResponse | null>(null);
   const [loadError, setLoadError] = useState('');
   const [v, setV] = useState<QuickAddValues>(() => (fromApp ? { ...EMPTY_QUICK_ADD, full_name: fromApp.full_name, phone: fromApp.phone } : EMPTY_QUICK_ADD));
@@ -77,6 +80,7 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
   const positions = useMemo(() => (cfg ? activeValues(cfg, 'position') : []), [cfg]);
   const subSources = useMemo(() => (cfg ? activeValues(cfg, 'sub_source') : []), [cfg]);
   const genders = useMemo(() => (cfg ? activeValues(cfg, 'gender') : []), [cfg]);
+  const pics = useMemo(() => (cfg && choosePic ? activeValues(cfg, 'pic') : []), [cfg, choosePic]);
   // Nhận đơn ứng tuyển: tải xong danh mục thì điền Vị trí / Site khớp tên; email + ghi chú gửi kèm khi lưu
   const fromAppPrefill = useMemo(() => (fromApp && cfg ? applicationPrefill(fromApp, sites, positions) : null), [fromApp, cfg, sites, positions]);
   useEffect(() => {
@@ -91,7 +95,7 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
 
   const save = async (ack = false) => {
     setTried(true);
-    if (Object.keys(errors).length > 0) {
+    if (Object.keys(errors).length > 0 || !pic) {
       setError(t('Còn ô chưa điền đúng, xem chữ đỏ bên dưới từng ô.'));
       return;
     }
@@ -119,8 +123,8 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
     }
   };
 
-  const top = <TopBar title={title || 'Thêm ứng viên'} sub={sub || 'Chỉ các ô bắt buộc · bổ sung sau trên máy tính'} user={user} onOpenAccount={onOpenAccount} onBack={onBack} />;
-  if (!pic) {
+  const top = <TopBar title={title || 'Thêm ứng viên'} sub={sub || (choosePic ? 'Admin thêm hộ · mã theo TA được chọn' : 'Chỉ các ô bắt buộc · bổ sung sau trên máy tính')} user={user} onOpenAccount={onOpenAccount} onBack={onBack} />;
+  if (!pic && !choosePic) {
     return (
       <>
         {top}
@@ -142,6 +146,14 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
         <div className="flex flex-col gap-3 p-4" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-[72px] animate-pulse rounded-xl bg-white" />)}</div>
       ) : (
         <form className="flex flex-col gap-3.5 p-4" onSubmit={(e) => { e.preventDefault(); save(false); }} noValidate>
+          {choosePic && (
+            <Field label="TA phụ trách" required hint="Mã ứng viên theo TA này" error={tried && !pic ? t('Chọn TA phụ trách.') : undefined}>
+              <select value={picChoice} onChange={(e) => setPicChoice(e.target.value)} className={`${FIELD} ${tried && !pic ? 'border-red-400' : 'border-[#E2E8F0]'}`}>
+                <option value="">Chọn TA</option>
+                {pics.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </Field>
+          )}
           <Field label="Họ và tên" required error={shown('full_name')}>
             <input value={v.full_name} onChange={(e) => set('full_name')(e.target.value)} autoComplete="off" className={`${FIELD} ${shown('full_name') ? 'border-red-400' : 'border-[#E2E8F0]'}`} />
           </Field>

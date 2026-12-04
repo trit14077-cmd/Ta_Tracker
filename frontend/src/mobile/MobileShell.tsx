@@ -1,9 +1,10 @@
 // Task 37: khung bản điện thoại – nội dung cuộn + thanh điều hướng dưới 5 mục + bảng tài khoản trượt từ dưới lên.
 // TA: Trang chủ, Tìm, Thêm, Lịch, Thông báo. Admin: Số tổng, Tìm, Duyệt, Lịch, Thông báo.
-// Đơn ứng tuyển và "Mục chỉ có trên máy tính" không có trên thanh dưới: mở đè lên mục hiện tại.
+// Đơn ứng tuyển, "Mục chỉ có trên máy tính", Theo dõi WD, Admin thêm ứng viên không có trên thanh dưới: mở đè lên mục hiện tại.
+// Checklist WD của một hồ sơ mở đè lên cả hồ sơ / Theo dõi WD; Quay lại thì về màn trước đó.
 import React, { useEffect, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeft, Bell, CalendarDays, ClipboardCheck, Home, Inbox, LayoutDashboard, LogOut, Monitor, MonitorSmartphone, Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, Bell, CalendarDays, ClipboardCheck, Home, Inbox, LayoutDashboard, LogOut, UserPlus, Monitor, MonitorSmartphone, Plus, Search, X } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
 import { LangSwitch } from '../i18n.tsx';
 import { initial, mobileTabs, type MobileTab } from './mobileLogic.ts';
@@ -17,7 +18,11 @@ import { MobileNotifications, useMobileNotices } from './MobileNotifications.tsx
 import { MobileAdminHome } from './MobileAdminHome.tsx';
 import { MobileApprovals, useApprovalCount } from './MobileApprovals.tsx';
 import { MobileDesktopOnly } from './MobileDesktopOnly.tsx';
+import { MobileWdChecklist } from './MobileWdChecklist.tsx';
+import { MobileFollowWd } from './MobileFollowWd.tsx';
 import type { QuickFilter } from './candidateLogic.ts';
+
+type Page = 'apps' | 'desktop_only' | 'follow_wd' | 'admin_add';
 
 interface Props {
   user: UserProfile;
@@ -43,20 +48,32 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
   // Hồ sơ đang mở (đè lên mục hiện tại; Quay lại thì về mục đó)
   const [candidateId, setCandidateId] = useState<number | null>(null);
   // Màn đè không có trên thanh dưới: Đơn ứng tuyển (từ Trang chủ / Thông báo / bảng tài khoản),
-  // Mục chỉ có trên máy tính (từ bảng tài khoản)
-  const [page, setPage] = useState<'apps' | 'desktop_only' | null>(null);
+  // Mục chỉ có trên máy tính (từ bảng tài khoản), Theo dõi WD (từ Trang chủ), Admin thêm ứng viên (từ bảng tài khoản)
+  const [page, setPage] = useState<Page | null>(null);
+  // Checklist WD đang mở (đè lên hồ sơ / Theo dõi WD); wdRev tăng khi đã lưu bước để các màn dưới tải lại
+  const [wdId, setWdId] = useState<number | null>(null);
+  const [wdChanged, setWdChanged] = useState(false);
+  const [wdRev, setWdRev] = useState(0);
   const notices = useMobileNotices(user);
   const approvals = useApprovalCount(user.role === 'admin');
 
   // Mỗi lần đổi mục / mở hồ sơ: cuộn lên đầu
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [tab, candidateId, page]);
+  }, [tab, candidateId, page, wdId]);
   // Lưu kết quả ở hồ sơ thì khi quay lại, tải lại mục đang mở (số kẹt, nhãn trạng thái)
   const [refreshKey, setRefreshKey] = useState(0);
   const [changed, setChanged] = useState(false);
   const [searchText, setSearchText] = useState('');
+  const closeWd = () => {
+    setWdId(null);
+    if (wdChanged) {
+      setWdChanged(false);
+      setWdRev((k) => k + 1);
+    }
+  };
   const closeCandidate = () => {
+    closeWd();
     setCandidateId(null);
     if (changed) {
       setChanged(false);
@@ -71,7 +88,7 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
     setPage(null);
     setTab(t);
   };
-  const openPage = (p: 'apps' | 'desktop_only') => {
+  const openPage = (p: Page) => {
     closeCandidate();
     setAccountOpen(false);
     setPage(p);
@@ -88,8 +105,12 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
     body = <MobileApplications user={user} onBack={() => setPage(null)} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onChanged={notices.reload} />;
   } else if (page === 'desktop_only') {
     body = <MobileDesktopOnly user={user} onBack={() => setPage(null)} onGoHome={() => goTab(tabs[0])} onOpenAccount={openAccount} onUseDesktop={onUseDesktop} />;
+  } else if (page === 'follow_wd') {
+    body = <MobileFollowWd user={user} onBack={() => setPage(null)} onOpenAccount={openAccount} onOpenWd={setWdId} reloadKey={wdRev} />;
+  } else if (page === 'admin_add') {
+    body = <MobileQuickAdd user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onCreated={(id) => { setChanged(true); openCandidate(id); }} choosePic onBack={() => setPage(null)} />;
   } else if (tab === 'home') {
-    body = <MobileHome user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onGoCalendar={() => goTab('calendar')} onGoStuck={goStuck} newApps={notices.newApps} onGoApplications={goApplications} />;
+    body = <MobileHome user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onGoCalendar={() => goTab('calendar')} onGoStuck={goStuck} newApps={notices.newApps} onGoApplications={goApplications} onGoFollowWd={() => openPage('follow_wd')} wdRev={wdRev} />;
   } else if (tab === 'search') {
     body = <MobileSearch user={user} text={searchText} onTextChange={setSearchText} filter={searchFilter} onFilterChange={setSearchFilter} onOpenCandidate={openCandidate} onOpenAccount={openAccount} />;
   } else if (tab === 'add') {
@@ -107,8 +128,13 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
   return (
     <div className="min-h-[100dvh] bg-[#F5F7FB] text-slate-900">
       <main className="pb-[calc(64px+env(safe-area-inset-bottom))]">
-        {candidateId !== null && <MobileCandidate key={candidateId} id={candidateId} onBack={closeCandidate} onChanged={() => setChanged(true)} onUseDesktop={onUseDesktop} />}
-        <div key={refreshKey} hidden={candidateId !== null}>{body}</div>
+        {wdId !== null && <MobileWdChecklist key={wdId} id={wdId} user={user} onBack={closeWd} onChanged={() => setWdChanged(true)} />}
+        {candidateId !== null && (
+          <div hidden={wdId !== null}>
+            <MobileCandidate key={`${candidateId}-${wdRev}`} id={candidateId} user={user} onOpenWd={setWdId} onBack={closeCandidate} onChanged={() => setChanged(true)} onUseDesktop={onUseDesktop} />
+          </div>
+        )}
+        <div key={refreshKey} hidden={candidateId !== null || wdId !== null}>{body}</div>
       </main>
 
       <nav
@@ -118,7 +144,7 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
       >
         {tabs.map((id) => {
           const { label, icon: Icon } = TAB_META[id];
-          const on = tab === id && candidateId === null && page === null;
+          const on = tab === id && candidateId === null && wdId === null && page === null;
           const badge = id === 'notifications' ? notices.unread : id === 'approvals' ? approvals.count : 0;
           if (id === 'add') {
             return (
@@ -149,7 +175,7 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
         })}
       </nav>
 
-      {accountOpen && <AccountSheet user={user} onClose={() => setAccountOpen(false)} onLogout={onLogout} onUseDesktop={onUseDesktop} onGoApplications={goApplications} onGoDesktopOnly={() => openPage('desktop_only')} />}
+      {accountOpen && <AccountSheet user={user} onClose={() => setAccountOpen(false)} onLogout={onLogout} onUseDesktop={onUseDesktop} onGoApplications={goApplications} onGoDesktopOnly={() => openPage('desktop_only')} onGoAdminAdd={() => openPage('admin_add')} />}
     </div>
   );
 };
@@ -168,7 +194,7 @@ export const TopBar: React.FC<{ title: string; sub?: string; user: UserProfile; 
   </header>
 );
 
-const AccountSheet: React.FC<{ user: UserProfile; onClose: () => void; onLogout: () => void; onUseDesktop: () => void; onGoApplications: () => void; onGoDesktopOnly: () => void }> = ({ user, onClose, onLogout, onUseDesktop, onGoApplications, onGoDesktopOnly }) => {
+const AccountSheet: React.FC<{ user: UserProfile; onClose: () => void; onLogout: () => void; onUseDesktop: () => void; onGoApplications: () => void; onGoDesktopOnly: () => void; onGoAdminAdd: () => void }> = ({ user, onClose, onLogout, onUseDesktop, onGoApplications, onGoDesktopOnly, onGoAdminAdd }) => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -191,6 +217,7 @@ const AccountSheet: React.FC<{ user: UserProfile; onClose: () => void; onLogout:
           <span className="text-[15px] font-medium">Ngôn ngữ</span>
           <LangSwitch variant="pill" />
         </div>
+        {user.role === 'admin' && <button type="button" className={row} onClick={onGoAdminAdd}><UserPlus className="h-5 w-5 text-slate-500" />Thêm ứng viên</button>}
         <button type="button" className={row} onClick={onGoApplications}><Inbox className="h-5 w-5 text-slate-500" />Đơn ứng tuyển online</button>
         <button type="button" className={row} onClick={onGoDesktopOnly}><MonitorSmartphone className="h-5 w-5 text-slate-500" />Mục chỉ có trên máy tính</button>
         <button type="button" className={row} onClick={onUseDesktop}><Monitor className="h-5 w-5 text-slate-500" />Xem bản máy tính</button>
