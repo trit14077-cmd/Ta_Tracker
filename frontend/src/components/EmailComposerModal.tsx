@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Check, Copy, X } from 'lucide-react';
 import type { CandidateRecord } from '../services/candidateService.ts';
 import { getTodayIsoInHoChiMinh } from '../../../shared/validation.ts';
+import { BTN } from './ui.tsx';
 import {
   DEFAULT_EXTRAS,
   EMAIL_TEMPLATES,
@@ -162,7 +163,7 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
                 <button type="button" onClick={copySubject} className={`${btn} border border-slate-300 text-slate-700 hover:bg-slate-50`}>
                   {copied === 'subject' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} Copy tiêu đề
                 </button>
-                <button type="button" onClick={copyBody} className={`${btn} text-white bg-[#10205E] hover:bg-[#1B2F7A]`}>
+                <button type="button" onClick={copyBody} className={BTN.primarySm}>
                   {copied === 'body' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} Copy nội dung
                 </button>
               </div>

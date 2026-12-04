@@ -8,6 +8,7 @@ import { INTERVIEW_RESULTS, INTERVIEW_ROUNDS } from '../../../shared/opsRules.ts
 import { hrEligible } from '../../../shared/hrInfoRules.ts';
 import { TaskForm, TaskList, fmtIso } from './TasksView.tsx';
 
+import { BTN } from './ui.tsx';
 const box = 'border border-slate-200 rounded-lg p-3';
 const h3 = 'text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 pb-1 border-b border-slate-200';
 const input = 'px-2 py-1.5 text-xs border border-slate-300 rounded bg-white';
@@ -76,7 +77,7 @@ const InterviewsBox: React.FC<{ candidateId: number; canEdit: boolean }> = ({ ca
             {INTERVIEW_RESULTS.map((r) => <option key={r} value={r}>{r || '— Kết quả —'}</option>)}
           </select>
           <input value={form.feedback} onChange={(e) => setForm({ ...form, feedback: e.target.value })} placeholder="Nhận xét" className={`${input} col-span-2`} data-no-i18n />
-          <button type="button" disabled={!form.date} onClick={add} className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50">
+          <button type="button" disabled={!form.date} onClick={add} className={BTN.primarySm}>
             <Plus className="w-3.5 h-3.5" /> Thêm buổi PV
           </button>
         </div>

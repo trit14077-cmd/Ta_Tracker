@@ -7,6 +7,7 @@ import type { UserProfile } from '../services/authService.ts';
 import { TASK_PRIORITIES, TASK_TYPES } from '../../../shared/opsRules.ts';
 import { CandidateTodoPanel } from './CandidateTodoPanel.tsx';
 
+import { BTN } from './ui.tsx';
 export const fmtIso = (iso: string) => (iso ? iso.split('-').reverse().join('/') : '');
 const PRIO_CLS: Record<string, string> = { Cao: 'text-red-700 bg-red-50', 'Trung bình': 'text-amber-700 bg-amber-50', Thấp: 'text-slate-600 bg-slate-100' };
 
@@ -70,7 +71,7 @@ export const TaskForm: React.FC<{ user: UserProfile; candidateId?: number; onSav
         ) : null}
       </div>
       <div className="flex items-center gap-2">
-        <button type="button" disabled={busy || !title.trim() || !due} onClick={save} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50">
+        <button type="button" disabled={busy || !title.trim() || !due} onClick={save} className={BTN.primarySm}>
           <Plus className="w-3.5 h-3.5" /> Thêm việc
         </button>
         {error && <span className="text-xs text-red-700">{error}</span>}

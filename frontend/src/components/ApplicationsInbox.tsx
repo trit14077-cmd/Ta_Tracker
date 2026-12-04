@@ -6,6 +6,7 @@ import type { UserProfile } from '../services/authService.ts';
 import { applicationsService as dataService, type ApplicationItem } from '../services/applicationsService.ts';
 import { CandidateFormView } from './CandidateFormView.tsx';
 
+import { BTN } from './ui.tsx';
 // Chép nguyên từ OLD/src/components/ApplicationsInbox.tsx (M7-3). Dữ liệu qua applicationsService (RPC 0024, Edge files).
 /**
  * "Ứng tuyển online" on the candidate page: the link to send to candidates (public form, no login) and the
@@ -209,7 +210,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <input readOnly value={link || 'Đang lấy link...'} onFocus={(e) => e.currentTarget.select()} className="flex-1 min-w-[220px] px-3 py-2 text-xs border border-slate-300 rounded-md bg-slate-50 text-slate-700" data-no-i18n />
-            <button type="button" disabled={!link} onClick={copy} className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50">
+            <button type="button" disabled={!link} onClick={copy} className={BTN.primarySm}>
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} {copied ? 'Đã sao chép' : 'Sao chép link'}
             </button>
             {link && (
@@ -333,7 +334,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                       <button type="button" disabled={busyId === a.id} onClick={() => setAppStatus(a, 'skipped')} className="px-2.5 py-1.5 font-semibold text-slate-600 border border-slate-300 rounded-md bg-white hover:bg-slate-50 disabled:opacity-50">
                         Bỏ qua
                       </button>
-                      <button type="button" disabled={busyId === a.id} onClick={() => { setCreateMsg(''); setCreating(a); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50">
+                      <button type="button" disabled={busyId === a.id} onClick={() => { setCreateMsg(''); setCreating(a); }} className={BTN.primarySm}>
                         <UserPlus className="w-3.5 h-3.5" /> Tạo hồ sơ
                       </button>
                     </>

@@ -6,6 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { formatIsoDateToDisplay, parseDisplayDateToIso } from '../../../shared/validation.ts';
 import { addMonths, monthGrid, pickDay, presetRange, rangeTone } from '../../../shared/dateRange.ts';
 
+import { BTN } from './ui.tsx';
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const PRESETS = [
   ['today', 'Hôm nay'],
@@ -164,7 +165,7 @@ export const DateRangeField: React.FC<{
             <button type="button" onClick={() => setOpen(false)} className="h-8 px-3.5 rounded-md border border-slate-200 text-xs font-semibold text-[#10205E] hover:bg-slate-50">
               Hủy
             </button>
-            <button type="button" disabled={!draft.from} onClick={apply} className="h-8 px-3.5 rounded-md bg-[#10205E] text-xs font-semibold text-white hover:bg-[#1B2F7A] disabled:opacity-40">
+            <button type="button" disabled={!draft.from} onClick={apply} className={BTN.primarySm}>
               Chọn
             </button>
           </div>
