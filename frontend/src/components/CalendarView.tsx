@@ -186,16 +186,16 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
   };
 
   const title = mode === 'month' ? `Tháng ${anchor.slice(5, 7)}/${anchor.slice(0, 4)}` : mode === 'day' ? `${WEEKDAYS[weekday(anchor)]} ${fmt(anchor)}` : `${fmt(from)} – ${fmt(to)}`;
-  const input = 'px-2 py-1.5 text-xs border border-slate-300 rounded bg-white';
+  const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
   const pics = (dropdowns.lists['pic'] || []).filter((o) => o.active).map((o) => o.value);
 
   return (
     <div className="space-y-3">
-      <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setAnchor(step(mode, anchor, -1))} className="p-1.5 border border-slate-300 rounded hover:bg-slate-50" aria-label="Trước"><ChevronLeft className="w-4 h-4" /></button>
-        <button type="button" onClick={() => setAnchor(today)} className="px-3 py-1.5 text-xs border border-slate-300 rounded hover:bg-slate-50">Hôm nay</button>
-        <button type="button" onClick={() => setAnchor(step(mode, anchor, 1))} className="p-1.5 border border-slate-300 rounded hover:bg-slate-50" aria-label="Sau"><ChevronRight className="w-4 h-4" /></button>
-        <span className="text-sm font-bold text-slate-900 ml-1" data-no-i18n>{title}</span>
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setAnchor(step(mode, anchor, -1))} className="h-9 w-9 inline-flex items-center justify-center border border-[#D5DBE6] rounded-lg text-[#10205E] hover:bg-slate-50" aria-label="Trước"><ChevronLeft className="w-4 h-4" /></button>
+        <button type="button" onClick={() => setAnchor(today)} className="h-9 px-3.5 text-sm font-medium border border-[#D5DBE6] rounded-lg text-[#10205E] hover:bg-slate-50">Hôm nay</button>
+        <button type="button" onClick={() => setAnchor(step(mode, anchor, 1))} className="h-9 w-9 inline-flex items-center justify-center border border-[#D5DBE6] rounded-lg text-[#10205E] hover:bg-slate-50" aria-label="Sau"><ChevronRight className="w-4 h-4" /></button>
+        <span className="text-base font-bold text-[#10205E] ml-1" data-no-i18n>{title}</span>
         {loading && <span className="text-xs text-slate-500">Đang tải...</span>}
         {user.role === 'admin' && (
           <select value={pic} onChange={(e) => setPic(e.target.value)} className={`${input} ml-2`} title="Lọc theo TA">
@@ -209,7 +209,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
         )}
         <div className="ml-auto flex gap-1">
           {MODES.map((m) => (
-            <button key={m.key} type="button" onClick={() => setMode(m.key)} className={`px-3 py-1.5 text-xs rounded border ${mode === m.key ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>{m.label}</button>
+            <button key={m.key} type="button" onClick={() => setMode(m.key)} className={`h-9 px-3.5 text-sm font-medium rounded-lg border ${mode === m.key ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-[#D5DBE6] text-[#10205E] bg-white hover:bg-slate-50'}`}>{m.label}</button>
           ))}
         </div>
       </div>
@@ -226,7 +226,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
       {error && <p className="text-xs text-red-700">{error}</p>}
 
       {mode === 'month' && (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
           <div className="grid grid-cols-7 bg-slate-50 text-xs font-semibold text-slate-600">
             {WEEKDAYS.map((d) => <div key={d} className="px-1 sm:px-2 py-1.5 text-center sm:text-left">{d}</div>)}
           </div>
@@ -262,10 +262,10 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
         </div>
       )}
 
-      {mode === 'day' && <div className="bg-white border border-slate-200 rounded-lg p-3">{dayList(anchor)}</div>}
+      {mode === 'day' && <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">{dayList(anchor)}</div>}
 
       {mode === 'agenda' && (
-        <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-4">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-4">
           {Object.keys(byDay).length === 0 && <p className="text-xs text-slate-500">Không có lịch trong khoảng này.</p>}
           {Object.keys(byDay).sort().map((d) => (
             <div key={d}>
@@ -278,7 +278,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
         </div>
       )}
 
-      <div className="bg-white border border-slate-200 rounded-lg p-3">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
         <h3 className="text-sm font-bold text-slate-900 mb-2">Thêm sự kiện</h3>
         <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
           <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Tiêu đề" className={`${input} md:col-span-2`} data-no-i18n />

@@ -70,7 +70,7 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
         {total > 0 && <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center" data-no-i18n>{total > 99 ? '99+' : total}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-h-[70vh] overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg z-50 p-1.5 text-xs">
+        <div className="absolute right-0 mt-2 w-80 max-h-[70vh] overflow-y-auto bg-white border border-[#E6EAF1] rounded-xl shadow-sm shadow-lg z-50 p-1.5 text-xs">
           {!data && <p className="p-3 text-slate-500">Đang tải...</p>}
           {data && total === 0 && todo === 0 && stuckN === 0 && <p className="p-3 text-slate-500">Không có cảnh báo nào.</p>}
           {stuckN > 0 && group('Hồ sơ kẹt bước', stuckN, 'text-amber-700', (

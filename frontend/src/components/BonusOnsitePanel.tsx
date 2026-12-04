@@ -22,7 +22,7 @@ import {
 const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 function defaultCutoff(period: string, today: string): string {
@@ -190,7 +190,7 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
         Tick ngày TA đi onsite trong tháng của kỳ lương rồi bấm Lưu. Cột = TA có hồ sơ bonus bật cờ Onsite (tab Cấu hình). Kỳ đã chốt thì không sửa được ngày.
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg overflow-auto max-h-[70vh]">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto max-h-[70vh]">
         {loading && <div className="px-3 py-6 text-center text-xs text-slate-500">Đang tải…</div>}
         {!loading && !result.rows.length && (
           <div className="px-3 py-6 text-center text-xs text-slate-500">

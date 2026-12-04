@@ -243,7 +243,7 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
       )}
 
       {/* Ô đếm theo TA */}
-      <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
         <table className="min-w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
@@ -327,7 +327,7 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
       </div>
 
       {tab === 'preview' ? (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
@@ -376,7 +376,7 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
           </table>
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
           {!batch && <div className="px-3 py-4 text-xs text-slate-500">Kỳ {cy.label} chưa chốt.</div>}
           {batch && (
             <table className="min-w-full text-xs">

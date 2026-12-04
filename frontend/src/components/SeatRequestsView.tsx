@@ -48,7 +48,7 @@ const SeatSummaryPanel: React.FC<{ rows: SeatSummaryRow[] }> = ({ rows }) => {
   }, [rows]);
   const sum = (s?: SeatStatus) => groups.reduce((n, g) => n + (s ? g.by[s] ?? 0 : g.total), 0);
   return (
-    <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
       <div className="px-3 pt-3 text-xs font-semibold text-slate-700">Tổng hợp số ghế theo tháng gửi</div>
       <table className="min-w-full text-xs mt-2">
         <thead className="bg-slate-50 text-slate-600">
@@ -511,7 +511,7 @@ export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
 
       {summary && <SeatSummaryPanel rows={summary} />}
 
-      <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
         <table className="min-w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr>

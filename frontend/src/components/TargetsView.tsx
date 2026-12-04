@@ -68,13 +68,13 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
 
   const pics = (dropdowns.lists['pic'] || []).filter((o) => o.active).map((o) => o.value);
   const positions = (dropdowns.lists['position'] || []).filter((o) => o.active).map((o) => o.value);
-  const input = 'px-2 py-1.5 text-xs border border-slate-300 rounded bg-white';
+  const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
 
   return (
     <div className="space-y-4">
-      <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap items-center gap-2">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
         {TYPES.map((t) => (
-          <button key={t.key} type="button" onClick={() => { setType(t.key); setKey(currentKey(t.key)); }} className={`px-3 py-1.5 text-xs rounded border ${type === t.key ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>{t.label}</button>
+          <button key={t.key} type="button" onClick={() => { setType(t.key); setKey(currentKey(t.key)); }} className={`h-9 px-3.5 text-sm font-medium rounded-lg border ${type === t.key ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-[#D5DBE6] text-[#10205E] bg-white hover:bg-slate-50'}`}>{t.label}</button>
         ))}
         {type === 'day' && <input type="date" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={input} />}
         {type === 'week' && <input type="week" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={input} />}
@@ -86,7 +86,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
 
       {error && <p className="text-xs text-red-700">{error}</p>}
 
-      <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
@@ -141,7 +141,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
       </div>
 
       {isAdmin && (
-        <div id="target-form" className="bg-white border border-slate-200 rounded-lg p-3">
+        <div id="target-form" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
           <h3 className="text-sm font-bold text-slate-900 mb-2">Đặt target cho kỳ đang xem</h3>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
             <select value={form.pic} onChange={(e) => setForm({ ...form, pic: e.target.value })} className={input}>
@@ -154,7 +154,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
             </select>
             <input value={form.dept} onChange={(e) => setForm({ ...form, dept: e.target.value })} placeholder="Phòng ban (để trống = tất cả)" className={input} data-no-i18n />
             <input type="number" min={0} value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder="Target" className={input} />
-            <button type="button" disabled={form.value === ''} onClick={save} className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50">Lưu target</button>
+            <button type="button" disabled={form.value === ''} onClick={save} className="h-9 px-4 text-sm font-semibold text-white bg-[#10205E] rounded-lg hover:bg-[#1B2F7A] disabled:opacity-50">Lưu target</button>
           </div>
           {msg && <p className="text-xs text-emerald-700 mt-1">{msg}</p>}
           <p className="text-xs text-slate-500 mt-2">Cùng TA, vị trí và phòng ban thì lưu lại sẽ cập nhật target cũ. Bấm vào một dòng để sửa.</p>

@@ -214,7 +214,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
 
   return (
     <div className="space-y-5">
-      <div className="bg-white border border-slate-200 rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-base font-bold text-slate-900">Nhập dữ liệu từ Excel / CSV (Dành cho Admin)</h2>
           <p className="text-xs text-slate-600 mt-1 max-w-3xl">
@@ -238,7 +238,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
         </button>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg p-6">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-6">
         <label
           className={`flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-lg p-8 transition-colors ${
             importing ? 'opacity-50 pointer-events-none' : 'cursor-pointer hover:border-blue-500 hover:bg-blue-50/20'
@@ -358,7 +358,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
               { label: 'Trùng hoàn toàn (bỏ qua)', value: preview.duplicateCount, cls: 'text-slate-600' },
               { label: 'Chưa có PIC (cảnh báo)', value: preview.warningCount, cls: 'text-amber-700' },
             ].map((c) => (
-              <div key={c.label} className="bg-white border border-slate-200 rounded-lg p-3">
+              <div key={c.label} className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
                 <div className="text-xs font-semibold text-slate-500">{c.label}</div>
                 <div className={`text-xl font-bold font-mono-tabular ${c.cls}`}>
                   {c.value.toLocaleString('vi-VN')}
@@ -367,7 +367,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
             ))}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
             <div className="px-4 py-2.5 border-b border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-1.5">
               <FileSpreadsheet className="w-4 h-4 text-blue-600" />
               Kết quả theo sheet của file &ldquo;{preview.fileName}&rdquo; ({preview.sheets.length} sheet,{' '}
@@ -472,7 +472,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               {filterButton('all', 'Tất cả', preview.totalRows, 'bg-slate-900 text-white', 'bg-slate-100 text-slate-700 hover:bg-slate-200')}
               {filterButton('valid', 'Hợp lệ', preview.validCount, 'bg-emerald-600 text-white', 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100')}
@@ -545,7 +545,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto max-h-[500px]">
               <table className="w-full text-left border-collapse text-xs">
                 <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold z-10">

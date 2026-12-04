@@ -27,7 +27,7 @@ const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md bor
 const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 const TIER_STYLE: Record<TierName, string> = {
@@ -206,7 +206,7 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
       )}
 
       {(locked || show === 'tas') && (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
@@ -254,7 +254,7 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
       )}
 
       {!locked && show === 'skipped' && (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>{['Mã UV', 'Họ tên', 'PIC', 'Rank', 'Site', 'OBD', 'Ngày nghỉ', 'Số ngày', 'Lý do'].map((h) => <th key={h} className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}</tr>

@@ -104,7 +104,7 @@ export const BonusSummaryPanel: React.FC = () => {
           sub={summary.totals.pit ? `Freelancer PIT ${fmtVnd(summary.totals.pit)} · net ${fmtVnd(summary.totals.total - summary.totals.pit)}` : undefined} />
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
         <table className="min-w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr>{['No', 'Người nhận', 'Region', 'Title/Scope', 'Employee ID', '(2) TA Credit', '(3) Onsite', '(4) Freelancer', '(1) Total'].map((h, i) => (
@@ -143,7 +143,7 @@ export const BonusSummaryPanel: React.FC = () => {
       </div>
 
       {mom.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-auto max-w-3xl">
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto max-w-3xl">
           <div className="px-3 py-2 text-xs font-semibold bg-slate-50">MoM – các kỳ đã chốt</div>
           <table className="min-w-full text-xs">
             <thead className="text-slate-600">

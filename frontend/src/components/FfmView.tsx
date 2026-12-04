@@ -29,7 +29,7 @@ const nv = (v: FfmWeekValues, k: FfmWeekField): number | null => {
 const toneClass: Record<ReturnType<typeof ffmTone>, string> = {
   bad: 'text-red-600 font-semibold', warn: 'text-amber-600 font-semibold', good: 'text-emerald-600 font-semibold', none: 'text-slate-500',
 };
-const card = 'bg-white border border-slate-200 rounded-lg';
+const card = 'bg-white border border-[#E6EAF1] rounded-xl shadow-sm';
 const th = 'px-2 py-1.5 text-left text-xs font-semibold text-slate-600 bg-slate-50 border-b border-slate-200 whitespace-nowrap';
 const td = 'px-2 py-1.5 text-xs text-slate-800 border-b border-slate-100 whitespace-nowrap';
 const sel = 'border border-slate-300 rounded px-2 py-1 text-xs bg-white';

@@ -31,7 +31,7 @@ export const BriefAiCard: React.FC = () => {
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 mt-4">
+    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 mt-4">
       <h3 className="text-sm font-bold text-slate-900">AI viết brief ứng viên (Gemini)</h3>
       <p className="text-xs text-slate-600 mt-1">
         TA chọn CV, app che họ tên, số điện thoại, email, địa chỉ, CCCD trước khi gửi; Gemini viết 2 dòng kinh nghiệm theo đoạn mẫu dưới đây.

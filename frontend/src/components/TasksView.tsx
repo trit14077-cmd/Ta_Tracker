@@ -1,4 +1,5 @@
 // Chuyển từ OLD/src/components/TasksView.tsx (M6-1). Giữ giao diện; dữ liệu qua opsService (RPC 0015 + bảng qua PostgREST, RLS).
+import { useHeroKpis } from './PageHero.tsx';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { opsService as dataService, type TaskItem } from '../services/opsService.ts';
@@ -154,19 +155,25 @@ export const TasksView: React.FC<{ user: UserProfile; onOpenCandidate: (id: numb
   useEffect(() => {
     load();
   }, [load]);
+  // Giao diện mới: số việc của danh sách đang xem lên đầu trang.
+  useHeroKpis([
+    { label: 'Đang hiện', value: tasks.length },
+    { label: 'Chưa xong', value: tasks.filter((t) => t.status === 'open').length },
+    { label: 'Quá hạn', value: tasks.filter((t) => t.status === 'open' && today && t.due < today).length },
+  ]);
 
   return (
     <div className="space-y-4">
       <CandidateTodoPanel onOpenCandidate={onOpenCandidate} />
-      <div className="bg-white border border-slate-200 rounded-lg p-4">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4">
         <h3 className="text-sm font-bold text-slate-900 mb-2">Thêm công việc</h3>
         <TaskForm user={user} onSaved={load} />
         <p className="text-xs text-slate-500 mt-2">Việc gắn với một ứng viên thì thêm ở mục “Công việc” trong cửa sổ chi tiết hồ sơ.</p>
       </div>
-      <div className="bg-white border border-slate-200 rounded-lg p-4">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4">
         <div className="flex flex-wrap gap-2 mb-3">
           {VIEWS.filter((v) => !v.adminOnly || user.role === 'admin').map((v) => (
-            <button key={v.key} type="button" onClick={() => setView(v.key)} className={`px-3 py-1.5 text-xs rounded-md border ${view === v.key ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>
+            <button key={v.key} type="button" onClick={() => setView(v.key)} className={`h-9 px-3.5 text-sm font-medium rounded-lg border ${view === v.key ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-[#D5DBE6] text-[#10205E] bg-white hover:bg-slate-50'}`}>
               {v.label}
             </button>
           ))}

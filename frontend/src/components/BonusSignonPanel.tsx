@@ -31,7 +31,7 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 );
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-slate-200 rounded-lg px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 // Bốn cột của mỗi mốc, theo đúng tên cột trong sheet Sign-on.
@@ -72,7 +72,7 @@ const CalcTable: React.FC<{ keys: string[]; people: CalcPerson[]; totals: Record
   const td = 'px-3 py-1.5 whitespace-nowrap';
   const tdR = 'px-3 py-1.5 text-right tabular-nums whitespace-nowrap';
   return (
-    <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
+    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
       <table className="min-w-full text-xs">
         <thead className="bg-slate-50 text-slate-600">
           <tr>
@@ -134,7 +134,7 @@ const MomTable: React.FC<{ rows: MomRow[] }> = ({ rows }) => {
   const retained = sum((r) => r.retained);
   const bonus = sum((r) => r.bonus ?? 0);
   return (
-    <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
+    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
       <table className="min-w-full text-xs">
         <thead className="bg-slate-50 text-slate-600">
           <tr>
@@ -184,7 +184,7 @@ const MomDcTable: React.FC<{ keys: string[]; rows: MomDcRow[] }> = ({ keys, rows
   const retained = sum((r) => r.retained);
   const bonus = sum((r) => r.bonus);
   return (
-    <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
+    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
       <table className="min-w-full text-xs">
         <thead className="bg-slate-50 text-slate-600">
           <tr>
@@ -541,7 +541,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
         ))}
       </div>
       {sub === 'data' && <section className="min-w-0 w-full space-y-2">
-      <div className="bg-white border border-slate-200 rounded-lg overflow-auto">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
         <table className="min-w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr className="border-b border-slate-200">

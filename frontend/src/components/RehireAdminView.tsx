@@ -55,7 +55,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg text-xs">
+    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm text-xs">
       <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center gap-3">
         <ShieldAlert className="w-5 h-5 text-red-600" />
         <div className="flex-1 min-w-[200px]">

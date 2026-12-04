@@ -342,7 +342,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
   return (
     <div className="space-y-3">
       {/* Filters */}
-      <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap gap-2.5 items-end">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap gap-2.5 items-end">
         {isAdmin && (
           <div className="flex-1 min-w-[160px]">
             <label className="block text-xs font-semibold text-slate-600 mb-1">PIC phụ trách</label>

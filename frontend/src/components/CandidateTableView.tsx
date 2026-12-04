@@ -460,7 +460,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       )}
 
       {/* Action & Filter Header */}
-      <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-4">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 space-y-4">
         {/* One search box only: the one in the top bar (it feeds this list). New candidate on the left. */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -905,7 +905,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       )}
 
       {/* High-Density 61-Column Data Grid with Pinned Code & Name */}
-      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto relative">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
