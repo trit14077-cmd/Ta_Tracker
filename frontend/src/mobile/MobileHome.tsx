@@ -1,7 +1,9 @@
 // Task 37: Trang chủ TA trên điện thoại – 3 số (việc hôm nay, quá hạn, hồ sơ kẹt), danh sách việc hôm nay, hồ sơ kẹt lâu nhất.
 // Cùng nguồn dữ liệu với Tổng quan bản máy tính (opsService, stuckService) nên cùng quyền.
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, Check, ChevronRight, Inbox, RefreshCw } from 'lucide-react';
+import { CalendarClock, Check, ChevronRight, ClipboardList, Inbox, RefreshCw } from 'lucide-react';
+import { wdService } from '../services/wdService.ts';
+import { openRecordCount } from './wdLogic.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { opsService } from '../services/opsService.ts';
 import { stuckService, STUCK_STATE_LABEL, type StuckItem } from '../services/stuckService.ts';
@@ -21,6 +23,9 @@ interface Props {
   /** Phần 4: số đơn ứng tuyển online mới (từ khung) và mở màn Đơn ứng tuyển. */
   newApps: number;
   onGoApplications: () => void;
+  /** Bổ sung: mở Theo dõi WD; wdRev đổi khi checklist vừa lưu (đếm lại). */
+  onGoFollowWd: () => void;
+  wdRev: number;
 }
 
 interface Data {
@@ -32,11 +37,20 @@ interface Data {
   stuckItems: StuckItem[];
 }
 
-export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandidate, onGoCalendar, onGoStuck, newApps, onGoApplications }) => {
+export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandidate, onGoCalendar, onGoStuck, newApps, onGoApplications, onGoFollowWd, wdRev }) => {
   const { t } = useLang();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<number | null>(null);
+  // Số hồ sơ còn bước WD đang làm (TA chỉ thấy hồ sơ của mình nhờ RLS); lỗi thì ẩn dòng
+  const [wdOpen, setWdOpen] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    wdService.openSteps().then((l) => alive && setWdOpen(openRecordCount(l))).catch(() => alive && setWdOpen(0));
+    return () => {
+      alive = false;
+    };
+  }, [wdRev]);
 
   const load = useCallback(async () => {
     setError('');
@@ -94,6 +108,13 @@ export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandida
           <button type="button" onClick={onGoApplications} className="flex min-h-[52px] items-center gap-3 rounded-[14px] border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-2.5 text-left">
             <Inbox className="h-5 w-5 shrink-0 text-[#2563EB]" />
             <span className="min-w-0 flex-1 text-[14px] font-semibold text-slate-900">{`${newApps} đơn ứng tuyển online mới`}</span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+          </button>
+        )}
+        {wdOpen > 0 && (
+          <button type="button" onClick={onGoFollowWd} className="flex min-h-[52px] items-center gap-3 rounded-[14px] border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-left">
+            <ClipboardList className="h-5 w-5 shrink-0 text-[#0284C7]" />
+            <span className="min-w-0 flex-1 text-[14px] font-semibold text-slate-900">{`${wdOpen} hồ sơ còn bước WD đang làm`}</span>
             <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
           </button>
         )}

@@ -1,11 +1,15 @@
 // Task 37 (phần 2): Hồ sơ ứng viên trên điện thoại – gọi / Zalo / Email một chạm, 3 bước R1 → R2 → OB,
-// vòng hiện tại + nút "Cập nhật kết quả", thông tin chính. Sửa đủ các trường, file, WD: dùng bản máy tính.
+// vòng hiện tại + nút "Cập nhật kết quả", thông tin chính, thẻ Checklist WD (hồ sơ đã OB). Sửa đủ các trường, file: dùng bản máy tính.
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, CalendarClock, Check, Mail, MapPin, MessageCircle, Monitor, Phone, RefreshCw, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, ChevronRight, ClipboardList, Mail, MapPin, MessageCircle, Monitor, Phone, RefreshCw, X } from 'lucide-react';
 import { candidateService, type CandidateRecord } from '../services/candidateService.ts';
 import { REASON_FIELD, type ReasonRound } from '../../../shared/reasonRules.ts';
 import { currentRound, roundSteps, stageChip, telNumber, zaloLink, type StepState } from './candidateLogic.ts';
 import { ChangeRoundSheet } from './ChangeRoundSheet.tsx';
+import type { UserProfile } from '../services/authService.ts';
+import { wdService } from '../services/wdService.ts';
+import { summarizeWd, type WdSummary } from '../../../shared/wdFlow.ts';
+import { hasWd } from './wdLogic.ts';
 import { TONE_CLASS } from './MobileSearch.tsx';
 
 interface Props {
@@ -14,6 +18,9 @@ interface Props {
   /** đã lưu thay đổi (để màn trước tải lại) */
   onChanged: () => void;
   onUseDesktop: () => void;
+  user: UserProfile;
+  /** mở Checklist WD của hồ sơ */
+  onOpenWd: (id: number) => void;
 }
 
 const ROUND_NAME: Record<ReasonRound, string> = { r1: 'R1', r2: 'R2', ob: 'OB' };
@@ -22,11 +29,12 @@ const DATE_KEY: Record<ReasonRound, string> = { r1: 'r1_date', r2: 'r2_date', ob
 const s = (v: unknown) => String(v ?? '').trim();
 const dmy = (iso: string) => (iso.length >= 10 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 
-export const MobileCandidate: React.FC<Props> = ({ id, onBack, onChanged, onUseDesktop }) => {
+export const MobileCandidate: React.FC<Props> = ({ id, onBack, onChanged, onUseDesktop, onOpenWd }) => {
   const [c, setC] = useState<CandidateRecord | null>(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState('');
+  const [wd, setWd] = useState<WdSummary | null>(null);
 
   const load = useCallback(async () => {
     setError('');
@@ -40,6 +48,17 @@ export const MobileCandidate: React.FC<Props> = ({ id, onBack, onChanged, onUseD
   useEffect(() => {
     load();
   }, [load]);
+
+  // Checklist WD: chỉ hồ sơ đã OB Joined; lỗi thì vẫn hiện thẻ (0/37) để mở xem
+  const joined = c ? hasWd(c) : false;
+  useEffect(() => {
+    if (!joined) return;
+    let alive = true;
+    wdService.listSteps(id).then((l) => alive && setWd(summarizeWd(l))).catch(() => alive && setWd(summarizeWd([])));
+    return () => {
+      alive = false;
+    };
+  }, [id, joined]);
 
   useEffect(() => {
     if (!saved) return;
@@ -72,7 +91,7 @@ export const MobileCandidate: React.FC<Props> = ({ id, onBack, onChanged, onUseD
           <div className="h-[200px] animate-pulse rounded-[14px] bg-white" />
         </div>
       ) : (
-        <Body c={c} onEdit={() => setEditing(true)} onUseDesktop={onUseDesktop} saved={saved} />
+        <Body c={c} onEdit={() => setEditing(true)} onUseDesktop={onUseDesktop} saved={saved} wd={joined ? wd : null} onOpenWd={() => onOpenWd(id)} />
       )}
 
       {editing && c && (
@@ -99,7 +118,7 @@ const STEP_DOT: Record<StepState, string> = {
   todo: 'bg-slate-200 text-slate-500',
 };
 
-const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onUseDesktop: () => void; saved: string }> = ({ c, onEdit, onUseDesktop, saved }) => {
+const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onUseDesktop: () => void; saved: string; wd: WdSummary | null; onOpenWd: () => void }> = ({ c, onEdit, onUseDesktop, saved, wd, onOpenWd }) => {
   const phone = s(c.phone);
   const tel = telNumber(phone);
   const zalo = zaloLink(phone);
@@ -168,6 +187,19 @@ const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onUseDesktop: () 
         </button>
       </section>
 
+      {wd && (
+        <button type="button" onClick={onOpenWd} className="flex min-h-[56px] items-center gap-3 rounded-[14px] border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-left">
+          <ClipboardList className="h-5 w-5 shrink-0 text-[#0284C7]" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-bold">{`Checklist WD ${wd.done + wd.cutOff}/${wd.total}`}</span>
+            <span className="block truncate text-[12.5px] text-slate-600">
+              {wd.status === 'In-Progress' ? <>{wd.pending_at ? <>chờ <span data-no-i18n>{wd.pending_at}</span></> : 'Đang làm'}{' · '}{wd.step}</> : wd.status ? 'Không còn bước đang làm' : 'Chưa đánh dấu bước nào'}
+            </span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+        </button>
+      )}
+
       <dl className="rounded-[14px] border border-[#E2E8F0] bg-white px-3.5">
         {rows.filter(([, v]) => v).map(([k, v]) => (
           <div key={k} className="flex gap-3 border-b border-slate-100 py-2.5 text-sm last:border-0">
@@ -184,7 +216,7 @@ const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onUseDesktop: () 
       </dl>
 
       <p className="px-1 text-[12.5px] leading-relaxed text-slate-500">
-        Sửa đủ các trường, file đính kèm, WD: dùng bản máy tính.{' '}
+        Sửa đủ các trường, file đính kèm: dùng bản máy tính.{' '}
         <button type="button" onClick={onUseDesktop} className="inline-flex h-9 items-center gap-1 font-semibold text-[#2563EB]"><Monitor className="h-4 w-4" />Xem bản máy tính</button>
       </p>
     </div>
