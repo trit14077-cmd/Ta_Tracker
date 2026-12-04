@@ -7,6 +7,7 @@ import { formatVndDisplay } from '../../../shared/validation.ts';
 import { candidateService, type CandidateRecord } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { RehirePanel } from './RehirePanel.tsx';
+import { RecordViewsPanel } from './RecordViewsPanel.tsx';
 import { CommentsPanel } from './CommentsPanel.tsx';
 import { StatusChip } from './StatusChip.tsx';
 import { CvBuilderModal } from './CvBuilderModal.tsx';
@@ -233,6 +234,8 @@ export const CandidateDetailModal: React.FC<Props> = ({
               {dupText(candidate.dup)}
             </p>
           )}
+          {/* Lịch sử mở hồ sơ (0071): mọi người mở đều được ghi; chỉ admin thấy khối này */}
+          <RecordViewsPanel recordId={Number(candidate.id)} isAdmin={user.role === 'admin'} />
           {/* Task 21: trạng thái / nút đề xuất không tuyển lại */}
           <RehirePanel
             recordId={Number(candidate.id)}
