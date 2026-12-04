@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, Download, ExternalLink, Inbox, LoaderCircle, Mail, MapPin, Phone, RotateCcw, UserPlus, X } from 'lucide-react';
+import { EmptyState } from './EmptyState.tsx';
 import { type CandidateRecord, type DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { applicationsService as dataService, type ApplicationItem } from '../services/applicationsService.ts';
@@ -280,7 +281,17 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
           {loading ? (
             <div className="py-10 flex justify-center text-slate-500"><LoaderCircle className="w-5 h-5 animate-spin" /></div>
           ) : items.length === 0 ? (
-            <p className="py-10 text-center text-xs text-slate-500">{status === 'new' ? 'Chưa có hồ sơ mới. Gửi link phía trên cho ứng viên để bắt đầu nhận hồ sơ.' : 'Không có hồ sơ.'}</p>
+            picFilter ? (
+              <EmptyState kind="filtered" title="Không có đơn khớp bộ lọc." actions={[{ label: 'Xóa bộ lọc', onClick: () => setPicFilter('') }]} />
+            ) : status === 'new' ? (
+              <EmptyState
+                title="Chưa có đơn mới."
+                hint="Gửi link ứng tuyển cho ứng viên để đơn về đây."
+                actions={link ? [{ label: 'Copy link ứng tuyển', icon: Copy, onClick: () => void copy() }] : []}
+              />
+            ) : (
+              <EmptyState title="Không có đơn nào ở mục này." />
+            )
           ) : (
             items.map((a) => (
               <article key={a.id} className={`rounded-lg border p-3 text-xs ${a.status === 'new' ? 'border-slate-200 bg-white' : 'border-slate-200 bg-slate-50'}`}>

@@ -1,6 +1,8 @@
 // Bonus hàng tháng (task #8–#10). Admin: tính, chốt kỳ, xuất Excel trình duyệt, cấu hình mức tiền.
 // TA: "Bonus của tôi" – chỉ các khoản đã chốt có ta_pic = PIC của mình (RLS 0045). Quy tắc: shared/bonus/*.ts.
 import React, { useEffect, useMemo, useState } from 'react';
+import { Gift } from 'lucide-react';
+import { EmptyState } from './EmptyState.tsx';
 import type { UserProfile } from '../services/authService.ts';
 import { bonusService, type MyBonusLine } from '../services/bonusService.ts';
 import { BonusReferralPanel } from './BonusReferralPanel.tsx';
@@ -38,8 +40,8 @@ const MyBonusPanel: React.FC = () => {
   if (err) return <div className="text-xs text-red-600">{err}</div>;
   if (!groups.length) {
     return (
-      <div className="bg-white border border-slate-200 rounded-lg p-6 text-center text-xs text-slate-600">
-        Chưa có bonus nào được chốt cho bạn. Bonus TA Credit, Onsite, Recruitment sẽ hiện ở đây sau khi Admin chốt kỳ.
+      <div className="bg-white border border-slate-200 rounded-lg">
+        <EmptyState icon={Gift} title="Chưa có bonus nào được chốt cho bạn." hint="Bonus TA Credit, Onsite, Recruitment sẽ hiện ở đây sau khi Admin chốt kỳ." />
       </div>
     );
   }

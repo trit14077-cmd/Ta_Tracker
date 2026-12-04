@@ -16,6 +16,7 @@ import { canEditPic, type UserProfile } from '../services/authService.ts';
 import { CandidateDetailModal } from './CandidateDetailModal.tsx';
 import { STUCK_STATE_LABEL, stuckBadge } from '../services/stuckService.ts';
 import { MATCHED_BY_LABEL, rehireService } from '../services/rehireService.ts';
+import { EmptyState } from './EmptyState.tsx';
 
 /**
  * Kanban view of the recruitment pipeline (Lead, R1, LU/SU, R2, OB), next to the table view of the candidate page.
@@ -491,7 +492,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                 {loading && !cards.length ? (
                   Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-24 rounded-md bg-slate-100 animate-pulse" />)
                 ) : !cards.length ? (
-                  <p className="text-xs text-slate-500 text-center py-6">Không có ứng viên</p>
+                  <EmptyState compact kind={hasFilter || globalSearch.trim() ? 'filtered' : 'empty'} title={hasFilter || globalSearch.trim() ? 'Không có ai khớp bộ lọc ở bước này.' : 'Chưa có ai ở bước này.'} />
                 ) : (
                   cards.map((card) => {
                     const failed = card.failed_at as FailStage | '';

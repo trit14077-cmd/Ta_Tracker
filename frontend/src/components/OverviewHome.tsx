@@ -16,6 +16,7 @@ import {
   toDate, WEEKDAY, type SiteRow, type TaskFilter,
 } from './overviewCalc.ts';
 import { greetingByHour } from './LoginScreen.tsx';
+import { EmptyState } from './EmptyState.tsx';
 import buildingUrl from '../assets/supra-building.jpg';
 
 export type OverviewTarget = 'tasks' | 'calendar' | 'ffm' | 'seat_codes' | 'droplist' | 'follow_wd';
@@ -335,7 +336,18 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
           </div>
           <ul className="mt-3">
             {shownTasks.length === 0 ? (
-              <li className="border-t border-[#EEF1F6] py-8 text-center text-sm text-[#56607F]">{loading ? 'Đang tải...' : 'Không có việc nào.'}</li>
+              <li className="border-t border-[#EEF1F6]">
+                {loading ? (
+                  <div className="py-8 text-center text-sm text-[#56607F]">Đang tải...</div>
+                ) : (
+                  <EmptyState
+                    compact
+                    icon={CheckCircle2}
+                    title={filter === 'today' ? 'Hôm nay không có việc nào.' : filter === 'late' ? 'Không có việc nào quá hạn.' : filter === 'next' ? 'Chưa có việc nào sắp tới.' : 'Không có việc nào.'}
+                    actions={[{ label: 'Xem lịch phỏng vấn', icon: CalendarDays, onClick: () => onNavigate('calendar') }]}
+                  />
+                )}
+              </li>
             ) : (
               shownTasks.map((k) => {
                 const st = view!.status(k);
@@ -439,7 +451,9 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
           )}
           <ul className="mt-2">
             {!view || view.stuck.length === 0 ? (
-              <li className="py-8 text-center text-sm text-[#56607F]">{loading ? 'Đang tải...' : 'Không có hồ sơ nào đang kẹt.'}</li>
+              <li>
+                {loading ? <div className="py-8 text-center text-sm text-[#56607F]">Đang tải...</div> : <EmptyState compact icon={CheckCircle2} title="Không có hồ sơ nào đang kẹt." />}
+              </li>
             ) : (
               view.stuck.slice(0, 8).map((c) => (
                 <li key={`${c.why}-${c.candidate_id}`} className="border-t border-[#EEF1F6]">
@@ -475,7 +489,11 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
             </button>
           </div>
           {!data || data.sites.length === 0 ? (
-            <div className="py-8 text-center text-sm text-[#56607F]">{loading ? 'Đang tải...' : 'Chưa có số FFM.'}</div>
+            loading ? (
+              <div className="py-8 text-center text-sm text-[#56607F]">Đang tải...</div>
+            ) : (
+              <EmptyState compact title="Chưa có số FFM năm nay." actions={[{ label: 'Mở FFM', icon: ArrowRight, onClick: () => onNavigate('ffm') }]} />
+            )
           ) : (
             <div className="mt-2 overflow-x-auto">
               <table className="w-full min-w-[440px] text-[13px]">

@@ -1,7 +1,8 @@
 // Tab "CTV" (task 18, migration 0058): danh sách CTV, hồ sơ, file đính kèm, hiệu quả, ghi nhận trả tiền.
 // Admin thấy và sửa tất cả; TA chỉ thấy và sửa CTV do mình phụ trách (RLS). Trả tiền: chỉ admin ghi, TA phụ trách chỉ xem.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Paperclip, Plus, Trash2, Upload } from 'lucide-react';
+import { Handshake, Paperclip, Plus, Trash2, Upload } from 'lucide-react';
+import { EmptyRow } from './EmptyState.tsx';
 import type { UserProfile } from '../services/authService.ts';
 import { ctvService } from '../services/ctvService.ts';
 import {
@@ -109,7 +110,13 @@ export function CtvView({ user }: { user: UserProfile }) {
               {loading ? (
                 <tr><td colSpan={5} className="px-2 py-3 text-slate-500">Đang tải...</td></tr>
               ) : shown.length === 0 ? (
-                <tr><td colSpan={5} className="px-2 py-3 text-slate-500 italic">Chưa có CTV nào.</td></tr>
+                rows.length > 0 ? (
+                  <EmptyRow colSpan={5} compact kind="filtered" title="Không có CTV khớp bộ lọc."
+                    actions={[{ label: 'Xóa bộ lọc', onClick: () => setFilter({ text: '', pic: '', region: '', activeOnly: false }) }]} />
+                ) : (
+                  <EmptyRow colSpan={5} compact icon={Handshake} title="Chưa có CTV nào."
+                    actions={busy ? [] : [{ label: 'Thêm CTV', icon: Plus, onClick: startNew }]} />
+                )
               ) : shown.map((c) => {
                 const p = perf.get(c.id);
                 return (

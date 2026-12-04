@@ -1,7 +1,8 @@
 // Quy trình 1 – Mã ghế. TA nhập dòng ở tài khoản riêng, gửi HRBP; HRSS (admin) xác nhận, cấp mã và xuất file.
 // Quy tắc: shared/seatCodeRules.ts, shared/seatOrgTree.ts (docs/SEAT_CODE_RULES.md). Dữ liệu: seatService (0038, 0041).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Briefcase, CheckCircle2, Download, Hash, Network, Pencil, Plus, RotateCcw, Send, Trash2 } from 'lucide-react';
+import { Armchair, BarChart3, Briefcase, CheckCircle2, Download, Hash, Network, Pencil, Plus, RotateCcw, Send, Trash2 } from 'lucide-react';
+import { EmptyRow } from './EmptyState.tsx';
 import { seatService, SeatValidationError, type SeatRequest, type SeatSummaryRow } from '../services/seatService.ts';
 import { SeatOrgTreeAdmin } from './SeatOrgTreeAdmin.tsx';
 import { SeatPositionAdmin } from './SeatPositionAdmin.tsx';
@@ -519,7 +520,13 @@ export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading && <tr><td colSpan={14} className="px-3 py-6 text-center text-slate-500">Đang tải...</td></tr>}
-            {!loading && visible.length === 0 && <tr><td colSpan={14} className="px-3 py-6 text-center text-slate-500">Chưa có dòng nào.</td></tr>}
+            {!loading && visible.length === 0 && (rows.length > 0 ? (
+              <EmptyRow colSpan={14} kind="filtered" title="Không có yêu cầu khớp bộ lọc."
+                actions={[{ label: 'Xóa bộ lọc', onClick: () => { setFilter('all'); setTaFilter(''); setVungFilter(''); setMonthFilter(''); setQ(''); } }]} />
+            ) : (
+              <EmptyRow colSpan={14} icon={Armchair} title="Chưa có yêu cầu mã ghế nào."
+                actions={[{ label: 'Tạo yêu cầu', icon: Plus, onClick: () => setEditing('new') }]} />
+            ))}
             {!loading && visible.map((r) => (
               <tr key={r.id} className="hover:bg-slate-50">
                 <td className="px-2 py-1.5"><input type="checkbox" aria-label={`Chọn dòng ${r.id}`} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>

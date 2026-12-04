@@ -638,6 +638,7 @@ export default function App() {
                   globalSearch=""
                   onRefreshDropdowns={loadDropdowns}
                   initialStuck={candStuck}
+                  onImportExcel={() => setActiveTab('import_excel')}
                 />
               )}
             </div>

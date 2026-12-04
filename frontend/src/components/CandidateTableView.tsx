@@ -17,6 +17,9 @@ import {
   AlertTriangle,
   ShieldAlert,
   Hourglass,
+  FilterX,
+  Users,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { STUCK_STATE_LABEL, stuckBadge, type StuckState } from '../services/stuckService.ts';
 import { FIELD_CATALOG, VISIBLE_FIELDS, SECTIONS, type FieldDefinition } from '../../../shared/fieldCatalog.ts';
@@ -48,6 +51,8 @@ import { MATCHED_BY_LABEL, rehireService } from '../services/rehireService.ts';
 import { SavedFiltersBar } from './SavedFiltersBar.tsx';
 import { EMPTY_FILTERS, type FilterValues } from '../services/savedFiltersService.ts';
 import { REASON_GROUP_LABEL } from '../../../shared/reasonRules.ts';
+import { countActive } from '../services/savedFiltersLogic.ts';
+import { EmptyRow } from './EmptyState.tsx';
 
 interface CandidateTableViewProps {
   user: UserProfile;
@@ -56,6 +61,8 @@ interface CandidateTableViewProps {
   onRefreshDropdowns: () => void;
   /** Task 28: mở bảng ở sẵn bộ lọc "Chỉ hồ sơ kẹt" / "Hồ sơ treo" (từ chuông, trang chủ). */
   initialStuck?: '' | 'stuck' | 'treo';
+  /** Task 22: nút "Nhập Excel" ở màn trống (chỉ admin) */
+  onImportExcel?: () => void;
 }
 
 const STATUS_FIELD_KEYS = new Set([
@@ -75,6 +82,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   globalSearch,
   onRefreshDropdowns,
   initialStuck = '',
+  onImportExcel,
 }) => {
   // Popups: the entry form (new / edit) and the read-only detail opened by double-clicking a row.
   const [formModal, setFormModal] = useState<{ candidate: CandidateRecord | null } | null>(null);
@@ -159,6 +167,14 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
   // Search waits until the user pauses typing: one list request per pause, not one per keystroke.
   const [debouncedSearch, setDebouncedSearch] = useState<string>(localSearch);
+  const activeFilterCount = countActive(filters);
+  const isFiltered = activeFilterCount > 0 || debouncedSearch.trim() !== '';
+  const clearAllFilters = () => {
+    setFilters({ ...EMPTY_FILTERS });
+    if (sortBy === 'stuck_days') setSortBy('id');
+    setLocalSearch('');
+    setPage(1);
+  };
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedSearch(localSearch), 300);
     return () => window.clearTimeout(t);
@@ -792,12 +808,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 <button
                   type="button"
                   title="Xóa toàn bộ bộ lọc"
-                  onClick={() => {
-                    setFilters({ ...EMPTY_FILTERS });
-                    if (sortBy === 'stuck_days') setSortBy('id');
-                    setLocalSearch('');
-                    setPage(1);
-                  }}
+                  onClick={clearAllFilters}
                   className="px-2 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 rounded hover:bg-slate-200 shrink-0"
                 >
                   Xóa lọc
@@ -980,27 +991,26 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   </tr>
                 ))
               ) : items.length === 0 ? (
-                <tr>
-                  <td
+                isFiltered ? (
+                  <EmptyRow
                     colSpan={3 + scrollableFields.length}
-                    className="py-12 px-6 text-center text-slate-500"
-                  >
-                    <p className="text-sm font-semibold text-slate-700">
-                      Chưa có hồ sơ ứng viên nào khớp với điều kiện tìm kiếm
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Nhấn &ldquo;Nhập ứng viên mới&rdquo; để thêm hồ sơ đầu tiên hoặc điều chỉnh bộ lọc tìm kiếm.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={onCreateNew}
-                      className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Nhập ứng viên mới</span>
-                    </button>
-                  </td>
-                </tr>
+                    kind="filtered"
+                    title="Không có hồ sơ khớp bộ lọc."
+                    hint={`Đang bật ${activeFilterCount} ô lọc${debouncedSearch.trim() ? ' và ô tìm kiếm' : ''}.`}
+                    actions={[{ label: 'Xóa bộ lọc', icon: FilterX, onClick: clearAllFilters }]}
+                  />
+                ) : (
+                  <EmptyRow
+                    colSpan={3 + scrollableFields.length}
+                    icon={Users}
+                    title="Chưa có hồ sơ nào."
+                    hint="Thêm ứng viên đầu tiên hoặc nhập từ Excel."
+                    actions={[
+                      { label: 'Thêm ứng viên', icon: Plus, onClick: onCreateNew },
+                      ...(onImportExcel && user.role === 'admin' ? [{ label: 'Nhập Excel', icon: FileSpreadsheet, onClick: onImportExcel }] : []),
+                    ]}
+                  />
+                )
               ) : (
                 items.map((row) => {
                   const editable = canUserEditRow(row);
