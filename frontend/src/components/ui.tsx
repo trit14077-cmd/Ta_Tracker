@@ -14,6 +14,8 @@ export const BTN = {
   primarySm: 'inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-md transition-colors whitespace-nowrap text-white bg-[#10205E] hover:bg-[#1B2F7A] disabled:opacity-50 disabled:cursor-not-allowed',
   /** Nút xóa / hủy cỡ nhỏ (h-8, chữ 12px). */
   dangerSm: 'inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-md transition-colors whitespace-nowrap text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed',
+  /** Nút viền (phụ) cỡ nhỏ (h-8, chữ 12px) cho thao tác trong bảng, khung phụ, panel. */
+  outlineSm: 'inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-md transition-colors whitespace-nowrap text-[#10205E] bg-white border border-[#D5DBE6] hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed',
   /** Nút viền đang bật (bật/tắt bảng phụ). */
   outlineOn: `${base} text-[#10205E] bg-[#E8ECF8] border border-[#10205E]`,
 };

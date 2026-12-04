@@ -2,6 +2,7 @@
 // Mỗi lần đăng nhập hiện một lần (nhớ trong sessionStorage), bấm "Để sau" hoặc ra ngoài để đóng.
 import React, { useEffect, useState } from 'react';
 import { Bell, X } from 'lucide-react';
+import { BTN } from './ui.tsx';
 import { opsService as dataService, type AlertsData } from '../services/opsService.ts';
 
 export const TodoLoginPopup: React.FC<{ userId: string; onGoTasks: () => void }> = ({ userId, onGoTasks }) => {
@@ -51,7 +52,7 @@ export const TodoLoginPopup: React.FC<{ userId: string; onGoTasks: () => void }>
           ))}
         </ul>
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-slate-100 bg-slate-50">
-          <button type="button" onClick={close} className="px-3 py-1.5 text-xs text-slate-600 border border-slate-300 rounded-md bg-white">
+          <button type="button" onClick={close} className={BTN.outlineSm}>
             Để sau
           </button>
           <button

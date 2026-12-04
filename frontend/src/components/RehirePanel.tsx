@@ -77,7 +77,7 @@ export const RehireProposeModal: React.FC<{
           {err && <p className="text-red-700 font-semibold">{err}</p>}
         </div>
         <div className="flex justify-end gap-2 px-4 py-3 border-t border-slate-200 bg-slate-50">
-          <button type="button" onClick={onClose} disabled={busy} className="h-8 px-3 border border-slate-300 rounded-md bg-white hover:bg-slate-50">Hủy</button>
+          <button type="button" onClick={onClose} disabled={busy} className={BTN.outlineSm}>Hủy</button>
           <button type="button" onClick={submit} disabled={busy} className={BTN.dangerSm}>
             {busy ? 'Đang gửi...' : isAdmin ? 'Đưa vào danh sách' : 'Gửi đề xuất'}
           </button>

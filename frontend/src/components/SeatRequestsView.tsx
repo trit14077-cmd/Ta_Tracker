@@ -5,6 +5,7 @@ import { useHeroKpis } from './PageHero.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Armchair, BarChart3, Briefcase, CheckCircle2, Download, Hash, Network, Pencil, Plus, RotateCcw, Send, Trash2 } from 'lucide-react';
 import { EmptyRow } from './EmptyState.tsx';
+import { ToneChip, type Tone } from './StatusChip.tsx';
 import { seatService, SeatValidationError, type SeatRequest, type SeatSummaryRow } from '../services/seatService.ts';
 import { SeatOrgTreeAdmin } from './SeatOrgTreeAdmin.tsx';
 import { SeatPositionAdmin } from './SeatPositionAdmin.tsx';
@@ -26,11 +27,12 @@ import {
 import { SEAT_ORG_LEVELS, seatOrgOptions, seatOrgSet, seatVungRequired, type SeatOrgLevel, type SeatOrgPath } from '../../../shared/seatOrgTree.ts';
 import { seatPositionOptions, seatRankGroup, seatRankingOptions, type SeatPositionPair } from '../../../shared/seatPositions.ts';
 
-const STATUS_CLS: Record<SeatStatus, string> = {
-  nhap: 'bg-slate-100 text-slate-700',
-  gui: 'bg-blue-50 text-blue-700',
-  xac_nhan: 'bg-amber-50 text-amber-700',
-  da_cap_ma: 'bg-emerald-50 text-emerald-700',
+// Chip trạng thái dùng chung (chấm + chữ), giữ màu cũ theo ý nghĩa.
+const STATUS_TONE: Record<SeatStatus, Tone> = {
+  nhap: 'other',
+  gui: 'info',
+  xac_nhan: 'wait',
+  da_cap_ma: 'ok',
 };
 
 /** Tab "Tổng hợp" (bước 1, TongHop): số ghế theo tháng gửi × TA, tách theo trạng thái. Dữ liệu từ RPC seat_summary (0039). */
@@ -263,7 +265,7 @@ const SeatForm: React.FC<{ initial: SeatRequest | null; onClose: () => void; onS
         )}
         {formError && <div className="mx-5 mb-3 text-xs text-red-700">{formError}</div>}
         <div className="px-5 py-3 border-t border-slate-200 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="px-3 py-1.5 text-xs rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50">Hủy</button>
+          <button type="button" onClick={onClose} className={BTN.outlineSm}>Hủy</button>
           <button type="submit" disabled={busy} className={BTN.primarySm}>
             {busy ? 'Đang lưu...' : 'Lưu'}
           </button>
@@ -543,7 +545,7 @@ export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
             {!loading && visible.map((r) => (
               <tr key={r.id} className="hover:bg-slate-50">
                 <td className="px-2 py-1.5"><input type="checkbox" aria-label={`Chọn dòng ${r.id}`} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>
-                <td className="px-2 py-1.5"><span className={`inline-block px-1.5 py-0.5 rounded ${STATUS_CLS[r.status]}`}>{SEAT_STATUS_LABEL[r.status]}</span></td>
+                <td className="px-2 py-1.5"><ToneChip tone={STATUS_TONE[r.status]}>{SEAT_STATUS_LABEL[r.status]}</ToneChip></td>
                 <td className="px-2 py-1.5 whitespace-nowrap">{formatSheetDate(r.ngay_gui)}</td>
                 {isAdmin && <td className="px-2 py-1.5 whitespace-nowrap">{r.owner?.username ?? ''}</td>}
                 <td className="px-2 py-1.5">{r.ban}</td>

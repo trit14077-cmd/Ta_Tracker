@@ -3,19 +3,15 @@
 // (theo SĐT rồi CCCD) và điền sẵn các ô còn trống; ô đã có giá trị khác thì chỉ đổi khi người dùng bấm.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ClipboardList, Link2, X } from 'lucide-react';
+import { BTN } from './ui.tsx';
 import { ApiError, candidateService } from '../services/candidateService.ts';
 import { hrService as dataService, type HrDuplicates, type HrFormResponse, type HrInfoRecord } from '../services/hrService.ts';
 import { copyText } from '../../../shared/aiPrompts.ts';
 import { rehireService, type RehireMatch } from '../services/rehireService.ts';
+import { HR_STATUS_TONE, ToneChip } from './StatusChip.tsx';
 import { RehireWarningBox } from './RehireWarningBox.tsx';
 import { HR_FIELDS, HR_GROUPS, HR_STATUS_LABELS, HrField, hrEligible, hrMissingCount } from '../../../shared/hrInfoRules.ts';
 
-const STATUS_CLS: Record<string, string> = {
-  none: 'bg-slate-100 text-slate-600',
-  draft: 'bg-amber-50 text-amber-700',
-  submitted: 'bg-blue-50 text-blue-700',
-  verified: 'bg-emerald-50 text-emerald-700',
-};
 
 function dupMessage(d: HrDuplicates | null): string {
   if (!d || d.count === 0) return '';
@@ -78,7 +74,7 @@ export const HrInfoBanner: React.FC<{ candidate: CandidateLike; canEdit: boolean
         </button>
         <ClipboardList className="w-4 h-4 text-emerald-700 shrink-0" />
         <span className="text-emerald-900 font-semibold">Ứng viên đã đạt vòng 2 — cần thu thập thông tin nhân sự.</span>
-        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_CLS[status]}`}>{HR_STATUS_LABELS[status]}</span>
+        <ToneChip tone={HR_STATUS_TONE[status] ?? 'other'}>{HR_STATUS_LABELS[status]}</ToneChip>
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -273,7 +269,7 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
               Thông tin nhân sự — {String(candidate.full_name || '')} <span className="text-slate-500 font-semibold">({String(candidate.candidate_code || '')})</span>
             </div>
             <div className="text-xs text-slate-500 flex items-center gap-2">
-              <span className={`px-2 py-0.5 rounded-full font-semibold ${STATUS_CLS[info ? info.status : 'none']}`}>{HR_STATUS_LABELS[info ? info.status : 'none']}</span>
+              <ToneChip tone={HR_STATUS_TONE[info ? info.status : 'none'] ?? 'other'}>{HR_STATUS_LABELS[info ? info.status : 'none']}</ToneChip>
               {info?.status === 'verified' && <span data-no-i18n>Xác nhận bởi {info.verified_by}</span>}
               {!locked && missing > 0 && <span>Còn {missing} trường bắt buộc chưa nhập</span>}
             </div>
@@ -334,7 +330,7 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
 
         {!loading && (
           <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-end gap-2">
-            <button type="button" onClick={onClose} className="px-3 py-1.5 text-xs border border-slate-300 rounded-md bg-white hover:bg-slate-50">Đóng</button>
+            <button type="button" onClick={onClose} className={BTN.outlineSm}>Đóng</button>
             {canEdit && eligible && info?.status === 'verified' && (
               <button type="button" disabled={busy} onClick={() => act(() => dataService.verifyHrInfo(id, false), 'Đã mở lại. Bạn có thể sửa thông tin.')} className="px-3 py-1.5 text-xs font-semibold text-amber-800 border border-amber-300 rounded-md bg-white hover:bg-amber-50 disabled:opacity-50">
                 Mở lại để sửa

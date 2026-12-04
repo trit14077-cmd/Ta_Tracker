@@ -137,7 +137,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
                           type="button"
                           disabled={busyId === d.id || !(notes[d.id] ?? '').trim()}
                           onClick={() => act(d.id, () => rehireService.review(d.id, false, notes[d.id] ?? ''))}
-                          className="h-8 px-3 border border-slate-300 rounded-md bg-white hover:bg-slate-50 disabled:opacity-50"
+                          className={BTN.outlineSm}
                           title="Ghi lý do từ chối trước"
                         >
                           Từ chối
@@ -154,7 +154,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
                           type="button"
                           disabled={busyId === d.id || !(notes[d.id] ?? '').trim()}
                           onClick={() => act(d.id, () => rehireService.remove(d.id, notes[d.id] ?? ''))}
-                          className="h-8 px-3 border border-slate-300 rounded-md bg-white hover:bg-slate-50 disabled:opacity-50"
+                          className={BTN.outlineSm}
                         >
                           Gỡ
                         </button>

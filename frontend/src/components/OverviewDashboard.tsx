@@ -3,6 +3,7 @@
 // cùng quy tắc – supabase/tests/report_parity_test.sql). Bộ lọc gửi lên server; thứ tự khi bằng nhau theo tên.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { BTN } from './ui.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { TaCharts } from './TaCharts.tsx';
 import { LossReasonsChart } from './LossReasonsChart.tsx';
@@ -436,8 +437,8 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
               <button type="button" onClick={() => setMore((m) => !m)} className="h-10 px-3 inline-flex items-center gap-1.5 text-[13px] font-semibold border border-[#ECEEF2] rounded-xl bg-white hover:bg-slate-50">
                 <SlidersHorizontal className="w-4 h-4" /> Lọc thêm {activeFilters > 0 && <span className="bg-[#10205E] text-white rounded-full text-xs px-1.5">{activeFilters}</span>}
               </button>
-              <button type="button" onClick={clearAll} className="h-10 px-3 text-[13px] border border-[#ECEEF2] rounded-xl bg-white hover:bg-slate-50">Xóa bộ lọc</button>
-              <button type="button" onClick={load} disabled={loading} className="h-10 px-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-blue-700 border border-blue-200 rounded-xl hover:bg-blue-50 disabled:opacity-50">
+              <button type="button" onClick={clearAll} className={BTN.outline}>Xóa bộ lọc</button>
+              <button type="button" onClick={load} disabled={loading} className={BTN.outline}>
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Làm mới
               </button>
             </div>
