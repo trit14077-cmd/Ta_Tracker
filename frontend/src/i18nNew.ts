@@ -1626,6 +1626,16 @@ export const NEW_EN: Record<string, string> = {
   'Danh sách, hồ sơ, hiệu quả và trả tiền cho cộng tác viên.': 'Collaborator list, records, performance and payments.',
   'Tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng.': 'Weekly fill rate, summary and month-on-month comparison.',
   'Danh sách ứng viên không nên tuyển lại.': 'Candidates who should not be rehired.',
+  // Giao diện mới (PR2): bộ chọn khoảng ngày
+  'Chọn khoảng ngày': 'Choose a date range',
+  'Bấm ngày bắt đầu': 'Click the start date',
+  'Hôm nay': 'Today',
+  '7 ngày qua': 'Last 7 days',
+  'Tháng trước': 'Last month',
+  'Tháng sau': 'Next month',
+  'Xóa khoảng ngày': 'Clear date range',
+  'Khoảng ngày (V1 / OB)': 'Date range (R1 / OB)',
+  'Hủy': 'Cancel',
   // Task 31: khung brief một cột
   'CV ứng viên': 'Candidate CV',
   'PDF hoặc .docx': 'PDF or .docx',
@@ -1664,6 +1674,7 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   // Task 31: AI viết brief
   [/^Hôm nay còn (\d+)\/(\d+) lượt$/, (_, a, b) => `${a}/${b} uses left today`],
   [/^Đã che: (.*)\.$/, (_, x) => `Masked: ${x}.`],
+  [/^Tháng (\d+)\/(\d+)$/, (_, m, y) => `${m}/${y}`],
   [/^Còn (\d+) lượt hôm nay$/, (_, n) => `${n} uses left today`],
   [/^Phần sẽ gửi Gemini\. Đã che: (.*)\.$/, (_, x) => `Text to be sent to Gemini. Masked: ${x}.`],
   [/^Vẫn còn (\d+) chỗ giống số điện thoại \/ email \/ CCCD \/ link\. Che hết mới gửi được\.$/, (_, n) => `${n} spots still look like a phone / email / ID / link. Mask them all before sending.`],
