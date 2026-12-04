@@ -1,6 +1,7 @@
 // Giao diện mới (PR3): nút ☰ cuối/đầu dòng bảng, bấm mở menu thao tác.
 // Menu dùng position: fixed để không bị khung cuộn ngang của bảng cắt mất; cuộn trang hoặc bấm ra ngoài thì đóng.
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, Menu } from 'lucide-react';
 
 export type RowAction = { label: string; icon?: React.ReactNode; onClick: () => void };
@@ -59,26 +60,29 @@ export const RowActionsMenu: React.FC<{ actions: RowAction[]; label: string }> =
         <Menu className="w-3.5 h-3.5" />
         <ChevronDown className="w-3 h-3 opacity-80" />
       </button>
-      {pos && (
-        <div ref={menu} role="menu" className="fixed z-50 w-48 rounded-lg border border-slate-200 bg-white py-1 shadow-xl text-left" style={{ top: pos.top, left: pos.left }}>
-          {actions.map((a) => (
-            <button
-              key={a.label}
-              type="button"
-              role="menuitem"
-              onClick={(e) => {
-                e.stopPropagation();
-                setPos(null);
-                a.onClick();
-              }}
-              className="w-full flex items-center gap-2 px-3 h-9 text-xs text-slate-700 hover:bg-slate-50 hover:text-[#10205E]"
-            >
-              {a.icon}
-              {a.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {pos &&
+        // Render ra body: tránh bị khung cha (sticky/overflow/backdrop-filter/transform) cắt hoặc đẩy lệch.
+        createPortal(
+          <div ref={menu} role="menu" className="fixed z-[100] w-48 rounded-lg border border-slate-200 bg-white py-1 shadow-xl text-left" style={{ top: pos.top, left: pos.left }}>
+            {actions.map((a) => (
+              <button
+                key={a.label}
+                type="button"
+                role="menuitem"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPos(null);
+                  a.onClick();
+                }}
+                className="w-full flex items-center gap-2 px-3 h-9 text-xs text-slate-700 hover:bg-slate-50 hover:text-[#10205E]"
+              >
+                {a.icon}
+                {a.label}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </>
   );
 };
