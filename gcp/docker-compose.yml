@@ -1,0 +1,98 @@
+# Stack local thay Supabase: Postgres + PostgREST + GoTrue + Caddy. Chạy qua scripts/up.ps1
+name: ta-tracker-gcp
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    command: >
+      postgres -c shared_buffers=128MB -c work_mem=4MB -c maintenance_work_mem=64MB
+      -c max_connections=40 -c effective_cache_size=256MB
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 400m
+  auth:
+    image: supabase/gotrue:v2.158.1
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${API_EXTERNAL_URL}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: ${AUTH_DB_URL:?Thiếu AUTH_DB_URL: chạy bash scripts/add-db-urls.sh}
+      GOTRUE_SITE_URL: ${SITE_URL}
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+    mem_limit: 100m
+  rest:
+    image: postgrest/postgrest:v12.2.3
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGRST_DB_URI: ${REST_DB_URL:?Thiếu REST_DB_URL: chạy bash scripts/add-db-urls.sh}
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_MAX_ROWS: 1000
+    mem_limit: 160m
+  caddy:
+    image: caddy:2
+    depends_on: [rest, auth]
+    environment:
+      SITE_URL: ${SITE_URL}
+      CADDY_SITE: ${CADDY_SITE:-:8000}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    mem_limit: 60m
+  functions:
+    image: denoland/deno:alpine-2.1.4
+    depends_on: [caddy]
+    working_dir: /app
+    command: ["run", "-A", "--no-lock", "--node-modules-dir=none", "--v8-flags=--max-old-space-size=120", "main.ts"]
+    environment:
+      DENO_DIR: /deno-dir
+      PORT: 9000
+      JWT_SECRET: ${JWT_SECRET}
+      SUPABASE_URL: http://caddy:8000
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      ALLOWED_ORIGINS: ${SITE_URL}
+      APPLY_ORIGINS: ${SITE_URL}
+      API_EXTERNAL_URL: ${API_EXTERNAL_URL}
+      ANON_KEY: ${ANON_KEY}
+      STORAGE_DIR: /data/storage
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      BACKUP_SYNC_TOKEN: ${BACKUP_SYNC_TOKEN:-}
+      GOOGLE_BACKUP_SHEET_ID: ${GOOGLE_BACKUP_SHEET_ID:-}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+      GOOGLE_OAUTH_REFRESH_TOKEN: ${GOOGLE_OAUTH_REFRESH_TOKEN:-}
+      GOOGLE_DRIVE_ROOT_FOLDER_ID: ${GOOGLE_DRIVE_ROOT_FOLDER_ID:-}
+    volumes:
+      - ./functions/main.ts:/app/main.ts:ro
+      - ./functions/storage.ts:/app/storage.ts:ro
+      - storage_data:/data/storage
+      - ../supabase/functions:/app/supabase/functions:ro
+      - ../shared:/app/shared:ro
+      - deno_cache:/deno-dir
+    mem_limit: 220m
+volumes:
+  storage_data:
+  deno_cache:
+  pgdata:
+  caddy_data:

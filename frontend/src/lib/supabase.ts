@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
+import { API_URL } from './apiBase.ts';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const url = API_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 /** Thiếu cấu hình thì báo rõ thay vì lỗi khó hiểu (xem frontend/.env.example). */

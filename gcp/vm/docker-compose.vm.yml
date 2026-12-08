@@ -1,0 +1,17 @@
+# Ghi đè cho VM: Caddy mở 80/443 (HTTPS tự động), không mở 8000. Dùng:
+#   docker compose -f docker-compose.yml -f vm/docker-compose.vm.yml up -d
+# Đã thêm restart: unless-stopped để VM khởi động lại thì stack tự lên.
+services:
+  caddy:
+    ports: !override
+      - "80:80"
+      - "443:443"
+    restart: unless-stopped
+  db:
+    restart: unless-stopped
+  auth:
+    restart: unless-stopped
+  rest:
+    restart: unless-stopped
+  functions:
+    restart: unless-stopped

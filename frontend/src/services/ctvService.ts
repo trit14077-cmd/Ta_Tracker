@@ -1,6 +1,7 @@
 // Tab CTV (migration 0058). Danh sách CTV dùng chung bảng bonus_freelancers với Bonus Freelancer (0049).
 // RLS: admin thấy tất cả, TA chỉ thấy CTV có pic = PIC của mình. Ghi CTV qua RPC ctv_save, ghi trả tiền qua ctv_payment_save (admin).
 import { supabase } from '../lib/supabase.ts';
+import { fileStorage } from '../lib/fileStorage.ts';
 import { ApiError } from './candidateService.ts';
 import { bonusService } from './bonusService.ts';
 import { cleanFreelancerFlag } from '../../../shared/bonus/freelancer.ts';
@@ -94,11 +95,11 @@ export const ctvService = {
     const bad = validateFile(file);
     if (bad) throw new ApiError(bad, 400, 'BAD_FILE');
     const path = ctvStoragePath(freelancerId, crypto.randomUUID().slice(0, 8), file.name);
-    const up = await supabase.storage.from(CTV_BUCKET).upload(path, file, { contentType: file.type || undefined, upsert: false });
+    const up = await fileStorage.from(CTV_BUCKET).upload(path, file, { contentType: file.type || undefined, upsert: false });
     if (up.error) throw new ApiError('Không tải được file lên.', 500, 'UPLOAD');
     const { error } = await supabase.from('ctv_files').insert({ freelancer_id: freelancerId, name: file.name, path, size: file.size, mime: file.type });
     if (error) {
-      await supabase.storage.from(CTV_BUCKET).remove([path]);
+      await fileStorage.from(CTV_BUCKET).remove([path]);
       throw dbError(error, 'Không lưu được file.');
     }
   },
@@ -106,11 +107,11 @@ export const ctvService = {
   async removeFile(f: CtvFile): Promise<void> {
     const { error } = await supabase.from('ctv_files').delete().eq('id', f.id);
     if (error) throw dbError(error, 'Không xóa được file.');
-    await supabase.storage.from(CTV_BUCKET).remove([f.path]);
+    await fileStorage.from(CTV_BUCKET).remove([f.path]);
   },
 
   async fileUrl(f: CtvFile): Promise<string> {
-    const { data, error } = await supabase.storage.from(CTV_BUCKET).createSignedUrl(f.path, 120, { download: f.name });
+    const { data, error } = await fileStorage.from(CTV_BUCKET).createSignedUrl(f.path, 120, { download: f.name });
     if (error || !data) throw new ApiError('Không mở được file.', 500, 'SIGN');
     return data.signedUrl;
   },

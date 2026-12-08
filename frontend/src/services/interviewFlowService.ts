@@ -1,6 +1,7 @@
 // Tab Interview Flow (migration 0052). Đọc/ghi thẳng bảng interview_flow_steps và interview_matrix qua PostgREST.
 // RLS: mọi tài khoản đăng nhập được đọc, chỉ admin ghi. Nhập hàng loạt ma trận qua RPC interview_matrix_import (một giao dịch).
 import { supabase } from '../lib/supabase.ts';
+import { fileStorage } from '../lib/fileStorage.ts';
 import { ApiError } from './candidateService.ts';
 import { FILE_BUCKET, storagePath, validateFile, type FlowFile } from '../../../shared/interviewFiles.ts';
 import { normalizeUrl, validateLinkUrl, type FlowLink } from '../../../shared/interviewLinks.ts';
@@ -119,11 +120,11 @@ export const interviewFlowService = {
     const bad = validateFile(file);
     if (bad) throw new ApiError(bad, 400, 'BAD_FILE');
     const path = storagePath(stepId, crypto.randomUUID().slice(0, 8), file.name);
-    const up = await supabase.storage.from(FILE_BUCKET).upload(path, file, { contentType: file.type || undefined, upsert: false });
+    const up = await fileStorage.from(FILE_BUCKET).upload(path, file, { contentType: file.type || undefined, upsert: false });
     if (up.error) throw new ApiError('Không tải được file lên.', 500, 'UPLOAD');
     const { error } = await supabase.from('interview_flow_files').insert({ step_id: stepId, name: file.name, path, size: file.size, mime: file.type });
     if (error) {
-      await supabase.storage.from(FILE_BUCKET).remove([path]);
+      await fileStorage.from(FILE_BUCKET).remove([path]);
       throw dbError(error, 'Không lưu được file.');
     }
   },
@@ -136,7 +137,7 @@ export const interviewFlowService = {
   async removeFile(f: FlowFile): Promise<void> {
     const { error } = await supabase.from('interview_flow_files').delete().eq('id', f.id);
     if (error) throw dbError(error, 'Không xóa được file.');
-    await supabase.storage.from(FILE_BUCKET).remove([f.path]);
+    await fileStorage.from(FILE_BUCKET).remove([f.path]);
   },
 
   /** Link ngoài của bước (migration 0056). Lỗi (VD chưa áp migration) thì coi như chưa có link. */
@@ -167,7 +168,7 @@ export const interviewFlowService = {
 
   /** Link tải có hạn 2 phút (bucket private). */
   async fileUrl(f: FlowFile): Promise<string> {
-    const { data, error } = await supabase.storage.from(FILE_BUCKET).createSignedUrl(f.path, 120, { download: f.name });
+    const { data, error } = await fileStorage.from(FILE_BUCKET).createSignedUrl(f.path, 120, { download: f.name });
     if (error || !data) throw new ApiError('Không mở được file.', 500, 'SIGN');
     return data.signedUrl;
   },
