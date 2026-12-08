@@ -1,0 +1,28 @@
+# Local: CADDY_SITE không đặt → :8000 (http://localhost:8000). Trên VM đặt CADDY_SITE=api.ten-mien-cua-ban → Caddy tự cấp HTTPS.
+{$CADDY_SITE::8000} {
+	encode gzip
+	handle_path /rest/v1/* {
+		reverse_proxy rest:3000
+	}
+	# GoTrue không tự trả CORS (Supabase thật có Kong lo): xử lý ở đây, chỉ cho đúng origin của frontend.
+	handle_path /auth/v1/* {
+		@preflight method OPTIONS
+		handle @preflight {
+			header Access-Control-Allow-Origin "{$SITE_URL}"
+			header Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+			header Access-Control-Allow-Headers "authorization, apikey, content-type, x-client-info, x-supabase-api-version"
+			header Access-Control-Max-Age "86400"
+			header Vary Origin
+			respond 204
+		}
+		header Access-Control-Allow-Origin "{$SITE_URL}"
+		header Vary Origin
+		reverse_proxy auth:9999 {
+			header_down -Access-Control-Allow-Origin
+		}
+	}
+	handle /functions/v1/* {
+		reverse_proxy functions:9000
+	}
+	respond "ta-tracker api" 200
+}

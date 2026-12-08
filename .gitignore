@@ -24,6 +24,7 @@ scripts/out/
 # Build / phụ thuộc
 node_modules/
 dist/
+dist-gcp/
 .vite/
 supabase/.temp/
 supabase/.branches/

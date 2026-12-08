@@ -1,0 +1,6 @@
+# Chỉ dùng khi chạy test local: gắn repo vào container db để psql đọc được fixture (\set ... `cat file`).
+services:
+  db:
+    volumes:
+      - ../supabase:/work/supabase:ro
+      - ../tests:/work/tests:ro
