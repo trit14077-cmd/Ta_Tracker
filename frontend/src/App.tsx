@@ -6,7 +6,7 @@ import { LangSwitch } from './i18n.tsx';
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, ShieldAlert, LogOut, KeyRound,
   ClipboardCheck, ChevronsLeft, ChevronsRight, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
-  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown, LayoutDashboard, Smartphone, BriefcaseBusiness,
+  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown, LayoutDashboard, Smartphone, BriefcaseBusiness, LifeBuoy,
 } from 'lucide-react';
 import { OverviewHome } from './components/OverviewHome.tsx';
 import { SEG, segBtn } from './components/ui.tsx';
@@ -45,6 +45,7 @@ import { BonusView } from './components/BonusView.tsx';
 import { InterviewFlowView } from './components/InterviewFlowView.tsx';
 import { HiringOperationView } from './components/HiringOperationView.tsx';
 import { HiringRequestsView } from './components/HiringRequestsView.tsx';
+import { FeedbackView } from './components/FeedbackView.tsx';
 import { HrProfilesView } from './components/HrProfilesView.tsx';
 import { CtvView } from './components/CtvView.tsx';
 import { FfmView } from './components/FfmView.tsx';
@@ -52,7 +53,7 @@ import { HeroKpiContext, HeroSlotContext, PageHero, PAGE_DESCRIPTIONS, type Hero
 import { applicationsService } from './services/applicationsService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from './services/candidateService.ts';
 
-type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'hiring_requests' | 'hr_profiles' | 'ctv' | 'ffm' | 'rehire';
+type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'hiring_requests' | 'hr_profiles' | 'ctv' | 'ffm' | 'rehire' | 'help';
 
 const SIDEBAR_MIN = 68; // icons only
 const SIDEBAR_DEFAULT = 240;
@@ -81,9 +82,10 @@ const TITLES: Record<NavTab, string> = {
   ctv: 'CTV: danh sách, hồ sơ, hiệu quả và trả tiền cho cộng tác viên',
   ffm: 'FFM: tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng',
   rehire: 'Không tuyển lại: danh sách ứng viên không nên tuyển lại',
+  help: 'Help / Góp ý: báo lỗi, góp ý và hỏi đáp để cải thiện hệ thống',
 };
 // Màn hình đã chuyển sang hệ mới. Các mục khác hiện mờ cho tới khi chuyển xong (IMPLEMENTATION_TASKS M4–M7).
-const READY: NavTab[] = ['overview', 'users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'hiring_requests', 'hr_profiles', 'ctv', 'ffm', 'rehire'];
+const READY: NavTab[] = ['overview', 'users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'hiring_requests', 'hr_profiles', 'ctv', 'ffm', 'rehire', 'help'];
 
 export default function App() {
   const [sidebarW, setSidebarW] = useState<number>(() => {
@@ -412,6 +414,7 @@ export default function App() {
     { id: 'audit', label: 'Nhật ký', icon: History },
     { id: 'users', label: 'Tài khoản', icon: ShieldCheck, adminOnly: true },
     { id: 'rehire', label: 'Không tuyển lại', icon: ShieldAlert, adminOnly: true },
+    { id: 'help', label: 'Help / Góp ý', icon: LifeBuoy },
   ];
   const navLabel = navItems.find((n) => n.id === activeTab)?.label ?? TITLES[activeTab];
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || user.role === 'admin' || (item.id === 'users' && Boolean(user.can_create_interns)));
@@ -422,6 +425,7 @@ export default function App() {
     { title: 'Tiền thưởng và CTV', ids: ['bonus', 'ctv'] },
     { title: 'Báo cáo', ids: ['reports', 'ffm'] },
     { title: 'Cài đặt', ids: ['import_excel', 'droplist', 'rehire', 'audit', 'users'] },
+    { title: 'Hỗ trợ', ids: ['help'] },
   ];
   const navGroups = NAV_GROUPS
     .map((group) => ({ title: group.title, items: group.ids.map((id) => visibleNavItems.find((item) => item.id === id)).filter((item): item is (typeof navItems)[number] => Boolean(item)) }))
@@ -760,6 +764,8 @@ export default function App() {
             <CtvView user={user} />
           ) : activeTab === 'ffm' ? (
             <FfmView user={user} />
+          ) : activeTab === 'help' ? (
+            <FeedbackView user={user} />
           ) : (
             <div className="bg-white border border-slate-200 rounded-lg p-8 text-center text-xs text-slate-600 space-y-2">
               <Construction className="w-8 h-8 text-slate-500 mx-auto" />
