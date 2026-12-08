@@ -27,7 +27,7 @@ services:
       GOTRUE_API_PORT: 9999
       API_EXTERNAL_URL: ${API_EXTERNAL_URL}
       GOTRUE_DB_DRIVER: postgres
-      GOTRUE_DB_DATABASE_URL: ${AUTH_DB_URL:?Thiếu AUTH_DB_URL: chạy bash scripts/add-db-urls.sh}
+      GOTRUE_DB_DATABASE_URL: "${AUTH_DB_URL:?Thiếu AUTH_DB_URL, chạy bash scripts/add-db-urls.sh}"
       GOTRUE_SITE_URL: ${SITE_URL}
       GOTRUE_DISABLE_SIGNUP: "true"
       GOTRUE_JWT_SECRET: ${JWT_SECRET}
@@ -42,7 +42,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
     environment:
-      PGRST_DB_URI: ${REST_DB_URL:?Thiếu REST_DB_URL: chạy bash scripts/add-db-urls.sh}
+      PGRST_DB_URI: "${REST_DB_URL:?Thiếu REST_DB_URL, chạy bash scripts/add-db-urls.sh}"
       PGRST_DB_SCHEMAS: public
       PGRST_DB_ANON_ROLE: anon
       PGRST_JWT_SECRET: ${JWT_SECRET}
@@ -69,7 +69,7 @@ services:
       DENO_DIR: /deno-dir
       PORT: 9000
       JWT_SECRET: ${JWT_SECRET}
-      SUPABASE_URL: http://caddy:8000
+      SUPABASE_URL: http://caddy:8001
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
       ALLOWED_ORIGINS: ${SITE_URL}
       APPLY_ORIGINS: ${SITE_URL}
