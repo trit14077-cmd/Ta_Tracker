@@ -1,5 +1,7 @@
 # Local: CADDY_SITE không đặt → :8000 (http://localhost:8000). Trên VM đặt CADDY_SITE=api.ten-mien-cua-ban → Caddy tự cấp HTTPS.
-{$CADDY_SITE::8000} {
+# Cổng :8001 chỉ dùng NỘI BỘ giữa các container (functions gọi auth/rest); không publish ra ngoài.
+# Cần vì trên VM CADDY_SITE là tên miền nên Caddy không nghe :8000.
+(api_routes) {
 	encode gzip
 	handle_path /rest/v1/* {
 		reverse_proxy rest:3000
@@ -25,4 +27,12 @@
 		reverse_proxy functions:9000
 	}
 	respond "ta-tracker api" 200
+}
+
+{$CADDY_SITE::8000} {
+	import api_routes
+}
+
+http://:8001 {
+	import api_routes
 }
