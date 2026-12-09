@@ -14,7 +14,6 @@ import { initial, mobileTabs, type MobileTab } from './mobileLogic.ts';
 import { MobileHome } from './MobileHome.tsx';
 import { MobileSearch } from './MobileSearch.tsx';
 import { MobileCandidate } from './MobileCandidate.tsx';
-import { MobileQuickAdd } from './MobileQuickAdd.tsx';
 import { MobileCalendar } from './MobileCalendar.tsx';
 import { MobileApplications } from './MobileApplications.tsx';
 import { MobileNotifications, useMobileNotices } from './MobileNotifications.tsx';
@@ -119,13 +118,13 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
   } else if (page === 'guide') {
     body = <MobileGuide user={user} onBack={() => setPage(null)} onOpenAccount={openAccount} onGoAdd={goAdd} />;
   } else if (page === 'admin_add') {
-    body = <MobileQuickAdd user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onCreated={(id) => { setChanged(true); openCandidate(id); }} choosePic onBack={() => setPage(null)} />;
+    body = <MobileFullForm user={user} id={null} onClose={() => setPage(null)} onSaved={(c) => { setChanged(true); openCandidate(c.id); }} inline={{ onOpenAccount: openAccount, onBack: () => setPage(null) }} />;
   } else if (tab === 'home') {
     body = <MobileHome user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onGoCalendar={() => goTab('calendar')} onGoStuck={goStuck} newApps={notices.newApps} onGoApplications={goApplications} onGoFollowWd={() => openPage('follow_wd')} wdRev={wdRev} />;
   } else if (tab === 'search') {
     body = <MobileSearch user={user} text={searchText} onTextChange={setSearchText} filter={searchFilter} onFilterChange={setSearchFilter} onOpenCandidate={openCandidate} onOpenAccount={openAccount} />;
   } else if (tab === 'add') {
-    body = <MobileQuickAdd user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} onCreated={(id) => { setChanged(true); openCandidate(id); }} />;
+    body = <MobileFullForm user={user} id={null} onClose={() => undefined} onSaved={(c) => { setChanged(true); openCandidate(c.id); }} inline={{ onOpenAccount: openAccount }} />;
   } else if (tab === 'calendar') {
     body = <MobileCalendar user={user} onOpenAccount={openAccount} onOpenCandidate={openCandidate} />;
   } else if (tab === 'notifications') {

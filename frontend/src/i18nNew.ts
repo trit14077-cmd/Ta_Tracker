@@ -6,6 +6,7 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  'Điền theo từng mục, mục sau mở khi xong mục trước': 'Fill in section by section; the next one opens when the previous is done',
   'Nhập đầy đủ hồ sơ': 'Enter the full profile',
   'Sửa đủ các trường': 'Edit all fields',
   'Nhập đầy đủ tất cả các trường': 'Enter all fields',

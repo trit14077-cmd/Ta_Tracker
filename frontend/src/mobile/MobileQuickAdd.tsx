@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ChevronRight, RefreshCw } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
-import { useOpenFullForm } from './guideContext.ts';
 import { ApiError, candidateService, type DropdownDataResponse } from '../services/candidateService.ts';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { useLang } from '../i18n.tsx';
@@ -33,7 +32,6 @@ const FIELD = 'h-12 w-full rounded-xl border bg-white px-3 text-[15px] focus:out
 export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCandidate, onCreated, fromApp, title, sub, onBack, choosePic }) => {
   const { t } = useLang();
   const [picChoice, setPicChoice] = useState('');
-  const openFullForm = useOpenFullForm();
   const pic = choosePic ? picChoice : fromApp?.pic || user.pic_code || '';
   const [cfg, setCfg] = useState<DropdownDataResponse | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -229,11 +227,6 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
             </button>
           )}
         </form>
-      )}
-      {openFullForm && !fromApp && (
-        <div className="px-4 pb-4">
-          <button type="button" onClick={() => openFullForm(null)} className="h-12 w-full rounded-xl border border-[#E2E8F0] bg-white text-[15px] font-bold text-[#10205E]">Nhập đầy đủ tất cả các trường</button>
-        </div>
       )}
     </>
   );
