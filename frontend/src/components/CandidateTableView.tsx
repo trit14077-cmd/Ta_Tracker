@@ -453,6 +453,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
+              data-tour="cand-new"
               onClick={onCreateNew}
               className="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold text-white bg-[#10205E] rounded-lg hover:bg-[#1B2F7A] transition-colors"
             >
@@ -1168,6 +1169,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   return (
                     <tr
                       key={row.id}
+                      data-tour={items[0] === row ? 'cand-row' : undefined}
                       draggable={canDrag}
                       onDragStart={(e) => {
                         dragRef.current = { id: Number(row.id), row_version: Number(row.row_version), full_name: String(row.full_name || ''), col: pos.col, failedAt: pos.failedAt };

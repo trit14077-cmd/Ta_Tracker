@@ -144,7 +144,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
             </div>
             <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
               <span>Chi tiết hồ sơ ứng viên</span>
-              <StageBadge candidate={candidate as unknown as Record<string, unknown>} />
+              <span data-tour="detail-stage" className="inline-flex"><StageBadge candidate={candidate as unknown as Record<string, unknown>} /></span>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -172,6 +172,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
             {canEdit && (
               <button
                 type="button"
+                data-tour="detail-edit"
                 onClick={onEdit}
                 disabled={busy}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50"
@@ -190,7 +191,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
           </div>
         </div>
         {canMove && (
-          <div className="px-5 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center gap-2 text-xs">
+          <div data-tour="detail-move" className="px-5 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold text-slate-600">Chuyển bước:</span>
             <select
               value={moveTarget}

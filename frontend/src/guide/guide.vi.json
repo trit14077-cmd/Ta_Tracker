@@ -1,0 +1,581 @@
+{
+ "groups": [
+  "Tuyển dụng",
+  "Vận hành",
+  "Tiền thưởng và CTV",
+  "Báo cáo",
+  "Cài đặt",
+  "Hỗ trợ"
+ ],
+ "tabs": [
+  {
+   "id": "overview",
+   "group": 0,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Trang chủ theo vai trò: số liệu và việc cần làm hôm nay.",
+   "jobs": [
+    {
+     "title": "Xem số liệu nhanh",
+     "desc": "Hồ sơ mới, đang xử lý, đã tuyển, cảnh báo ứng viên kẹt bước."
+    },
+    {
+     "title": "Mở thẳng việc cần làm",
+     "desc": "Bấm vào thẻ để nhảy sang tab liên quan."
+    }
+   ],
+   "flow": [
+    "Hồ sơ ứng viên, công việc, lịch. Tự đếm từ dữ liệu đã nhập",
+    "Hệ thống tính số liệu theo vai trò. Không cần ai nhập tay",
+    "Không lưu riêng: tính lại mỗi lần mở",
+    "TA thấy phần của mình. Admin thấy toàn hệ thống"
+   ]
+  },
+  {
+   "id": "candidates",
+   "group": 0,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Tab chính của TA: toàn bộ vòng đời một ứng viên từ lúc có hồ sơ đến lúc nhận việc.",
+   "jobs": [
+    {
+     "title": "Thêm ứng viên mới",
+     "desc": "Nhập tay hoặc nhận từ form ứng tuyển online. Ngày tháng có lịch chọn.",
+     "steps": [
+      "Menu trái, nhóm Tuyển dụng, bấm Ứng viên.",
+      "Bấm nút thêm ứng viên ở góc trên bên phải.",
+      "Điền họ tên, số điện thoại, vị trí ứng tuyển. Ngày tháng chọn bằng lịch.",
+      "Bấm Lưu. Hệ thống báo nếu năm sinh không hợp lệ hoặc mã nhân viên bị trùng."
+     ]
+    },
+    {
+     "title": "Kanban chuyển bước",
+     "desc": "Kéo thả ứng viên giữa các bước. Cảnh báo khi kẹt quá lâu."
+    },
+    {
+     "title": "Đặt lịch và ghi kết quả R1, R2",
+     "desc": "Có gửi email theo mẫu bằng nút Soạn email."
+    },
+    {
+     "title": "Ghi lý do khi rớt",
+     "desc": "Chọn lý do để thống kê ở tab Báo cáo."
+    },
+    {
+     "title": "Tải CV, giấy tờ, bản dịch",
+     "desc": "Đính kèm vào hồ sơ."
+    },
+    {
+     "title": "Tìm, lọc, lưu bộ lọc",
+     "desc": "Lọc nhiều tiêu chí rồi lưu để dùng lại."
+    },
+    {
+     "title": "Viết brief gửi Hiring Manager",
+     "desc": "AI soạn đoạn brief từ hồ sơ, TA sửa lại rồi gửi."
+    }
+   ],
+   "flow": [
+    "Form ứng tuyển, nhập tay, file Excel. Ứng viên và TA",
+    "Kiểm tra trùng mã NV, năm sinh hợp lệ, ghi nhật ký mọi thay đổi",
+    "Bảng hồ sơ trong database, file CV ở kho lưu file",
+    "TA phụ trách xem, Admin xem tất cả. Mỗi lần mở hồ sơ được ghi lại"
+   ]
+  },
+  {
+   "id": "tasks",
+   "group": 0,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Danh sách việc cần làm của TA, có chuông nhắc.",
+   "jobs": [
+    {
+     "title": "Tạo và theo dõi việc",
+     "desc": "Gắn với ứng viên hoặc độc lập, đặt hạn."
+    },
+    {
+     "title": "Chuông nhắc",
+     "desc": "Nhắc việc sắp đến hạn hoặc quá hạn."
+    }
+   ],
+   "flow": [
+    "TA tạo tay hoặc hệ thống tự sinh",
+    "Tính hạn, báo quá hạn",
+    "Bảng công việc",
+    "Người được giao, Admin"
+   ]
+  },
+  {
+   "id": "calendar",
+   "group": 0,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Lịch phỏng vấn và mốc quan trọng.",
+   "jobs": [
+    {
+     "title": "Xem lịch tuần, tháng",
+     "desc": "Lịch R1, R2 và ngày nhận việc."
+    }
+   ],
+   "flow": [
+    "Lịch phỏng vấn đã đặt ở tab Ứng viên",
+    "Gom theo ngày",
+    "Không lưu riêng, đọc từ hồ sơ",
+    "TA, Hiring Manager"
+   ]
+  },
+  {
+   "id": "follow_wd",
+   "group": 0,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Checklist 37 bước cho từng ứng viên sau khi nhận việc (WD).",
+   "jobs": [
+    {
+     "title": "Tick từng bước",
+     "desc": "3 trạng thái cho mỗi bước."
+    },
+    {
+     "title": "Xem bước đang chậm",
+     "desc": "Lọc nhanh các hồ sơ chưa xong."
+    }
+   ],
+   "flow": [
+    "TA tick trạng thái từng bước",
+    "Tính % hoàn thành mỗi hồ sơ",
+    "Bảng checklist WD",
+    "TA, Admin, báo cáo tuần"
+   ]
+  },
+  {
+   "id": "targets",
+   "group": 0,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Chỉ tiêu tuyển dụng và mức đã đạt.",
+   "jobs": [
+    {
+     "title": "Xem đạt / chưa đạt",
+     "desc": "So sánh số đã tuyển với chỉ tiêu."
+    }
+   ],
+   "flow": [
+    "Admin đặt chỉ tiêu",
+    "So với số đã tuyển thực tế",
+    "Bảng chỉ tiêu",
+    "TA, Admin"
+   ]
+  },
+  {
+   "id": "hiring_requests",
+   "group": 0,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Theo dõi yêu cầu tuyển theo phòng ban và phễu từng yêu cầu.",
+   "jobs": [
+    {
+     "title": "Xem yêu cầu theo phòng ban",
+     "desc": "Cấp 3 đến 5."
+    },
+    {
+     "title": "Phễu tự đếm",
+     "desc": "Đếm từ các hồ sơ đã gắn vào yêu cầu, không nhập tay."
+    },
+    {
+     "title": "Nạp danh sách từ file BO",
+     "desc": "Admin dán file."
+    }
+   ],
+   "flow": [
+    "File BO do Admin dán",
+    "Gắn hồ sơ ứng viên vào yêu cầu rồi đếm",
+    "Bảng yêu cầu tuyển dụng",
+    "TA, Hiring Manager, Admin"
+   ]
+  },
+  {
+   "id": "hr_profiles",
+   "group": 0,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Theo dõi hồ sơ nhân sự của người đã nhận việc.",
+   "jobs": [
+    {
+     "title": "Xem và cập nhật hồ sơ",
+     "desc": "Mở popup chi tiết từng người."
+    },
+    {
+     "title": "Đọc dữ liệu từ form HR",
+     "desc": "Lấy từ Google Sheet của form."
+    }
+   ],
+   "flow": [
+    "Form HR trên Google Sheet và TA nhập",
+    "Hàm hr-form đọc sheet, ghép vào hồ sơ",
+    "Bảng hồ sơ nhân sự",
+    "TA, HR, Admin"
+   ]
+  },
+  {
+   "id": "interview_flow",
+   "group": 1,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Sơ đồ quy trình phỏng vấn chung, sửa được, có file đính kèm.",
+   "jobs": [
+    {
+     "title": "Xem sơ đồ swimlane",
+     "desc": "Hai làn VH và BO."
+    },
+    {
+     "title": "Sửa luồng",
+     "desc": "Đổi người đánh giá, dán link 9 bước."
+    },
+    {
+     "title": "Đính kèm file",
+     "desc": "Tải lên tài liệu cho từng bước."
+    }
+   ],
+   "flow": [
+    "Admin và TA chỉnh luồng",
+    "Lưu phiên bản luồng chung",
+    "Bảng luồng + kho lưu file",
+    "Tất cả TA xem cùng một luồng"
+   ]
+  },
+  {
+   "id": "hiring_operation",
+   "group": 1,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Bảng vận hành tuyển dụng theo đơn vị.",
+   "jobs": [
+    {
+     "title": "Xem và cập nhật số liệu vận hành",
+     "desc": "Đã nạp 249 dòng ban đầu."
+    }
+   ],
+   "flow": [
+    "Dữ liệu nạp từ Sheet cũ, TA cập nhật",
+    "Gom theo đơn vị",
+    "Bảng hiring operation",
+    "TA, quản lý"
+   ]
+  },
+  {
+   "id": "seat_codes",
+   "group": 1,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Order mã ghế theo template của WD.",
+   "jobs": [
+    {
+     "title": "Tạo order mã ghế",
+     "desc": "Dropdown vùng miền theo danh mục."
+    },
+    {
+     "title": "Theo dõi trạng thái order",
+     "desc": "Biết mã ghế nào đã cấp."
+    }
+   ],
+   "flow": [
+    "TA nhập order theo template WD",
+    "Kiểm tra dropdown, không trùng mã",
+    "Bảng mã ghế",
+    "TA, WD"
+   ]
+  },
+  {
+   "id": "cnb_ob",
+   "group": 1,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Chốt danh sách OB với C&B vào ngày 25 hàng tháng.",
+   "jobs": [
+    {
+     "title": "Lập danh sách OB",
+     "desc": "Gom người nhận việc trong kỳ."
+    },
+    {
+     "title": "Chốt ngày 25",
+     "desc": "Gửi C&B đúng hạn."
+    }
+   ],
+   "flow": [
+    "Hồ sơ ứng viên đã nhận việc",
+    "Lọc theo kỳ chốt",
+    "Bảng chốt OB",
+    "TA, C&B"
+   ]
+  },
+  {
+   "id": "bonus",
+   "group": 2,
+   "who": "all",
+   "whoText": "Mọi người (TA thấy bonus của mình)",
+   "purpose": "Tự tính bonus hàng tháng theo quy tắc đã chốt.",
+   "jobs": [
+    {
+     "title": "Referral, Sign-on, TA Bonus",
+     "desc": "Tính theo quy tắc từng loại."
+    },
+    {
+     "title": "TA Onsite Allowance, Freelancer",
+     "desc": "Tính theo quy tắc riêng."
+    },
+    {
+     "title": "3PL Transferred Bonus",
+     "desc": "Đang chờ file và logic."
+    }
+   ],
+   "flow": [
+    "Hồ sơ nhận việc, quy tắc bonus Admin cài",
+    "Hệ thống tự tính mỗi tháng",
+    "Bảng bonus",
+    "TA xem bonus của mình, Admin xem tất cả"
+   ]
+  },
+  {
+   "id": "ctv",
+   "group": 2,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Quản lý cộng tác viên giới thiệu ứng viên.",
+   "jobs": [
+    {
+     "title": "Danh sách CTV",
+     "desc": "Phân quyền theo TA."
+    },
+    {
+     "title": "Chọn CTV ở popup",
+     "desc": "Gắn CTV vào ứng viên khi thêm hồ sơ."
+    }
+   ],
+   "flow": [
+    "TA thêm CTV, chọn khi tạo hồ sơ",
+    "Gắn CTV với ứng viên",
+    "Bảng CTV",
+    "TA phụ trách, Admin"
+   ]
+  },
+  {
+   "id": "reports",
+   "group": 3,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Báo cáo tuyển dụng và biểu đồ lý do mất ứng viên.",
+   "jobs": [
+    {
+     "title": "Báo cáo theo kỳ",
+     "desc": "Số hồ sơ, tỷ lệ chuyển bước."
+    },
+    {
+     "title": "Biểu đồ lý do rớt",
+     "desc": "Từ lý do TA ghi khi ứng viên bị loại."
+    }
+   ],
+   "flow": [
+    "Toàn bộ hồ sơ và lý do rớt",
+    "Tổng hợp theo kỳ, TA, nguồn",
+    "Tính lại mỗi lần mở",
+    "TA, quản lý, Admin"
+   ]
+  },
+  {
+   "id": "ffm",
+   "group": 3,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Theo dõi tỷ lệ lấp đầy (FFM) theo kho và vùng.",
+   "jobs": [
+    {
+     "title": "Xem %FFM theo kho",
+     "desc": "Chia theo vùng Bắc, Nam."
+    },
+    {
+     "title": "Đối chiếu số liệu",
+     "desc": "So với bảng tổng hợp trên Sheet."
+    }
+   ],
+   "flow": [
+    "Số liệu kho và hồ sơ",
+    "Tính %FFM, GAP",
+    "Bảng FFM",
+    "TA, báo cáo tuần"
+   ]
+  },
+  {
+   "id": "import_excel",
+   "group": 4,
+   "who": "admin",
+   "whoText": "Admin",
+   "purpose": "Nạp hàng loạt dữ liệu từ file Excel.",
+   "jobs": [
+    {
+     "title": "Tải file lên",
+     "desc": "Hệ thống kiểm tra từng dòng."
+    },
+    {
+     "title": "Xem lỗi trước khi nạp",
+     "desc": "Dòng sai được liệt kê để sửa."
+    }
+   ],
+   "flow": [
+    "File Excel do Admin chuẩn bị",
+    "Kiểm tra từng dòng, báo lỗi",
+    "Bảng đích tương ứng",
+    "Admin"
+   ]
+  },
+  {
+   "id": "droplist",
+   "group": 4,
+   "who": "admin",
+   "whoText": "Admin",
+   "purpose": "Quản lý các danh sách chọn (nguồn, vùng miền, lý do...).",
+   "jobs": [
+    {
+     "title": "Thêm, sửa lựa chọn",
+     "desc": "Áp dụng ngay cho mọi form."
+    }
+   ],
+   "flow": [
+    "Admin chỉnh danh mục",
+    "Kiểm tra trùng",
+    "Bảng danh mục",
+    "Mọi form trong app"
+   ]
+  },
+  {
+   "id": "rehire",
+   "group": 4,
+   "who": "admin",
+   "whoText": "Admin",
+   "purpose": "Danh sách ứng viên không nên tuyển lại.",
+   "jobs": [
+    {
+     "title": "Thêm vào danh sách",
+     "desc": "Kèm lý do."
+    },
+    {
+     "title": "Cảnh báo khi thêm hồ sơ trùng",
+     "desc": "Hiện cảnh báo ở tab Ứng viên."
+    }
+   ],
+   "flow": [
+    "Admin thêm kèm lý do",
+    "So khớp khi có hồ sơ mới",
+    "Bảng không tuyển lại",
+    "Admin, cảnh báo cho TA"
+   ]
+  },
+  {
+   "id": "audit",
+   "group": 4,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Ai đã làm gì, lúc nào.",
+   "jobs": [
+    {
+     "title": "Xem thay đổi",
+     "desc": "Mỗi lần sửa hồ sơ đều có dòng nhật ký."
+    },
+    {
+     "title": "Ai đã mở hồ sơ",
+     "desc": "Ghi lại người và thời gian xem."
+    }
+   ],
+   "flow": [
+    "Mọi thao tác trong app",
+    "Hệ thống tự ghi, không ai sửa được",
+    "Bảng nhật ký",
+    "Admin kiểm tra, TA xem phần của mình"
+   ]
+  },
+  {
+   "id": "users",
+   "group": 4,
+   "who": "admin",
+   "whoText": "Admin",
+   "purpose": "Tạo tài khoản và phân quyền.",
+   "jobs": [
+    {
+     "title": "Tạo, khóa tài khoản",
+     "desc": "Cấp mật khẩu lần đầu."
+    },
+    {
+     "title": "Phân vai trò",
+     "desc": "Hai vai trò: Admin và PIC. PIC có thể được cấp quyền tạo tài khoản thực tập."
+    }
+   ],
+   "flow": [
+    "Admin tạo người dùng",
+    "Dịch vụ đăng nhập tạo tài khoản",
+    "Bảng người dùng + đăng nhập",
+    "Mọi người dùng app"
+   ]
+  },
+  {
+   "id": "help",
+   "group": 5,
+   "who": "all",
+   "whoText": "Mọi người",
+   "purpose": "Báo lỗi, góp ý, hỏi đáp ngay trong TA Tracker.",
+   "jobs": [
+    {
+     "title": "Gửi phản hồi",
+     "desc": "Chọn loại, nhập tiêu đề, nội dung, mức độ nếu là lỗi.",
+     "steps": [
+      "Menu trái, nhóm Hỗ trợ, bấm Help / Góp ý.",
+      "Chọn loại: Báo lỗi, Góp ý hoặc Câu hỏi.",
+      "Nhập tiêu đề (tối đa 120 ký tự) và nội dung (tối đa 4000 ký tự). Nếu là lỗi, chọn mức độ.",
+      "Bấm Gửi phản hồi. Thấy dòng xanh \"Đã gửi. Cảm ơn bạn!\" là xong."
+     ],
+     "warn": "Không ghi mật khẩu và không ghi thông tin cá nhân của ứng viên. Cần chỉ hồ sơ nào thì ghi mã ứng viên."
+    },
+    {
+     "title": "Xem phản hồi của tôi",
+     "desc": "Thấy trạng thái và lời trả lời."
+    },
+    {
+     "title": "Admin xử lý",
+     "desc": "Lọc, đổi trạng thái, trả lời."
+    }
+   ],
+   "flow": [
+    "TA gõ phản hồi (không ghi mật khẩu, không ghi thông tin ứng viên)",
+    "Kiểm tra độ dài, ghi người gửi và giờ",
+    "Bảng phản hồi, chỉ truy cập qua 4 hàm có kiểm tra quyền",
+    "TA thấy của mình, Admin thấy tất cả và trả lời"
+   ],
+   "timeline": [
+    {
+     "title": "TA bấm Gửi",
+     "desc": "Trình duyệt kiểm tra tiêu đề (tối đa 120 ký tự) và nội dung (tối đa 4000)."
+    },
+    {
+     "title": "Cloudflare nhận",
+     "desc": "Chuyển yêu cầu sang máy chủ riêng qua cùng tên miền."
+    },
+    {
+     "title": "Caddy chia đường",
+     "desc": "Cổng vào của máy chủ, giữ HTTPS."
+    },
+    {
+     "title": "GoTrue xác nhận bạn là ai",
+     "desc": "Kiểm tra token đăng nhập."
+    },
+    {
+     "title": "PostgREST gọi hàm feedback_submit",
+     "desc": "Hàm chạy với quyền kiểm soát, TA không ghi thẳng vào bảng."
+    },
+    {
+     "title": "Postgres lưu",
+     "desc": "Trạng thái ban đầu là Mới."
+    },
+    {
+     "title": "Admin thấy ở Tất cả phản hồi",
+     "desc": "Đổi trạng thái, trả lời. TA thấy lời trả lời ở Phản hồi của tôi."
+    }
+   ]
+  }
+ ]
+}

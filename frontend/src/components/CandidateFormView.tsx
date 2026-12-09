@@ -758,7 +758,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
             </button>
           )}
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 data-tour="form-title" className="text-base font-bold text-slate-900">
               {isEditMode
                 ? `Chỉnh sửa hồ sơ: ${editingCandidate?.candidate_code} — ${editingCandidate?.full_name}`
                 : 'Nhập mới hồ sơ ứng viên (76 trường / 11 mục)'}
@@ -782,6 +782,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               <button
                 type="button"
                 disabled={saving}
+                data-tour="form-save"
                 onClick={() => handleSave(false)}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50 transition-colors whitespace-nowrap"
               >
@@ -968,7 +969,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       </datalist>
 
       {/* Step tabs */}
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-2 flex flex-wrap gap-1.5">
+      <div data-tour="form-stepper" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-2 flex flex-wrap gap-1.5">
         {SECTIONS.map((section) => {
           const failLocked = failedAt !== null && section.id > FAIL_SECTION[failedAt];
           const notYet = !failLocked && notReached(section.id);
@@ -979,6 +980,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
             <button
               key={section.id}
               type="button"
+              data-tour={`form-step-${section.id}`}
               disabled={locked}
               onClick={() => goToStep(section.id)}
               title={failLocked ? `Đã khóa vì ứng viên rớt ở ${FAIL_LABEL[failedAt!]} (vẫn mở xem được)` : notYet ? `Ứng viên chưa tới bước này. ${hintFor(section.id)}` : locked ? 'Điền đủ các mục phía trước để mở mục này' : section.title}
@@ -1072,7 +1074,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                         Giấy tờ <span className="font-normal text-slate-500">· bấm vào ô để tải file lên (PDF, Word hoặc ảnh, tối đa 10 MB)</span>
                       </div>
                     )}
-                    <div className={`flex flex-col ${field.key === 'cv_file' ? 'md:col-span-2 lg:col-span-3' : ''} ${(isReadonly || isAutoFilled || isStepLocked) && field.key !== 'cv_file' ? 'opacity-50' : ''}`}>
+                    <div data-tour={`field-${field.key}`} className={`flex flex-col ${field.key === 'cv_file' ? 'md:col-span-2 lg:col-span-3' : ''} ${(isReadonly || isAutoFilled || isStepLocked) && field.key !== 'cv_file' ? 'opacity-50' : ''}`}>
                       <div className="flex items-center justify-between mb-1">
                         <label className="text-xs font-semibold text-slate-700">
                           <span className="text-slate-500 font-mono-tabular mr-1">#{field.index}</span>
@@ -1305,7 +1307,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                                   )}
                                 </p>
                               )}
-                              <label className="flex items-start gap-2 text-xs text-slate-800">
+                              <label data-tour="cv-check" className="flex items-start gap-2 text-xs text-slate-800">
                                 <input type="checkbox" checked={cvConfirmed} onChange={(e) => setCvConfirmed(e.target.checked)} className="mt-0.5" />
                                 <span>Tôi đã kiểm tra CV và các thông tin nhập từ CV (kể cả phần Tóm tắt kinh nghiệm); đồng ý đính kèm file này vào hồ sơ khi Lưu.</span>
                               </label>
