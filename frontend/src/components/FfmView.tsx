@@ -9,10 +9,11 @@ import type { UserProfile } from '../services/authService.ts';
 import { ffmService, type FfmAddedSite } from '../services/ffmService.ts';
 import {
   defaultWeek, distinctValues, ffmTone, filterPositions, parseFfmTable, parseFfmTsv, parseRpv2Table,
-  totalsByDept, totalsByDeptRegion, totalsForWeek, type FfmFilter, type FfmMonthly, type FfmPosition, type FfmTotals,
+  totalsByDept, totalsForWeek, type FfmFilter, type FfmMonthly, type FfmPosition, type FfmTotals,
   type FfmWeekField, type FfmWeekValues,
 } from '../../../shared/ffm.ts';
 import { FFM_REGIONS, validateNewSite } from '../../../shared/ffmSites.ts';
+import { buildSummary, type SummaryRow } from '../../../shared/ffmSummary.ts';
 import {
   applyPositionPatch, positionPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
 } from '../../../shared/ffmEdit.ts';
@@ -339,9 +340,8 @@ function FfmSummary({ positions, week, prevWeek }: { positions: FfmPosition[]; w
   const cur = totalsByDept(positions, week);
   const prev = prevWeek ? totalsByDept(positions, prevWeek) : new Map<string, FfmTotals>();
   const all = totalsForWeek(positions, week);
+  const weeks = prevWeek ? [prevWeek, week] : [week];
   const allPrev = prevWeek ? totalsForWeek(positions, prevWeek) : null;
-  const dr = totalsByDeptRegion(positions, week);
-  const drPrev = prevWeek ? totalsByDeptRegion(positions, prevWeek) : new Map();
   const deltaPp = (c: number | null, p: number | null | undefined) =>
     c === null || p === null || p === undefined ? null : Math.round((c - p) * 100);
   return (
@@ -369,36 +369,70 @@ function FfmSummary({ positions, week, prevWeek }: { positions: FfmPosition[]; w
           );
         })}
       </div>
-      <div className={`${card} overflow-auto`}>
-        <table className="min-w-full">
-          <thead>
-            <tr>
-              {['Dept', 'Region', 'AP', 'Request', 'Actual', 'GAP', 'FFM/AP', 'FFM/RQ', prevWeek ? `FFM/RQ tuần ${prevWeek}` : 'Tuần trước', 'Thay đổi (điểm)']
-                .map((h) => <th key={h} className={th}>{h}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {[...dr.entries()].map(([k, t]) => {
-              const p = drPrev.get(k) as FfmTotals | undefined;
-              const d = deltaPp(t.ffmRq, p?.ffmRq);
-              return (
-                <tr key={k} className="hover:bg-slate-50">
-                  <td className={td}>{t.dept}</td>
-                  <td className={td}>{t.region}</td>
-                  <td className={`${td} text-right`}>{t.ap}</td>
-                  <td className={`${td} text-right`}>{t.request}</td>
-                  <td className={`${td} text-right`}>{t.actual}</td>
-                  <td className={`${td} text-right`}>{t.gap}</td>
-                  <td className={`${td} text-right ${toneClass[ffmTone(t.ffmAp)]}`}>{pct(t.ffmAp)}</td>
-                  <td className={`${td} text-right ${toneClass[ffmTone(t.ffmRq)]}`}>{pct(t.ffmRq)}</td>
-                  <td className={`${td} text-right`}>{pct(p?.ffmRq ?? null)}</td>
-                  <td className={`${td} text-right`}>{d === null ? '—' : `${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}`}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <h3 className="text-xs font-semibold text-slate-700">Theo vùng</h3>
+      <SummaryTable rows={buildSummary(positions, weeks, 'region')} weeks={weeks} showSite={false} />
+      <h3 className="text-xs font-semibold text-slate-700">Theo kho (DC)</h3>
+      <SummaryTable rows={buildSummary(positions, weeks, 'site')} weeks={weeks} showSite />
+    </div>
+  );
+}
+
+const SUM_COLS = ['Request', 'Actual', 'OB', 'Churn', 'GAP', 'FFM/AP', 'FFM/RQ'] as const;
+const dash = (n: number) => (n === 0 ? '-' : String(n));
+
+/** Bảng kiểu Sheet FFM_summary: mỗi tuần một cụm cột, có dòng tổng Dept và tổng toàn quốc. */
+function SummaryTable({ rows, weeks, showSite }: { rows: SummaryRow[]; weeks: string[]; showSite: boolean }) {
+  const cmp = weeks.length > 1;
+  return (
+    <div className={`${card} overflow-auto`}>
+      <table className="min-w-full">
+        <thead>
+          <tr>
+            <th className={th} rowSpan={2}>Dept</th>
+            <th className={th} rowSpan={2}>Region</th>
+            {showSite && <th className={th} rowSpan={2}>DC</th>}
+            <th className={`${th} text-right`} rowSpan={2}>AP</th>
+            {weeks.map((w) => <th key={w} className={`${th} text-center border-l border-slate-200`} colSpan={SUM_COLS.length}>Tuần {w}</th>)}
+            {cmp && <th className={`${th} text-right border-l border-slate-200`} rowSpan={2}>Thay đổi FFM/RQ</th>}
+          </tr>
+          <tr>
+            {weeks.flatMap((w) => SUM_COLS.map((c, i) => <th key={`${w}-${c}`} className={`${th} text-right ${i === 0 ? 'border-l border-slate-200' : ''}`}>{c}</th>))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => {
+            const total = r.kind === 'dept' || r.kind === 'grand';
+            const sub = r.kind === 'region' && showSite;
+            const cls = total ? 'font-semibold bg-slate-50' : sub ? 'font-medium bg-slate-50/50' : '';
+            const first = r.byWeek[weeks[0]];
+            const last = r.byWeek[weeks[weeks.length - 1]];
+            const d = cmp && first && last && first.ffmRq !== null && last.ffmRq !== null ? Math.round((last.ffmRq - first.ffmRq) * 100) : null;
+            return (
+              <tr key={i} className={`hover:bg-slate-100 ${cls}`}>
+                <td className={td}>{r.kind === 'grand' ? 'Tổng toàn quốc' : r.kind === 'dept' ? `Tổng ${r.dept}` : r.dept}</td>
+                <td className={td}>{r.kind === 'dept' || r.kind === 'grand' ? '' : showSite ? (sub ? `Tổng ${r.region}` : r.region) : r.label}</td>
+                {showSite && <td className={td}>{r.kind === 'site' ? r.label : ''}</td>}
+                <td className={`${td} text-right`}>{r.ap}</td>
+                {weeks.map((w) => {
+                  const t = r.byWeek[w];
+                  return (
+                    <React.Fragment key={w}>
+                      <td className={`${td} text-right border-l border-slate-100`}>{dash(t.request)}</td>
+                      <td className={`${td} text-right`}>{dash(t.actual)}</td>
+                      <td className={`${td} text-right`}>{dash(t.ob)}</td>
+                      <td className={`${td} text-right`}>{dash(t.attrition)}</td>
+                      <td className={`${td} text-right`}>{dash(t.gap)}</td>
+                      <td className={`${td} text-right ${toneClass[ffmTone(t.ffmAp)]}`}>{pct(t.ffmAp)}</td>
+                      <td className={`${td} text-right ${toneClass[ffmTone(t.ffmRq)]}`}>{pct(t.ffmRq)}</td>
+                    </React.Fragment>
+                  );
+                })}
+                {cmp && <td className={`${td} text-right border-l border-slate-100`}>{d === null ? '—' : `${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}`}</td>}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

@@ -1397,6 +1397,9 @@ export const NEW_EN: Record<string, string> = {
   'Vượt Needs:': 'Over Needs:',
   '. Cần giảm bớt target.': '. Please reduce the targets.',
   'Còn lại:': 'Remaining:',
+  'Theo vùng': 'By region',
+  'Thay đổi FFM/RQ': 'FFM/RQ change',
+  'Tổng toàn quốc': 'Nationwide total',
   'Admin sẽ nhập target cho kỳ này.': 'The Admin will enter targets for this period.',
   'Nhập target': 'Enter target',
   // ---- Task 37: giao diện điện thoại riêng
