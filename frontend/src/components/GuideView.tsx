@@ -227,40 +227,46 @@ export const GuideView: React.FC<{
           <p className="text-[13px] leading-relaxed text-slate-600">
             Hướng dẫn tương tác chỉ thẳng vào nút và ô trên màn hình thật. Bạn vẫn bấm, gõ bình thường; hướng dẫn không tự sửa dữ liệu. Bấm Esc để thoát bất cứ lúc nào.
           </p>
-          {tourTabs.map((tab) => (
-            <div key={tab} className="space-y-2">
-              <h3 className="text-sm font-bold text-[#10205E]">{tabLabel(tab)}</h3>
-              <div className="grid gap-3 md:grid-cols-2">
-                {TOURS.filter((t) => (t.tab ?? 'candidates') === tab).map((t) => {
-                  const p = progress.tours[t.id];
-                  const resuming = p && !p.done && p.step > 0;
-                  return (
-                    <div key={t.id} className={`${CARD} flex flex-col p-4`}>
-                      <div className="flex items-start justify-between gap-2">
-                        <h4 className="text-sm font-bold text-slate-900">{t.title}</h4>
-                        {p?.done ? (
-                          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Đã xong</span>
-                        ) : resuming ? (
-                          <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Đang dở</span>
-                        ) : null}
+          {tourTabs.map((tab) => {
+            const list = TOURS.filter((t) => (t.tab ?? 'candidates') === tab);
+            return (
+              <div key={tab} className="grid gap-3 border-t border-slate-200 pt-4 lg:grid-cols-[170px_1fr]">
+                <div className="flex items-baseline justify-between gap-2 lg:block">
+                  <h3 className="text-sm font-bold text-[#10205E]">{tabLabel(tab)}</h3>
+                  <button type="button" className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-[#10205E] hover:underline lg:mt-1" onClick={() => open('kb', null, tab)}>Xem hướng dẫn tab</button>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+                  {list.map((t) => {
+                    const p = progress.tours[t.id];
+                    const resuming = p && !p.done && p.step > 0;
+                    return (
+                      <div key={t.id} className={`${CARD} flex flex-col p-3.5`}>
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="text-sm font-bold text-slate-900">{t.title}</h4>
+                          {p?.done ? (
+                            <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Đã xong</span>
+                          ) : resuming ? (
+                            <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Đang dở</span>
+                          ) : null}
+                        </div>
+                        <p className="mt-1 line-clamp-2 flex-1 text-[13px] text-slate-600">{t.desc}</p>
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <span className="text-xs text-slate-500">{t.steps.length} bước · {t.minutes} phút</span>
+                          <div className="flex items-center gap-2">
+                            {t.article && (
+                              <button type="button" className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-[#10205E] hover:underline" onClick={() => open('kb', t.article!)}>Đọc bài</button>
+                            )}
+                            {resuming && <button type="button" className={BTN.outlineSm} onClick={() => runTour(t.id, true)}>Từ đầu</button>}
+                            <button type="button" className={BTN.primarySm} onClick={() => runTour(t.id)}>{resuming ? 'Tiếp tục' : p?.done ? 'Làm lại' : 'Bắt đầu'}</button>
+                          </div>
+                        </div>
                       </div>
-                      <p className="mt-1 flex-1 text-[13px] text-slate-600">{t.desc}</p>
-                      <div className="mt-1 text-xs text-slate-500">{t.steps.length} bước · khoảng {t.minutes} phút</div>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <button type="button" className={BTN.primarySm} onClick={() => runTour(t.id)}>{resuming ? 'Tiếp tục' : p?.done ? 'Làm lại' : 'Bắt đầu'}</button>
-                        {resuming && <button type="button" className={BTN.outlineSm} onClick={() => runTour(t.id, true)}>Từ đầu</button>}
-                        {t.article ? (
-                          <button type="button" className={BTN.outlineSm} onClick={() => open('kb', t.article!)}>Đọc bài</button>
-                        ) : (
-                          <button type="button" className={BTN.outlineSm} onClick={() => open('kb', null, tab)}>Xem hướng dẫn tab</button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
