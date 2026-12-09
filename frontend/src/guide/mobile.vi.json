@@ -11,7 +11,7 @@
         "Nếu đã có lịch phỏng vấn vòng 1, nhập Ngày hẹn R1 (có ngày thì R1 = Pending).",
         "Bấm Lưu hồ sơ. Hồ sơ vừa tạo sẽ mở ra ngay."
       ],
-      "warn": "Thiếu một ô bắt buộc thì không lưu được, ô đó sẽ báo đỏ. Thông tin còn lại và file CV bổ sung sau trên máy tính."
+      "warn": "Thiếu một ô bắt buộc thì không lưu được, ô đó sẽ báo đỏ. Muốn nhập đủ cả 11 mục (các vòng, lương, thủ tục...), bấm Nhập đầy đủ tất cả các trường ở cuối màn Thêm. File CV đính kèm dùng bản máy tính."
     },
     {
       "id": "search",
@@ -34,7 +34,7 @@
         "Bấm nút Cập nhật kết quả của vòng đó và chọn kết quả.",
         "Bấm Gọi để gọi thẳng cho ứng viên."
       ],
-      "warn": "Trên điện thoại chỉ sửa được kết quả vòng hiện tại. Muốn sửa đủ các trường hoặc đính kèm file, dùng bản máy tính. Bạn chỉ sửa được hồ sơ của mình và của PIC đã ủy quyền."
+      "warn": "Nút Cập nhật kết quả chỉ đổi vòng hiện tại. Muốn sửa mọi trường và mọi vòng, bấm Sửa đủ các trường ở cuối hồ sơ; các mục mở khóa lần lượt như trên máy tính. Đính kèm file dùng bản máy tính. Bạn chỉ sửa được hồ sơ của mình và của PIC đã ủy quyền."
     },
     {
       "id": "calendar",

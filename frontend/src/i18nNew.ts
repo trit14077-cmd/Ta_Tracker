@@ -6,6 +6,11 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  'Nhập đầy đủ hồ sơ': 'Enter the full profile',
+  'Sửa đủ các trường': 'Edit all fields',
+  'Nhập đầy đủ tất cả các trường': 'Enter all fields',
+  'Đính kèm file CV, giấy tờ: dùng bản máy tính.': 'To attach CV files and documents, use the desktop version.',
+  'Bạn chưa lưu thay đổi. Thoát không lưu?': 'You have unsaved changes. Leave without saving?',
   'Dùng trên điện thoại': 'Using the phone version',
   'Thêm ứng viên ngay': 'Add a candidate now',
   'Nhóm cột': 'Column groups',

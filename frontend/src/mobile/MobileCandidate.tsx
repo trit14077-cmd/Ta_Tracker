@@ -2,6 +2,8 @@
 // vòng hiện tại + nút "Cập nhật kết quả", thông tin chính, thẻ Checklist WD (hồ sơ đã OB). Sửa đủ các trường, file: dùng bản máy tính.
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, CalendarClock, Check, ChevronRight, ClipboardList, Mail, MapPin, MessageCircle, Monitor, Phone, RefreshCw, X } from 'lucide-react';
+import { canEditPic } from '../services/authService.ts';
+import { useOpenFullForm } from './guideContext.ts';
 import { candidateService, type CandidateRecord } from '../services/candidateService.ts';
 import { REASON_FIELD, type ReasonRound } from '../../../shared/reasonRules.ts';
 import { currentRound, roundSteps, stageChip, telNumber, zaloLink, type StepState } from './candidateLogic.ts';
@@ -29,12 +31,13 @@ const DATE_KEY: Record<ReasonRound, string> = { r1: 'r1_date', r2: 'r2_date', ob
 const s = (v: unknown) => String(v ?? '').trim();
 const dmy = (iso: string) => (iso.length >= 10 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 
-export const MobileCandidate: React.FC<Props> = ({ id, onBack, onChanged, onUseDesktop, onOpenWd }) => {
+export const MobileCandidate: React.FC<Props> = ({ id, user, onBack, onChanged, onUseDesktop, onOpenWd }) => {
   const [c, setC] = useState<CandidateRecord | null>(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState('');
   const [wd, setWd] = useState<WdSummary | null>(null);
+  const openFullForm = useOpenFullForm();
 
   const load = useCallback(async () => {
     setError('');
@@ -91,7 +94,7 @@ export const MobileCandidate: React.FC<Props> = ({ id, onBack, onChanged, onUseD
           <div className="h-[200px] animate-pulse rounded-[14px] bg-white" />
         </div>
       ) : (
-        <Body c={c} onEdit={() => setEditing(true)} onUseDesktop={onUseDesktop} saved={saved} wd={joined ? wd : null} onOpenWd={() => onOpenWd(id)} />
+        <Body c={c} onEdit={() => setEditing(true)} onEditFull={openFullForm && canEditPic(user, c.pic) ? () => openFullForm(id) : undefined} onUseDesktop={onUseDesktop} saved={saved} wd={joined ? wd : null} onOpenWd={() => onOpenWd(id)} />
       )}
 
       {editing && c && (
@@ -118,7 +121,7 @@ const STEP_DOT: Record<StepState, string> = {
   todo: 'bg-slate-200 text-slate-500',
 };
 
-const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onUseDesktop: () => void; saved: string; wd: WdSummary | null; onOpenWd: () => void }> = ({ c, onEdit, onUseDesktop, saved, wd, onOpenWd }) => {
+const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onEditFull?: () => void; onUseDesktop: () => void; saved: string; wd: WdSummary | null; onOpenWd: () => void }> = ({ c, onEdit, onEditFull, onUseDesktop, saved, wd, onOpenWd }) => {
   const phone = s(c.phone);
   const tel = telNumber(phone);
   const zalo = zaloLink(phone);
@@ -215,8 +218,11 @@ const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onUseDesktop: () 
         )}
       </dl>
 
+      {onEditFull && (
+        <button type="button" onClick={onEditFull} className="h-12 w-full rounded-xl border border-[#E2E8F0] bg-white text-[15px] font-bold text-[#10205E]">Sửa đủ các trường</button>
+      )}
       <p className="px-1 text-[12.5px] leading-relaxed text-slate-500">
-        Sửa đủ các trường, file đính kèm: dùng bản máy tính.{' '}
+        Đính kèm file CV, giấy tờ: dùng bản máy tính.{' '}
         <button type="button" onClick={onUseDesktop} className="inline-flex h-9 items-center gap-1 font-semibold text-[#2563EB]"><Monitor className="h-4 w-4" />Xem bản máy tính</button>
       </p>
     </div>
