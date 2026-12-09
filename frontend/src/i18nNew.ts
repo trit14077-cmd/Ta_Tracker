@@ -1385,6 +1385,11 @@ export const NEW_EN: Record<string, string> = {
   'Không có yêu cầu khớp bộ lọc.': 'No requests match the filter.',
   'Chưa có yêu cầu mã ghế nào.': 'No seat code requests yet.',
   'Tạo yêu cầu': 'Create request',
+  'Gợi ý target tuần từ FFM': 'Suggest weekly targets from FFM',
+  'Gợi ý từ FFM': 'Suggest from FFM',
+  'Lấy tổng Needs của tuần trước trong FFM, chia 4 : 1 cho TA và Intern. Xem và sửa trước khi lưu.': 'Takes the total Needs of the previous week from FFM and splits it 4 : 1 between TAs and Interns. Review and edit before saving.',
+  'Bỏ': 'Discard',
+  'Không đọc được FFM.': 'Could not read FFM.',
   'Admin sẽ nhập target cho kỳ này.': 'The Admin will enter targets for this period.',
   'Nhập target': 'Enter target',
   // ---- Task 37: giao diện điện thoại riêng

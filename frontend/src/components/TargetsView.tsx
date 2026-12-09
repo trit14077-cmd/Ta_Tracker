@@ -6,6 +6,8 @@ import { opsService as dataService, type TargetRow } from '../services/opsServic
 import type { DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { isoWeekKey } from '../../../shared/opsRules.ts';
+import { ffmService } from '../services/ffmService.ts';
+import { INTERN_WEIGHT, TA_WEIGHT, previousWeek, splitTargets, totalNeeds, weekNumberOf } from '../../../shared/targetSplit.ts';
 
 import { BTN, SEG, segBtn } from './ui.tsx';
 const TYPES: { key: string; label: string }[] = [
@@ -38,6 +40,11 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   const [form, setForm] = useState({ pic: '', position: '', dept: '', value: '' });
   const [msg, setMsg] = useState('');
   const isAdmin = user.role === 'admin';
+  const managed = user.managed_pics ?? [];
+  const canWrite = isAdmin || managed.length > 0;
+  const canEditPic = (pic: string) => isAdmin || managed.includes(pic);
+  const [sug, setSug] = useState<{ pic: string; value: string }[] | null>(null);
+  const [sugInfo, setSugInfo] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -67,7 +74,45 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
     }
   };
 
-  const pics = (dropdowns.lists['pic'] || []).filter((o) => o.active).map((o) => o.value);
+  const allPics = (dropdowns.lists['pic'] || []).filter((o) => o.active).map((o) => o.value);
+  const pics = allPics.filter(canEditPic);
+  const prevWk = type === 'week' ? previousWeek(key) : null;
+  const suggest = async () => {
+    setMsg('');
+    setError('');
+    const cur = weekNumberOf(key);
+    if (!cur || !prevWk) return;
+    try {
+      const { positions: ffm } = await ffmService.load(prevWk.year);
+      const total = totalNeeds(ffm, prevWk.week);
+      if (total <= 0) {
+        setSug(null);
+        setError(`FFM chưa có số Needs của tuần ${prevWk.week}.`);
+        return;
+      }
+      // Phần của mỗi người tính trên TẤT CẢ TA và Intern đang hoạt động; chỉ hiện những người mình được sửa.
+      const split = splitTargets(total, allPics);
+      setSug(split.filter((r) => canEditPic(r.pic)).map((r) => ({ pic: r.pic, value: String(r.value) })));
+      setSugInfo(`Tổng Needs tuần ${prevWk.week} trong FFM: ${total}. Chia theo tỷ lệ TA ${TA_WEIGHT} : Intern ${INTERN_WEIGHT} cho target tuần ${cur.week}.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không đọc được FFM.');
+    }
+  };
+  const saveSuggestion = async () => {
+    if (!sug) return;
+    setMsg('');
+    setError('');
+    try {
+      for (const r of sug) {
+        await dataService.putTarget({ period_type: 'week', period_key: key, pic: r.pic, position: '', dept: '', value: Number(r.value) });
+      }
+      setMsg(`Đã lưu target cho ${sug.length} người.`);
+      setSug(null);
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không lưu được target.');
+    }
+  };
   const positions = (dropdowns.lists['position'] || []).filter((o) => o.active).map((o) => o.value);
   const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
 
@@ -99,14 +144,14 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
               <th className="px-3 py-2 text-right">Target</th>
               <th className="px-3 py-2 text-right">Thực tế</th>
               <th className="px-3 py-2 text-left w-1/4">% đạt</th>
-              {isAdmin && <th className="px-3 py-2" />}
+              {canWrite && <th className="px-3 py-2" />}
             </tr>
           </thead>
           <tbody>
             {rows.map((t) => {
               const pct = t.pct ?? 0;
               return (
-                <tr key={t.id} className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => isAdmin && setForm({ pic: t.pic, position: t.position, dept: t.dept, value: String(t.value) })} title={isAdmin ? 'Bấm để sửa' : undefined}>
+                <tr key={t.id} className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => canEditPic(t.pic) && setForm({ pic: t.pic, position: t.position, dept: t.dept, value: String(t.value) })} title={canEditPic(t.pic) ? 'Bấm để sửa' : undefined}>
                   <td className="px-3 py-2 font-semibold" data-no-i18n>{t.pic || 'Tất cả TA'}</td>
                   <td className="px-3 py-2" data-no-i18n>{t.position || '—'}</td>
                   <td className="px-3 py-2" data-no-i18n>{t.dept || '—'}</td>
@@ -120,11 +165,11 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
                       <span className="w-12 text-right" data-no-i18n>{t.pct === null ? '—' : `${t.pct}%`}</span>
                     </div>
                   </td>
-                  {isAdmin && (
+                  {canWrite && (
                     <td className="px-3 py-2 text-right">
-                      <button type="button" onClick={(e) => { e.stopPropagation(); if (window.confirm('Xóa target này?')) dataService.deleteTarget(t.id).then(load, (err) => setError(err instanceof Error ? err.message : 'Không xóa được.')); }} className="text-slate-500 hover:text-red-600" title="Xóa">
+                      {canEditPic(t.pic) && <button type="button" onClick={(e) => { e.stopPropagation(); if (window.confirm('Xóa target này?')) dataService.deleteTarget(t.id).then(load, (err) => setError(err instanceof Error ? err.message : 'Không xóa được.')); }} className="text-slate-500 hover:text-red-600" title="Xóa">
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </button>}
                     </td>
                   )}
                 </tr>
@@ -132,23 +177,50 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
             })}
             {rows.length === 0 && (
               <EmptyRow
-                colSpan={isAdmin ? 7 : 6}
+                colSpan={canWrite ? 7 : 6}
                 icon={Target}
                 title="Chưa có target cho kỳ này."
-                hint={isAdmin ? undefined : 'Admin sẽ nhập target cho kỳ này.'}
-                actions={isAdmin ? [{ label: 'Nhập target', onClick: () => document.getElementById('target-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }] : []}
+                hint={canWrite ? undefined : 'Admin sẽ nhập target cho kỳ này.'}
+                actions={canWrite ? [{ label: 'Nhập target', onClick: () => document.getElementById('target-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }] : []}
               />
             )}
           </tbody>
         </table>
       </div>
 
-      {isAdmin && (
+      {canWrite && type === 'week' && (
+        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h3 className="text-sm font-bold text-slate-900">Gợi ý target tuần từ FFM</h3>
+            <button type="button" onClick={suggest} className={BTN.primary}>Gợi ý từ FFM</button>
+            <span className="text-xs text-slate-500">Lấy tổng Needs của tuần trước trong FFM, chia 4 : 1 cho TA và Intern. Xem và sửa trước khi lưu.</span>
+          </div>
+          {sug && (
+            <div className="mt-3">
+              <p className="text-xs text-slate-600 mb-2">{sugInfo}</p>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                {sug.map((r, i) => (
+                  <label key={r.pic} className="flex items-center gap-2 text-xs border border-slate-200 rounded-lg px-2 py-1.5">
+                    <span className="flex-1 truncate" data-no-i18n>{r.pic}</span>
+                    <input type="number" min={0} value={r.value} onChange={(e) => setSug(sug.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} className="w-16 h-8 px-2 text-sm border border-[#D5DBE6] rounded-md text-right" />
+                  </label>
+                ))}
+              </div>
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={saveSuggestion} className={BTN.primary}>Lưu target cho {sug.length} người</button>
+                <button type="button" onClick={() => setSug(null)} className={BTN.outline}>Bỏ</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {canWrite && (
         <div id="target-form" data-tour="tgt-form" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
           <h3 className="text-sm font-bold text-slate-900 mb-2">Đặt target cho kỳ đang xem</h3>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
             <select value={form.pic} onChange={(e) => setForm({ ...form, pic: e.target.value })} className={input}>
-              <option value="">Tất cả TA</option>
+              {isAdmin && <option value="">Tất cả TA</option>}
               {pics.map((p) => <option key={p}>{p}</option>)}
             </select>
             <select value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} className={input}>
