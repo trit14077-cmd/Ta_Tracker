@@ -1,246 +1,485 @@
-// Tab "Hướng dẫn": ai đăng nhập cũng đọc được. Mỗi tab của app có: làm được việc gì (bấm mở từng bước)
-// và dữ liệu đi từ đâu đến đâu. Nội dung nằm trong guide/guide.vi.json (chỉ tiếng Việt, người soạn sửa không cần đụng code).
-import React, { useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, Cloud, Database, Eye, Globe, LifeBuoy, Search, Server, ShieldCheck, User } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { BTN } from './ui.tsx';
+// Tab Hướng dẫn (Trung tâm hướng dẫn), riêng với tab Help / Góp ý (báo lỗi, góp ý).
+// Bốn phần: Bắt đầu, Hướng dẫn tương tác (chỉ vào màn hình thật), Thư viện bài viết, Hỏi đáp.
+// Nội dung nằm ở guide/*.json (chỉ tiếng Việt); phần chữ cố định của giao diện có bản tiếng Anh ở i18nNew.ts.
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, LifeBuoy, PlayCircle, Search, HelpCircle } from 'lucide-react';
+import { BTN, SEG, segBtn } from './ui.tsx';
+import { useTour } from './GuideTour.tsx';
 import type { UserProfile } from '../services/authService.ts';
-import guide from '../guide/guide.vi.json';
+import {
+  ARTICLES, CATEGORIES, CHECKLIST, FAQS, TAB_GROUPS, TAB_GUIDES, TOURS, UPDATED,
+  articleById, search, tourById, type Article, type Block, type TabGuide,
+} from '../guide/content.ts';
+import { markArticleRead, setVote, toggleChecked, useProgress } from '../guide/progress.ts';
 
-type Job = { title: string; desc: string; steps?: string[]; warn?: string };
-type GuideTab = { id: string; group: number; who: 'all' | 'admin'; whoText: string; purpose: string; jobs: Job[]; flow: string[]; timeline?: { title: string; desc: string }[] };
-const GROUPS = guide.groups as string[];
-const TABS = guide.tabs as GuideTab[];
-
-const FLOW_STAGES: { label: string; icon: LucideIcon }[] = [
-  { label: 'Bạn nhập', icon: User },
-  { label: 'Hệ thống kiểm tra', icon: ShieldCheck },
-  { label: 'Lưu tại', icon: Database },
-  { label: 'Ai xem', icon: Eye },
-];
-const FLOW_TECH = [
-  'Trình duyệt chạy giao diện.',
-  'Cloudflare Pages phát giao diện và chuyển lệnh sang máy chủ riêng.',
-  'Caddy giữ HTTPS, GoTrue kiểm tra đăng nhập, PostgREST gọi hàm database.',
-  'Bảng trong Postgres, quyền được kiểm tra ở database. Sao lưu mỗi đêm.',
-];
-const SYSTEM: { title: string; text: string; tech: string; icon: LucideIcon }[] = [
-  { title: 'Bạn thao tác', text: 'Bấm nút trên màn hình.', tech: 'Trình duyệt chạy giao diện.', icon: User },
-  { title: 'Trang web', text: 'Giao diện TA Tracker.', tech: 'Cloudflare Pages và proxy.', icon: Globe },
-  { title: 'Máy chủ riêng', text: 'Kiểm tra bạn là ai và được làm gì.', tech: 'Caddy, GoTrue, PostgREST, các hàm Deno.', icon: Server },
-  { title: 'Cơ sở dữ liệu', text: 'Nơi lưu toàn bộ hồ sơ.', tech: 'Postgres.', icon: Database },
-  { title: 'Sao lưu', text: 'Mỗi đêm có một bản dự phòng.', tech: 'Cloud Storage.', icon: Cloud },
-];
-const POPULAR: { tab: string; label: string; hint: string }[] = [
-  { tab: 'candidates', label: 'Thêm ứng viên mới', hint: 'Tab Ứng viên' },
-  { tab: 'follow_wd', label: 'Tick checklist WD', hint: 'Tab Theo dõi WD' },
-  { tab: 'bonus', label: 'Xem bonus của tôi', hint: 'Tab Bonus' },
-  { tab: 'reports', label: 'Xem báo cáo', hint: 'Tab Báo cáo' },
-  { tab: 'help', label: 'Báo lỗi hoặc góp ý', hint: 'Tab Help / Góp ý' },
+type Section = 'start' | 'tutorials' | 'kb' | 'faq';
+const SECTIONS: { id: Section; label: string; icon: React.ElementType }[] = [
+  { id: 'start', label: 'Bắt đầu', icon: Check },
+  { id: 'tutorials', label: 'Hướng dẫn tương tác', icon: PlayCircle },
+  { id: 'kb', label: 'Thư viện bài viết', icon: BookOpen },
+  { id: 'faq', label: 'Hỏi đáp', icon: HelpCircle },
 ];
 
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 const CARD = 'bg-white rounded-xl border border-[#E6EAF1] shadow-sm';
+const KIND_LABEL = { article: 'Bài viết', tour: 'Hướng dẫn', faq: 'Hỏi đáp', tab: 'Tab' } as const;
 
-const FlowRow: React.FC<{ nodes: { title: string; text: string; tech: string; icon: LucideIcon }[]; tech: boolean }> = ({ nodes, tech }) => (
-  <ol className="grid gap-5 sm:gap-0" style={{ gridTemplateColumns: `repeat(${nodes.length}, minmax(0, 1fr))` }}>
-    {nodes.map((n, i) => (
-      <li key={n.title} className="relative text-center px-2 max-sm:col-span-full max-sm:flex max-sm:gap-3 max-sm:text-left">
-        {i < nodes.length - 1 && <span aria-hidden="true" className="max-sm:hidden absolute top-[30px] left-[calc(50%+38px)] right-[calc(-50%+38px)] h-0.5 bg-[#10205E]/25" />}
-        {i < nodes.length - 1 && <ArrowRight aria-hidden="true" className="max-sm:hidden absolute top-[22px] right-[calc(-50%+22px)] w-4 h-4 text-[#10205E]/60" />}
-        <span className="relative mx-auto max-sm:mx-0 mb-2 w-[60px] h-[60px] shrink-0 rounded-full bg-[#EEF2FF] text-[#10205E] ring-2 ring-[#10205E]/30 grid place-items-center">
-          <n.icon className="w-6 h-6" />
-        </span>
-        <span className="block">
-          <b className="block text-[15px] text-slate-900">{n.title}</b>
-          <span className="block text-sm text-slate-600 leading-snug mt-0.5">{n.text}</span>
-          {tech && <span className="block mt-2 text-xs text-slate-700 bg-slate-100 rounded-md px-2 py-1 text-left">{n.tech}</span>}
-        </span>
-      </li>
-    ))}
-  </ol>
-);
+const scrollTop = () => {
+  document.querySelector('.app-main')?.scrollTo({ top: 0 });
+  window.scrollTo({ top: 0 });
+};
 
-const TechToggle: React.FC<{ on: boolean; set: (v: boolean) => void }> = ({ on, set }) => (
-  <button type="button" aria-pressed={on} onClick={() => set(!on)} className={`text-xs font-semibold rounded-full border px-3 py-1 ${on ? 'bg-[#10205E] text-white border-[#10205E]' : 'bg-white text-slate-600 border-[#D5DBE6]'}`}>
-    {on ? 'Chi tiết kỹ thuật: đang bật' : 'Chi tiết kỹ thuật: tắt'}
-  </button>
-);
-
-const JobItem: React.FC<{ job: Job; n: number }> = ({ job, n }) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className={`${CARD} overflow-hidden`}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="w-full flex items-center gap-3 px-4 py-3.5 text-left">
-        <span className="w-7 h-7 shrink-0 rounded-full bg-[#EEF2FF] text-[#10205E] text-sm font-bold grid place-items-center">{n}</span>
-        <span className="min-w-0 flex-1">
-          <b className="block text-[15px] text-slate-900">{job.title}</b>
-          <span className="block text-sm text-slate-600">{job.desc}</span>
-        </span>
-        <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && (
-        <div className="px-4 pb-4 pl-[3.75rem]">
-          {job.steps ? (
-            <ol className="space-y-2">
-              {job.steps.map((s, i) => (
-                <li key={s} className="flex gap-2.5 text-[14.5px] text-slate-800">
-                  <span className="w-6 h-6 shrink-0 rounded-full bg-[#10205E] text-white text-xs font-bold grid place-items-center mt-0.5">{i + 1}</span>
-                  <span>{s}</span>
-                </li>
+const BlockView: React.FC<{ block: Block; anchor?: string }> = ({ block, anchor }) => {
+  switch (block.type) {
+    case 'p':
+      return <p className="text-sm leading-relaxed text-slate-700">{block.text}</p>;
+    case 'h2':
+      return <h2 id={anchor} className="pt-3 text-base font-bold text-[#10205E] scroll-mt-4">{block.text}</h2>;
+    case 'steps':
+      return (
+        <ol className="space-y-2">
+          {block.items.map((it, i) => (
+            <li key={i} className="flex gap-3 text-sm leading-relaxed text-slate-700">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E8ECF8] text-[11px] font-bold text-[#10205E]">{i + 1}</span>
+              <span>{it}</span>
+            </li>
+          ))}
+        </ol>
+      );
+    case 'note':
+      return <p className="rounded-md border-l-4 border-amber-400 bg-amber-50 px-3 py-2 text-[13px] leading-relaxed text-amber-950">{block.text}</p>;
+    case 'info':
+      return <p className="rounded-md border-l-4 border-[#10205E] bg-[#F1F4FB] px-3 py-2 text-[13px] leading-relaxed text-slate-800">{block.text}</p>;
+    case 'table':
+      return (
+        <div className="overflow-x-auto rounded-lg border border-[#E6EAF1]">
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="bg-slate-50">
+                {block.rows[0].map((h, i) => <th key={i} className="px-3 py-2 text-left text-xs font-semibold text-[#56607F]">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.slice(1).map((r, i) => (
+                <tr key={i} className="border-t border-[#EEF1F6] align-top">
+                  {r.map((c, j) => <td key={j} className={`px-3 py-2 text-slate-700 ${j === 0 ? 'font-semibold text-slate-900' : ''}`}>{c}</td>)}
+                </tr>
               ))}
-            </ol>
-          ) : (
-            <p className="text-sm text-slate-600 bg-slate-50 rounded-lg px-3 py-2">Hướng dẫn từng bước cho việc này đang được soạn.</p>
+            </tbody>
+          </table>
+        </div>
+      );
+  }
+};
+
+export const GuideView: React.FC<{
+  user: UserProfile;
+  /** Tên các tab đang hiện trên menu của người dùng (id → tên). Tab không có ở đây thì không hướng dẫn. */
+  labels: Record<string, string>;
+  onOpenTab: (id: string) => void;
+}> = ({ user, labels, onOpenTab }) => {
+  const [section, setSection] = useState<Section>('start');
+  const [articleId, setArticleId] = useState<string | null>(null);
+  const [tabGuideId, setTabGuideId] = useState<string | null>(null);
+  const [faqFocus, setFaqFocus] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const progress = useProgress(user.username);
+  const { start } = useTour();
+  const tabLabel = (id: string) => labels[id] ?? id;
+  const visibleTabs = useMemo(() => TAB_GUIDES.filter((t) => labels[t.id]), [labels]);
+  const hits = useMemo(() => search(query, 8, tabLabel), [query, labels]);
+
+  const open = (s: Section, a: string | null = null, t: string | null = null) => {
+    setSection(s);
+    setArticleId(a);
+    setTabGuideId(t);
+    setQuery('');
+    scrollTop();
+  };
+  const runTour = (id: string, fromStart = false) => start(id, fromStart);
+
+  const onHit = (kind: (typeof hits)[number]['kind'], id: string) => {
+    if (kind === 'article') open('kb', id);
+    else if (kind === 'tour') open('tutorials');
+    else if (kind === 'tab') open('kb', null, id);
+    else {
+      setFaqFocus(id);
+      open('faq');
+    }
+  };
+
+  const checkDone = (c: (typeof CHECKLIST)[number]) =>
+    progress.checked.includes(c.id) || Boolean(c.tour && progress.tours[c.tour]?.done) || Boolean(c.article && progress.articles.includes(c.article));
+  const doneCount = CHECKLIST.filter(checkDone).length;
+
+  return (
+    <div className="space-y-4">
+      {/* Tìm kiếm + chọn phần */}
+      <div className={`${CARD} p-4 space-y-3`}>
+        <div className="relative max-w-xl">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+            placeholder="Tìm: nhập ứng viên, lưu không được, bước tuyển..."
+            aria-label="Tìm hướng dẫn"
+            className="h-10 w-full rounded-lg border border-[#D5DBE6] bg-white pl-9 pr-3 text-[13px] focus:border-[#10205E] focus:outline-none"
+          />
+          {query.trim() !== '' && (
+            <div className="absolute left-0 right-0 top-11 z-20 overflow-hidden rounded-lg border border-[#D5DBE6] bg-white shadow-lg">
+              {hits.length === 0 ? (
+                <div className="px-3 py-3 text-[13px] text-slate-500">Không thấy kết quả. Thử từ khác, hoặc gửi câu hỏi ở tab Help / Góp ý.</div>
+              ) : (
+                hits.map((h) => (
+                  <button key={`${h.kind}:${h.id}`} type="button" onClick={() => onHit(h.kind, h.id)} className="flex w-full items-start gap-3 border-b border-[#EEF1F6] px-3 py-2 text-left last:border-0 hover:bg-slate-50">
+                    <span className="mt-0.5 shrink-0 rounded bg-[#E8ECF8] px-1.5 py-0.5 text-[10px] font-bold text-[#10205E]">{KIND_LABEL[h.kind]}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[13px] font-semibold text-slate-900">{h.title}</span>
+                      <span className="block truncate text-xs text-slate-500">{h.hint}</span>
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
           )}
-          {job.warn && <p className="mt-3 text-sm bg-amber-50 border-l-4 border-amber-500 rounded-md px-3 py-2 text-amber-900">{job.warn}</p>}
         </div>
-      )}
-    </div>
-  );
-};
-
-const TabGuide: React.FC<{ tab: GuideTab; label: string; tech: boolean; setTech: (v: boolean) => void; onOpenTab: (id: string) => void; prev?: string; next?: string; go: (id: string) => void; labelOf: (id: string) => string }> = ({ tab, label, tech, setTech, onOpenTab, prev, next, go, labelOf }) => {
-  const [voted, setVoted] = useState<'' | 'yes' | 'no'>('');
-  const nodes = FLOW_STAGES.map((s, i) => ({ title: s.label, text: tab.flow[i] ?? '', tech: FLOW_TECH[i], icon: s.icon }));
-  return (
-    <div className="space-y-6">
-      <div className={`${CARD} p-5 flex flex-wrap items-start gap-3`}>
-        <div className="min-w-0 flex-1">
-          <div className="text-xs text-slate-500 mb-1">{GROUPS[tab.group]}</div>
-          <h2 className="text-2xl font-bold text-slate-900">{label}</h2>
-          <p className="text-[15px] text-slate-600 mt-1 max-w-[62ch]">{tab.purpose}</p>
-          <span className={`inline-block mt-3 text-xs font-semibold rounded-full px-3 py-1 ${tab.who === 'admin' ? 'bg-red-50 text-red-800' : 'bg-[#EEF2FF] text-[#1e3a8a]'}`}>{tab.whoText}</span>
+        <div className={SEG} role="tablist">
+          {SECTIONS.map((s) => (
+            <button key={s.id} type="button" role="tab" aria-selected={section === s.id} className={segBtn(section === s.id)} onClick={() => open(s.id)}>
+              <s.icon className="h-3.5 w-3.5" />
+              {s.label}
+            </button>
+          ))}
         </div>
-        {tab.id !== 'guide' && <button type="button" className={BTN.primary} onClick={() => onOpenTab(tab.id)}>{`Mở tab ${label}`}</button>}
       </div>
 
-      <section>
-        <h3 className="text-lg font-bold text-slate-900">Làm được những việc gì</h3>
-        <p className="text-sm text-slate-600 mb-3">Bấm vào một việc để xem cách làm.</p>
-        <div className="space-y-2.5">{tab.jobs.map((j, i) => <JobItem key={j.title} job={j} n={i + 1} />)}</div>
-      </section>
-
-      <section>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <h3 className="text-lg font-bold text-slate-900">Dữ liệu đi từ đâu đến đâu</h3>
-            <p className="text-sm text-slate-600">Để biết thông tin bạn nhập được dùng thế nào và ai nhìn thấy nó.</p>
+      {section === 'start' && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className={`${CARD} p-5 lg:col-span-2`}>
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Mới dùng TA Tracker? Làm lần lượt 5 việc này</h3>
+                <p className="mt-0.5 text-[13px] text-slate-500">Mỗi việc chỉ vài phút. Tiến độ được nhớ trên trình duyệt này.</p>
+              </div>
+              <div className="shrink-0 text-xs font-semibold tabular-nums text-[#10205E]">{doneCount}/{CHECKLIST.length}</div>
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+              <div className="h-full rounded-full bg-[#10205E] transition-all" style={{ width: `${(doneCount / CHECKLIST.length) * 100}%` }} />
+            </div>
+            <ul className="mt-4 divide-y divide-[#EEF1F6]">
+              {CHECKLIST.map((c) => {
+                const done = checkDone(c);
+                return (
+                  <li key={c.id} className="flex items-center gap-3 py-2.5">
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={done}
+                      aria-label={c.text}
+                      onClick={() => toggleChecked(user.username, c.id)}
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${done ? 'border-[#10205E] bg-[#10205E] text-white' : 'border-[#B8C1D6] bg-white'}`}
+                    >
+                      {done && <Check className="h-3.5 w-3.5" />}
+                    </button>
+                    <span className={`flex-1 text-[13px] ${done ? 'text-slate-500 line-through' : 'text-slate-800'}`}>{c.text}</span>
+                    {c.tour && <button type="button" className={BTN.outlineSm} onClick={() => runTour(c.tour!)}>Làm thử</button>}
+                    {c.article && <button type="button" className={BTN.outlineSm} onClick={() => open('kb', c.article!)}>Đọc</button>}
+                    {c.tab && labels[c.tab] && <button type="button" className={BTN.outlineSm} onClick={() => onOpenTab(c.tab!)}>Mở tab</button>}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-          <TechToggle on={tech} set={setTech} />
+          <div className="space-y-4">
+            <div className={`${CARD} p-5`}>
+              <h3 className="text-base font-bold text-slate-900">Vai trò của bạn: {user.role === 'admin' ? 'Admin' : 'PIC'}</h3>
+              <p className="mt-1 text-[13px] leading-relaxed text-slate-700">
+                {user.role === 'admin'
+                  ? 'Bạn xem và sửa được mọi hồ sơ, và dùng các tab Cài đặt như Nhập Excel, Drop-list, Không tuyển lại, Tài khoản.'
+                  : 'Bạn sửa được hồ sơ của mình và của các PIC đã ủy quyền cho bạn. Hồ sơ của PIC khác bạn chỉ xem.'}
+              </p>
+              <button type="button" className={`${BTN.outlineSm} mt-3`} onClick={() => open('kb', 'roles')}>Xem bảng quyền</button>
+            </div>
+            <div className={`${CARD} p-5`}>
+              <h3 className="text-base font-bold text-slate-900">Việc hay làm</h3>
+              <div className="mt-2 flex flex-col gap-1.5">
+                {['create', 'edit', 'stage'].map((id) => (
+                  <button key={id} type="button" onClick={() => runTour(id)} className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] font-semibold text-[#10205E] hover:bg-slate-50">
+                    {tourById(id)?.title}
+                    <PlayCircle className="h-4 w-4" />
+                  </button>
+                ))}
+                {labels.help && (
+                  <button type="button" onClick={() => onOpenTab('help')} className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] font-semibold text-[#10205E] hover:bg-slate-50">
+                    Báo lỗi hoặc góp ý
+                    <LifeBuoy className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
-        <div className={`${CARD} p-5`}><FlowRow nodes={nodes} tech={tech} /></div>
-      </section>
-
-      {tab.timeline && (
-        <section>
-          <h3 className="text-lg font-bold text-slate-900">Đi chi tiết một lượt gửi</h3>
-          <p className="text-sm text-slate-600 mb-3">Từ lúc bấm Gửi đến lúc Admin thấy.</p>
-          <ol className={`${CARD} p-5 space-y-3`}>
-            {tab.timeline.map((s, i) => (
-              <li key={s.title} className="flex gap-3">
-                <span className="w-7 h-7 shrink-0 rounded-full bg-[#10205E] text-white text-sm font-bold grid place-items-center">{i + 1}</span>
-                <span><b className="block text-[15px]">{s.title}</b><span className="text-sm text-slate-600">{s.desc}</span></span>
-              </li>
-            ))}
-          </ol>
-        </section>
       )}
 
-      <div className={`${CARD} p-4 flex flex-wrap items-center gap-3`}>
-        <b className="mr-auto text-[15px]">Bài này có giúp ích không?</b>
-        <button type="button" className={BTN.outline} onClick={() => setVoted('yes')}>Có</button>
-        <button type="button" className={BTN.outline} onClick={() => setVoted('no')}>Chưa rõ</button>
-        {voted === 'yes' && <span className="text-sm text-slate-600">Cảm ơn bạn!</span>}
-        {voted === 'no' && (
-          <span className="text-sm text-slate-600">
-            Hãy báo cho nhóm ở tab{' '}
-            <button type="button" className="text-[#10205E] font-semibold underline inline-flex items-center gap-1" onClick={() => onOpenTab('help')}><LifeBuoy className="w-3.5 h-3.5" />Help / Góp ý</button>
-            {' '}để bài được sửa.
-          </span>
-        )}
-      </div>
+      {section === 'tutorials' && (
+        <div className="space-y-3">
+          <p className="text-[13px] leading-relaxed text-slate-600">
+            Hướng dẫn tương tác chỉ thẳng vào nút và ô trên màn hình thật. Bạn vẫn bấm, gõ bình thường; hướng dẫn không tự sửa dữ liệu. Bấm Esc để thoát bất cứ lúc nào.
+          </p>
+          <div className="grid gap-3 md:grid-cols-2">
+            {TOURS.map((t) => {
+              const p = progress.tours[t.id];
+              const resuming = p && !p.done && p.step > 0;
+              return (
+                <div key={t.id} className={`${CARD} flex flex-col p-4`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">{t.title}</h3>
+                    {p?.done ? (
+                      <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Đã xong</span>
+                    ) : resuming ? (
+                      <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Đang dở</span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 flex-1 text-[13px] text-slate-600">{t.desc}</p>
+                  <div className="mt-1 text-xs text-slate-500">{t.steps.length} bước · khoảng {t.minutes} phút</div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" className={BTN.primarySm} onClick={() => runTour(t.id)}>{resuming ? 'Tiếp tục' : p?.done ? 'Làm lại' : 'Bắt đầu'}</button>
+                    {resuming && <button type="button" className={BTN.outlineSm} onClick={() => runTour(t.id, true)}>Từ đầu</button>}
+                    {t.article && <button type="button" className={BTN.outlineSm} onClick={() => open('kb', t.article!)}>Đọc bài</button>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
-      <div className="flex justify-between gap-2">
-        {prev ? <button type="button" className={BTN.outline} onClick={() => go(prev)}>{`← ${labelOf(prev)}`}</button> : <span />}
-        {next ? <button type="button" className={BTN.outline} onClick={() => go(next)}>{`${labelOf(next)} →`}</button> : <span />}
-      </div>
+      {section === 'kb' && (
+        <KnowledgeBase
+          user={user}
+          labels={labels}
+          visibleTabs={visibleTabs}
+          articleId={articleId}
+          tabGuideId={tabGuideId}
+          onOpen={open}
+          onOpenTab={onOpenTab}
+          onTour={runTour}
+        />
+      )}
+
+      {section === 'faq' && (
+        <div className="space-y-4">
+          {FAQS.map((g) => (
+            <div key={g.group} className={`${CARD} p-5`}>
+              <h3 className="text-sm font-bold text-[#10205E]">{g.group}</h3>
+              <div className="mt-2 divide-y divide-[#EEF1F6]">
+                {g.items.map((it, i) => {
+                  const k = `${g.group}#${i}`;
+                  return (
+                    <details key={`${k}:${faqFocus === k}`} open={faqFocus === k} className="group py-2.5">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[13px] font-semibold text-slate-900">
+                        {it.q}
+                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-90" />
+                      </summary>
+                      <p className="mt-2 text-[13px] leading-relaxed text-slate-700">{it.a}</p>
+                      {it.article && articleById(it.article) && (
+                        <button type="button" className="mt-2 text-xs font-semibold text-[#10205E] underline" onClick={() => open('kb', it.article!)}>
+                          Đọc bài: {articleById(it.article)!.title}
+                        </button>
+                      )}
+                    </details>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          {labels.help && (
+            <div className={`${CARD} flex flex-wrap items-center justify-between gap-3 p-4`}>
+              <div className="text-[13px] text-slate-700">Chưa thấy câu trả lời? Gửi câu hỏi hoặc báo lỗi để nhóm hỗ trợ xử lý.</div>
+              <button type="button" className={BTN.primarySm} onClick={() => onOpenTab('help')}>Mở Help / Góp ý</button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
 
-export const GuideView: React.FC<{ user: UserProfile; labels: Record<string, string>; onOpenTab: (id: string) => void }> = ({ user, labels, onOpenTab }) => {
-  const isAdmin = user.role === 'admin';
-  const [cur, setCur] = useState<string>('');
-  const [q, setQ] = useState('');
-  const [tech, setTech] = useState(false);
-  const labelOf = (id: string) => labels[id] ?? id;
-  const visible = useMemo(() => TABS.filter((t) => isAdmin || t.who !== 'admin'), [isAdmin]);
-  const list = useMemo(() => {
-    const f = fold(q.trim());
-    return f ? visible.filter((t) => fold(`${labels[t.id] ?? t.id} ${t.purpose} ${t.jobs.map((j) => `${j.title} ${j.desc}`).join(' ')}`).includes(f)) : visible;
-  }, [visible, q, labels]);
-  const idx = visible.findIndex((t) => t.id === cur);
-  const tab = idx >= 0 ? visible[idx] : undefined;
-  const go = (id: string) => { setCur(id); window.scrollTo({ top: 0 }); };
+const KnowledgeBase: React.FC<{
+  user: UserProfile;
+  labels: Record<string, string>;
+  visibleTabs: TabGuide[];
+  articleId: string | null;
+  tabGuideId: string | null;
+  onOpen: (s: Section, a?: string | null, t?: string | null) => void;
+  onOpenTab: (id: string) => void;
+  onTour: (id: string) => void;
+}> = ({ user, labels, visibleTabs, articleId, tabGuideId, onOpen, onOpenTab, onTour }) => {
+  const article = articleId ? articleById(articleId) : undefined;
+  const tabGuide = tabGuideId ? visibleTabs.find((t) => t.id === tabGuideId) : undefined;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)] items-start">
-      <aside className={`${CARD} p-3 lg:sticky lg:top-3 lg:max-h-[calc(100vh-24px)] lg:overflow-auto`}>
-        <label className="relative block mb-2">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm: thêm ứng viên, bonus..." aria-label="Tìm hướng dẫn" className="w-full h-10 pl-9 pr-3 rounded-lg border border-[#D5DBE6] text-sm focus:outline-none focus:border-[#10205E]" />
-        </label>
-        <button type="button" onClick={() => go('')} className={`w-full text-left px-3 py-2 rounded-lg text-sm ${!tab ? 'bg-[#10205E] text-white font-semibold' : 'text-slate-700 hover:bg-slate-100'}`}>Trang chủ hướng dẫn</button>
-        {GROUPS.map((g, gi) => {
-          const items = list.filter((t) => t.group === gi);
+    <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
+      <nav className={`${CARD} h-fit p-3 text-[13px]`} aria-label="Danh mục bài viết">
+        <button type="button" onClick={() => onOpen('kb')} className={`mb-2 w-full rounded-md px-2 py-1.5 text-left font-semibold ${!article && !tabGuide ? 'bg-[#E8ECF8] text-[#10205E]' : 'text-slate-700 hover:bg-slate-50'}`}>Tất cả bài viết</button>
+        {CATEGORIES.map((c) => (
+          <div key={c.id} className="mb-2">
+            <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-[#56607F]">{c.name}</div>
+            {ARTICLES.filter((a) => a.cat === c.id).map((a) => (
+              <button key={a.id} type="button" onClick={() => onOpen('kb', a.id)} className={`block w-full rounded-md px-2 py-1.5 text-left ${a.id === articleId ? 'bg-[#E8ECF8] font-semibold text-[#10205E]' : 'text-slate-700 hover:bg-slate-50'}`}>{a.title}</button>
+            ))}
+          </div>
+        ))}
+        <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-[#56607F]">Từng tab trong app</div>
+        {TAB_GROUPS.map((g, gi) => {
+          const items = visibleTabs.filter((t) => t.group === gi);
           if (!items.length) return null;
           return (
-            <div key={g} className="mt-3">
-              <div className="px-3 pb-1 text-[11px] uppercase tracking-wider font-semibold text-slate-500">{g}</div>
+            <div key={g} className="mb-1">
+              <div className="px-2 pt-1 text-[11px] text-slate-400">{g}</div>
               {items.map((t) => (
-                <button key={t.id} type="button" onClick={() => go(t.id)} className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center gap-2 ${cur === t.id ? 'bg-[#10205E] text-white font-semibold' : 'text-slate-700 hover:bg-slate-100'}`}>
-                  <span className="truncate">{labelOf(t.id)}</span>
-                  {t.who === 'admin' && <span className="ml-auto text-[10px] rounded-full bg-red-100 text-red-800 px-1.5">Admin</span>}
-                </button>
+                <button key={t.id} type="button" onClick={() => onOpen('kb', null, t.id)} className={`block w-full rounded-md px-2 py-1.5 text-left ${t.id === tabGuideId ? 'bg-[#E8ECF8] font-semibold text-[#10205E]' : 'text-slate-700 hover:bg-slate-50'}`}>{labels[t.id]}</button>
               ))}
             </div>
           );
         })}
-        {q && list.length === 0 && <p className="px-3 py-4 text-sm text-slate-500">Không thấy kết quả.</p>}
-      </aside>
+      </nav>
 
       <div className="min-w-0">
-        {tab ? (
-          <TabGuide tab={tab} label={labelOf(tab.id)} tech={tech} setTech={setTech} onOpenTab={onOpenTab} go={go} labelOf={labelOf}
-            prev={idx > 0 ? visible[idx - 1].id : undefined} next={idx < visible.length - 1 ? visible[idx + 1].id : undefined} />
+        {article ? (
+          <ArticleView user={user} article={article} onOpen={onOpen} onOpenTab={onOpenTab} onTour={onTour} />
+        ) : tabGuide ? (
+          <TabGuideView guide={tabGuide} title={labels[tabGuide.id]} onOpenTab={onOpenTab} />
         ) : (
-          <div className="space-y-7">
-            <section>
-              <h2 className="text-2xl font-bold text-slate-900">Bạn muốn làm gì?</h2>
-              <p className="text-[15px] text-slate-600 mb-3">Chọn một việc hay làm, hoặc gõ vào ô tìm kiếm bên trái.</p>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {POPULAR.filter((p) => visible.some((t) => t.id === p.tab)).map((p) => (
-                  <button key={p.label} type="button" onClick={() => go(p.tab)} className={`${CARD} p-4 text-left hover:border-[#10205E] transition-colors`}>
-                    <b className="block text-[15px] text-slate-900">{p.label}</b>
-                    <span className="text-sm text-slate-600">{p.hint}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-            <section>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900">Hệ thống chạy thế nào?</h3>
-                  <p className="text-sm text-slate-600">Ví dụ: bạn bấm Lưu hồ sơ.</p>
-                </div>
-                <TechToggle on={tech} set={setTech} />
-              </div>
-              <div className={`${CARD} p-5`}><FlowRow nodes={SYSTEM} tech={tech} /></div>
-            </section>
+          <div className="grid gap-3 md:grid-cols-2">
+            {ARTICLES.map((a) => (
+              <button key={a.id} type="button" onClick={() => onOpen('kb', a.id)} className={`${CARD} p-4 text-left hover:border-[#10205E]`}>
+                <div className="text-[11px] font-bold uppercase tracking-wide text-[#56607F]">{CATEGORIES.find((c) => c.id === a.cat)?.name}</div>
+                <div className="mt-0.5 text-sm font-bold text-slate-900">{a.title}</div>
+                <div className="mt-1 text-[13px] text-slate-600">{a.summary}</div>
+              </button>
+            ))}
           </div>
         )}
       </div>
     </div>
   );
 };
+
+const ArticleView: React.FC<{
+  user: UserProfile;
+  article: Article;
+  onOpen: (s: Section, a?: string | null, t?: string | null) => void;
+  onOpenTab: (id: string) => void;
+  onTour: (id: string) => void;
+}> = ({ user, article, onOpen, onOpenTab, onTour }) => {
+  const progress = useProgress(user.username);
+  const idx = ARTICLES.findIndex((a) => a.id === article.id);
+  const prev = ARTICLES[idx - 1];
+  const nextA = ARTICLES[idx + 1];
+  const h2s = article.blocks.map((b, i) => ({ b, i })).filter((x) => x.b.type === 'h2');
+  const vote = progress.votes[article.id];
+
+  useEffect(() => {
+    markArticleRead(user.username, article.id);
+  }, [user.username, article.id]);
+
+  return (
+    <div className="grid gap-4 xl:grid-cols-[1fr_200px]">
+      <article className={`${CARD} min-w-0 space-y-3 p-5 md:p-6`}>
+        <div className="text-xs text-slate-500">
+          {CATEGORIES.find((c) => c.id === article.cat)?.name} · Cập nhật lần cuối: {UPDATED}
+        </div>
+        <h2 className="text-xl font-extrabold tracking-tight text-slate-900">{article.title}</h2>
+        {article.tour && tourById(article.tour) && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#D5DBE6] bg-[#F1F4FB] px-3 py-2.5">
+            <PlayCircle className="h-5 w-5 shrink-0 text-[#10205E]" />
+            <span className="flex-1 text-[13px] text-slate-800">Muốn làm thử trên màn hình thật? Có hướng dẫn tương tác cho bài này.</span>
+            <button type="button" className={BTN.primarySm} onClick={() => onTour(article.tour!)}>Làm thử</button>
+          </div>
+        )}
+        {article.blocks.map((b, i) => <BlockView key={i} block={b} anchor={`art-h2-${i}`} />)}
+
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#EEF1F6] pt-4 text-[13px] text-slate-700">
+          <span className="font-semibold">Bài này có giúp ích không?</span>
+          <button type="button" className={vote === 'yes' ? `${BTN.outlineSm} !border-[#10205E] !bg-[#E8ECF8]` : BTN.outlineSm} onClick={() => setVote(user.username, article.id, 'yes')}>Có</button>
+          <button type="button" className={vote === 'no' ? `${BTN.outlineSm} !border-[#10205E] !bg-[#E8ECF8]` : BTN.outlineSm} onClick={() => setVote(user.username, article.id, 'no')}>Chưa rõ</button>
+          {vote === 'yes' && <span className="text-emerald-700">Cảm ơn bạn!</span>}
+          {vote === 'no' && (
+            <span>
+              Hãy hỏi ở <button type="button" className="font-semibold text-[#10205E] underline" onClick={() => onOpenTab('help')}>Help / Góp ý</button> để chúng tôi sửa bài.
+            </span>
+          )}
+        </div>
+
+        {article.related.length > 0 && (
+          <div className="pt-2">
+            <div className="text-xs font-bold uppercase tracking-wide text-[#56607F]">Bài liên quan</div>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {article.related.map((id) => articleById(id)).filter((a): a is Article => Boolean(a)).map((a) => (
+                <button key={a.id} type="button" className={BTN.outlineSm} onClick={() => onOpen('kb', a.id)}>{a.title}</button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="flex justify-between gap-3 pt-2">
+          {prev ? <button type="button" className={BTN.outlineSm} onClick={() => onOpen('kb', prev.id)}><ArrowLeft className="h-3.5 w-3.5" />{prev.title}</button> : <span />}
+          {nextA ? <button type="button" className={BTN.outlineSm} onClick={() => onOpen('kb', nextA.id)}>{nextA.title}<ArrowRight className="h-3.5 w-3.5" /></button> : <span />}
+        </div>
+      </article>
+
+      {h2s.length > 1 && (
+        <aside className="hidden xl:block">
+          <div className={`${CARD} sticky top-4 p-3 text-[13px]`}>
+            <div className="px-1 pb-1 text-[11px] font-bold uppercase tracking-wide text-[#56607F]">Trong bài này</div>
+            {h2s.map(({ b, i }) => (
+              <button key={i} type="button" className="block w-full rounded px-1 py-1 text-left text-slate-700 hover:bg-slate-50" onClick={() => document.getElementById(`art-h2-${i}`)?.scrollIntoView({ behavior: 'smooth' })}>
+                {(b as { text: string }).text}
+              </button>
+            ))}
+          </div>
+        </aside>
+      )}
+    </div>
+  );
+};
+
+const FLOW_LABELS = ['Bạn nhập', 'Hệ thống kiểm tra', 'Lưu tại', 'Ai xem'];
+
+const TabGuideView: React.FC<{ guide: TabGuide; title: string; onOpenTab: (id: string) => void }> = ({ guide, title, onOpenTab }) => (
+  <article className={`${CARD} space-y-4 p-5 md:p-6`}>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <div className="text-xs text-slate-500">Tab · {guide.whoText}</div>
+        <h2 className="text-xl font-extrabold tracking-tight text-slate-900">{title}</h2>
+        <p className="mt-1 text-[13px] text-slate-600">{guide.purpose}</p>
+      </div>
+      {guide.id !== 'guide' && <button type="button" className={BTN.primarySm} onClick={() => onOpenTab(guide.id)}>Mở tab</button>}
+    </div>
+    <div>
+      <h3 className="text-sm font-bold text-[#10205E]">Làm được những việc gì</h3>
+      <ul className="mt-2 space-y-3">
+        {guide.jobs.map((j) => (
+          <li key={j.title}>
+            <div className="text-[13px] font-semibold text-slate-900">{j.title}</div>
+            <div className="text-[13px] text-slate-600">{j.desc}</div>
+            {j.steps && <div className="mt-1.5"><BlockView block={{ type: 'steps', items: j.steps }} /></div>}
+            {j.warn && <div className="mt-1.5"><BlockView block={{ type: 'note', text: j.warn }} /></div>}
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div>
+      <h3 className="text-sm font-bold text-[#10205E]">Dữ liệu đi từ đâu đến đâu</h3>
+      <dl className="mt-2 divide-y divide-[#EEF1F6] rounded-lg border border-[#E6EAF1] text-[13px]">
+        {FLOW_LABELS.map((l, i) => (
+          <div key={l} className="grid grid-cols-[130px_1fr] gap-3 px-3 py-2">
+            <dt className="font-semibold text-slate-900">{l}</dt>
+            <dd className="text-slate-700">{guide.flow[i]}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </article>
+);

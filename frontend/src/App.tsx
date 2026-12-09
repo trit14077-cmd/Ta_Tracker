@@ -47,6 +47,7 @@ import { HiringOperationView } from './components/HiringOperationView.tsx';
 import { HiringRequestsView } from './components/HiringRequestsView.tsx';
 import { FeedbackView } from './components/FeedbackView.tsx';
 import { GuideView } from './components/GuideView.tsx';
+import { GuideTourProvider } from './components/GuideTour.tsx';
 import { HrProfilesView } from './components/HrProfilesView.tsx';
 import { CtvView } from './components/CtvView.tsx';
 import { FfmView } from './components/FfmView.tsx';
@@ -638,6 +639,7 @@ export default function App() {
 
         <HeroKpiContext.Provider value={setHeroKpis}>
         <HeroSlotContext.Provider value={heroSlot}>
+        <GuideTourProvider userKey={user.username} activeTab={activeTab} onOpenTab={(id) => setActiveTab(id as NavTab)}>
         <main className="app-main flex-1 p-3 md:p-6 overflow-y-auto">
           {activeTab !== 'overview' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} filled={heroFilled} />}
           {activeTab === 'overview' ? (
@@ -779,6 +781,7 @@ export default function App() {
             </div>
           )}
         </main>
+        </GuideTourProvider>
         </HeroSlotContext.Provider>
         </HeroKpiContext.Provider>
       </div>
