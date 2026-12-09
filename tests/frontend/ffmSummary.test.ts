@@ -32,3 +32,33 @@ describe('buildSummary', () => {
   });
   it('không có dữ liệu thì không có dòng', () => expect(buildSummary([], ['15'], 'region')).toEqual([]));
 });
+
+import { buildMonthly } from '../../shared/ffmSummary.ts';
+import type { FfmMonthly } from '../../shared/ffm.ts';
+
+describe('buildMonthly (RPV2)', () => {
+  const m = (month: number, dept: string, region: string, ap: number, request: number | null, actual: number | null, ffm_rq: number | null): FfmMonthly =>
+    ({ month, dept, region, ap, request, actual, ffm_rq });
+  const data = [
+    m(1, 'Retail', 'North', 100, 80, 72, 0.9), m(2, 'Retail', 'North', 100, 80, 80, 1),
+    m(1, 'Retail', 'South', 50, 40, 30, 0.75), m(2, 'Retail', 'South', 50, 40, 40, 1),
+    m(1, 'FMCG', 'North', 20, 20, 20, 1), m(2, 'FMCG', 'North', 20, null, null, null),
+  ];
+  it('có dòng tổng Dept và toàn quốc, AP không cộng lặp theo tháng', () => {
+    const { months, rows } = buildMonthly(data);
+    expect(months).toEqual([1, 2]);
+    expect(rows.map((r) => r.kind)).toEqual(['row', 'row', 'dept', 'row', 'dept', 'grand']);
+    const retail = rows.find((r) => r.kind === 'dept' && r.dept === 'Retail')!;
+    expect(retail.ap).toBe(150);
+    expect(retail.byMonth[1]).toMatchObject({ request: 120, actual: 102 });
+    expect(retail.byMonth[1].ffmRq).toBeCloseTo(0.85);
+    const grand = rows[rows.length - 1];
+    expect(grand.ap).toBe(170);
+    expect(grand.byMonth[1].request).toBe(140);
+  });
+  it('tháng không có số thì để trống, không thành 0', () => {
+    const fm = buildMonthly(data).rows.find((r) => r.kind === 'dept' && r.dept === 'FMCG')!;
+    expect(fm.byMonth[2]).toEqual({ request: null, actual: null, ffmRq: null });
+  });
+  it('lọc theo dept', () => expect(buildMonthly(data, { dept: 'FMCG' }).rows.map((r) => r.kind)).toEqual(['row', 'dept', 'grand']));
+});

@@ -13,7 +13,7 @@ import {
   type FfmWeekField, type FfmWeekValues,
 } from '../../../shared/ffm.ts';
 import { FFM_REGIONS, validateNewSite } from '../../../shared/ffmSites.ts';
-import { buildSummary, type SummaryRow } from '../../../shared/ffmSummary.ts';
+import { buildMonthly, buildSummary, type SummaryRow } from '../../../shared/ffmSummary.ts';
 import {
   applyPositionPatch, positionPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
 } from '../../../shared/ffmEdit.ts';
@@ -454,42 +454,44 @@ function Rpv2Table({ monthly, filter, editable, onEdit }: {
   monthly: FfmMonthly[]; filter: FfmFilter; editable: boolean;
   onEdit: (dept: string, region: string, month: number, field: 'ap' | 'ffm_rq', raw: string) => void;
 }) {
-  const months = [...new Set(monthly.map((m) => m.month))].sort((a, b) => a - b);
-  const rows = new Map<string, FfmMonthly[]>();
-  for (const m of monthly) {
-    if (filter.dept && m.dept !== filter.dept) continue;
-    if (filter.region && m.region !== filter.region) continue;
-    const k = `${m.dept}|${m.region}`;
-    rows.set(k, [...(rows.get(k) ?? []), m]);
-  }
+  const { months, rows } = buildMonthly(monthly, filter);
   const label = (m: number) => `T${m}`;
   return (
     <div className={`${card} overflow-auto`}>
       <table className="min-w-full">
         <thead>
           <tr>
-            <th className={th}>Dept</th>
-            <th className={th}>Region</th>
-            <th className={th}>AP</th>
-            {months.map((m) => <th key={m} className={`${th} text-right`} colSpan={1}>{label(m)} FFM/RQ</th>)}
+            <th className={th} rowSpan={2}>Dept</th>
+            <th className={th} rowSpan={2}>Region</th>
+            <th className={`${th} text-right`} rowSpan={2}>AP</th>
+            {months.map((m) => <th key={m} className={`${th} text-center border-l border-slate-200`} colSpan={3}>{label(m)}</th>)}
+          </tr>
+          <tr>
+            {months.flatMap((m) => ['Request', 'Actual', 'FFM/RQ'].map((c, i) => <th key={`${m}-${c}`} className={`${th} text-right ${i === 0 ? 'border-l border-slate-200' : ''}`}>{c}</th>))}
           </tr>
         </thead>
         <tbody>
-          {[...rows.entries()].map(([k, list]) => {
-            const [dept, region] = k.split('|');
-            const byMonth = new Map(list.map((x) => [x.month, x]));
+          {rows.map((r, i) => {
+            const total = r.kind !== 'row';
             return (
-              <tr key={k} className="hover:bg-slate-50">
-                <td className={td}>{dept}</td>
-                <td className={td}>{region}</td>
-                <EditCell className={`${td} text-right`} editable={editable} display={list[0]?.ap ?? '—'}
-                  initial={numText(list[0]?.ap ?? null)}
-                  onCommit={(raw) => months.forEach((mo) => { if (byMonth.has(mo)) onEdit(dept, region, mo, 'ap', raw); })} />
+              <tr key={i} className={`hover:bg-slate-100 ${total ? 'font-semibold bg-slate-50' : ''}`}>
+                <td className={td}>{r.kind === 'grand' ? 'Tổng toàn quốc' : r.kind === 'dept' ? `Tổng ${r.dept}` : r.dept}</td>
+                <td className={td}>{r.region}</td>
+                {r.kind === 'row' ? (
+                  <EditCell className={`${td} text-right`} editable={editable} display={r.ap}
+                    initial={numText(r.ap)}
+                    onCommit={(raw) => months.forEach((mo) => onEdit(r.dept, r.region, mo, 'ap', raw))} />
+                ) : (
+                  <td className={`${td} text-right`}>{r.ap}</td>
+                )}
                 {months.map((m) => {
-                  const v = byMonth.get(m)?.ffm_rq ?? null;
+                  const c = r.byMonth[m];
                   return (
-                    <EditCell key={m} className={`${td} text-right ${toneClass[ffmTone(v)]}`} editable={false} display={pct(v)}
-                      initial={pctText(v)} onCommit={(raw) => onEdit(dept, region, m, 'ffm_rq', raw)} />
+                    <React.Fragment key={m}>
+                      <td className={`${td} text-right border-l border-slate-100`}>{num(c?.request)}</td>
+                      <td className={`${td} text-right`}>{num(c?.actual)}</td>
+                      <td className={`${td} text-right ${toneClass[ffmTone(c?.ffmRq ?? null)]}`}>{pct(c?.ffmRq ?? null)}</td>
+                    </React.Fragment>
                   );
                 })}
               </tr>
