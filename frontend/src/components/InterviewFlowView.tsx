@@ -3,7 +3,7 @@
 //  - Trong một luồng: "Quy trình" (sơ đồ swimlane + khung chi tiết bước) và "Interview Matrix" (ma trận của luồng đó).
 // Mọi tài khoản xem được; chỉ admin sửa (thêm, sửa, ẩn, xóa, đổi thứ tự bước; thêm/sửa/xóa/dán ma trận từ Google Sheets).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, ExternalLink, EyeOff, Link2, Paperclip, Pencil, Plus, Trash2, Upload, UserCog, Workflow, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, ExternalLink, EyeOff, Link2, Paperclip, Pencil, Lock, Plus, Table2, Trash2, Upload, UserCog, Workflow, X } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
 import type { UserProfile } from '../services/authService.ts';
 import { interviewFlowService, type FlowStepInput } from '../services/interviewFlowService.ts';
@@ -16,6 +16,7 @@ import {
   METRIC_KEYS,
   METRIC_LABELS,
   PHASE_KEYS,
+  type PhaseKey,
   PHASE_LABELS,
   emptyMatrixInput,
   filterMatrix,
@@ -48,42 +49,64 @@ const NoticeBar: React.FC<{ n: Notice }> = ({ n }) =>
   n ? <div className={`text-xs rounded-md px-3 py-2 ${n.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{n.text}</div> : null;
 
 // ------------------------------------------------------------------ Màn chọn luồng
-const FLOW_ACCENT: Record<string, string> = { VH: '#2563eb', BO: '#7c3aed' };
+const FLOW_ACCENT: Record<string, string> = { VH: '#1034A6', BO: '#EA6A12' };
 
 const FlowHome: React.FC<{ data: FlowData; onOpen: (flow: string, tab: Tab) => void }> = ({ data, onOpen }) => (
-  <div className="max-w-3xl mx-auto space-y-4 py-2">
+  <div className="max-w-4xl mx-auto space-y-5 py-2">
     <p className="text-sm text-slate-600">Chọn luồng để xem sơ đồ quy trình tuyển dụng và ma trận phỏng vấn.</p>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {Object.entries(FLOW_LABELS).map(([code, label]) => {
-        const nSteps = data.steps.filter((s) => s.flow === code && s.active).length;
+        const steps = data.steps.filter((s) => s.flow === code && s.active);
+        const nSteps = steps.length;
         const nRows = data.matrix.filter((r) => r.flow === code && r.active).length;
         const accent = FLOW_ACCENT[code] ?? '#475569';
+        const phases = ([...PHASE_KEYS, ''] as PhaseKey[])
+          .map((k) => ({ k, n: steps.filter((s) => s.phase === k).length }))
+          .filter((p) => p.n > 0);
         return (
-          <div key={code} className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-            <div className="h-1.5" style={{ background: accent }} />
-            <div className="p-5 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg text-white text-sm font-bold flex items-center justify-center" style={{ background: accent }}>{code}</div>
-                <div className="text-sm font-semibold text-slate-800">{label}</div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg bg-slate-50 px-3 py-2">
-                  <div className="text-xl font-semibold text-slate-800 leading-tight">{nSteps}</div>
-                  <div className="text-xs text-slate-500">Bước</div>
-                </div>
-                <div className="rounded-lg bg-slate-50 px-3 py-2">
-                  <div className="text-xl font-semibold text-slate-800 leading-tight">{nRows}</div>
-                  <div className="text-xs text-slate-500">Vị trí</div>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button data-tour="flow-open" className={`${btnPrimary} flex-1 justify-center py-2`} onClick={() => onOpen(code, 'flow')}>Xem sơ đồ</button>
-                <button className={`${btnGhost} flex-1 justify-center py-2`} onClick={() => onOpen(code, 'matrix')}>Interview Matrix</button>
-              </div>
+          <section key={code} className="bg-white border border-slate-200 rounded-lg p-5 hover:border-slate-300 transition-colors">
+            <div className="flex items-center gap-3">
+              <span className="px-2 py-1 rounded text-xs font-semibold text-white" style={{ background: accent }}>{code}</span>
+              <h2 className="text-sm font-semibold text-slate-900">{label}</h2>
             </div>
-          </div>
+            <dl className="mt-4 flex gap-8">
+              <div><dd className="text-2xl font-semibold text-slate-900 leading-none">{nSteps}</dd><dt className="mt-1 text-xs text-slate-500">Bước</dt></div>
+              <div><dd className="text-2xl font-semibold text-slate-900 leading-none">{nRows}</dd><dt className="mt-1 text-xs text-slate-500">Vị trí</dt></div>
+            </dl>
+            {phases.length > 0 && (
+              <div className="mt-4">
+                <div className="flex gap-0.5" role="img" aria-label={phases.map((p) => `${PHASE_LABELS[p.k]}: ${p.n}`).join(', ')}>
+                  {phases.map((p) => (
+                    <div key={p.k || 'none'} title={`${PHASE_LABELS[p.k]}: ${p.n}`} className="h-1.5 first:rounded-l last:rounded-r" style={{ flex: p.n, background: accent }} />
+                  ))}
+                </div>
+                <div className="mt-1.5 flex justify-between text-[11px] text-slate-500">
+                  <span>{PHASE_LABELS[phases[0].k]}</span>
+                  <span>{PHASE_LABELS[phases[phases.length - 1].k]}</span>
+                </div>
+              </div>
+            )}
+            <div className="mt-5 flex items-center gap-3">
+              <button data-tour="flow-open" className={`${btnPrimary} justify-center px-4`} onClick={() => onOpen(code, 'flow')}>Xem sơ đồ</button>
+              <button className="text-xs font-medium text-slate-700 hover:text-slate-900 hover:underline" onClick={() => onOpen(code, 'matrix')}>Interview Matrix</button>
+            </div>
+          </section>
         );
       })}
+    </div>
+    <div className="grid grid-cols-1 sm:grid-cols-3 border-t border-slate-200 pt-4 gap-4 sm:gap-0 sm:divide-x sm:divide-slate-200">
+      <div className="sm:pr-5 flex gap-2.5">
+        <Workflow size={16} className="mt-0.5 text-slate-400 shrink-0" />
+        <div><h3 className="text-xs font-semibold text-slate-800">Sơ đồ quy trình</h3><p className="mt-1 text-xs text-slate-500 leading-relaxed">Xem các bước theo từng làn. Bấm vào một bước để xem chi tiết.</p></div>
+      </div>
+      <div className="sm:px-5 flex gap-2.5">
+        <Table2 size={16} className="mt-0.5 text-slate-400 shrink-0" />
+        <div><h3 className="text-xs font-semibold text-slate-800">Interview Matrix</h3><p className="mt-1 text-xs text-slate-500 leading-relaxed">Bảng các vị trí và vòng phỏng vấn tương ứng.</p></div>
+      </div>
+      <div className="sm:pl-5 flex gap-2.5">
+        <Lock size={16} className="mt-0.5 text-slate-400 shrink-0" />
+        <div><h3 className="text-xs font-semibold text-slate-800">Quyền chỉnh sửa</h3><p className="mt-1 text-xs text-slate-500 leading-relaxed">Chỉ Admin được sửa. Các vai trò khác chỉ xem.</p></div>
+      </div>
     </div>
   </div>
 );
