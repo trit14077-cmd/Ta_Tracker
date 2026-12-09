@@ -35,6 +35,11 @@ export interface FfmMonthly {
   ffm_rq: number | null;
 }
 
+/** RPV2 theo từng DC (kho): cùng số liệu như FfmMonthly nhưng thêm tên DC. */
+export interface FfmMonthlyDc extends FfmMonthly {
+  dc: string;
+}
+
 export interface FfmTotals {
   ap: number;
   request: number;
@@ -126,6 +131,49 @@ export function parseRpv2Table(rows: string[][]): FfmMonthly[] {
         dept,
         region,
         ap,
+        request: numOrNull(parseFfmCell(row[m.start])),
+        actual: numOrNull(parseFfmCell(row[m.start + 1])),
+        ffm_rq: numOrNull(parseFfmCell(row[m.start + 2])),
+      });
+    }
+  }
+  return out;
+}
+
+// Tên khối trong tab rpv2 (dòng tiêu đề khối, ví dụ "AMBIENT FMCG") → tên Dept dùng trong app.
+const RPV2_BLOCK_DEPT: Record<string, string> = {
+  'AMBIENT FMCG': 'Ambient FMCG', 'AMBIENT RETAIL': 'Ambient Retail', COOLCHAIN: 'Cool Chain', 'COOL CHAIN': 'Cool Chain', 'HEAD OFFICE': 'Head Office',
+};
+
+/**
+ * Đọc các khối theo DC ở nửa dưới tab rpv2. Mỗi khối: một dòng tên khối (AMBIENT FMCG...) có nhãn "End Jan'26", một dòng tiêu đề
+ * (Region, DC, AP2026...), rồi các dòng DC. Cột Region chỉ ghi ở dòng đầu của mỗi vùng; dòng "Total ..." bị bỏ qua.
+ * Các tháng và vị trí cột lấy từ khối trên cùng, giống parseRpv2Table.
+ */
+export function parseRpv2DcTable(rows: string[][]): FfmMonthlyDc[] {
+  const labels = rows[1] ?? [];
+  const months: { start: number; month: number }[] = [];
+  labels.forEach((label, c) => {
+    const m = /End\s+([A-Za-z]{3})/.exec(label ?? '');
+    if (m && MONTHS[m[1].toLowerCase()]) months.push({ start: c, month: MONTHS[m[1].toLowerCase()] });
+  });
+  const out: FfmMonthlyDc[] = [];
+  let dept = '';
+  let region = '';
+  let skipHeader = false;
+  for (const row of rows.slice(3)) {
+    const first = (row[1] ?? '').trim();
+    const hasEnd = row.some((c) => /^End\s/.test((c ?? '').trim()));
+    if (hasEnd && RPV2_BLOCK_DEPT[first.toUpperCase()]) { dept = RPV2_BLOCK_DEPT[first.toUpperCase()]; region = ''; skipHeader = true; continue; }
+    if (!dept) continue;
+    if (skipHeader) { skipHeader = false; continue; }
+    if (first !== '' && !/^Total\s/.test(first)) region = first;
+    const dc = (row[2] ?? '').trim();
+    if (dc === '' || /^Total\s/.test(first) || region === '') continue;
+    const ap = numOrNull(parseFfmCell(row[3])) ?? 0;
+    for (const m of months) {
+      out.push({
+        month: m.month, dept, region, dc, ap,
         request: numOrNull(parseFfmCell(row[m.start])),
         actual: numOrNull(parseFfmCell(row[m.start + 1])),
         ffm_rq: numOrNull(parseFfmCell(row[m.start + 2])),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultWeek, distinctValues, ffmTone, filterPositions, isoWeek, parseFfmCell, parseFfmTable, parseFfmTsv,
-  parseRpv2Table, totalsByDept, totalsByDeptRegion, totalsForWeek, weeksWithActuals,
+  parseRpv2Table, parseRpv2DcTable, totalsByDept, totalsByDeptRegion, totalsForWeek, weeksWithActuals,
 } from '../../shared/ffm.ts';
 
 // Cấu trúc giống sheet thật: 7 cột gốc, mỗi tuần 14 cột (13 trường + 1 cột trống).
@@ -131,5 +131,39 @@ describe('parseFfmTsv', () => {
   it('tách ô bằng tab, bỏ dòng trống cuối', () => {
     expect(parseFfmTsv('a\tb\n1\t2\n\n')).toEqual([['a', 'b'], ['1', '2']]);
     expect(parseFfmTsv('a\r\nb')).toEqual([['a'], ['b']]);
+  });
+});
+
+describe('parseRpv2DcTable', () => {
+  const row = (...c: string[]) => ['', ...c];
+  const rows = [
+    [],
+    row('FULFILLMENT UPDATE_MoM', '', '', '', "End Jan'26", '', '', '', "End Feb'26"),
+    row('Dept', 'Region', 'AP2026', '', 'Request', 'Actual', 'FFM/RQ', '', 'Request', 'Actual', 'FFM/RQ'),
+    row('Ambient FMCG', 'Total North', '140', '', '120', '107', '89%', '', '129', '108', '84%'),
+    [],
+    row('AMBIENT FMCG', '', '', '', "End Jan'26", '', '', '', "End Feb'26"),
+    row('Region', 'DC', 'AP2026', '', 'Request', 'Actual', 'FFM/RQ', '', 'Request', 'Actual', 'FFM/RQ'),
+    row('North', 'TTPP Hải Dương', '44', '', '33', '29', '88%', '', '33', '29', '88%'),
+    row('', 'TTPP Hải Phòng', '17', '', '12', '9', '75%', '', '17', '10', '59%'),
+    row('Total North', '', '140', '', '120', '107', '89%', '', '129', '108', '84%'),
+    row('South', 'TTPP Hậu Giang', '45', '', '35', '35', '100%', '', '43', '37', '86%'),
+    row('Total FMCG', '', '478', '', '428', '401', '94%'),
+    [],
+    row('COOLCHAIN', '', '', '', "End Jan'26"),
+    row('Region', 'DC', 'AP2026', '', 'Request', 'Actual', 'FFM/RQ'),
+    row('North', 'Cool Chain Hà Nội', '8', '', '8', '8', '100%'),
+  ];
+  it('đọc DC theo khối, vùng kế thừa, bỏ dòng tổng', () => {
+    const out = parseRpv2DcTable(rows);
+    const jan = out.filter((r) => r.month === 1);
+    expect(jan.map((r) => `${r.dept}|${r.region}|${r.dc}`)).toEqual([
+      'Ambient FMCG|North|TTPP Hải Dương', 'Ambient FMCG|North|TTPP Hải Phòng', 'Ambient FMCG|South|TTPP Hậu Giang', 'Cool Chain|North|Cool Chain Hà Nội',
+    ]);
+    expect(jan[1]).toMatchObject({ ap: 17, request: 12, actual: 9 });
+    expect(out.filter((r) => r.month === 2 && r.dc === 'TTPP Hải Phòng')[0]).toMatchObject({ request: 17, actual: 10 });
+  });
+  it('tab không có khối theo DC thì trả về rỗng', () => {
+    expect(parseRpv2DcTable(rows.slice(0, 5))).toEqual([]);
   });
 });

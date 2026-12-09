@@ -9,12 +9,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { UserProfile } from '../services/authService.ts';
 import { ffmService, type FfmAddedSite } from '../services/ffmService.ts';
 import {
-  defaultWeek, distinctValues, ffmTone, filterPositions, parseFfmTable, parseFfmTsv, parseRpv2Table,
-  totalsByDept, totalsForWeek, type FfmFilter, type FfmMonthly, type FfmPosition, type FfmTotals,
+  defaultWeek, distinctValues, ffmTone, filterPositions, parseFfmTable, parseFfmTsv, parseRpv2Table, parseRpv2DcTable,
+  totalsByDept, totalsForWeek, type FfmFilter, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmTotals,
   type FfmWeekField, type FfmWeekValues,
 } from '../../../shared/ffm.ts';
 import { FFM_REGIONS, validateNewSite } from '../../../shared/ffmSites.ts';
-import { buildMonthly, buildSummary, type SummaryRow } from '../../../shared/ffmSummary.ts';
+import { buildMonthly, buildMonthlyDc, buildSummary, type SummaryRow } from '../../../shared/ffmSummary.ts';
 import {
   applyPositionPatch, positionPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
 } from '../../../shared/ffmEdit.ts';
@@ -58,6 +58,7 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const [year, setYear] = useState<number>(new Date().getFullYear());
   const [positions, setPositions] = useState<FfmPosition[]>([]);
   const [monthly, setMonthly] = useState<FfmMonthly[]>([]);
+  const [monthlyDc, setMonthlyDc] = useState<FfmMonthlyDc[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sub, setSub] = useState<Sub>('ffm');
@@ -107,7 +108,8 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
   useEffect(() => {
     setLoading(true);
     setError(null);
-    ffmService.load(year).then(({ positions: p, monthly: m }) => {
+    ffmService.load(year).then(({ positions: p, monthly: m, monthlyDc: d }) => {
+      setMonthlyDc(d);
       setPositions(p);
       setMonthly(m);
       setWeek((prev) => {
@@ -225,7 +227,10 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
       ) : sub === 'summary' ? (
         <FfmSummary positions={filtered} week={week} prevWeek={prevWeek} />
       ) : (
-        <Rpv2Table monthly={monthly} filter={filter} editable={isAdmin} onEdit={editMonthly} />
+        <>
+          <Rpv2Table monthly={monthly} filter={filter} editable={isAdmin} onEdit={editMonthly} />
+          <Rpv2DcTable list={monthlyDc} filter={filter} />
+        </>
       )}
     </div>
   );
@@ -517,6 +522,58 @@ function Rpv2Table({ monthly, filter, editable, onEdit }: {
   );
 }
 
+/* ---------- RPV2 theo từng DC: dept → vùng → DC, tô màu FFM/RQ như Sheet ---------- */
+function Rpv2DcTable({ list, filter }: { list: FfmMonthlyDc[]; filter: FfmFilter }) {
+  const { months, rows } = buildMonthlyDc(list, filter);
+  if (!rows.length) {
+    return <div className="text-xs text-slate-500 mt-3">Chưa có số RPV2 theo từng DC. Admin dán lại tab rpv2 (có cả phần theo DC ở nửa dưới) ở mục Nhập từ Sheets.</div>;
+  }
+  return (
+    <div className="mt-3 space-y-1">
+      <div className="text-sm font-semibold text-slate-800">RPV2 theo từng DC</div>
+      <div className={`${card} overflow-auto`}>
+        <table className="min-w-full">
+          <thead>
+            <tr>
+              <th className={th} rowSpan={2}>Dept</th>
+              <th className={th} rowSpan={2}>Region</th>
+              <th className={th} rowSpan={2}>DC</th>
+              <th className={`${th} text-right`} rowSpan={2}>AP</th>
+              {months.map((m) => <th key={m} className={`${th} text-center border-l border-slate-200`} colSpan={3}>T{m}</th>)}
+            </tr>
+            <tr>
+              {months.flatMap((m) => ['Request', 'Actual', 'FFM/RQ'].map((c, i) => <th key={`${m}-${c}`} className={`${th} text-right ${i === 0 ? 'border-l border-slate-200' : ''}`}>{c}</th>))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => {
+              const total = r.kind !== 'dc';
+              return (
+                <tr key={i} className={`hover:bg-slate-100 ${total ? 'font-semibold bg-slate-50' : ''}`}>
+                  <td className={td}>{r.kind === 'grand' ? 'Tổng toàn quốc' : r.kind === 'dept' ? `Tổng ${r.dept}` : r.dept}</td>
+                  <td className={td}>{r.kind === 'region' ? `Tổng ${r.region}` : r.region}</td>
+                  <td className={td}>{r.dc}</td>
+                  <td className={`${td} text-right`}>{r.ap}</td>
+                  {months.map((m) => {
+                    const c = r.byMonth[m];
+                    return (
+                      <React.Fragment key={m}>
+                        <td className={`${td} text-right border-l border-slate-100`}>{num(c?.request)}</td>
+                        <td className={`${td} text-right`}>{num(c?.actual)}</td>
+                        <td className={`${td} text-right ${toneClass[ffmTone(c?.ffmRq ?? null)]}`}>{pct(c?.ffmRq ?? null)}</td>
+                      </React.Fragment>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Quản lý site (admin): xem site từ sheet + site đã thêm, thêm site mới ---------- */
 function SitePanel({ positions }: { positions: FfmPosition[] }) {
   const [added, setAdded] = useState<FfmAddedSite[]>([]);
@@ -632,14 +689,16 @@ function ImportPanel({ year, onDone }: { year: number; onDone: (year: number) =>
   const submit = async () => {
     setMsg(null);
     const positions = ffmText.trim() ? parseFfmTable(parseFfmTsv(ffmText)) : [];
-    const monthly = rpv2Text.trim() ? parseRpv2Table(parseFfmTsv(rpv2Text)) : [];
+    const rpv2Rows = rpv2Text.trim() ? parseFfmTsv(rpv2Text) : [];
+    const monthly = rpv2Rows.length ? parseRpv2Table(rpv2Rows) : [];
+    const monthlyDc = rpv2Rows.length ? parseRpv2DcTable(rpv2Rows) : [];
     if (!positions.length && !monthly.length) { setMsg('Chưa có dữ liệu để nhập.'); return; }
     if (replace && !window.confirm(`Xóa toàn bộ FFM năm ${targetYear} rồi nạp lại từ dữ liệu dán vào? Các số đã sửa trên app cũng sẽ bị ghi đè.`)) return;
     setBusy(true);
     try {
-      const n = await ffmService.importYear(targetYear, positions, monthly, replace);
+      const n = await ffmService.importYear(targetYear, positions, monthly, replace, monthlyDc);
       onDone(targetYear);
-      setMsg(`Đã nhập ${n} vị trí và ${monthly.length} dòng theo tháng.`);
+      setMsg(`Đã nhập ${n} vị trí và ${monthly.length} dòng theo tháng (${monthlyDc.length} dòng theo DC).`);
     } catch (e) {
       setMsg((e as Error).message);
     } finally {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSummary } from '../../shared/ffmSummary.ts';
+import { buildMonthlyDc, buildSummary } from '../../shared/ffmSummary.ts';
 import type { FfmPosition } from '../../shared/ffm.ts';
 
 const pos = (dept: string, region: string, site: string, ap: number, w: Record<string, unknown>): FfmPosition =>
@@ -61,4 +61,20 @@ describe('buildMonthly (RPV2)', () => {
     expect(fm.byMonth[2]).toEqual({ request: null, actual: null, ffmRq: null });
   });
   it('lọc theo dept', () => expect(buildMonthly(data, { dept: 'FMCG' }).rows.map((r) => r.kind)).toEqual(['row', 'dept', 'grand']));
+});
+
+describe('buildMonthlyDc', () => {
+  const r = (month: number, region: string, dc: string, ap: number, request: number, actual: number) =>
+    ({ month, dept: 'Ambient FMCG', region, dc, ap, request, actual, ffm_rq: null });
+  it('có dòng tổng vùng, tổng Dept và toàn quốc; AP tính một lần mỗi DC', () => {
+    const { months, rows } = buildMonthlyDc([
+      r(1, 'North', 'A', 44, 33, 29), r(2, 'North', 'A', 44, 33, 30), r(1, 'North', 'B', 17, 12, 9), r(1, 'South', 'C', 45, 35, 35),
+    ]);
+    expect(months).toEqual([1, 2]);
+    expect(rows.map((x) => x.kind)).toEqual(['dc', 'dc', 'region', 'dc', 'region', 'dept', 'grand']);
+    const north = rows[2];
+    expect(north.ap).toBe(61);
+    expect(north.byMonth[1]).toMatchObject({ request: 45, actual: 38 });
+    expect(rows[6].ap).toBe(106);
+  });
 });
