@@ -119,10 +119,10 @@ describe('isoWeek', () => {
 });
 
 describe('ffmTone', () => {
-  it('ngưỡng 80% và 95%', () => {
+  it('ngưỡng 90% và 95% (theo Sheet)', () => {
     expect(ffmTone(null)).toBe('none');
-    expect(ffmTone(0.79)).toBe('bad');
-    expect(ffmTone(0.8)).toBe('warn');
+    expect(ffmTone(0.89)).toBe('bad');
+    expect(ffmTone(0.9)).toBe('warn');
     expect(ffmTone(0.95)).toBe('good');
   });
 });
