@@ -8,17 +8,87 @@
       "minutes": 3,
       "article": "new-candidate",
       "steps": [
-        { "target": "cand-new", "tab": "candidates", "title": "Mở form nhập mới", "body": "Bấm “Nhập ứng viên mới” ở đầu danh sách. Bạn bấm thật vào nút, hướng dẫn sẽ tự sang bước sau.", "needs": "Mở tab Ứng viên (nhóm Tuyển dụng) để thấy nút này.", "place": "bottom", "advance": "click" },
-        { "target": "form-stepper", "title": "Form chia thành 11 mục", "body": "Mục sau chỉ mở khi bạn điền đủ các ô có dấu * ở mục trước. Ba mục đầu (Định danh, Vị trí tuyển, Nguồn) đủ để tạo một hồ sơ mới.", "needs": "Bấm “Nhập ứng viên mới” để mở form.", "place": "bottom" },
-        { "target": "field-pic", "title": "Chọn PIC", "body": "PIC là người phụ trách hồ sơ. Mã ứng viên tự tạo sau khi có PIC, bạn không nhập mã. Nếu tài khoản của bạn đã gắn PIC thì ô này được gán sẵn.", "needs": "Mở form nhập ứng viên mới, mục 1.", "place": "bottom" },
-        { "target": "field-full_name", "title": "Họ và tên", "body": "Ô bắt buộc. Nhập đúng họ tên của ứng viên.", "needs": "Mở form nhập ứng viên mới, mục 1.", "place": "bottom" },
-        { "target": "field-gender", "title": "Giới tính", "body": "Ô bắt buộc khi tạo mới. Chọn trong danh sách.", "needs": "Mở form nhập ứng viên mới, mục 1.", "place": "bottom" },
-        { "target": "field-birth", "title": "Ngày/Năm sinh", "body": "Ô bắt buộc khi tạo mới. Chọn bằng lịch. Năm sinh không hợp lệ sẽ có thông báo đỏ ngay dưới ô.", "needs": "Mở form nhập ứng viên mới, mục 1.", "place": "bottom" },
-        { "target": "form-step-2", "title": "Sang mục 2", "body": "Điền đủ mục 1 thì nút “2 Vị trí tuyển” mở ra. Bấm vào đó để sang mục 2.", "needs": "Mở form nhập ứng viên mới.", "place": "bottom", "advance": "click" },
-        { "target": "field-position", "title": "Vị trí tuyển và Kho", "body": "Vị trí (Position) và Kho (Site) bắt buộc khi tạo mới. Chọn xong, các ô liên quan như phòng ban, khu vực được điền tự động.", "needs": "Điền đủ mục 1 rồi bấm sang mục 2.", "place": "bottom" },
-        { "target": "form-step-3", "title": "Sang mục 3", "body": "Điền đủ mục 2 rồi bấm “3 Nguồn”.", "needs": "Điền đủ mục 2.", "place": "bottom", "advance": "click" },
-        { "target": "field-sub_source", "title": "Nguồn chi tiết", "body": "Ô bắt buộc cuối cùng. Nguồn tổng được tính từ nguồn chi tiết.", "needs": "Điền đủ mục 2 rồi bấm sang mục 3.", "place": "bottom" },
-        { "target": "form-save", "title": "Lưu hồ sơ", "body": "Bấm “Lưu” để tạo hồ sơ. Nút “Lưu và nhập tiếp” cũng lưu hồ sơ, rồi mở sẵn form trống để nhập ứng viên kế tiếp.", "needs": "Mở form nhập ứng viên.", "place": "bottom" }
+        {
+          "target": "cand-new",
+          "tab": "candidates",
+          "title": "Mở form nhập mới",
+          "body": "Bấm “Nhập ứng viên mới” ở đầu danh sách. Bạn bấm thật vào nút, hướng dẫn sẽ tự sang bước sau.",
+          "needs": "Mở tab Ứng viên (nhóm Tuyển dụng) để thấy nút này.",
+          "place": "bottom",
+          "advance": "click"
+        },
+        {
+          "target": "form-stepper",
+          "title": "Form chia thành 11 mục",
+          "body": "Mục sau chỉ mở khi bạn điền đủ các ô có dấu * ở mục trước. Ba mục đầu (Định danh, Vị trí tuyển, Nguồn) đủ để tạo một hồ sơ mới.",
+          "needs": "Bấm “Nhập ứng viên mới” để mở form.",
+          "place": "bottom"
+        },
+        {
+          "target": "field-pic",
+          "title": "Chọn PIC",
+          "body": "PIC là người phụ trách hồ sơ. Mã ứng viên tự tạo sau khi có PIC, bạn không nhập mã. Nếu tài khoản của bạn đã gắn PIC thì ô này được gán sẵn.",
+          "needs": "Mở form nhập ứng viên mới, mục 1.",
+          "place": "bottom"
+        },
+        {
+          "target": "field-full_name",
+          "title": "Họ và tên",
+          "body": "Ô bắt buộc. Nhập đúng họ tên của ứng viên.",
+          "needs": "Mở form nhập ứng viên mới, mục 1.",
+          "place": "bottom"
+        },
+        {
+          "target": "field-gender",
+          "title": "Giới tính",
+          "body": "Ô bắt buộc khi tạo mới. Chọn trong danh sách.",
+          "needs": "Mở form nhập ứng viên mới, mục 1.",
+          "place": "bottom"
+        },
+        {
+          "target": "field-birth",
+          "title": "Ngày/Năm sinh",
+          "body": "Ô bắt buộc khi tạo mới. Chọn bằng lịch. Năm sinh không hợp lệ sẽ có thông báo đỏ ngay dưới ô.",
+          "needs": "Mở form nhập ứng viên mới, mục 1.",
+          "place": "bottom"
+        },
+        {
+          "target": "form-step-2",
+          "title": "Sang mục 2",
+          "body": "Điền đủ mục 1 thì nút “2 Vị trí tuyển” mở ra. Bấm vào đó để sang mục 2.",
+          "needs": "Mở form nhập ứng viên mới.",
+          "place": "bottom",
+          "advance": "click"
+        },
+        {
+          "target": "field-position",
+          "title": "Vị trí tuyển và Kho",
+          "body": "Vị trí (Position) và Kho (Site) bắt buộc khi tạo mới. Chọn xong, các ô liên quan như phòng ban, khu vực được điền tự động.",
+          "needs": "Điền đủ mục 1 rồi bấm sang mục 2.",
+          "place": "bottom"
+        },
+        {
+          "target": "form-step-3",
+          "title": "Sang mục 3",
+          "body": "Điền đủ mục 2 rồi bấm “3 Nguồn”.",
+          "needs": "Điền đủ mục 2.",
+          "place": "bottom",
+          "advance": "click"
+        },
+        {
+          "target": "field-sub_source",
+          "title": "Nguồn chi tiết",
+          "body": "Ô bắt buộc cuối cùng. Nguồn tổng được tính từ nguồn chi tiết.",
+          "needs": "Điền đủ mục 2 rồi bấm sang mục 3.",
+          "place": "bottom"
+        },
+        {
+          "target": "form-save",
+          "title": "Lưu hồ sơ",
+          "body": "Bấm “Lưu” để tạo hồ sơ. Nút “Lưu và nhập tiếp” cũng lưu hồ sơ, rồi mở sẵn form trống để nhập ứng viên kế tiếp.",
+          "needs": "Mở form nhập ứng viên.",
+          "place": "bottom"
+        }
       ]
     },
     {
@@ -29,10 +99,36 @@
       "minutes": 2,
       "article": "edit-candidate",
       "steps": [
-        { "target": "cand-row", "tab": "candidates", "title": "Mở hồ sơ", "body": "Nhấp đúp vào dòng ứng viên để xem chi tiết. Trên điện thoại chỉ cần chạm một lần.", "needs": "Mở tab Ứng viên. Danh sách cần có ít nhất một hồ sơ.", "place": "bottom" },
-        { "target": "detail-edit", "title": "Bấm Sửa", "body": "Nút Sửa chỉ hiện khi bạn là Admin, PIC phụ trách hồ sơ này, hoặc PIC đã được ủy quyền. Hồ sơ của PIC khác thì bạn chỉ xem.", "needs": "Nhấp đúp vào một hồ sơ để mở chi tiết. Nếu không thấy nút Sửa, hồ sơ này không thuộc quyền của bạn.", "place": "bottom", "advance": "click" },
-        { "target": "form-title", "title": "Form chỉnh sửa", "body": "Tiêu đề cho biết bạn đang sửa hồ sơ nào. Dùng thanh mục để chọn phần cần đổi.", "needs": "Bấm “Sửa” ở khung chi tiết.", "place": "bottom" },
-        { "target": "form-save", "title": "Lưu thay đổi", "body": "Bấm “Lưu”. Nếu có ô báo đỏ, đọc dòng “Cách sửa” dưới ô đó rồi sửa lại.", "needs": "Mở một hồ sơ ở chế độ Sửa.", "place": "bottom" }
+        {
+          "target": "cand-row",
+          "tab": "candidates",
+          "title": "Mở hồ sơ",
+          "body": "Nhấp đúp vào dòng ứng viên để xem chi tiết. Trên điện thoại chỉ cần chạm một lần.",
+          "needs": "Mở tab Ứng viên. Danh sách cần có ít nhất một hồ sơ.",
+          "place": "bottom"
+        },
+        {
+          "target": "detail-edit",
+          "title": "Bấm Sửa",
+          "body": "Nút Sửa chỉ hiện khi bạn là Admin, PIC phụ trách hồ sơ này, hoặc PIC đã được ủy quyền. Hồ sơ của PIC khác thì bạn chỉ xem.",
+          "needs": "Nhấp đúp vào một hồ sơ để mở chi tiết. Nếu không thấy nút Sửa, hồ sơ này không thuộc quyền của bạn.",
+          "place": "bottom",
+          "advance": "click"
+        },
+        {
+          "target": "form-title",
+          "title": "Form chỉnh sửa",
+          "body": "Tiêu đề cho biết bạn đang sửa hồ sơ nào. Dùng thanh mục để chọn phần cần đổi.",
+          "needs": "Bấm “Sửa” ở khung chi tiết.",
+          "place": "bottom"
+        },
+        {
+          "target": "form-save",
+          "title": "Lưu thay đổi",
+          "body": "Bấm “Lưu”. Nếu có ô báo đỏ, đọc dòng “Cách sửa” dưới ô đó rồi sửa lại.",
+          "needs": "Mở một hồ sơ ở chế độ Sửa.",
+          "place": "bottom"
+        }
       ]
     },
     {
@@ -43,10 +139,34 @@
       "minutes": 3,
       "article": "attachments",
       "steps": [
-        { "target": "field-cv_file", "title": "Tải file CV lên", "body": "Ở mục 1, bấm “Tải file CV lên” và chọn file (PDF, Word hoặc ảnh, tối đa 10 MB). File chỉ được tải lên khi bạn bấm Lưu.", "needs": "Mở một hồ sơ ở chế độ Sửa, mục 1.", "place": "top" },
-        { "target": "cv-check", "title": "Xác nhận đã kiểm tra CV", "body": "Sau khi chọn file, tích ô “Tôi đã kiểm tra CV…” trước khi Lưu. Chưa tích thì hệ thống báo lỗi và không lưu. Bấm “bỏ” nếu không muốn đính kèm file.", "needs": "Chọn một file CV để ô xác nhận hiện ra.", "place": "top" },
-        { "target": "form-step-9", "title": "Giấy tờ ở mục 9", "body": "Mục “9 Hồ sơ & thủ tục” chứa giấy tờ như Health check, ID Card, Education Certificate. Mục này mở khi hồ sơ đã có trạng thái Onboard.", "needs": "Mở một hồ sơ ở chế độ Sửa.", "place": "bottom" },
-        { "target": "form-save", "title": "Lưu để tải lên", "body": "Bấm “Lưu”. Thiếu giấy tờ bắt buộc cho vị trí chỉ bị cảnh báo, bạn vẫn lưu được và tải bổ sung sau.", "needs": "Mở một hồ sơ ở chế độ Sửa.", "place": "bottom" }
+        {
+          "target": "field-cv_file",
+          "title": "Tải file CV lên",
+          "body": "Ở mục 1, bấm “Tải file CV lên” và chọn file (PDF, Word hoặc ảnh, tối đa 10 MB). File chỉ được tải lên khi bạn bấm Lưu.",
+          "needs": "Mở một hồ sơ ở chế độ Sửa, mục 1.",
+          "place": "top"
+        },
+        {
+          "target": "cv-check",
+          "title": "Xác nhận đã kiểm tra CV",
+          "body": "Sau khi chọn file, tích ô “Tôi đã kiểm tra CV…” trước khi Lưu. Chưa tích thì hệ thống báo lỗi và không lưu. Bấm “bỏ” nếu không muốn đính kèm file.",
+          "needs": "Chọn một file CV để ô xác nhận hiện ra.",
+          "place": "top"
+        },
+        {
+          "target": "form-step-9",
+          "title": "Giấy tờ ở mục 9",
+          "body": "Mục “9 Hồ sơ & thủ tục” chứa giấy tờ như Health check, ID Card, Education Certificate. Mục này mở khi hồ sơ đã có trạng thái Onboard.",
+          "needs": "Mở một hồ sơ ở chế độ Sửa.",
+          "place": "bottom"
+        },
+        {
+          "target": "form-save",
+          "title": "Lưu để tải lên",
+          "body": "Bấm “Lưu”. Thiếu giấy tờ bắt buộc cho vị trí chỉ bị cảnh báo, bạn vẫn lưu được và tải bổ sung sau.",
+          "needs": "Mở một hồ sơ ở chế độ Sửa.",
+          "place": "bottom"
+        }
       ]
     },
     {
@@ -57,9 +177,28 @@
       "minutes": 2,
       "article": "change-stage",
       "steps": [
-        { "target": "detail-stage", "tab": "candidates", "title": "Bước hiện tại", "body": "Bước này được tính tự động từ trạng thái R1, R2 và Onboard của hồ sơ, bạn không nhập trực tiếp.", "needs": "Mở tab Ứng viên rồi nhấp đúp vào một hồ sơ.", "place": "bottom" },
-        { "target": "detail-move", "title": "Chọn ô đích rồi bấm Chuyển", "body": "Chỉ chuyển tiến lên: R1 (Screening), SU (đạt R1), LU (hẹn phỏng vấn R2), OB (Onboard). Khung này ẩn nếu hồ sơ không thuộc quyền của bạn, đã rớt một vòng, hoặc đã lưu trữ.", "needs": "Không thấy khung “Chuyển bước”: hồ sơ này có thể không thuộc quyền của bạn hoặc đã rớt một vòng.", "place": "bottom" },
-        { "target": "detail-edit", "title": "Nhập ngày giờ sau khi chuyển", "body": "Bấm “Sửa” để nhập ngày, giờ và kết quả nếu cần. Ở dạng Kanban, bạn cũng kéo thẻ sang ô phía sau để chuyển.", "needs": "Mở chi tiết một hồ sơ thuộc quyền của bạn.", "place": "bottom" }
+        {
+          "target": "detail-stage",
+          "tab": "candidates",
+          "title": "Bước hiện tại",
+          "body": "Bước này được tính tự động từ trạng thái R1, R2 và Onboard của hồ sơ, bạn không nhập trực tiếp.",
+          "needs": "Mở tab Ứng viên rồi nhấp đúp vào một hồ sơ.",
+          "place": "bottom"
+        },
+        {
+          "target": "detail-move",
+          "title": "Chọn ô đích rồi bấm Chuyển",
+          "body": "Chỉ chuyển tiến lên: R1 (Screening), SU (đạt R1), LU (hẹn phỏng vấn R2), OB (Onboard). Khung này ẩn nếu hồ sơ không thuộc quyền của bạn, đã rớt một vòng, hoặc đã lưu trữ.",
+          "needs": "Không thấy khung “Chuyển bước”: hồ sơ này có thể không thuộc quyền của bạn hoặc đã rớt một vòng.",
+          "place": "bottom"
+        },
+        {
+          "target": "detail-edit",
+          "title": "Nhập ngày giờ sau khi chuyển",
+          "body": "Bấm “Sửa” để nhập ngày, giờ và kết quả nếu cần. Ở dạng Kanban, bạn cũng kéo thẻ sang ô phía sau để chuyển.",
+          "needs": "Mở chi tiết một hồ sơ thuộc quyền của bạn.",
+          "place": "bottom"
+        }
       ]
     },
     {
@@ -70,10 +209,34 @@
       "minutes": 2,
       "article": "schedule",
       "steps": [
-        { "target": "field-r1_date", "title": "Mục 4: Vòng 1", "body": "Nhập R1_Date (chọn bằng lịch) và R1_Time.", "needs": "Mở hồ sơ ở chế độ Sửa rồi bấm “4 Vòng 1”.", "place": "bottom" },
-        { "target": "field-r2_date", "title": "Mục 5: Vòng 2", "body": "Nhập R2_Date và R2_Time. Mục 5 mở khi R1 là Passed hoặc bạn đã nhập lịch R2.", "needs": "Bấm “5 Vòng 2”. Nếu mục bị khóa, chọn R1 = Passed trước.", "place": "bottom" },
-        { "target": "field-r2_interviewer", "title": "Người phỏng vấn R2", "body": "Chọn người phỏng vấn vòng 2.", "needs": "Bấm “5 Vòng 2”.", "place": "bottom" },
-        { "target": "form-save", "title": "Lưu", "body": "Bấm “Lưu”. Ngày giờ phỏng vấn và ngày onboard sẽ hiện ở tab Lịch.", "needs": "Mở hồ sơ ở chế độ Sửa.", "place": "bottom" }
+        {
+          "target": "field-r1_date",
+          "title": "Mục 4: Vòng 1",
+          "body": "Nhập R1_Date (chọn bằng lịch) và R1_Time.",
+          "needs": "Mở hồ sơ ở chế độ Sửa rồi bấm “4 Vòng 1”.",
+          "place": "bottom"
+        },
+        {
+          "target": "field-r2_date",
+          "title": "Mục 5: Vòng 2",
+          "body": "Nhập R2_Date và R2_Time. Mục 5 mở khi R1 là Passed hoặc bạn đã nhập lịch R2.",
+          "needs": "Bấm “5 Vòng 2”. Nếu mục bị khóa, chọn R1 = Passed trước.",
+          "place": "bottom"
+        },
+        {
+          "target": "field-r2_interviewer",
+          "title": "Người phỏng vấn R2",
+          "body": "Chọn người phỏng vấn vòng 2.",
+          "needs": "Bấm “5 Vòng 2”.",
+          "place": "bottom"
+        },
+        {
+          "target": "form-save",
+          "title": "Lưu",
+          "body": "Bấm “Lưu”. Ngày giờ phỏng vấn và ngày onboard sẽ hiện ở tab Lịch.",
+          "needs": "Mở hồ sơ ở chế độ Sửa.",
+          "place": "bottom"
+        }
       ]
     },
     {
@@ -84,9 +247,27 @@
       "minutes": 2,
       "article": "schedule",
       "steps": [
-        { "target": "field-r1_status", "title": "R1_STT: kết quả vòng 1", "body": "Chọn trạng thái vòng 1. Ngay bên dưới có R1_Sub_STT, R1_Note và R1_CDD_FB để ghi lý do, ghi chú và phản hồi của ứng viên.", "needs": "Mở hồ sơ ở chế độ Sửa rồi bấm “4 Vòng 1”.", "place": "bottom" },
-        { "target": "field-r2_status", "title": "R2_STT: kết quả vòng 2", "body": "Làm tương tự ở mục 5. Bước tuyển của hồ sơ tự cập nhật theo các trạng thái này.", "needs": "Bấm “5 Vòng 2”. Nếu mục bị khóa, chọn R1 = Passed trước.", "place": "bottom" },
-        { "target": "form-save", "title": "Khi ứng viên bị loại", "body": "Nếu ứng viên rớt, các mục phía sau vòng rớt bị khóa, và khi lưu bạn phải ghi lý do mất ứng viên.", "needs": "Mở hồ sơ ở chế độ Sửa.", "place": "bottom" }
+        {
+          "target": "field-r1_status",
+          "title": "R1_STT: kết quả vòng 1",
+          "body": "Chọn trạng thái vòng 1. Ngay bên dưới có R1_Sub_STT, R1_Note và R1_CDD_FB để ghi lý do, ghi chú và phản hồi của ứng viên.",
+          "needs": "Mở hồ sơ ở chế độ Sửa rồi bấm “4 Vòng 1”.",
+          "place": "bottom"
+        },
+        {
+          "target": "field-r2_status",
+          "title": "R2_STT: kết quả vòng 2",
+          "body": "Làm tương tự ở mục 5. Bước tuyển của hồ sơ tự cập nhật theo các trạng thái này.",
+          "needs": "Bấm “5 Vòng 2”. Nếu mục bị khóa, chọn R1 = Passed trước.",
+          "place": "bottom"
+        },
+        {
+          "target": "form-save",
+          "title": "Khi ứng viên bị loại",
+          "body": "Nếu ứng viên rớt, các mục phía sau vòng rớt bị khóa, và khi lưu bạn phải ghi lý do mất ứng viên.",
+          "needs": "Mở hồ sơ ở chế độ Sửa.",
+          "place": "bottom"
+        }
       ]
     },
     {
@@ -97,9 +278,161 @@
       "minutes": 2,
       "article": "onboard",
       "steps": [
-        { "target": "field-ob_date", "title": "Mục 6: Onboard", "body": "Nhập OBD (ngày onboard). Hồ sơ có ngày onboard hoặc OB Status được tính là bước Offer.", "needs": "Mở hồ sơ ở chế độ Sửa rồi bấm “6 Onboard”. Mục này mở khi R2 là Passed.", "place": "bottom" },
-        { "target": "field-ob_status", "title": "OB Status", "body": "Joined chuyển hồ sơ sang “Đã nhận việc”. Noshow hoặc Canceled chuyển sang “Loại”.", "needs": "Bấm “6 Onboard”.", "place": "bottom" },
-        { "target": "field-hire_type", "title": "Hire_Type", "body": "Chọn loại tuyển rồi bấm Lưu. Các mục 7 đến 10 mở sau khi có trạng thái Onboard.", "needs": "Bấm “6 Onboard”.", "place": "bottom" }
+        {
+          "target": "field-ob_date",
+          "title": "Mục 6: Onboard",
+          "body": "Nhập OBD (ngày onboard). Hồ sơ có ngày onboard hoặc OB Status được tính là bước Offer.",
+          "needs": "Mở hồ sơ ở chế độ Sửa rồi bấm “6 Onboard”. Mục này mở khi R2 là Passed.",
+          "place": "bottom"
+        },
+        {
+          "target": "field-ob_status",
+          "title": "OB Status",
+          "body": "Joined chuyển hồ sơ sang “Đã nhận việc”. Noshow hoặc Canceled chuyển sang “Loại”.",
+          "needs": "Bấm “6 Onboard”.",
+          "place": "bottom"
+        },
+        {
+          "target": "field-hire_type",
+          "title": "Hire_Type",
+          "body": "Chọn loại tuyển rồi bấm Lưu. Các mục 7 đến 10 mở sau khi có trạng thái Onboard.",
+          "needs": "Bấm “6 Onboard”.",
+          "place": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "tasks-add",
+      "title": "Thêm và xử lý công việc",
+      "desc": "Tạo việc cần làm, lọc theo hạn và đánh dấu đã xong.",
+      "tab": "tasks",
+      "minutes": 2,
+      "steps": [
+        {
+          "target": "tasks-form",
+          "title": "Nhập tên việc và hạn",
+          "body": "Tên công việc và Hạn là hai ô bắt buộc: nút “Thêm việc” chỉ sáng khi có đủ cả hai. Giờ không bắt buộc. Admin có thể giao cho người khác; không chọn thì việc giao cho chính bạn.",
+          "needs": "Mở tab Công việc (nhóm Tuyển dụng).",
+          "place": "bottom"
+        },
+        {
+          "target": "tasks-views",
+          "title": "Chọn danh sách xem",
+          "body": "Việc của tôi, Sắp tới, Quá hạn, Đã xong. Mục “Tất cả” chỉ Admin thấy.",
+          "needs": "Mở tab Công việc.",
+          "place": "bottom"
+        },
+        {
+          "target": "tasks-list",
+          "title": "Đánh dấu xong hoặc xóa",
+          "body": "Tích ô đầu dòng để đánh dấu đã xong (bỏ tích để mở lại). Thùng rác ở cuối dòng để xóa, có hỏi xác nhận. Việc quá hạn hiện chữ đỏ.",
+          "needs": "Mở tab Công việc.",
+          "place": "top"
+        }
+      ]
+    },
+    {
+      "id": "calendar-use",
+      "title": "Xem và thêm lịch",
+      "desc": "Chuyển tuần tháng, lọc loại lịch và thêm sự kiện riêng.",
+      "tab": "calendar",
+      "minutes": 2,
+      "steps": [
+        {
+          "target": "cal-toolbar",
+          "title": "Chuyển kỳ xem",
+          "body": "Mũi tên để lùi hoặc tiến, “Hôm nay” để về ngày hiện tại. Admin còn lọc được theo từng TA.",
+          "needs": "Mở tab Lịch.",
+          "place": "bottom"
+        },
+        {
+          "target": "cal-modes",
+          "title": "Chọn kiểu xem",
+          "body": "Ngày, Tuần, Tháng hoặc Danh sách. Nếu có quá nhiều lịch, chỉ hiện 2.000 mục đầu: hãy lọc theo TA hoặc xem theo tuần.",
+          "needs": "Mở tab Lịch.",
+          "place": "bottom"
+        },
+        {
+          "target": "cal-kinds",
+          "title": "Ẩn hiện từng loại",
+          "body": "Bấm vào một loại (Phỏng vấn R1, R2, Onboard, Công việc...) để ẩn hoặc hiện. Số trong ngoặc là số lịch của loại đó.",
+          "needs": "Mở tab Lịch.",
+          "place": "bottom"
+        },
+        {
+          "target": "cal-form",
+          "title": "Thêm sự kiện",
+          "body": "Tiêu đề và Ngày là bắt buộc. Lịch phỏng vấn R1, R2 và ngày Onboard không thêm ở đây: chúng lấy từ hồ sơ ứng viên. Lịch này là lịch nội bộ, chưa nối Outlook hay Google Calendar.",
+          "needs": "Mở tab Lịch, kéo xuống cuối trang.",
+          "place": "top"
+        }
+      ]
+    },
+    {
+      "id": "targets-view",
+      "title": "Xem và đặt chỉ tiêu",
+      "desc": "Xem chỉ tiêu theo kỳ; Admin đặt chỉ tiêu.",
+      "tab": "targets",
+      "minutes": 2,
+      "steps": [
+        {
+          "target": "tgt-period",
+          "title": "Chọn kỳ",
+          "body": "Chọn Ngày, Tuần, Tháng hoặc Năm, rồi chọn kỳ cụ thể. Dòng bên phải ghi rõ kỳ đó từ ngày nào đến ngày nào.",
+          "needs": "Mở tab Chỉ tiêu.",
+          "place": "bottom"
+        },
+        {
+          "target": "tgt-table",
+          "title": "Đọc bảng",
+          "body": "Target là chỉ tiêu đã đặt. Thực tế là số người có OB Status là Joined và ngày OB nằm trong kỳ. “% đạt” = thực tế chia target. TA thấy chỉ tiêu chung và chỉ tiêu của mình.",
+          "needs": "Mở tab Chỉ tiêu.",
+          "place": "bottom"
+        },
+        {
+          "target": "tgt-form",
+          "title": "Đặt target (Admin)",
+          "body": "Chọn TA, vị trí, phòng ban (để trống nghĩa là tất cả), nhập Target rồi “Lưu target”. Cùng TA, vị trí và phòng ban thì lưu lại sẽ cập nhật target cũ.",
+          "needs": "Chỉ Admin thấy khung này. Mở tab Chỉ tiêu, kéo xuống cuối trang.",
+          "place": "top"
+        }
+      ]
+    },
+    {
+      "id": "followwd-use",
+      "title": "Theo dõi nhân sự đã nhận việc",
+      "desc": "Xem tổng quan, nhắc việc và cập nhật checklist Workday.",
+      "tab": "follow_wd",
+      "minutes": 3,
+      "steps": [
+        {
+          "target": "wd-tabs",
+          "title": "Ba chế độ xem",
+          "body": "Tổng quan (số liệu theo giai đoạn), Nhắc việc (soạn tin nhắc người đang chờ xử lý) và Danh sách (từng nhân sự, sửa trực tiếp).",
+          "needs": "Mở tab Theo dõi WD.",
+          "place": "bottom"
+        },
+        {
+          "target": "wd-filters",
+          "title": "Lọc và tìm",
+          "body": "Tìm theo Emp ID, họ tên, vị trí, site, ghi chú, hoặc lọc theo Site, TA, tháng OBD, trạng thái, bước WD, người chờ xử lý.",
+          "needs": "Mở tab Theo dõi WD.",
+          "place": "bottom"
+        },
+        {
+          "target": "wd-list",
+          "title": "Sửa ngay trong bảng",
+          "body": "Chỉ người đã Joined mới có trong danh sách. Ô nào sửa cũng tự lưu khi chọn hoặc rời ô; ô Deadline đỏ nhạt là đã quá hạn mà chưa xong. Bấm “Checklist WD” để đánh dấu từng bước Workday: khi hồ sơ đã có bước, các ô WD Status, Quy trình, Bước, Pending Ai? tự tính từ checklist.",
+          "needs": "Bấm chế độ “Danh sách”.",
+          "place": "top"
+        },
+        {
+          "target": "wd-bulk",
+          "title": "Đặt Done hàng loạt",
+          "body": "Tích chọn nhiều hồ sơ của bạn, chọn giai đoạn rồi bấm “Đặt Done”. Admin chỉ xem, không sửa được ở màn hình này.",
+          "needs": "Ở “Danh sách”, tích chọn ít nhất một hồ sơ. Admin không có thanh này.",
+          "place": "bottom"
+        }
       ]
     }
   ]

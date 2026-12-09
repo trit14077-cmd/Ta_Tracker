@@ -192,7 +192,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
 
   return (
     <div className="space-y-3">
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
+      <div data-tour="cal-toolbar" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setAnchor(step(mode, anchor, -1))} className="h-9 w-9 inline-flex items-center justify-center border border-[#D5DBE6] rounded-lg text-[#10205E] hover:bg-slate-50" aria-label="Trước"><ChevronLeft className="w-4 h-4" /></button>
         <button type="button" onClick={() => setAnchor(today)} className="h-9 px-3.5 text-sm font-medium border border-[#D5DBE6] rounded-lg text-[#10205E] hover:bg-slate-50">Hôm nay</button>
         <button type="button" onClick={() => setAnchor(step(mode, anchor, 1))} className="h-9 w-9 inline-flex items-center justify-center border border-[#D5DBE6] rounded-lg text-[#10205E] hover:bg-slate-50" aria-label="Sau"><ChevronRight className="w-4 h-4" /></button>
@@ -208,14 +208,14 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
             ))}
           </select>
         )}
-        <div className={`ml-auto ${SEG}`}>
+        <div data-tour="cal-modes" className={`ml-auto ${SEG}`}>
           {MODES.map((m) => (
             <button key={m.key} type="button" onClick={() => setMode(m.key)} className={segBtn(mode === m.key)}>{m.label}</button>
           ))}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+      <div data-tour="cal-kinds" className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="text-slate-500 mr-1">Hiện:</span>
         {KIND_ORDER.map((k) => (
           <button key={k} type="button" onClick={() => toggleKind(k)} className={`px-2 py-0.5 rounded border ${KIND[k].cls} ${hidden.has(k) ? 'opacity-40 line-through' : ''}`}>
@@ -279,7 +279,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
         </div>
       )}
 
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
+      <div data-tour="cal-form" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
         <h3 className="text-sm font-bold text-slate-900 mb-2">Thêm sự kiện</h3>
         <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
           <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Tiêu đề" className={`${input} md:col-span-2`} data-no-i18n />

@@ -88,12 +88,25 @@
    "purpose": "Danh sách việc cần làm của TA, có chuông nhắc.",
    "jobs": [
     {
-     "title": "Tạo và theo dõi việc",
-     "desc": "Gắn với ứng viên hoặc độc lập, đặt hạn."
+     "title": "Thêm công việc",
+     "desc": "Tạo việc cần làm có hạn, loại và mức ưu tiên.",
+     "steps": [
+      "Mở tab Công việc.",
+      "Nhập Tên công việc và chọn Hạn (hai ô bắt buộc).",
+      "Chọn loại, giờ (không bắt buộc) và mức ưu tiên. Admin có thể chọn người phụ trách.",
+      "Bấm “Thêm việc”."
+     ],
+     "warn": "Nút “Thêm việc” chỉ sáng khi có đủ Tên và Hạn. Việc gắn với một ứng viên thì thêm trong cửa sổ chi tiết hồ sơ."
     },
     {
-     "title": "Chuông nhắc",
-     "desc": "Nhắc việc sắp đến hạn hoặc quá hạn."
+     "title": "Xem, đánh dấu xong, xóa",
+     "desc": "Lọc theo Việc của tôi, Sắp tới, Quá hạn, Đã xong.",
+     "steps": [
+      "Chọn danh sách ở dải nút phía trên bảng.",
+      "Tích ô đầu dòng để đánh dấu đã xong (bỏ tích để mở lại).",
+      "Bấm thùng rác để xóa và xác nhận."
+     ],
+     "warn": "Mục “Tất cả” chỉ Admin thấy. Việc quá hạn hiện chữ đỏ."
     }
    ],
    "flow": [
@@ -111,8 +124,24 @@
    "purpose": "Lịch phỏng vấn và mốc quan trọng.",
    "jobs": [
     {
-     "title": "Xem lịch tuần, tháng",
-     "desc": "Lịch R1, R2 và ngày nhận việc."
+     "title": "Xem lịch theo ngày, tuần, tháng",
+     "desc": "Lịch phỏng vấn R1, R2, onboard và công việc của bạn.",
+     "steps": [
+      "Dùng mũi tên và “Hôm nay” để đổi kỳ.",
+      "Chọn Ngày, Tuần, Tháng hoặc Danh sách.",
+      "Bấm tên một mục để mở hồ sơ ứng viên."
+     ],
+     "warn": "Quá nhiều lịch thì chỉ hiện 2.000 mục đầu: lọc theo TA (Admin) hoặc xem theo tuần. Ngày giờ phỏng vấn và onboard lấy từ hồ sơ, muốn đổi thì sửa hồ sơ."
+    },
+    {
+     "title": "Thêm sự kiện riêng",
+     "desc": "Họp, nhắc việc hoặc sự kiện khác.",
+     "steps": [
+      "Kéo xuống khung “Thêm sự kiện”.",
+      "Nhập Tiêu đề và chọn Ngày (bắt buộc), giờ bắt đầu và kết thúc nếu có.",
+      "Bấm “Thêm”."
+     ],
+     "warn": "Lịch nội bộ, chưa nối Outlook hay Google Calendar."
     }
    ],
    "flow": [
@@ -130,12 +159,41 @@
    "purpose": "Checklist 37 bước cho từng ứng viên sau khi nhận việc (WD).",
    "jobs": [
     {
-     "title": "Tick từng bước",
-     "desc": "3 trạng thái cho mỗi bước."
+     "title": "Cập nhật thông tin nhân sự đã nhận việc",
+     "desc": "Sửa trực tiếp trong bảng, tự lưu.",
+     "steps": [
+      "Mở chế độ “Danh sách”.",
+      "Tìm hoặc lọc người cần cập nhật.",
+      "Sửa ô cần đổi: chọn hoặc rời ô là tự lưu."
+     ],
+     "warn": "Chỉ người đã Joined mới có trong danh sách. Admin chỉ xem, từng TA tự điền cho người của mình. Ô Deadline đỏ nhạt là đã quá hạn mà chưa xong."
     },
     {
-     "title": "Xem bước đang chậm",
-     "desc": "Lọc nhanh các hồ sơ chưa xong."
+     "title": "Tick checklist Workday",
+     "desc": "Đánh dấu từng bước Workday của một nhân sự.",
+     "steps": [
+      "Ở “Danh sách”, bấm nút Checklist WD của dòng đó.",
+      "Đánh dấu trạng thái từng bước trong cửa sổ mở ra."
+     ],
+     "warn": "Khi hồ sơ đã có bước, các ô WD Status, Quy trình, Bước và Pending Ai? tự tính từ checklist, không sửa tay được."
+    },
+    {
+     "title": "Đặt Done nhiều hồ sơ cùng lúc",
+     "desc": "Chọn nhiều hồ sơ rồi đặt Done một giai đoạn.",
+     "steps": [
+      "Tích chọn các hồ sơ của bạn ở cột đầu.",
+      "Chọn giai đoạn ở thanh xuất hiện phía trên bảng.",
+      "Bấm “Đặt Done”."
+     ]
+    },
+    {
+     "title": "Soạn tin nhắc việc",
+     "desc": "Nhắc người đang chờ xử lý một bước.",
+     "steps": [
+      "Mở chế độ “Nhắc việc”.",
+      "Mỗi thẻ là một người đang chờ xử lý bước WD. Bấm “Copy tin nhắn nhắc” ở thẻ đó.",
+      "Xem và sửa tin trong cửa sổ hiện ra (đã copy sẵn), rồi dán vào Zalo hoặc email."
+     ]
     }
    ],
    "flow": [
@@ -153,8 +211,23 @@
    "purpose": "Chỉ tiêu tuyển dụng và mức đã đạt.",
    "jobs": [
     {
-     "title": "Xem đạt / chưa đạt",
-     "desc": "So sánh số đã tuyển với chỉ tiêu."
+     "title": "Xem chỉ tiêu và kết quả",
+     "desc": "So số thực tế với chỉ tiêu của kỳ.",
+     "steps": [
+      "Chọn Ngày, Tuần, Tháng hoặc Năm, rồi chọn kỳ.",
+      "Đọc các cột Target, Thực tế, % đạt."
+     ],
+     "warn": "Thực tế là số người có OB Status là Joined và ngày OB nằm trong kỳ."
+    },
+    {
+     "title": "Đặt chỉ tiêu (Admin)",
+     "desc": "Admin đặt chỉ tiêu theo TA, vị trí, phòng ban.",
+     "steps": [
+      "Chọn kỳ cần đặt.",
+      "Ở khung “Đặt target cho kỳ đang xem”, chọn TA, vị trí, nhập phòng ban nếu cần.",
+      "Nhập Target và bấm “Lưu target”."
+     ],
+     "warn": "Cùng TA, vị trí và phòng ban thì lưu lại sẽ cập nhật target cũ. Để trống nghĩa là áp dụng cho tất cả."
     }
    ],
    "flow": [

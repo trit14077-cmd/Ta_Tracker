@@ -166,13 +166,13 @@ export const TasksView: React.FC<{ user: UserProfile; onOpenCandidate: (id: numb
   return (
     <div className="space-y-4">
       <CandidateTodoPanel onOpenCandidate={onOpenCandidate} />
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4">
+      <div data-tour="tasks-form" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4">
         <h3 className="text-sm font-bold text-slate-900 mb-2">Thêm công việc</h3>
         <TaskForm user={user} onSaved={load} />
         <p className="text-xs text-slate-500 mt-2">Việc gắn với một ứng viên thì thêm ở mục “Công việc” trong cửa sổ chi tiết hồ sơ.</p>
       </div>
       <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4">
-        <div className={`${SEG} mb-3`}>
+        <div data-tour="tasks-views" className={`${SEG} mb-3`}>
           {VIEWS.filter((v) => !v.adminOnly || user.role === 'admin').map((v) => (
             <button key={v.key} type="button" onClick={() => setView(v.key)} className={segBtn(view === v.key)}>
               {v.label}
@@ -180,7 +180,7 @@ export const TasksView: React.FC<{ user: UserProfile; onOpenCandidate: (id: numb
           ))}
         </div>
         {error && <p className="text-xs text-red-700 mb-2">{error}</p>}
-        <TaskList tasks={tasks} today={today} onChanged={load} onOpenCandidate={onOpenCandidate} />
+        <div data-tour="tasks-list"><TaskList tasks={tasks} today={today} onChanged={load} onOpenCandidate={onOpenCandidate} /></div>
       </div>
     </div>
   );
