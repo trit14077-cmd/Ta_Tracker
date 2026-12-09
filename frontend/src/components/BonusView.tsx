@@ -82,7 +82,7 @@ export const BonusView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
     : [{ id: 'mine', label: 'Bonus của tôi' }];
   return (
     <div className="space-y-3">
-      <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
+      <div data-tour="bonus-tabs" className="flex gap-1 border-b border-slate-200 overflow-x-auto">
         {tabs.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={`${subTab(tab === t.id)} whitespace-nowrap shrink-0`}>

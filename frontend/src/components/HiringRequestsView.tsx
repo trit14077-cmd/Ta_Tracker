@@ -504,8 +504,8 @@ export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) =>
         </FilterField>
         {canEdit && (
           <FilterActions>
-            {isAdmin && <button className={BTN.outline} onClick={() => setImporting(true)}><ClipboardPaste className="w-4 h-4" />Dán từ Google Sheets</button>}
-            <button className={BTN.primary} onClick={() => setForm({ id: null, init: emptyHrInput(today) })}><Plus className="w-4 h-4" />Thêm yêu cầu</button>
+            {isAdmin && <button data-tour="hir-import" className={BTN.outline} onClick={() => setImporting(true)}><ClipboardPaste className="w-4 h-4" />Dán từ Google Sheets</button>}
+            <button data-tour="hir-add" className={BTN.primary} onClick={() => setForm({ id: null, init: emptyHrInput(today) })}><Plus className="w-4 h-4" />Thêm yêu cầu</button>
           </FilterActions>
         )}
       </FilterCard>

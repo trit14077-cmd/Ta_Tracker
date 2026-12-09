@@ -434,6 +434,418 @@
           "place": "bottom"
         }
       ]
+    },
+    {
+      "id": "overview-use",
+      "title": "Đọc trang Tổng quan",
+      "desc": "Hiểu các ô số và danh sách việc cần xử lý hôm nay.",
+      "tab": "overview",
+      "minutes": 1,
+      "steps": [
+        {
+          "target": "ov-cards",
+          "title": "Các ô số",
+          "body": "Việc hôm nay, Quá hạn, Phỏng vấn hôm nay, Sắp nhận việc (7 ngày). Số tự tính từ công việc, lịch và hồ sơ của bạn, không cần nhập.",
+          "needs": "Mở tab Tổng quan.",
+          "place": "bottom"
+        },
+        {
+          "target": "ov-todo",
+          "title": "Chờ bạn xử lý",
+          "body": "Danh sách việc cần làm. Lọc Tất cả, Quá hạn, Hôm nay hoặc Sắp tới để thấy việc gấp trước.",
+          "needs": "Mở tab Tổng quan.",
+          "place": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "reports-use",
+      "title": "Xem báo cáo theo kỳ",
+      "desc": "Chọn kỳ, lọc theo TA, site, nguồn và chọn chỉ số muốn xem.",
+      "tab": "reports",
+      "minutes": 2,
+      "steps": [
+        {
+          "target": "rep-filters",
+          "title": "Chọn kỳ và bộ lọc",
+          "body": "Chọn Thời gian rồi lọc thêm theo TA, Site, Source, Vùng, Phòng/Ban, Sub_Source, Vị trí. Có nút “Xóa bộ lọc” khi đang lọc. Bạn cũng chọn được chỉ số muốn xem, lựa chọn lưu theo tài khoản của bạn nên đổi máy vẫn giữ.",
+          "needs": "Mở tab Báo cáo (nhóm Báo cáo).",
+          "place": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "ffm-use",
+      "title": "Xem tỷ lệ lấp đầy (FFM)",
+      "desc": "Chọn năm, tuần và đọc FFM, FFM Summary, RPV2.",
+      "tab": "ffm",
+      "minutes": 2,
+      "steps": [
+        {
+          "target": "ffm-filters",
+          "title": "Chọn năm, tuần và lọc",
+          "body": "Chọn Năm, Tuần, rồi lọc theo Dept, Region, PIC. Số chính của tuần (%FFM, Request, Actual, GAP) hiện ở đầu trang.",
+          "needs": "Mở tab FFM (nhóm Báo cáo).",
+          "place": "bottom"
+        },
+        {
+          "target": "ffm-subs",
+          "title": "Ba màn xem",
+          "body": "FFM (chi tiết từng vị trí; Admin bấm vào ô để sửa, Enter để lưu, Esc để hủy), FFM Summary (tổng hợp, so với tuần trước) và RPV2.",
+          "needs": "Mở tab FFM.",
+          "place": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "bonus-use",
+      "title": "Xem bonus",
+      "desc": "Admin xem từng loại bonus; TA xem bonus của mình.",
+      "tab": "bonus",
+      "minutes": 1,
+      "steps": [
+        {
+          "target": "bonus-tabs",
+          "title": "Các loại bonus",
+          "body": "Admin có Referral, Sign-on, TA Credit, Onsite, Freelancer, Tổng hợp và Cấu hình. TA chỉ có “Bonus của tôi”, hiện sau khi Admin chốt kỳ. Phần đã chốt ở kỳ trước không sửa được.",
+          "needs": "Mở tab Bonus (nhóm Tiền thưởng và CTV).",
+          "place": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "ctv-use",
+      "title": "Thêm và quản lý CTV",
+      "desc": "Tìm CTV, thêm mới và xem hồ sơ, hiệu quả, tiền trả.",
+      "tab": "ctv",
+      "minutes": 2,
+      "steps": [
+        {
+          "target": "ctv-filters",
+          "title": "Tìm và lọc",
+          "body": "Tìm theo tên, SĐT, TA; lọc theo vùng, và “Chỉ đang hoạt động”. Admin còn lọc theo TA.",
+          "needs": "Mở tab CTV (nhóm Tiền thưởng và CTV).",
+          "place": "bottom"
+        },
+        {
+          "target": "ctv-add",
+          "title": "Thêm CTV",
+          "body": "Bấm “Thêm CTV”, điền form rồi bấm “Lưu”. Tên CTV là bắt buộc; số điện thoại nếu nhập phải đúng định dạng.",
+          "needs": "Mở tab CTV.",
+          "place": "bottom"
+        },
+        {
+          "target": "ctv-panel",
+          "title": "Hồ sơ CTV",
+          "body": "Chọn một CTV trong danh sách để xem hồ sơ, hiệu quả (số giới thiệu, Joined), file hồ sơ và các khoản trả theo kỳ. Bấm “Sửa” để đổi thông tin.",
+          "needs": "Chọn một CTV trong danh sách, hoặc bấm Thêm CTV.",
+          "place": "top"
+        }
+      ]
+    },
+    {
+      "id": "hrp-use",
+      "title": "Theo dõi hồ sơ nhân sự",
+      "desc": "Tìm người, xem còn thiếu thông tin gì.",
+      "tab": "hr_profiles",
+      "minutes": 1,
+      "steps": [
+        {
+          "target": "hrp-filters",
+          "title": "Tìm và lọc",
+          "body": "Tìm theo tên, mã, vị trí; lọc “Còn thiếu” hoặc “Đã đủ”. Bấm “Tải lại” để lấy dữ liệu mới.",
+          "needs": "Mở tab Hồ sơ nhân sự (nhóm Tuyển dụng).",
+          "place": "bottom"
+        },
+        {
+          "target": "hrp-table",
+          "title": "Đọc bảng",
+          "body": "Mỗi dòng là một người đã nhận việc: thông tin nhân sự còn thiếu hay đủ, form đã gửi chưa, WD xong chưa. Bấm vào ô “Còn thiếu” để xem danh sách trường thiếu theo nhóm.",
+          "needs": "Mở tab Hồ sơ nhân sự.",
+          "place": "top"
+        }
+      ]
+    },
+    {
+      "id": "hir-use",
+      "title": "Yêu cầu tuyển dụng",
+      "desc": "Thêm yêu cầu và nạp danh sách từ file BO.",
+      "tab": "hiring_requests",
+      "minutes": 2,
+      "steps": [
+        {
+          "target": "hir-add",
+          "title": "Thêm yêu cầu",
+          "body": "Admin và PIC bấm “Thêm yêu cầu”. Ngày yêu cầu là ô bắt buộc; ngoài ra có số người cần tuyển, hạn cần có người, tình trạng, ghi chú.",
+          "needs": "Mở tab Yêu cầu tuyển dụng (nhóm Tuyển dụng).",
+          "place": "bottom"
+        },
+        {
+          "target": "hir-import",
+          "title": "Dán từ Google Sheets (Admin)",
+          "body": "Chỉ Admin thấy nút này. Dán dữ liệu rồi chọn “Thêm vào danh sách” hoặc “Thay toàn bộ”: Thay toàn bộ sẽ thay hết danh sách hiện có, hãy cẩn thận.",
+          "needs": "Chỉ Admin thấy nút này. Mở tab Yêu cầu tuyển dụng.",
+          "place": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "flow-use",
+      "title": "Xem quy trình phỏng vấn",
+      "desc": "Mở sơ đồ, xem chi tiết từng bước và (Admin) sửa luồng.",
+      "tab": "interview_flow",
+      "minutes": 2,
+      "steps": [
+        {
+          "target": "flow-open",
+          "title": "Mở sơ đồ",
+          "body": "Chọn “Xem sơ đồ” của luồng cần xem, hoặc “Interview Matrix” để xem ma trận phỏng vấn theo vị trí.",
+          "needs": "Mở tab Interview Flow (nhóm Vận hành).",
+          "place": "bottom"
+        },
+        {
+          "target": "flow-aside",
+          "title": "Chi tiết một bước",
+          "body": "Bấm vào một bước trên sơ đồ để xem người làm, SLA, biểu mẫu và file đính kèm.",
+          "needs": "Bấm “Xem sơ đồ”, rồi bấm vào một bước.",
+          "place": "bottom"
+        },
+        {
+          "target": "flow-add",
+          "title": "Thêm bước (Admin)",
+          "body": "Chỉ Admin sửa được luồng. Số bước và Tên bước là bắt buộc. Người không phải Admin chỉ thấy các bước đang bật.",
+          "needs": "Chỉ Admin thấy nút này, sau khi mở sơ đồ.",
+          "place": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "ho-use",
+      "title": "Tra cứu Hiring Operation",
+      "desc": "Tìm vị trí, lọc theo Rank, Dept, site.",
+      "tab": "hiring_operation",
+      "minutes": 1,
+      "steps": [
+        {
+          "target": "ho-filters",
+          "title": "Tìm và lọc",
+          "body": "Gõ vị trí, site, phòng ban hoặc lương; lọc thêm theo Rank, Dept, site. Mọi người chỉ xem; số liệu do Admin nạp.",
+          "needs": "Mở tab Hiring Operation (nhóm Vận hành).",
+          "place": "bottom"
+        },
+        {
+          "target": "ho-import",
+          "title": "Nạp từ Sheets (Admin)",
+          "body": "Chỉ Admin thấy nút. Dán dữ liệu từ Google Sheets rồi chọn “Thay toàn bộ dữ liệu” hoặc “Thêm vào cuối”. Thay toàn bộ sẽ thay hết dữ liệu hiện có.",
+          "needs": "Chỉ Admin thấy nút này. Mở tab Hiring Operation.",
+          "place": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "seat-use",
+      "title": "Order mã ghế",
+      "desc": "Nhập dòng, gửi HRBP, theo dõi đến khi được cấp mã.",
+      "tab": "seat_codes",
+      "minutes": 3,
+      "steps": [
+        {
+          "target": "seat-flow",
+          "title": "Quy trình",
+          "body": "Bạn nhập ở tài khoản của mình, gửi HRBP, HRBP xác nhận, HRSS cấp mã. Sau đó xuất file để đổ về sheet chung.",
+          "needs": "Mở tab Mã ghế (nhóm Vận hành).",
+          "place": "bottom"
+        },
+        {
+          "target": "seat-add",
+          "title": "Thêm dòng",
+          "body": "Bấm “Thêm dòng” để tạo dòng mã ghế (ở trạng thái nháp). Gửi HRBP khi đã nhập đủ.",
+          "needs": "Mở tab Mã ghế.",
+          "place": "bottom"
+        },
+        {
+          "target": "seat-send",
+          "title": "Gửi HRBP",
+          "body": "Tích chọn các dòng nháp của bạn, nút “Gửi HRBP” sẽ hiện. Chỉ sửa được dòng nháp của chính bạn; Admin có thêm các nút HRBP xác nhận, Trả về TA, Cấp mã ghế.",
+          "needs": "Tích chọn ít nhất một dòng nháp của bạn ở bảng.",
+          "place": "bottom"
+        },
+        {
+          "target": "seat-export",
+          "title": "Xuất Excel",
+          "body": "Xuất file để đổ về sheet chung. Nếu đã tích chọn dòng, chỉ xuất các dòng đã chọn.",
+          "needs": "Mở tab Mã ghế.",
+          "place": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "cnb-use",
+      "title": "Chốt danh sách OB (C&B)",
+      "desc": "Xem kỳ OB, ngày chốt và (Admin) chốt kỳ.",
+      "tab": "cnb_ob",
+      "minutes": 2,
+      "steps": [
+        {
+          "target": "cnb-cycle",
+          "title": "Chọn kỳ OB",
+          "body": "Kỳ OB tháng T tính từ ngày 25 tháng trước đến ngày 24 tháng T, chốt ngày 25. Bên cạnh có số ngày còn lại tới ngày chốt.",
+          "needs": "Mở tab Chốt OB / CnB (nhóm Vận hành).",
+          "place": "bottom"
+        },
+        {
+          "target": "cnb-lock",
+          "title": "Chốt kỳ (Admin)",
+          "body": "Chỉ Admin chốt. Số trong ngoặc là số người đủ điều kiện sẽ vào danh sách. Chốt rồi vẫn có thể “Mở lại kỳ” nếu cần sửa.",
+          "needs": "Chỉ Admin thấy nút này khi kỳ chưa chốt.",
+          "place": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "import-use",
+      "title": "Nhập hồ sơ từ Excel",
+      "desc": "Tải file mẫu, chọn file, xem trước và nhập.",
+      "tab": "import_excel",
+      "minutes": 3,
+      "steps": [
+        {
+          "target": "imp-template",
+          "title": "Tải file mẫu",
+          "body": "Tải file mẫu 76 cột để điền đúng cột. Hệ thống đọc tất cả các sheet, tự nhận dòng tiêu đề và khớp cột theo tên.",
+          "needs": "Chỉ Admin dùng tab này. Mở tab Nhập Excel (nhóm Cài đặt).",
+          "place": "bottom"
+        },
+        {
+          "target": "imp-upload",
+          "title": "Chọn file",
+          "body": "Chọn file .xlsx hoặc .csv (tối đa 60 MB, 50.000 dòng). Hệ thống kiểm tra từng dòng và cho xem trước. Dòng lỗi bị bỏ qua và có thể tải danh sách lỗi; hồ sơ đã tồn tại không bao giờ bị ghi đè.",
+          "needs": "Chỉ Admin dùng tab này. Mở tab Nhập Excel.",
+          "place": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "dd-use",
+      "title": "Quản lý Drop-list",
+      "desc": "Thêm, đổi tên, ngừng dùng tùy chọn và duyệt đề xuất.",
+      "tab": "droplist",
+      "minutes": 2,
+      "steps": [
+        {
+          "target": "dd-tabs",
+          "title": "Các màn quản trị",
+          "body": "Danh sách tùy chọn, ánh xạ Sub_Source → Source, phân cấp Region → Location → Site, và Đề xuất từ PIC (có số đề xuất đang chờ).",
+          "needs": "Chỉ Admin dùng tab này. Mở tab Drop-list (nhóm Cài đặt).",
+          "place": "bottom"
+        },
+        {
+          "target": "dd-add",
+          "title": "Thêm giá trị mới",
+          "body": "Chọn danh mục ở cột trái, nhập giá trị rồi bấm “Thêm tùy chọn”. Tùy chọn không bao giờ bị xóa cứng: chỉ đổi tên hoặc “Ngừng sử dụng”.",
+          "needs": "Chọn một danh mục ở cột bên trái.",
+          "place": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "rehire-use",
+      "title": "Duyệt danh sách không tuyển lại",
+      "desc": "Duyệt, từ chối, gỡ các đề xuất.",
+      "tab": "rehire",
+      "minutes": 2,
+      "steps": [
+        {
+          "target": "rh-tabs",
+          "title": "Ba trạng thái",
+          "body": "Chờ duyệt, Đang áp dụng, Đã gỡ / từ chối. TA đề xuất từ hồ sơ ứng viên; Admin duyệt ở đây. Số trong ngoặc là số dòng.",
+          "needs": "Chỉ Admin dùng tab này. Mở tab Không tuyển lại (nhóm Cài đặt).",
+          "place": "bottom"
+        },
+        {
+          "target": "rh-table",
+          "title": "Duyệt từng dòng",
+          "body": "Ở “Chờ duyệt”, chọn 12 tháng hoặc Vĩnh viễn rồi bấm “Duyệt”. Từ chối thì bắt buộc ghi chú. Gỡ một dòng đang áp dụng thì nhập lý do gỡ. Ai nhập lại ứng viên trùng SĐT, email hoặc CCCD sẽ thấy cảnh báo.",
+          "needs": "Chỉ Admin dùng tab này. Mở tab Không tuyển lại.",
+          "place": "top"
+        }
+      ]
+    },
+    {
+      "id": "audit-use",
+      "title": "Tra nhật ký thay đổi",
+      "desc": "Lọc theo mã ứng viên, tài khoản, loại thao tác.",
+      "tab": "audit",
+      "minutes": 1,
+      "steps": [
+        {
+          "target": "audit-filters",
+          "title": "Lọc nhật ký",
+          "body": "Lọc theo Mã ứng viên, tài khoản thực hiện hoặc loại thao tác (Tạo mới, Cập nhật, Chuyển vòng, Lưu trữ, Nhập Excel, Hoàn tác, Danh mục, Tài khoản, Không tuyển lại).",
+          "needs": "Mở tab Nhật ký (nhóm Cài đặt).",
+          "place": "bottom"
+        },
+        {
+          "target": "audit-table",
+          "title": "Đọc bảng",
+          "body": "Mỗi dòng ghi ai, lúc nào, làm gì, trường nào, giá trị cũ và mới. Nhật ký chỉ thêm, không sửa hay xóa được. Mỗi trang hiện tối đa 50 bản ghi.",
+          "needs": "Mở tab Nhật ký.",
+          "place": "top"
+        }
+      ]
+    },
+    {
+      "id": "users-use",
+      "title": "Tạo và quản lý tài khoản",
+      "desc": "Tạo tài khoản mới, đặt lại mật khẩu, khóa hoặc mở.",
+      "tab": "users",
+      "minutes": 2,
+      "steps": [
+        {
+          "target": "usr-form",
+          "title": "Tạo tài khoản",
+          "body": "Nhập Tên đăng nhập, Họ và tên, Mật khẩu (tối thiểu 8 ký tự), chọn vai trò PIC hoặc Admin và gán Mã PIC, rồi bấm “Tạo tài khoản”.",
+          "needs": "Mở tab Tài khoản (nhóm Cài đặt). Chỉ Admin, hoặc PIC được cấp quyền tạo thực tập, thấy tab này.",
+          "place": "bottom"
+        },
+        {
+          "target": "usr-table",
+          "title": "Quản lý tài khoản",
+          "body": "Mỗi dòng cho phép gán mã PIC, bật “Xem mọi target”, khóa hoặc mở tài khoản và “Đặt lại MK”.",
+          "needs": "Mở tab Tài khoản.",
+          "place": "top"
+        }
+      ]
+    },
+    {
+      "id": "help-use",
+      "title": "Báo lỗi hoặc góp ý",
+      "desc": "Gửi phản hồi và xem trả lời.",
+      "tab": "help",
+      "minutes": 1,
+      "steps": [
+        {
+          "target": "fb-tabs",
+          "title": "Các mục",
+          "body": "Gửi phản hồi, Phản hồi của tôi (xem trạng thái và lời trả lời). Admin có thêm Tất cả phản hồi.",
+          "needs": "Mở tab Help / Góp ý (nhóm Hỗ trợ).",
+          "place": "bottom"
+        },
+        {
+          "target": "fb-form",
+          "title": "Điền phản hồi",
+          "body": "Chọn loại (Báo lỗi, Góp ý, Câu hỏi), nhập tiêu đề và mô tả bạn đang làm gì, thấy gì. Không ghi mật khẩu hay thông tin cá nhân của ứng viên.",
+          "needs": "Mở tab Help / Góp ý, mục “Gửi phản hồi”.",
+          "place": "bottom"
+        },
+        {
+          "target": "fb-send",
+          "title": "Gửi",
+          "body": "Bấm “Gửi phản hồi”. Theo dõi trạng thái ở mục “Phản hồi của tôi”.",
+          "needs": "Mở mục “Gửi phản hồi”.",
+          "place": "bottom"
+        }
+      ]
     }
   ]
 }

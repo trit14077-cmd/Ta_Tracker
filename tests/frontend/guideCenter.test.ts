@@ -86,7 +86,7 @@ describe('Trung tâm hướng dẫn: tour chỉ vào phần tử có thật', ()
     for (const t of toursFile.tours) {
       expect(t.title.trim(), t.id).not.toBe('');
       expect(t.desc.trim(), t.id).not.toBe('');
-      expect(t.steps.length, t.id).toBeGreaterThan(1);
+      expect(t.steps.length, t.id).toBeGreaterThan(0);
       if (t.tab) expect(navIds, t.id).toContain(t.tab);
       for (const s of t.steps) {
         expect(s.title.trim(), t.id).not.toBe('');

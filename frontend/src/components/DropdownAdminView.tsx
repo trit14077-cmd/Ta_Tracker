@@ -168,7 +168,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
           </p>
         </div>
 
-        <div className="inline-flex items-center p-1 bg-slate-100 rounded-md border border-slate-200">
+        <div data-tour="dd-tabs" className="inline-flex items-center p-1 bg-slate-100 rounded-md border border-slate-200">
           <button
             type="button"
             onClick={() => setActiveTab('lists')}
@@ -261,7 +261,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
 
           {/* Right column: Options in selected list */}
           <div className="lg:col-span-8 bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-5 space-y-4">
-            <form onSubmit={handleAddOption} className="flex flex-wrap items-end gap-2.5 pb-4 border-b border-slate-200">
+            <form data-tour="dd-add" onSubmit={handleAddOption} className="flex flex-wrap items-end gap-2.5 pb-4 border-b border-slate-200">
               <div className="flex-1 min-w-[200px]">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Thêm giá trị mới vào danh mục đang chọn

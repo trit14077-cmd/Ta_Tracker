@@ -131,6 +131,7 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
 
   return (
     <div className="space-y-3">
+      <div data-tour="ffm-filters">
       <FilterCard>
         <FilterField label="Năm" className="w-28">
           <select className={FIELD} value={year} onChange={(e) => setYear(Number(e.target.value))}>
@@ -175,8 +176,9 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
           </FilterActions>
         )}
       </FilterCard>
+      </div>
 
-      <div className="flex gap-1 border-b border-slate-200">
+      <div data-tour="ffm-subs" className="flex gap-1 border-b border-slate-200">
         {([['ffm', 'FFM'], ['summary', 'FFM Summary'], ['rpv2', 'RPV2']] as [Sub, string][]).map(([k, label]) => (
           <button key={k} type="button" onClick={() => setSub(k)} className={subTab(sub === k)}>
             {label}

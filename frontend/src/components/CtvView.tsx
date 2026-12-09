@@ -80,6 +80,7 @@ export function CtvView({ user }: { user: UserProfile }) {
 
   return (
     <div className="space-y-3">
+      <div data-tour="ctv-filters">
       <FilterCard>
         <FilterField label="Tìm kiếm" className="w-56">
           <input className={FIELD} placeholder="Tên, SĐT, TA" value={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.value })} />
@@ -103,9 +104,10 @@ export function CtvView({ user }: { user: UserProfile }) {
           <input type="checkbox" checked={filter.activeOnly} onChange={(e) => setFilter({ ...filter, activeOnly: e.target.checked })} /> Chỉ đang hoạt động
         </label>
         <FilterActions>
-          <button className={BTN.primary} disabled={busy} onClick={startNew}><Plus className="w-4 h-4" /> Thêm CTV</button>
+          <button data-tour="ctv-add" className={BTN.primary} disabled={busy} onClick={startNew}><Plus className="w-4 h-4" /> Thêm CTV</button>
         </FilterActions>
       </FilterCard>
+      </div>
       {notice && <p className={`text-xs ${notice.ok ? 'text-green-700' : 'text-red-700'}`}>{notice.text}</p>}
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
@@ -148,7 +150,7 @@ export function CtvView({ user }: { user: UserProfile }) {
           </table>
         </div>
 
-        <div className="border border-slate-200 rounded-md p-3 space-y-4 min-h-[120px]">
+        <div data-tour="ctv-panel" className="border border-slate-200 rounded-md p-3 space-y-4 min-h-[120px]">
           {draft ? (
             <CtvForm draft={draft} isAdmin={isAdmin} pics={pics} busy={busy} onChange={setDraft} onSave={save} onCancel={() => setDraft(null)} />
           ) : sel ? (

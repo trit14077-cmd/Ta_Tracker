@@ -228,6 +228,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
         </div>
         <button
           type="button"
+          data-tour="imp-template"
           onClick={() => {
             dataService.downloadImportTemplate().catch(() => undefined);
           }}
@@ -240,6 +241,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
 
       <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-6">
         <label
+          data-tour="imp-upload"
           className={`flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-lg p-8 transition-colors ${
             importing ? 'opacity-50 pointer-events-none' : 'cursor-pointer hover:border-blue-500 hover:bg-blue-50/20'
           }`}

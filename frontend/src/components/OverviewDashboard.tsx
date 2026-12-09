@@ -415,7 +415,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
       `}</style>
       <div className="space-y-4">
         {/* Filter bar */}
-        <div className="pb-3 border-b border-[#ECEEF2] space-y-3">
+        <div data-tour="rep-filters" className="pb-3 border-b border-[#ECEEF2] space-y-3">
           <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_auto]">
             <div className="bg-white border border-[#ECEEF2] rounded-xl px-3 min-h-10 py-1 flex flex-wrap items-center gap-1.5 min-w-0 sm:col-span-2 xl:col-span-1">
               <b className="text-slate-500 font-medium whitespace-nowrap text-[13px]">Thời gian:</b>
