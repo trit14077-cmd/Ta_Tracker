@@ -2,7 +2,7 @@
 // Bốn phần: Bắt đầu, Hướng dẫn tương tác (chỉ vào màn hình thật), Thư viện bài viết, Hỏi đáp.
 // Nội dung nằm ở guide/*.json (chỉ tiếng Việt); phần chữ cố định của giao diện có bản tiếng Anh ở i18nNew.ts.
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, LifeBuoy, PlayCircle, Search, HelpCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, LifeBuoy, PlayCircle, Search, HelpCircle } from 'lucide-react';
 import { BTN, SEG, segBtn } from './ui.tsx';
 import { useTour } from './GuideTour.tsx';
 import type { UserProfile } from '../services/authService.ts';
@@ -82,6 +82,7 @@ export const GuideView: React.FC<{
   const [tabGuideId, setTabGuideId] = useState<string | null>(null);
   const [faqFocus, setFaqFocus] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [openTabs, setOpenTabs] = useState<string[]>([]);
   const progress = useProgress(user.username);
   const { start } = useTour();
   const tabLabel = (id: string) => labels[id] ?? id;
@@ -229,13 +230,19 @@ export const GuideView: React.FC<{
           </p>
           {tourTabs.map((tab) => {
             const list = TOURS.filter((t) => (t.tab ?? 'candidates') === tab);
+            const isOpen = openTabs.includes(tab);
             return (
-              <div key={tab} className="grid gap-3 border-t border-slate-200 pt-4 lg:grid-cols-[170px_1fr]">
-                <div className="flex items-baseline justify-between gap-2 lg:block">
-                  <h3 className="text-sm font-bold text-[#10205E]">{tabLabel(tab)}</h3>
-                  <button type="button" className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-[#10205E] hover:underline lg:mt-1" onClick={() => open('kb', null, tab)}>Xem hướng dẫn tab</button>
+              <div key={tab} className="border-t border-slate-200 pt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <button type="button" aria-expanded={isOpen} onClick={() => setOpenTabs((o) => (o.includes(tab) ? o.filter((x) => x !== tab) : [...o, tab]))} className="flex flex-1 items-center gap-2 rounded-md px-1 py-1.5 text-left hover:bg-slate-50">
+                    <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform ${isOpen ? '' : '-rotate-90'}`} />
+                    <span className="text-sm font-bold text-[#10205E]">{tabLabel(tab)}</span>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{list.length}</span>
+                  </button>
+                  <button type="button" className="shrink-0 text-xs font-semibold text-slate-500 underline-offset-2 hover:text-[#10205E] hover:underline" onClick={() => open('kb', null, tab)}>Xem hướng dẫn tab</button>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+                {isOpen && (
+                <div className="mt-2 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                   {list.map((t) => {
                     const p = progress.tours[t.id];
                     const resuming = p && !p.done && p.step > 0;
@@ -264,6 +271,7 @@ export const GuideView: React.FC<{
                     );
                   })}
                 </div>
+                )}
               </div>
             );
           })}
