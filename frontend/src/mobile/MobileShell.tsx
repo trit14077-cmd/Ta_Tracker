@@ -8,7 +8,8 @@ import { ArrowLeft, Bell, CalendarDays, ClipboardCheck, Home, Inbox, LayoutDashb
 import type { UserProfile } from '../services/authService.ts';
 import { LangSwitch } from '../i18n.tsx';
 import { MobileGuide } from './MobileGuide.tsx';
-import { MobileGuideContext, useOpenMobileGuide } from './guideContext.ts';
+import { MobileFullForm } from './MobileFullForm.tsx';
+import { MobileFullFormContext, MobileGuideContext, useOpenMobileGuide } from './guideContext.ts';
 import { initial, mobileTabs, type MobileTab } from './mobileLogic.ts';
 import { MobileHome } from './MobileHome.tsx';
 import { MobileSearch } from './MobileSearch.tsx';
@@ -48,6 +49,8 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
   const navTabs: MobileTab[] = user.role === 'admin' ? [...tabs.slice(0, 2), 'add', ...tabs.slice(2)] : tabs;
   const [tab, setTab] = useState<MobileTab>(tabs[0]);
   const [accountOpen, setAccountOpen] = useState(false);
+  // Form đầy đủ (đè lên tất cả): undefined = đóng, null = nhập mới, số = sửa hồ sơ đó
+  const [fullForm, setFullForm] = useState<number | null | undefined>(undefined);
   const [searchFilter, setSearchFilter] = useState<QuickFilter>('all');
   // Hồ sơ đang mở (đè lên mục hiện tại; Quay lại thì về mục đó)
   const [candidateId, setCandidateId] = useState<number | null>(null);
@@ -135,6 +138,7 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
 
   return (
     <MobileGuideContext.Provider value={() => openPage('guide')}>
+    <MobileFullFormContext.Provider value={setFullForm}>
     <div className="min-h-[100dvh] bg-[#F5F7FB] text-slate-900">
       <main className="pb-[calc(64px+env(safe-area-inset-bottom))]">
         {wdId !== null && <MobileWdChecklist key={wdId} id={wdId} user={user} onBack={closeWd} onChanged={() => setWdChanged(true)} />}
@@ -186,7 +190,17 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
       </nav>
 
       {accountOpen && <AccountSheet user={user} onClose={() => setAccountOpen(false)} onLogout={onLogout} onUseDesktop={onUseDesktop} onGoApplications={goApplications} onGoDesktopOnly={() => openPage('desktop_only')} onGoGuide={() => openPage('guide')} />}
+      {fullForm !== undefined && (
+        <MobileFullForm
+          key={String(fullForm)}
+          user={user}
+          id={fullForm}
+          onClose={() => setFullForm(undefined)}
+          onSaved={(c) => { setFullForm(undefined); setChanged(true); setRefreshKey((k) => k + 1); setPage(null); setCandidateId(c.id); }}
+        />
+      )}
     </div>
+    </MobileFullFormContext.Provider>
     </MobileGuideContext.Provider>
   );
 };
