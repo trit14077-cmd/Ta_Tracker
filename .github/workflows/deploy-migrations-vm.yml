@@ -1,0 +1,59 @@
+# Tự áp migration mới lên VM production (Google Cloud) khi có thay đổi trong supabase/migrations trên main.
+# Cũng chạy tay được: Actions > deploy-migrations-vm > Run workflow (chọn dry_run để chỉ xem file sẽ áp).
+#
+# Cần cấu hình 1 lần (Settings > Secrets and variables > Actions; KHÔNG dán vào chat/Git):
+#   Secret   VM_SSH_KEY    khóa SSH riêng (không mật khẩu) của một user trên VM có quyền chạy docker
+#   Variable VM_HOST       địa chỉ VM (IP hoặc tên miền)
+#   Variable VM_USER       tên user SSH trên VM
+#   Variable VM_GCP_DIR    đường dẫn thư mục gcp trên VM (nơi có docker-compose.yml và .env)
+# Thiếu cấu hình thì workflow báo lỗi rõ, không làm gì. Script dùng chung: gcp/scripts/apply-migrations.sh
+# (dừng ở file lỗi đầu tiên, mỗi file chạy trong một giao dịch, chốt an toàn nếu bảng theo dõi rỗng).
+name: deploy-migrations-vm
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "gcp/scripts/apply-migrations.sh"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Chỉ liệt kê file sẽ áp, không đổi gì"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: deploy-migrations-vm
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    env:
+      VM_HOST: ${{ vars.VM_HOST }}
+      VM_USER: ${{ vars.VM_USER }}
+      VM_GCP_DIR: ${{ vars.VM_GCP_DIR }}
+      VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+      DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Kiểm tra cấu hình
+        run: |
+          for v in VM_HOST VM_USER VM_GCP_DIR VM_SSH_KEY; do
+            [ -n "${!v}" ] || { echo "::error::Thiếu cấu hình $v"; exit 1; }
+          done
+      - name: Chuẩn bị SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/vm_key && chmod 600 ~/.ssh/vm_key
+          ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Gửi migration và script lên VM
+        run: |
+          SSH="ssh -i ~/.ssh/vm_key -o BatchMode=yes $VM_USER@$VM_HOST"
+          $SSH "mkdir -p '$VM_GCP_DIR/.migrations-incoming'"
+          scp -i ~/.ssh/vm_key -o BatchMode=yes supabase/migrations/*.sql "$VM_USER@$VM_HOST:$VM_GCP_DIR/.migrations-incoming/"
+          scp -i ~/.ssh/vm_key -o BatchMode=yes gcp/scripts/apply-migrations.sh "$VM_USER@$VM_HOST:$VM_GCP_DIR/scripts/apply-migrations.sh"
+      - name: Áp migration
+        run: |
+          ssh -i ~/.ssh/vm_key -o BatchMode=yes "$VM_USER@$VM_HOST" \
+            "cd '$VM_GCP_DIR' && MIGRATIONS_DIR=.migrations-incoming bash scripts/apply-migrations.sh $DRY"
