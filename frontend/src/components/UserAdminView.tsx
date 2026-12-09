@@ -155,7 +155,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
           </div>
         )}
 
-        <form
+        <form data-tour="usr-form"
           onSubmit={handleCreateUser}
           className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
         >
@@ -286,7 +286,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
       )}
 
       {/* Users Table */}
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
+      <div data-tour="usr-table" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">

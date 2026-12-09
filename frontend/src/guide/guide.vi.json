@@ -16,12 +16,14 @@
    "purpose": "Trang chủ theo vai trò: số liệu và việc cần làm hôm nay.",
    "jobs": [
     {
-     "title": "Xem số liệu nhanh",
-     "desc": "Hồ sơ mới, đang xử lý, đã tuyển, cảnh báo ứng viên kẹt bước."
-    },
-    {
-     "title": "Mở thẳng việc cần làm",
-     "desc": "Bấm vào thẻ để nhảy sang tab liên quan."
+     "title": "Xem số liệu và việc hôm nay",
+     "desc": "Các ô số và danh sách “Chờ bạn xử lý”.",
+     "steps": [
+      "Mở tab Tổng quan.",
+      "Đọc các ô: Việc hôm nay, Quá hạn, Phỏng vấn hôm nay, Sắp nhận việc (7 ngày).",
+      "Ở “Chờ bạn xử lý”, lọc Tất cả, Quá hạn, Hôm nay hoặc Sắp tới."
+     ],
+     "warn": "Số liệu tự tính từ dữ liệu bạn đã nhập, không nhập tay ở đây."
     }
    ],
    "flow": [
@@ -88,12 +90,25 @@
    "purpose": "Danh sách việc cần làm của TA, có chuông nhắc.",
    "jobs": [
     {
-     "title": "Tạo và theo dõi việc",
-     "desc": "Gắn với ứng viên hoặc độc lập, đặt hạn."
+     "title": "Thêm công việc",
+     "desc": "Tạo việc cần làm có hạn, loại và mức ưu tiên.",
+     "steps": [
+      "Mở tab Công việc.",
+      "Nhập Tên công việc và chọn Hạn (hai ô bắt buộc).",
+      "Chọn loại, giờ (không bắt buộc) và mức ưu tiên. Admin có thể chọn người phụ trách.",
+      "Bấm “Thêm việc”."
+     ],
+     "warn": "Nút “Thêm việc” chỉ sáng khi có đủ Tên và Hạn. Việc gắn với một ứng viên thì thêm trong cửa sổ chi tiết hồ sơ."
     },
     {
-     "title": "Chuông nhắc",
-     "desc": "Nhắc việc sắp đến hạn hoặc quá hạn."
+     "title": "Xem, đánh dấu xong, xóa",
+     "desc": "Lọc theo Việc của tôi, Sắp tới, Quá hạn, Đã xong.",
+     "steps": [
+      "Chọn danh sách ở dải nút phía trên bảng.",
+      "Tích ô đầu dòng để đánh dấu đã xong (bỏ tích để mở lại).",
+      "Bấm thùng rác để xóa và xác nhận."
+     ],
+     "warn": "Mục “Tất cả” chỉ Admin thấy. Việc quá hạn hiện chữ đỏ."
     }
    ],
    "flow": [
@@ -111,8 +126,24 @@
    "purpose": "Lịch phỏng vấn và mốc quan trọng.",
    "jobs": [
     {
-     "title": "Xem lịch tuần, tháng",
-     "desc": "Lịch R1, R2 và ngày nhận việc."
+     "title": "Xem lịch theo ngày, tuần, tháng",
+     "desc": "Lịch phỏng vấn R1, R2, onboard và công việc của bạn.",
+     "steps": [
+      "Dùng mũi tên và “Hôm nay” để đổi kỳ.",
+      "Chọn Ngày, Tuần, Tháng hoặc Danh sách.",
+      "Bấm tên một mục để mở hồ sơ ứng viên."
+     ],
+     "warn": "Quá nhiều lịch thì chỉ hiện 2.000 mục đầu: lọc theo TA (Admin) hoặc xem theo tuần. Ngày giờ phỏng vấn và onboard lấy từ hồ sơ, muốn đổi thì sửa hồ sơ."
+    },
+    {
+     "title": "Thêm sự kiện riêng",
+     "desc": "Họp, nhắc việc hoặc sự kiện khác.",
+     "steps": [
+      "Kéo xuống khung “Thêm sự kiện”.",
+      "Nhập Tiêu đề và chọn Ngày (bắt buộc), giờ bắt đầu và kết thúc nếu có.",
+      "Bấm “Thêm”."
+     ],
+     "warn": "Lịch nội bộ, chưa nối Outlook hay Google Calendar."
     }
    ],
    "flow": [
@@ -130,12 +161,41 @@
    "purpose": "Checklist 37 bước cho từng ứng viên sau khi nhận việc (WD).",
    "jobs": [
     {
-     "title": "Tick từng bước",
-     "desc": "3 trạng thái cho mỗi bước."
+     "title": "Cập nhật thông tin nhân sự đã nhận việc",
+     "desc": "Sửa trực tiếp trong bảng, tự lưu.",
+     "steps": [
+      "Mở chế độ “Danh sách”.",
+      "Tìm hoặc lọc người cần cập nhật.",
+      "Sửa ô cần đổi: chọn hoặc rời ô là tự lưu."
+     ],
+     "warn": "Chỉ người đã Joined mới có trong danh sách. Admin chỉ xem, từng TA tự điền cho người của mình. Ô Deadline đỏ nhạt là đã quá hạn mà chưa xong."
     },
     {
-     "title": "Xem bước đang chậm",
-     "desc": "Lọc nhanh các hồ sơ chưa xong."
+     "title": "Tick checklist Workday",
+     "desc": "Đánh dấu từng bước Workday của một nhân sự.",
+     "steps": [
+      "Ở “Danh sách”, bấm nút Checklist WD của dòng đó.",
+      "Đánh dấu trạng thái từng bước trong cửa sổ mở ra."
+     ],
+     "warn": "Khi hồ sơ đã có bước, các ô WD Status, Quy trình, Bước và Pending Ai? tự tính từ checklist, không sửa tay được."
+    },
+    {
+     "title": "Đặt Done nhiều hồ sơ cùng lúc",
+     "desc": "Chọn nhiều hồ sơ rồi đặt Done một giai đoạn.",
+     "steps": [
+      "Tích chọn các hồ sơ của bạn ở cột đầu.",
+      "Chọn giai đoạn ở thanh xuất hiện phía trên bảng.",
+      "Bấm “Đặt Done”."
+     ]
+    },
+    {
+     "title": "Soạn tin nhắc việc",
+     "desc": "Nhắc người đang chờ xử lý một bước.",
+     "steps": [
+      "Mở chế độ “Nhắc việc”.",
+      "Mỗi thẻ là một người đang chờ xử lý bước WD. Bấm “Copy tin nhắn nhắc” ở thẻ đó.",
+      "Xem và sửa tin trong cửa sổ hiện ra (đã copy sẵn), rồi dán vào Zalo hoặc email."
+     ]
     }
    ],
    "flow": [
@@ -153,8 +213,23 @@
    "purpose": "Chỉ tiêu tuyển dụng và mức đã đạt.",
    "jobs": [
     {
-     "title": "Xem đạt / chưa đạt",
-     "desc": "So sánh số đã tuyển với chỉ tiêu."
+     "title": "Xem chỉ tiêu và kết quả",
+     "desc": "So số thực tế với chỉ tiêu của kỳ.",
+     "steps": [
+      "Chọn Ngày, Tuần, Tháng hoặc Năm, rồi chọn kỳ.",
+      "Đọc các cột Target, Thực tế, % đạt."
+     ],
+     "warn": "Thực tế là số người có OB Status là Joined và ngày OB nằm trong kỳ."
+    },
+    {
+     "title": "Đặt chỉ tiêu (Admin)",
+     "desc": "Admin đặt chỉ tiêu theo TA, vị trí, phòng ban.",
+     "steps": [
+      "Chọn kỳ cần đặt.",
+      "Ở khung “Đặt target cho kỳ đang xem”, chọn TA, vị trí, nhập phòng ban nếu cần.",
+      "Nhập Target và bấm “Lưu target”."
+     ],
+     "warn": "Cùng TA, vị trí và phòng ban thì lưu lại sẽ cập nhật target cũ. Để trống nghĩa là áp dụng cho tất cả."
     }
    ],
    "flow": [
@@ -172,16 +247,32 @@
    "purpose": "Theo dõi yêu cầu tuyển theo phòng ban và phễu từng yêu cầu.",
    "jobs": [
     {
-     "title": "Xem yêu cầu theo phòng ban",
-     "desc": "Cấp 3 đến 5."
+     "title": "Thêm yêu cầu tuyển",
+     "desc": "Admin và PIC thêm yêu cầu theo phòng ban.",
+     "steps": [
+      "Mở tab Yêu cầu tuyển dụng, bấm “Thêm yêu cầu”.",
+      "Nhập Ngày yêu cầu (bắt buộc), số người cần tuyển, hạn cần có người, tình trạng, ghi chú.",
+      "Bấm lưu."
+     ]
     },
     {
-     "title": "Phễu tự đếm",
-     "desc": "Đếm từ các hồ sơ đã gắn vào yêu cầu, không nhập tay."
+     "title": "Gắn hồ sơ vào yêu cầu",
+     "desc": "Phễu tự đếm từ hồ sơ đã gắn.",
+     "steps": [
+      "Mở một yêu cầu.",
+      "Ở “Gắn thêm hồ sơ”, tìm theo tên, mã hồ sơ hoặc vị trí rồi gắn."
+     ],
+     "warn": "Chỉ gắn được hồ sơ cấp 3 đến 5 và hồ sơ bạn xem được. Số liệu phễu, Time to fill, Đúng hạn tự tính, không nhập tay."
     },
     {
-     "title": "Nạp danh sách từ file BO",
-     "desc": "Admin dán file."
+     "title": "Nạp danh sách từ file BO (Admin)",
+     "desc": "Dán từ Google Sheets.",
+     "steps": [
+      "Bấm “Dán từ Google Sheets”.",
+      "Dán dữ liệu.",
+      "Chọn “Thêm vào danh sách” hoặc “Thay toàn bộ”."
+     ],
+     "warn": "“Thay toàn bộ” thay hết danh sách hiện có."
     }
    ],
    "flow": [
@@ -199,12 +290,14 @@
    "purpose": "Theo dõi hồ sơ nhân sự của người đã nhận việc.",
    "jobs": [
     {
-     "title": "Xem và cập nhật hồ sơ",
-     "desc": "Mở popup chi tiết từng người."
-    },
-    {
-     "title": "Đọc dữ liệu từ form HR",
-     "desc": "Lấy từ Google Sheet của form."
+     "title": "Xem ai còn thiếu thông tin nhân sự",
+     "desc": "Danh sách người đã nhận việc kèm tình trạng hồ sơ.",
+     "steps": [
+      "Mở tab Hồ sơ nhân sự.",
+      "Lọc “Còn thiếu” để thấy người cần bổ sung.",
+      "Bấm vào ô “Còn thiếu” để xem trường thiếu theo nhóm."
+     ],
+     "warn": "Dữ liệu đọc từ form HR; bấm “Tải lại” để lấy mới nhất."
     }
    ],
    "flow": [
@@ -222,16 +315,30 @@
    "purpose": "Sơ đồ quy trình phỏng vấn chung, sửa được, có file đính kèm.",
    "jobs": [
     {
-     "title": "Xem sơ đồ swimlane",
-     "desc": "Hai làn VH và BO."
+     "title": "Xem sơ đồ quy trình",
+     "desc": "Hai làn VH và BO.",
+     "steps": [
+      "Mở tab Interview Flow.",
+      "Bấm “Xem sơ đồ” của luồng cần xem.",
+      "Bấm vào một bước để xem người làm, SLA, biểu mẫu."
+     ],
+     "warn": "Người không phải Admin chỉ thấy các bước đang bật."
     },
     {
-     "title": "Sửa luồng",
-     "desc": "Đổi người đánh giá, dán link 9 bước."
+     "title": "Sửa luồng (Admin)",
+     "desc": "Thêm, sửa bước và đính kèm file.",
+     "steps": [
+      "Bấm “Thêm bước” hoặc chọn một bước để sửa.",
+      "Nhập Số bước và Tên bước (bắt buộc), người làm, SLA, biểu mẫu.",
+      "Bấm lưu; tải file đính kèm ở phần “File đính kèm”."
+     ]
     },
     {
-     "title": "Đính kèm file",
-     "desc": "Tải lên tài liệu cho từng bước."
+     "title": "Xem Interview Matrix",
+     "desc": "Ma trận phỏng vấn theo vị trí.",
+     "steps": [
+      "Ở trang đầu, bấm “Interview Matrix” của luồng."
+     ]
     }
    ],
    "flow": [
@@ -249,8 +356,24 @@
    "purpose": "Bảng vận hành tuyển dụng theo đơn vị.",
    "jobs": [
     {
-     "title": "Xem và cập nhật số liệu vận hành",
-     "desc": "Đã nạp 249 dòng ban đầu."
+     "title": "Tra cứu vị trí và điều kiện",
+     "desc": "Tìm theo vị trí, site, phòng ban, lương.",
+     "steps": [
+      "Mở tab Hiring Operation.",
+      "Gõ từ khóa hoặc lọc theo Rank, Dept, site.",
+      "Bấm một dòng để xem chi tiết."
+     ],
+     "warn": "Mọi người chỉ xem. Số liệu do Admin nạp; chưa nạp thì tab báo “Liên hệ admin để nạp dữ liệu”."
+    },
+    {
+     "title": "Nạp hoặc sửa dữ liệu (Admin)",
+     "desc": "Dán từ Google Sheets hoặc thêm dòng.",
+     "steps": [
+      "Bấm “Dán từ Sheets”, dán dữ liệu.",
+      "Chọn “Thêm vào cuối” hoặc “Thay toàn bộ dữ liệu”.",
+      "Hoặc bấm “Thêm dòng” để nhập từng dòng."
+     ],
+     "warn": "“Thay toàn bộ dữ liệu” thay hết dữ liệu hiện có."
     }
    ],
    "flow": [
@@ -269,11 +392,31 @@
    "jobs": [
     {
      "title": "Tạo order mã ghế",
-     "desc": "Dropdown vùng miền theo danh mục."
+     "desc": "TA nhập từng dòng, ở trạng thái nháp.",
+     "steps": [
+      "Mở tab Mã ghế, bấm “Thêm dòng”.",
+      "Chọn các cấp đơn vị, vị trí, ranking trong form theo danh mục.",
+      "Lưu. Dòng mới là nháp, chưa gửi."
+     ],
+     "warn": "Chỉ sửa được dòng nháp của chính bạn."
     },
     {
-     "title": "Theo dõi trạng thái order",
-     "desc": "Biết mã ghế nào đã cấp."
+     "title": "Gửi HRBP và theo dõi",
+     "desc": "Gửi, xác nhận, cấp mã.",
+     "steps": [
+      "Tích chọn các dòng nháp, bấm “Gửi HRBP”.",
+      "Admin: tích dòng đã gửi, bấm “HRBP xác nhận” hoặc “Trả về TA”.",
+      "Admin: tích dòng đã xác nhận, bấm “Cấp mã ghế”."
+     ],
+     "warn": "Lọc theo trạng thái để biết mã nào đã cấp. Đã cấp mã thì không sửa được."
+    },
+    {
+     "title": "Xuất file",
+     "desc": "Xuất Excel để đổ về sheet chung.",
+     "steps": [
+      "Tích chọn dòng cần xuất (không tích thì xuất theo bộ lọc).",
+      "Bấm “Xuất Excel”."
+     ]
     }
    ],
    "flow": [
@@ -291,12 +434,24 @@
    "purpose": "Chốt danh sách OB với C&B vào ngày 25 hàng tháng.",
    "jobs": [
     {
-     "title": "Lập danh sách OB",
-     "desc": "Gom người nhận việc trong kỳ."
+     "title": "Xem danh sách OB của kỳ",
+     "desc": "Gom người nhận việc trong kỳ.",
+     "steps": [
+      "Mở tab Chốt OB / CnB.",
+      "Chọn Kỳ OB.",
+      "Lọc theo trạng thái Đủ điều kiện hoặc Bị loại."
+     ],
+     "warn": "Kỳ OB tháng T tính từ ngày 25 tháng trước đến ngày 24 tháng T. Bên cạnh kỳ có số ngày còn lại tới ngày chốt."
     },
     {
-     "title": "Chốt ngày 25",
-     "desc": "Gửi C&B đúng hạn."
+     "title": "Chốt kỳ (Admin)",
+     "desc": "Chốt vào ngày 25 để gửi C&B.",
+     "steps": [
+      "Kiểm tra danh sách và ghi chú từng dòng.",
+      "Bấm “Chốt kỳ”.",
+      "Cần sửa sau khi chốt thì bấm “Mở lại kỳ”."
+     ],
+     "warn": "Số trong ngoặc ở nút Chốt kỳ là số người đủ điều kiện sẽ vào danh sách."
     }
    ],
    "flow": [
@@ -314,16 +469,23 @@
    "purpose": "Tự tính bonus hàng tháng theo quy tắc đã chốt.",
    "jobs": [
     {
-     "title": "Referral, Sign-on, TA Bonus",
-     "desc": "Tính theo quy tắc từng loại."
+     "title": "Xem bonus của tôi",
+     "desc": "TA xem các khoản bonus đã chốt của mình.",
+     "steps": [
+      "Mở tab Bonus.",
+      "Chọn mục “Bonus của tôi”."
+     ],
+     "warn": "Chỉ hiện sau khi Admin chốt kỳ. Chưa chốt thì thấy “Chưa có bonus nào được chốt cho bạn”."
     },
     {
-     "title": "TA Onsite Allowance, Freelancer",
-     "desc": "Tính theo quy tắc riêng."
-    },
-    {
-     "title": "3PL Transferred Bonus",
-     "desc": "Đang chờ file và logic."
+     "title": "Tính và chốt bonus (Admin)",
+     "desc": "Referral, Sign-on, TA Credit, Onsite, Freelancer.",
+     "steps": [
+      "Chọn loại bonus ở dải tab phía trên.",
+      "Kiểm tra số liệu trong bảng.",
+      "Admin chốt kỳ để TA thấy bonus của mình ở “Bonus của tôi”."
+     ],
+     "warn": "Phần đã chốt ở kỳ trước không sửa được. Tab Cấu hình chứa quy tắc tính; Tổng hợp cho chọn kỳ lương và xuất Excel."
     }
    ],
    "flow": [
@@ -341,12 +503,31 @@
    "purpose": "Quản lý cộng tác viên giới thiệu ứng viên.",
    "jobs": [
     {
-     "title": "Danh sách CTV",
-     "desc": "Phân quyền theo TA."
+     "title": "Thêm CTV",
+     "desc": "Tạo hồ sơ cộng tác viên.",
+     "steps": [
+      "Mở tab CTV, bấm “Thêm CTV”.",
+      "Nhập Tên CTV (bắt buộc), số điện thoại, vùng, ngân hàng, số tài khoản, mã số thuế.",
+      "Bấm “Lưu”."
+     ],
+     "warn": "Số điện thoại phải đúng định dạng nếu có nhập. TA chỉ thấy CTV của mình; Admin chọn được TA phụ trách."
     },
     {
-     "title": "Chọn CTV ở popup",
-     "desc": "Gắn CTV vào ứng viên khi thêm hồ sơ."
+     "title": "Xem hiệu quả và tiền trả",
+     "desc": "Số giới thiệu, Joined, file hồ sơ, các khoản trả theo kỳ.",
+     "steps": [
+      "Chọn CTV trong danh sách bên trái.",
+      "Xem hồ sơ, tải file hồ sơ lên, xem “Trả tiền theo kỳ”."
+     ]
+    },
+    {
+     "title": "Ngừng hoạt động một CTV",
+     "desc": "Bỏ tích “Đang hoạt động” khi sửa.",
+     "steps": [
+      "Chọn CTV, bấm “Sửa”.",
+      "Bỏ tích “Đang hoạt động”, bấm “Lưu”."
+     ],
+     "warn": "Dùng bộ lọc “Chỉ đang hoạt động” để ẩn CTV đã ngừng."
     }
    ],
    "flow": [
@@ -364,12 +545,20 @@
    "purpose": "Báo cáo tuyển dụng và biểu đồ lý do mất ứng viên.",
    "jobs": [
     {
-     "title": "Báo cáo theo kỳ",
-     "desc": "Số hồ sơ, tỷ lệ chuyển bước."
+     "title": "Xem báo cáo theo kỳ",
+     "desc": "Số hồ sơ, tỷ lệ chuyển bước, biểu đồ.",
+     "steps": [
+      "Mở tab Báo cáo.",
+      "Chọn Thời gian ở thanh bộ lọc.",
+      "Lọc thêm theo TA, Site, Source, Vùng, Phòng/Ban, Sub_Source hoặc Vị trí.",
+      "Chọn chỉ số và biểu đồ muốn xem."
+     ],
+     "warn": "Lựa chọn chỉ số lưu theo tài khoản của bạn. Có nút “Xóa bộ lọc” khi đang lọc."
     },
     {
-     "title": "Biểu đồ lý do rớt",
-     "desc": "Từ lý do TA ghi khi ứng viên bị loại."
+     "title": "Xem lý do mất ứng viên",
+     "desc": "Biểu đồ lý do từ những gì TA ghi khi ứng viên bị loại.",
+     "warn": "Chỉ tính ứng viên bị loại hoặc không đi tiếp trong kỳ. KIV và Pending không tính."
     }
    ],
    "flow": [
@@ -387,12 +576,30 @@
    "purpose": "Theo dõi tỷ lệ lấp đầy (FFM) theo kho và vùng.",
    "jobs": [
     {
-     "title": "Xem %FFM theo kho",
-     "desc": "Chia theo vùng Bắc, Nam."
+     "title": "Xem %FFM theo tuần",
+     "desc": "Request, Actual, GAP theo vị trí.",
+     "steps": [
+      "Mở tab FFM.",
+      "Chọn Năm và Tuần.",
+      "Lọc theo Dept, Region, PIC nếu cần."
+     ],
+     "warn": "Chỉ tuần đã có số thực tế mới chọn được."
     },
     {
-     "title": "Đối chiếu số liệu",
-     "desc": "So với bảng tổng hợp trên Sheet."
+     "title": "Đọc FFM Summary và RPV2",
+     "desc": "Tổng hợp và so với tuần trước.",
+     "steps": [
+      "Bấm “FFM Summary” hoặc “RPV2” ở dải tab phía dưới bộ lọc."
+     ]
+    },
+    {
+     "title": "Sửa số (Admin)",
+     "desc": "Admin sửa trực tiếp trong bảng FFM.",
+     "steps": [
+      "Bấm vào ô cần sửa.",
+      "Gõ giá trị mới, bấm Enter để lưu, Esc để hủy."
+     ],
+     "warn": "Người không phải Admin chỉ xem."
     }
    ],
    "flow": [
@@ -410,12 +617,24 @@
    "purpose": "Nạp hàng loạt dữ liệu từ file Excel.",
    "jobs": [
     {
-     "title": "Tải file lên",
-     "desc": "Hệ thống kiểm tra từng dòng."
+     "title": "Nhập hồ sơ từ Excel / CSV",
+     "desc": "Chỉ Admin.",
+     "steps": [
+      "Bấm “Tải File Mẫu” và điền đúng cột (76 cột).",
+      "Chọn file .xlsx hoặc .csv (tối đa 60 MB, 50.000 dòng).",
+      "Đọc bảng xem trước: dòng hợp lệ, lỗi, trùng.",
+      "Xác nhận nhập."
+     ],
+     "warn": "Hồ sơ đã tồn tại không bao giờ bị ghi đè; dòng lỗi và dòng trùng bị bỏ qua. Tải danh sách lỗi để sửa và nhập lại. Mọi thao tác ghi vào Nhật ký."
     },
     {
-     "title": "Xem lỗi trước khi nạp",
-     "desc": "Dòng sai được liệt kê để sửa."
+     "title": "Hoàn tác một lô nhập",
+     "desc": "Gỡ hồ sơ của lô vừa nhập.",
+     "steps": [
+      "Mở danh sách các lô đã nhập.",
+      "Bấm “Hoàn tác…” ở lô cần gỡ và xem trước."
+     ],
+     "warn": "Hoàn tác chỉ gỡ hồ sơ của lô chưa bị sửa và chưa có dữ liệu kèm theo."
     }
    ],
    "flow": [
@@ -433,8 +652,27 @@
    "purpose": "Quản lý các danh sách chọn (nguồn, vùng miền, lý do...).",
    "jobs": [
     {
-     "title": "Thêm, sửa lựa chọn",
-     "desc": "Áp dụng ngay cho mọi form."
+     "title": "Thêm hoặc đổi tên tùy chọn",
+     "desc": "Chỉ Admin.",
+     "steps": [
+      "Mở tab Drop-list, chọn danh mục ở cột trái.",
+      "Nhập giá trị mới và bấm “Thêm tùy chọn”.",
+      "Muốn đổi tên: bấm “Đổi tên” ở dòng đó."
+     ],
+     "warn": "Không bao giờ xóa cứng dữ liệu đang dùng. Không dùng nữa thì chọn “Ngừng sử dụng”."
+    },
+    {
+     "title": "Duyệt đề xuất từ PIC",
+     "desc": "Giá trị mới do PIC đề xuất.",
+     "steps": [
+      "Mở tab “Đề xuất từ PIC”.",
+      "Xem Danh mục, Giá trị đề xuất, Lý do.",
+      "Phê duyệt hoặc từ chối."
+     ]
+    },
+    {
+     "title": "Sửa ánh xạ",
+     "desc": "Quản lý ánh xạ Sub_Source → Source và phân cấp Region → Location → Site ở hai mục riêng trên đầu tab."
     }
    ],
    "flow": [
@@ -452,12 +690,23 @@
    "purpose": "Danh sách ứng viên không nên tuyển lại.",
    "jobs": [
     {
-     "title": "Thêm vào danh sách",
-     "desc": "Kèm lý do."
+     "title": "Duyệt đề xuất không tuyển lại",
+     "desc": "Chỉ Admin duyệt.",
+     "steps": [
+      "Mở tab Không tuyển lại, mục “Chờ duyệt”.",
+      "Chọn thời hạn 12 tháng hoặc Vĩnh viễn.",
+      "Bấm “Duyệt”. Muốn từ chối thì nhập ghi chú rồi bấm “Từ chối”."
+     ],
+     "warn": "Từ chối phải có ghi chú. TA đề xuất từ hồ sơ ứng viên."
     },
     {
-     "title": "Cảnh báo khi thêm hồ sơ trùng",
-     "desc": "Hiện cảnh báo ở tab Ứng viên."
+     "title": "Gỡ một người khỏi danh sách",
+     "desc": "Ở mục “Đang áp dụng”.",
+     "steps": [
+      "Mở mục “Đang áp dụng”.",
+      "Nhập lý do gỡ rồi bấm gỡ."
+     ],
+     "warn": "Ai nhập lại ứng viên trùng SĐT, email hoặc CCCD sẽ thấy cảnh báo."
     }
    ],
    "flow": [
@@ -475,12 +724,14 @@
    "purpose": "Ai đã làm gì, lúc nào.",
    "jobs": [
     {
-     "title": "Xem thay đổi",
-     "desc": "Mỗi lần sửa hồ sơ đều có dòng nhật ký."
-    },
-    {
-     "title": "Ai đã mở hồ sơ",
-     "desc": "Ghi lại người và thời gian xem."
+     "title": "Tra ai đã đổi gì",
+     "desc": "Lọc nhật ký thay đổi dữ liệu.",
+     "steps": [
+      "Mở tab Nhật ký.",
+      "Nhập Mã ứng viên hoặc tài khoản; chọn loại thao tác nếu cần.",
+      "Đọc các cột: thời gian, người thực hiện, trường, giá trị cũ và mới."
+     ],
+     "warn": "Nhật ký chỉ thêm, không sửa hay xóa được. Mỗi trang hiện tối đa 50 bản ghi."
     }
    ],
    "flow": [
@@ -498,12 +749,23 @@
    "purpose": "Tạo tài khoản và phân quyền.",
    "jobs": [
     {
-     "title": "Tạo, khóa tài khoản",
-     "desc": "Cấp mật khẩu lần đầu."
+     "title": "Tạo tài khoản",
+     "desc": "Admin, hoặc PIC được cấp quyền tạo thực tập.",
+     "steps": [
+      "Mở tab Tài khoản.",
+      "Nhập Tên đăng nhập, Họ và tên, Mật khẩu (tối thiểu 8 ký tự).",
+      "Chọn vai trò PIC hoặc Admin và mã PIC được gán.",
+      "Bấm “Tạo tài khoản”."
+     ],
+     "warn": "Hệ thống chỉ có hai vai trò: Admin và PIC."
     },
     {
-     "title": "Phân vai trò",
-     "desc": "Hai vai trò: Admin và PIC. PIC có thể được cấp quyền tạo tài khoản thực tập."
+     "title": "Đặt lại mật khẩu, khóa hoặc mở tài khoản",
+     "desc": "Thao tác ở từng dòng.",
+     "steps": [
+      "Tìm tài khoản trong bảng.",
+      "Bấm “Đặt lại MK” và nhập mật khẩu mới (tối thiểu 8 ký tự), hoặc đổi trạng thái Đang hoạt động / Đã khóa."
+     ]
     }
    ],
    "flow": [
@@ -521,23 +783,29 @@
    "purpose": "Báo lỗi, góp ý, hỏi đáp ngay trong TA Tracker.",
    "jobs": [
     {
-     "title": "Gửi phản hồi",
-     "desc": "Chọn loại, nhập tiêu đề, nội dung, mức độ nếu là lỗi.",
+     "title": "Gửi báo lỗi, góp ý hoặc câu hỏi",
+     "desc": "Dành cho mọi người.",
      "steps": [
-      "Menu trái, nhóm Hỗ trợ, bấm Help / Góp ý.",
-      "Chọn loại: Báo lỗi, Góp ý hoặc Câu hỏi.",
-      "Nhập tiêu đề (tối đa 120 ký tự) và nội dung (tối đa 4000 ký tự). Nếu là lỗi, chọn mức độ.",
-      "Bấm Gửi phản hồi. Thấy dòng xanh \"Đã gửi. Cảm ơn bạn!\" là xong."
+      "Mở tab Help / Góp ý, mục “Gửi phản hồi”.",
+      "Chọn loại, nhập tiêu đề và mô tả bạn đang làm gì, thấy gì.",
+      "Bấm “Gửi phản hồi”."
      ],
-     "warn": "Không ghi mật khẩu và không ghi thông tin cá nhân của ứng viên. Cần chỉ hồ sơ nào thì ghi mã ứng viên."
+     "warn": "Không ghi mật khẩu hay thông tin cá nhân của ứng viên."
     },
     {
-     "title": "Xem phản hồi của tôi",
-     "desc": "Thấy trạng thái và lời trả lời."
+     "title": "Xem trả lời",
+     "desc": "Mục “Phản hồi của tôi”.",
+     "steps": [
+      "Mở “Phản hồi của tôi” để xem trạng thái (Mới, Đang xử lý, Đã xong, Không làm) và lời trả lời."
+     ]
     },
     {
-     "title": "Admin xử lý",
-     "desc": "Lọc, đổi trạng thái, trả lời."
+     "title": "Xử lý phản hồi (Admin)",
+     "desc": "Mục “Tất cả phản hồi”.",
+     "steps": [
+      "Lọc phản hồi, mở một phản hồi.",
+      "Đổi trạng thái và trả lời."
+     ]
     }
    ],
    "flow": [

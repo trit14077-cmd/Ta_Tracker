@@ -62,7 +62,7 @@ const SendForm: React.FC<{ onSent: () => void }> = ({ onSent }) => {
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 max-w-3xl">
+    <div data-tour="fb-form" className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 max-w-3xl">
       <p className="text-sm text-slate-600">Gặp lỗi, có ý tưởng hay thắc mắc? Hãy cho nhóm biết để hệ thống tốt hơn. Càng mô tả cụ thể càng dễ xử lý.</p>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Loại phản hồi">
         {FEEDBACK_KINDS.map((k) => (
@@ -98,7 +98,7 @@ const SendForm: React.FC<{ onSent: () => void }> = ({ onSent }) => {
         )}
       </div>
       <Banner n={notice} />
-      <button type="button" className={BTN.primary} disabled={busy} onClick={() => void submit()}>
+      <button type="button" data-tour="fb-send" className={BTN.primary} disabled={busy} onClick={() => void submit()}>
         <MessageSquarePlus className="w-4 h-4" /> {busy ? 'Đang gửi...' : 'Gửi phản hồi'}
       </button>
     </div>
@@ -287,7 +287,7 @@ export const FeedbackView: React.FC<{ user: UserProfile }> = ({ user }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap border-b border-slate-200">
+      <div data-tour="fb-tabs" className="flex flex-wrap border-b border-slate-200">
         <button className={subTab(sub === 'send')} onClick={() => setSub('send')}>Gửi phản hồi</button>
         <button className={subTab(sub === 'mine')} onClick={() => setSub('mine')}>{`Phản hồi của tôi (${mine.length})`}</button>
         {isAdmin && <button className={subTab(sub === 'all')} onClick={() => setSub('all')}>{`Tất cả phản hồi (${all.length})`}</button>}

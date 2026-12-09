@@ -1827,6 +1827,7 @@ export const NEW_EN: Record<string, string> = {
   'Làm lại': 'Do it again',
   'Từ đầu': 'From the start',
   'Đọc bài': 'Read the article',
+  'Xem hướng dẫn tab': 'See the tab guide',
   'Chưa thấy câu trả lời? Gửi câu hỏi hoặc báo lỗi để nhóm hỗ trợ xử lý.': 'Cannot find the answer? Send a question or report a bug so the support team can help.',
   'Mở Help / Góp ý': 'Open Help / Feedback',
   'Danh mục bài viết': 'Article categories',

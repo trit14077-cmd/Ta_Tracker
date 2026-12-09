@@ -71,7 +71,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
           <button type="submit" className={BTN.primary}>Tìm</button>
         </form>
       </div>
-      <div className="px-4 pt-3 flex gap-1 border-b border-slate-200">
+      <div data-tour="rh-tabs" className="px-4 pt-3 flex gap-1 border-b border-slate-200">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -84,7 +84,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
         ))}
       </div>
       {error && <p className="px-4 py-2 text-red-700 bg-red-50 border-b border-red-200">{error}</p>}
-      <div className="overflow-x-auto">
+      <div data-tour="rh-table" className="overflow-x-auto">
         <table className="w-full">
           <thead className="bg-slate-50 text-slate-600 text-left">
             <tr>

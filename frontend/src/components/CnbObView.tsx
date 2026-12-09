@@ -211,7 +211,7 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
         </div>
         <div className="flex flex-wrap items-end gap-2 pt-2">
           <FilterField label="Kỳ OB" className="w-72">
-            <select className={FIELD} value={cycle} onChange={(e) => setCycle(e.target.value)}>
+            <select data-tour="cnb-cycle" className={FIELD} value={cycle} onChange={(e) => setCycle(e.target.value)}>
               {cycles.map((k) => <option key={k} value={k}>{cycleOf(k).label} ({displayDate(cycleOf(k).from)} → {displayDate(cycleOf(k).to)})</option>)}
             </select>
           </FilterField>
@@ -224,7 +224,7 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
             <RefreshCw className="w-4 h-4" /> Tải lại
           </button>
           {isAdmin && !locked && (
-            <button type="button" onClick={lock} disabled={busy || loading} className={BTN.primary}>
+            <button type="button" data-tour="cnb-lock" onClick={lock} disabled={busy || loading} className={BTN.primary}>
               <Lock className="w-4 h-4" /> Chốt kỳ ({okRows.length})
             </button>
           )}

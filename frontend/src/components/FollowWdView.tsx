@@ -300,7 +300,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const card = 'bg-white rounded-2xl border border-[#ECEEF2] shadow-[0_1px_2px_rgba(17,24,39,0.04),0_6px_20px_rgba(17,24,39,0.05)]';
 
   const Filters = (
-    <div className={`${card} p-3 flex flex-wrap items-center gap-3`}>
+    <div data-tour="wd-filters" className={`${card} p-3 flex flex-wrap items-center gap-3`}>
       {sub !== 'overview' && (
         <div className="relative flex-1 min-w-[260px]">
           <Search className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
@@ -761,7 +761,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         </div>
       )}
       {user.role !== 'admin' && selected.length > 0 && (
-        <div className={`${card} p-3 flex flex-wrap items-center gap-3`}>
+        <div data-tour="wd-bulk" className={`${card} p-3 flex flex-wrap items-center gap-3`}>
           <span className="text-[13px] font-bold text-slate-800">Đã chọn {selected.length} hồ sơ</span>
           <select className={selectCls} value={bulkStage} onChange={(e) => setBulkStage(e.target.value)}>
             <option value="">Chọn giai đoạn</option>
@@ -779,7 +779,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         </div>
       )}
       {bulkMsg && <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[13px] text-emerald-800">{bulkMsg}</div>}
-      <div className={`${card} overflow-auto max-h-[68vh]`}>
+      <div data-tour="wd-list" className={`${card} overflow-auto max-h-[68vh]`}>
         <table className="text-[13px] whitespace-nowrap">
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600">
             <tr>
@@ -869,7 +869,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         </datalist>
 
         <div className={`${card} px-3 py-2.5 flex items-center gap-4 flex-wrap`}>
-          <div className="inline-flex bg-slate-100 rounded-full p-1">
+          <div data-tour="wd-tabs" className="inline-flex bg-slate-100 rounded-full p-1">
             {tabs.map((t) => (
               <button
                 key={t.id}

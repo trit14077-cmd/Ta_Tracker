@@ -416,7 +416,7 @@ export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs text-slate-500">
+        <div data-tour="seat-flow" className="text-xs text-slate-500">
           Nhập ở tài khoản của bạn → gửi HRBP → HRBP xác nhận → HRSS cấp mã. Xuất file để đổ về sheet chung.
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -435,10 +435,10 @@ export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
               <Hash className="w-4 h-4" /> Mã đã cấp gần nhất: {counter ?? '—'}
             </button>
           )}
-          <button type="button" onClick={exportFile} disabled={busy || loading} className={BTN.excel}>
+          <button type="button" data-tour="seat-export" onClick={exportFile} disabled={busy || loading} className={BTN.excel}>
             <Download className="w-4 h-4" /> Xuất Excel{selected.length ? ` (${selected.length})` : ''}
           </button>
-          <button type="button" onClick={() => setEditing('new')} className={BTN.primary}>
+          <button type="button" data-tour="seat-add" onClick={() => setEditing('new')} className={BTN.primary}>
             <Plus className="w-4 h-4" /> Thêm dòng
           </button>
         </div>
@@ -486,7 +486,7 @@ export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
         <span className="text-xs text-slate-500 mr-auto self-center">Đang hiện {visible.length} dòng / {visibleSeats} ghế · Đã chọn: {selected.length}</span>
         {selMine > 0 && (
           <>
-            <button type="button" onClick={sendToHrbp} disabled={busy} className={BTN.primary}>
+            <button type="button" data-tour="seat-send" onClick={sendToHrbp} disabled={busy} className={BTN.primary}>
               <Send className="w-4 h-4" /> Gửi HRBP ({selMine})
             </button>
             <button type="button" onClick={removeDrafts} disabled={busy} className={BTN.danger}>

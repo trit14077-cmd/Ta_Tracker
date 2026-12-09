@@ -59,7 +59,7 @@ export const AuditLogView: React.FC = () => {
           </span>
         </div>
 
-        <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div data-tour="audit-filters" className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -107,7 +107,7 @@ export const AuditLogView: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
+      <div data-tour="audit-table" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>

@@ -77,7 +77,7 @@ const FlowHome: React.FC<{ data: FlowData; onOpen: (flow: string, tab: Tab) => v
                 </div>
               </div>
               <div className="flex gap-2">
-                <button className={`${btnPrimary} flex-1 justify-center py-2`} onClick={() => onOpen(code, 'flow')}>Xem sơ đồ</button>
+                <button data-tour="flow-open" className={`${btnPrimary} flex-1 justify-center py-2`} onClick={() => onOpen(code, 'flow')}>Xem sơ đồ</button>
                 <button className={`${btnGhost} flex-1 justify-center py-2`} onClick={() => onOpen(code, 'matrix')}>Interview Matrix</button>
               </div>
             </div>
@@ -245,7 +245,7 @@ const FlowTab: React.FC<{
           Bấm vào một bước trên sơ đồ để xem người làm, SLA, biểu mẫu. Thời gian (SLA) tính từ lúc bắt đầu bước tương ứng.
         </p>
         {isAdmin && editing === null && (
-          <button className={btnPrimary} onClick={() => setEditing('new')}><Plus className="w-3.5 h-3.5" /> Thêm bước</button>
+          <button data-tour="flow-add" className={btnPrimary} onClick={() => setEditing('new')}><Plus className="w-3.5 h-3.5" /> Thêm bước</button>
         )}
       </div>
       <NoticeBar n={notice} />
@@ -265,7 +265,7 @@ const FlowTab: React.FC<{
             : <InterviewSwimlane layout={layout} selectedId={selected} onSelect={setSelected} />}
         </div>
 
-        <aside className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-3 lg:sticky lg:top-2">
+        <aside data-tour="flow-aside" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-3 lg:sticky lg:top-2">
           {!sel ? (
             <div className="text-xs text-slate-500">Chọn một bước trên sơ đồ để xem chi tiết.</div>
           ) : (

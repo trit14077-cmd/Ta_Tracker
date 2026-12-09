@@ -63,6 +63,7 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
 
   return (
     <div className="space-y-3">
+      <div data-tour="hrp-filters">
       <FilterCard>
         <FilterField label="Tìm kiếm" className="w-60">
           <input className={FIELD} value={filter.q} onChange={(e) => set('q', e.target.value)} placeholder="Tên, mã, vị trí…" />
@@ -84,6 +85,7 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
           <button className={BTN.outline} onClick={() => void load()} disabled={loading}><RefreshCw className="w-4 h-4" />Tải lại</button>
         </FilterActions>
       </FilterCard>
+      </div>
 
       <p className="text-xs text-slate-600">
         {loading ? 'Đang tải...' : `${rows.length} người đã Joined · còn thiếu thông tin: ${missingCount}`}
@@ -97,7 +99,7 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
       ) : !loading && !error && shown.length === 0 ? (
         <EmptyState kind="filtered" title="Không có hồ sơ nào khớp bộ lọc" />
       ) : (
-        <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm overflow-x-auto">
+        <div data-tour="hrp-table" className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr>

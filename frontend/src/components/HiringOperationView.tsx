@@ -194,6 +194,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
   ]);
   return (
     <div className="space-y-3">
+      <div data-tour="ho-filters">
       <FilterCard>
         <FilterField label="Tìm kiếm" className="w-64">
           <input className={FIELD} placeholder="Vị trí, site, phòng ban, lương..." value={filter.q}
@@ -218,7 +219,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
           <button className={BTN.outline} onClick={() => void reload()}>Tải lại</button>
           {isAdmin && (
             <>
-              <button className={BTN.outline} onClick={() => setImporting((v) => !v)}><ClipboardPaste className="w-4 h-4" /> Dán từ Sheets</button>
+              <button data-tour="ho-import" className={BTN.outline} onClick={() => setImporting((v) => !v)}><ClipboardPaste className="w-4 h-4" /> Dán từ Sheets</button>
               <button className={BTN.primary} onClick={() => setForm({ id: null, init: emptyHoInput() })}><Plus className="w-4 h-4" /> Thêm dòng</button>
             </>
           )}
@@ -238,6 +239,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
         </div>
         </div>
       </FilterCard>
+      </div>
       {notice && <div className={`text-xs rounded-md px-3 py-2 ${notice.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{notice.text}</div>}
       {importing && isAdmin && (
         <ImportPanel hasData={rows.length > 0} onCancel={() => setImporting(false)}

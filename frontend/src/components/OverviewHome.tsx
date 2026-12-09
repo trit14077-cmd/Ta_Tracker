@@ -218,7 +218,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
         {/* Hàng dưới: cột ô số + biểu đồ và khung "Chờ bạn xử lý" cao bằng nhau, mép trên/dưới thẳng hàng. */}
         <div className="flex flex-wrap items-stretch gap-5">
           <div className="flex-[3_1_520px] min-w-0 flex flex-col gap-4">
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+            <div data-tour="ov-cards" className="grid grid-cols-2 xl:grid-cols-4 gap-3">
               {[
                 { label: 'Việc hôm nay', value: view?.counts.today, sub: 'Việc đang mở', subN: view?.counts.all, tone: 'text-white', go: 'tasks' as const },
                 { label: 'Quá hạn', value: view?.counts.late, sub: 'Cần xử lý trước', subN: undefined, tone: 'text-[#FFB27A]', go: 'tasks' as const }, // = WARN
@@ -275,7 +275,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
           </div>
 
           {/* Kính mờ cùng tông với các ô số (không dùng nền trắng). */}
-          <aside className="flex-[2_1_300px] min-w-0 rounded-2xl border border-white/20 bg-[#10205E]/45 backdrop-blur-md p-4 md:p-5 flex flex-col gap-3">
+          <aside data-tour="ov-todo" className="flex-[2_1_300px] min-w-0 rounded-2xl border border-white/20 bg-[#10205E]/45 backdrop-blur-md p-4 md:p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h3 className="text-[15px] font-bold">Chờ bạn xử lý</h3>
               {pendingTotal > 0 && <span className="rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0B1747]" style={{ backgroundColor: WARN }} data-no-i18n>{pendingTotal}</span>}
