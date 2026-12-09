@@ -6,6 +6,8 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  'Dùng trên điện thoại': 'Using the phone version',
+  'Thêm ứng viên ngay': 'Add a candidate now',
   'Nhóm cột': 'Column groups',
   'Hệ thống Quản lý & Theo dõi Ứng viên Tuyển dụng Nội bộ': 'Internal Recruitment Management & Candidate Tracking System',
   'Chào buổi sáng': 'Good morning',

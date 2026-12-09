@@ -1,0 +1,95 @@
+{
+  "sections": [
+    {
+      "id": "add",
+      "title": "Thêm ứng viên mới",
+      "who": "all",
+      "intro": "Bấm nút Thêm màu xanh ở giữa thanh dưới cùng.",
+      "steps": [
+        "Admin: chọn TA phụ trách trước. Mã ứng viên được tạo tự động theo TA này.",
+        "Điền các ô có dấu *: Họ và tên, Số điện thoại, Giới tính, Năm sinh, Vị trí, Site, Nguồn.",
+        "Nếu đã có lịch phỏng vấn vòng 1, nhập Ngày hẹn R1 (có ngày thì R1 = Pending).",
+        "Bấm Lưu hồ sơ. Hồ sơ vừa tạo sẽ mở ra ngay."
+      ],
+      "warn": "Thiếu một ô bắt buộc thì không lưu được, ô đó sẽ báo đỏ. Thông tin còn lại và file CV bổ sung sau trên máy tính."
+    },
+    {
+      "id": "search",
+      "title": "Tìm và mở hồ sơ",
+      "who": "all",
+      "intro": "Vào mục Tìm ở thanh dưới cùng.",
+      "steps": [
+        "Gõ mã, tên hoặc số điện thoại vào ô tìm.",
+        "Dùng các nút lọc nhanh bên dưới ô tìm để thu hẹp danh sách.",
+        "Chạm vào một dòng để mở hồ sơ. Bấm mũi tên Quay lại để về đúng danh sách vừa xem."
+      ]
+    },
+    {
+      "id": "update",
+      "title": "Cập nhật kết quả phỏng vấn",
+      "who": "all",
+      "intro": "Mở hồ sơ từ mục Tìm hoặc từ Trang chủ.",
+      "steps": [
+        "Xem vòng hiện tại của ứng viên ở đầu hồ sơ.",
+        "Bấm nút Cập nhật kết quả của vòng đó và chọn kết quả.",
+        "Bấm Gọi để gọi thẳng cho ứng viên."
+      ],
+      "warn": "Trên điện thoại chỉ sửa được kết quả vòng hiện tại. Muốn sửa đủ các trường hoặc đính kèm file, dùng bản máy tính. Bạn chỉ sửa được hồ sơ của mình và của PIC đã ủy quyền."
+    },
+    {
+      "id": "calendar",
+      "title": "Xem lịch phỏng vấn",
+      "who": "all",
+      "intro": "Vào mục Lịch.",
+      "steps": [
+        "Dải 7 ngày phía trên: ngày có chấm nghĩa là có lịch.",
+        "Chạm một ngày để xem danh sách lịch của ngày đó.",
+        "Chạm một lịch để mở hồ sơ ứng viên."
+      ]
+    },
+    {
+      "id": "wd",
+      "title": "Theo dõi WD",
+      "who": "all",
+      "intro": "Mở từ Trang chủ.",
+      "steps": [
+        "Danh sách là hồ sơ đã OB còn bước WD đang làm, chờ lâu nhất đứng trên cùng.",
+        "Lọc Chờ trên 3 ngày để thấy ca bị chậm.",
+        "Chạm một dòng để mở Checklist WD. Mỗi bước chọn Đang làm, Xong hoặc Cut-off; bấm lại nút đang chọn là bỏ chọn."
+      ],
+      "warn": "Chỉ TA chủ hồ sơ sửa được checklist. Admin chỉ xem."
+    },
+    {
+      "id": "notices",
+      "title": "Thông báo",
+      "who": "all",
+      "intro": "Vào mục Thông báo (chuông).",
+      "steps": [
+        "Xem việc quá hạn, việc sắp đến hạn, hồ sơ đang kẹt và đơn ứng tuyển mới.",
+        "Chạm một thông báo để đi tới hồ sơ hoặc màn tương ứng.",
+        "Trạng thái Đã đọc chỉ lưu trên máy này."
+      ]
+    },
+    {
+      "id": "approvals",
+      "title": "Duyệt đề xuất (Admin)",
+      "who": "admin",
+      "intro": "Vào mục Duyệt. Số đỏ là số mục đang chờ.",
+      "steps": [
+        "Xem từng đề xuất Drop-list và đề xuất không tuyển lại.",
+        "Duyệt hoặc từ chối. Với không tuyển lại, chọn 12 tháng hoặc vĩnh viễn khi duyệt."
+      ],
+      "warn": "Từ chối đề xuất không tuyển lại bắt buộc ghi lý do."
+    },
+    {
+      "id": "desktop",
+      "title": "Việc chỉ làm được trên máy tính",
+      "who": "all",
+      "intro": "Bấm ảnh đại diện ở góc trên, chọn Mục chỉ có trên máy tính để xem danh sách.",
+      "steps": [
+        "Cùng trong bảng tài khoản, bấm Xem bản máy tính để chuyển sang giao diện đầy đủ.",
+        "Ở bản máy tính có thêm Hướng dẫn tương tác chỉ thẳng vào từng nút."
+      ]
+    }
+  ]
+}

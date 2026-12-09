@@ -1,5 +1,7 @@
 // Task 37: đầu trang Trang chủ / Số tổng – ảnh tòa nhà phủ xanh đậm (#10205E) như Tổng quan bản máy tính, logo trắng, lời chào, ngày.
 import React from 'react';
+import { HelpCircle } from 'lucide-react';
+import { useOpenMobileGuide } from './guideContext.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { useLang } from '../i18n.tsx';
 import markUrl from '../assets/supra-mark.png';
@@ -17,6 +19,7 @@ interface Props {
 
 export const MobileHero: React.FC<Props> = ({ user, title, sub, today, onOpenAccount }) => {
   const { lang } = useLang();
+  const openGuide = useOpenMobileGuide();
   return (
     <header
       className="flex items-center gap-2.5 bg-[#10205E] bg-cover px-[18px] pb-5 text-white"
@@ -31,6 +34,11 @@ export const MobileHero: React.FC<Props> = ({ user, title, sub, today, onOpenAcc
         <h1 className="truncate text-lg font-bold leading-tight">{title}</h1>
         <p className="mt-0.5 text-xs text-[#CBD5E1]">{sub ?? longDate(today, lang)}</p>
       </div>
+      {openGuide && (
+        <button type="button" onClick={openGuide} aria-label="Hướng dẫn" className="flex h-11 w-9 shrink-0 items-center justify-center">
+          <HelpCircle className="h-[22px] w-[22px]" />
+        </button>
+      )}
       <button
         type="button"
         onClick={onOpenAccount}
