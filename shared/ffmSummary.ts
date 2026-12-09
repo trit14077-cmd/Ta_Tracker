@@ -1,6 +1,6 @@
 // FFM Summary kiểu Sheet "FFM_summary": nhóm Dept → Region (→ Site/DC), có dòng tổng theo Dept và tổng toàn quốc,
 // mỗi tuần một cụm cột (Request, Actual, OB, Churn, GAP, FFM/AP, FFM/RQ).
-import { totalsForWeek, type FfmPosition, type FfmTotals } from './ffm.ts';
+import { totalsForWeek, type FfmFilter, type FfmMonthly, type FfmPosition, type FfmTotals } from './ffm.ts';
 
 export interface SummaryRow {
   kind: 'region' | 'site' | 'dept' | 'grand';
@@ -50,4 +50,53 @@ export function buildSummary(positions: FfmPosition[], weeks: string[], level: '
   }
   if (positions.length) rows.push(mk('grand', positions, weeks, '', '', '', ''));
   return rows;
+}
+
+// ---- RPV2 (so theo tháng) kiểu Sheet "rpv2": mỗi tháng Request, Actual, FFM/RQ; có dòng tổng Dept và tổng toàn quốc ----
+
+export interface MonthCell { request: number | null; actual: number | null; ffmRq: number | null }
+export interface MonthlyRow {
+  kind: 'row' | 'dept' | 'grand';
+  dept: string;
+  region: string;
+  ap: number;
+  byMonth: Record<number, MonthCell>;
+}
+
+const cellOf = (list: FfmMonthly[]): MonthCell => {
+  let request = 0, actual = 0, has = false;
+  for (const m of list) {
+    if (m.request !== null || m.actual !== null) has = true;
+    request += m.request ?? 0;
+    actual += m.actual ?? 0;
+  }
+  return has ? { request, actual, ffmRq: request > 0 ? actual / request : null } : { request: null, actual: null, ffmRq: null };
+};
+
+export function buildMonthly(monthly: FfmMonthly[], filter: FfmFilter = {}): { months: number[]; rows: MonthlyRow[] } {
+  const kept = monthly.filter((m) => (!filter.dept || m.dept === filter.dept) && (!filter.region || m.region === filter.region));
+  const months = [...new Set(kept.map((m) => m.month))].sort((a, b) => a - b);
+  const apOf = (list: FfmMonthly[]) => {
+    // AP là số cả năm của dept × region, lặp lại ở mọi tháng: lấy một lần cho mỗi dept × region.
+    const seen = new Map<string, number>();
+    for (const m of list) if (!seen.has(`${m.dept}|${m.region}`)) seen.set(`${m.dept}|${m.region}`, m.ap ?? 0);
+    return [...seen.values()].reduce((s, v) => s + v, 0);
+  };
+  const byMonthOf = (list: FfmMonthly[]) => Object.fromEntries(months.map((mo) => [mo, cellOf(list.filter((m) => m.month === mo))])) as Record<number, MonthCell>;
+  const rows: MonthlyRow[] = [];
+  for (const [dept, dl] of groupBy(kept, (m) => m.dept)) {
+    for (const [region, rl] of groupBy(dl, (m) => m.region)) {
+      const byMonth: Record<number, MonthCell> = {};
+      for (const mo of months) {
+        const one = rl.find((m) => m.month === mo);
+        byMonth[mo] = one
+          ? { request: one.request, actual: one.actual, ffmRq: one.ffm_rq ?? (one.request && one.actual !== null ? one.actual / one.request : null) }
+          : { request: null, actual: null, ffmRq: null };
+      }
+      rows.push({ kind: 'row', dept, region, ap: apOf(rl), byMonth });
+    }
+    rows.push({ kind: 'dept', dept, region: '', ap: apOf(dl), byMonth: byMonthOf(dl) });
+  }
+  if (kept.length) rows.push({ kind: 'grand', dept: '', region: '', ap: apOf(kept), byMonth: byMonthOf(kept) });
+  return { months, rows };
 }
