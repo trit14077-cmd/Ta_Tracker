@@ -6,12 +6,12 @@
       "who": "all",
       "intro": "Bấm nút Thêm màu xanh ở giữa thanh dưới cùng.",
       "steps": [
-        "Admin: chọn TA phụ trách trước. Mã ứng viên được tạo tự động theo TA này.",
-        "Điền các ô có dấu *: Họ và tên, Số điện thoại, Giới tính, Năm sinh, Vị trí, Site, Nguồn.",
-        "Nếu đã có lịch phỏng vấn vòng 1, nhập Ngày hẹn R1 (có ngày thì R1 = Pending).",
-        "Bấm Lưu hồ sơ. Hồ sơ vừa tạo sẽ mở ra ngay."
+        "Admin: chọn TA phụ trách trước. Mã ứng viên được tạo tự động.",
+        "Điền lần lượt từng mục. Bấm Mục tiếp theo để sang mục sau; các mục sau mở khi mục trước đã xong (ví dụ Vòng 2 mở khi Vòng 1 Passed hoặc có ngày R2).",
+        "Điền các ô có dấu * ở mỗi mục. Ô thiếu sẽ báo đỏ.",
+        "Bấm Lưu. Hồ sơ vừa tạo sẽ mở ra ngay."
       ],
-      "warn": "Thiếu một ô bắt buộc thì không lưu được, ô đó sẽ báo đỏ. Muốn nhập đủ cả 11 mục (các vòng, lương, thủ tục...), bấm Nhập đầy đủ tất cả các trường ở cuối màn Thêm. File CV đính kèm dùng bản máy tính."
+      "warn": "Thiếu ô bắt buộc thì không lưu được. File CV đính kèm dùng bản máy tính."
     },
     {
       "id": "search",
