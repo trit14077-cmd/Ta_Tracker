@@ -1,5 +1,6 @@
 // Tab FFM (migration 0060): 3 màn con — FFM (chi tiết theo tuần), FFM Summary (tổng theo dept/region + so tuần trước),
 // RPV2 (so theo tháng). Dữ liệu lấy từ sheet; admin dán lại mỗi năm qua "Nhập từ Sheets".
+import { totalNeeds } from '../../../shared/targetSplit.ts';
 import { ClipboardPaste, TrendingUp } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
 import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab } from './ui.tsx';
@@ -28,11 +29,21 @@ const nv = (v: FfmWeekValues, k: FfmWeekField): number | null => {
   return typeof x === 'number' ? x : null;
 };
 const toneClass: Record<ReturnType<typeof ffmTone>, string> = {
-  bad: 'text-red-600 font-semibold', warn: 'text-amber-600 font-semibold', good: 'text-emerald-600 font-semibold', none: 'text-slate-500',
+  bad: 'text-red-600 font-semibold', warn: 'text-blue-600 font-semibold', good: 'text-green-600 font-semibold', none: 'text-slate-500',
 };
 const card = 'bg-white border border-[#E6EAF1] rounded-xl shadow-sm';
 const th = 'px-2 py-1.5 text-left text-xs font-semibold text-slate-600 bg-slate-50 border-b border-slate-200 whitespace-nowrap';
 const td = 'px-2 py-1.5 text-xs text-slate-800 border-b border-slate-100 whitespace-nowrap';
+// 7 cột đầu (Dept…AP) cố định khi cuộn ngang, giống Sheet: left và độ rộng khai báo sẵn để Tailwind nhận ra.
+const FZ = [
+  'sticky left-[0px] w-[80px] min-w-[80px] max-w-[80px]',
+  'sticky left-[80px] w-[80px] min-w-[80px] max-w-[80px]',
+  'sticky left-[160px] w-[130px] min-w-[130px] max-w-[130px]',
+  'sticky left-[290px] w-[140px] min-w-[140px] max-w-[140px]',
+  'sticky left-[430px] w-[110px] min-w-[110px] max-w-[110px]',
+  'sticky left-[540px] w-[60px] min-w-[60px] max-w-[60px]',
+  'sticky left-[600px] w-[50px] min-w-[50px] max-w-[50px] border-r border-slate-300',
+].map((c) => `${c} overflow-hidden text-ellipsis`);
 const sel = 'border border-slate-300 rounded px-2 py-1 text-xs bg-white';
 
 function allWeeksOf(positions: FfmPosition[]): string[] {
@@ -266,7 +277,7 @@ function FfmDetail({ positions, week, editable, onEdit }: {
   let lastKey = '';
   const flushTotal = (key: string, list: FfmPosition[]) => {
     const t = totalsForWeek(list, week);
-    out.push(<TotalRow key={`t-${key}`} label={key.replace('|', ' · ')} t={t} />);
+    out.push(<TotalRow key={`t-${key}`} label={key.replace('|', ' · ')} t={t} needs={totalNeeds(list, Number(week))} />);
   };
   let bucket: FfmPosition[] = [];
   for (const p of rows) {
@@ -280,13 +291,13 @@ function FfmDetail({ positions, week, editable, onEdit }: {
     const weekCommit = (field: WeekEditField) => (raw: string) => onEdit(p, weekPatch(w, field, raw));
     out.push(
       <tr key={`${p.dept}|${p.region}|${p.site}|${p.position}|${p.pic}`} className="hover:bg-slate-50">
-        <td className={td}>{p.dept}</td>
-        <td className={td}>{p.region}</td>
-        <EditCell className={td} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
-        <EditCell className={td} editable={editable} display={p.position} initial={p.position} onCommit={posCommit('position')} />
-        <EditCell className={td} editable={editable} display={p.pic} initial={p.pic} onCommit={posCommit('pic')} />
-        <EditCell className={td} editable={editable} display={p.rank} initial={p.rank} onCommit={posCommit('rank')} />
-        <EditCell className={`${td} text-right`} editable={editable} display={p.ap} initial={numText(p.ap)} onCommit={posCommit('ap')} />
+        <td className={`${td} ${FZ[0]} bg-white z-[1]`}>{p.dept}</td>
+        <td className={`${td} ${FZ[1]} bg-white z-[1]`}>{p.region}</td>
+        <EditCell className={`${td} ${FZ[2]} bg-white z-[1]`} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
+        <EditCell className={`${td} ${FZ[3]} bg-white z-[1]`} editable={editable} display={p.position} initial={p.position} onCommit={posCommit('position')} />
+        <EditCell className={`${td} ${FZ[4]} bg-white z-[1]`} editable={editable} display={p.pic} initial={p.pic} onCommit={posCommit('pic')} />
+        <EditCell className={`${td} ${FZ[5]} bg-white z-[1]`} editable={editable} display={p.rank} initial={p.rank} onCommit={posCommit('rank')} />
+        <EditCell className={`${td} ${FZ[6]} text-right bg-white z-[1]`} editable={editable} display={p.ap} initial={numText(p.ap)} onCommit={posCommit('ap')} />
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'request'))} initial={numText(nv(v, 'request'))} onCommit={weekCommit('request')} />
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'actual_end'))} initial={numText(nv(v, 'actual_end'))} onCommit={weekCommit('actual_end')} />
         {/* FFM/AP, FFM/RQ và GAP là công thức trên sheet: chỉ hiển thị, không sửa tay */}
@@ -295,6 +306,8 @@ function FfmDetail({ positions, week, editable, onEdit }: {
         <EditCell className={`${td} text-right`} editable={false} display={num(nv(v, 'gap'))} initial={numText(nv(v, 'gap'))} onCommit={weekCommit('gap')} />
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'attrition'))} initial={numText(nv(v, 'attrition'))} onCommit={weekCommit('attrition')} />
         <EditCell className={td} editable={editable} display={textOf(v.status) || '—'} initial={textOf(v.status)} onCommit={weekCommit('status')} />
+        {/* Needs lấy từ sheet, chỉ xem (Tab Target dùng số này để chia target) */}
+        <td className={`${td} text-right`}>{num(nv(v, 'needs'))}</td>
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'ob'))} initial={numText(nv(v, 'ob'))} onCommit={weekCommit('ob')} />
         <EditCell className={`${td} max-w-[220px] truncate`} editable={editable} display={textOf(v.remark)} initial={textOf(v.remark)} onCommit={weekCommit('remark')} />
       </tr>,
@@ -304,10 +317,10 @@ function FfmDetail({ positions, week, editable, onEdit }: {
   return (
     <div className={`${card} overflow-auto max-h-[70vh]`}>
       <table className="min-w-full">
-        <thead className="sticky top-0 z-10">
+        <thead className="sticky top-0 z-20">
           <tr>
-            {['Dept', 'Region', 'Site', 'Vị trí', 'PIC', 'Rank', 'AP', 'Request', 'Actual', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Status', 'OB', 'Remark']
-              .map((h) => <th key={h} className={th}>{h}</th>)}
+            {['Dept', 'Region', 'Site', 'Vị trí', 'PIC', 'Rank', 'AP', 'Request', 'Actual', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Status', 'Needs', 'OB', 'Remark']
+              .map((h, i) => <th key={h} className={`${th} ${i < 7 ? `${FZ[i]} z-30` : ''}`}>{h}</th>)}
           </tr>
         </thead>
         <tbody>{out}</tbody>
@@ -316,11 +329,11 @@ function FfmDetail({ positions, week, editable, onEdit }: {
   );
 }
 
-function TotalRow({ label, t }: { label: string; t: FfmTotals }) {
+function TotalRow({ label, t, needs }: { label: string; t: FfmTotals; needs: number }) {
   return (
     <tr className="bg-slate-100/70 font-semibold">
-      <td className={td} colSpan={6}>Tổng · {label}</td>
-      <td className={`${td} text-right`}>{t.ap}</td>
+      <td className={`${td} sticky left-[0px] z-[1] bg-slate-100`} colSpan={6}>Tổng · {label}</td>
+      <td className={`${td} ${FZ[6]} text-right bg-slate-100 z-[1]`}>{t.ap}</td>
       <td className={`${td} text-right`}>{t.request}</td>
       <td className={`${td} text-right`}>{t.actual}</td>
       <td className={`${td} text-right ${toneClass[ffmTone(t.ffmAp)]}`}>{pct(t.ffmAp)}</td>
@@ -328,6 +341,7 @@ function TotalRow({ label, t }: { label: string; t: FfmTotals }) {
       <td className={`${td} text-right`}>{t.gap}</td>
       <td className={`${td} text-right`}>{t.attrition}</td>
       <td className={td} />
+      <td className={`${td} text-right`}>{needs}</td>
       <td className={`${td} text-right`}>{t.ob}</td>
       <td className={td} />
     </tr>
