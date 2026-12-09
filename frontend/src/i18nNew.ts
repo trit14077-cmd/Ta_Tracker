@@ -1390,6 +1390,13 @@ export const NEW_EN: Record<string, string> = {
   'Lấy tổng Needs của tuần trước trong FFM, chia 4 : 1 cho TA và Intern. Xem và sửa trước khi lưu.': 'Takes the total Needs of the previous week from FFM and splits it 4 : 1 between TAs and Interns. Review and edit before saving.',
   'Bỏ': 'Discard',
   'Không đọc được FFM.': 'Could not read FFM.',
+  'Tự tính': 'Auto',
+  'Không đọc được FFM nên chưa tự tính được target.': 'Could not read FFM, so targets cannot be calculated yet.',
+  'Đã giao': 'Assigned',
+  'Đã giao (phần bạn xem được)': 'Assigned (the part you can see)',
+  'Vượt Needs:': 'Over Needs:',
+  '. Cần giảm bớt target.': '. Please reduce the targets.',
+  'Còn lại:': 'Remaining:',
   'Admin sẽ nhập target cho kỳ này.': 'The Admin will enter targets for this period.',
   'Nhập target': 'Enter target',
   // ---- Task 37: giao diện điện thoại riêng
