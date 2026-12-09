@@ -246,6 +246,11 @@ export const opsService = {
     if (error) throw dbError(error, 'Không tải được target.');
     return data as { period_type: string; period_key: string; from: string; to: string; targets: TargetRow[] };
   },
+  /** Số OB Joined của một PIC trong kỳ (cho target tự tính). null nếu không có quyền xem PIC đó. */
+  async targetActual(pic: string, from: string, to: string): Promise<number | null> {
+    const { data, error } = await supabase.rpc('rr_target_actual', { p_pic: pic, p_position: '', p_dept: '', p_from: from, p_to: to });
+    return error ? null : Number(data ?? 0);
+  },
   /** Chỉ Admin (RLS tg_admin_write). Cùng kỳ + PIC + vị trí + phòng ban thì ghi đè (như hệ cũ). */
   async putTarget(t: Record<string, unknown>): Promise<void> {
     const type = String(t.period_type || '') as TargetPeriod;

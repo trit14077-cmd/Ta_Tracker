@@ -7,7 +7,7 @@ import type { DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { isoWeekKey } from '../../../shared/opsRules.ts';
 import { ffmService } from '../services/ffmService.ts';
-import { INTERN_WEIGHT, TA_WEIGHT, previousWeek, splitTargets, totalNeeds, weekNumberOf } from '../../../shared/targetSplit.ts';
+import { INTERN_WEIGHT, TA_WEIGHT, previousWeek, splitTargets, totalNeeds } from '../../../shared/targetSplit.ts';
 
 import { BTN, SEG, segBtn } from './ui.tsx';
 const TYPES: { key: string; label: string }[] = [
@@ -43,8 +43,10 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   const managed = user.managed_pics ?? [];
   const canWrite = isAdmin || managed.length > 0;
   const canEditPic = (pic: string) => isAdmin || managed.includes(pic);
-  const [sug, setSug] = useState<{ pic: string; value: string }[] | null>(null);
-  const [sugInfo, setSugInfo] = useState('');
+  // Target tự tính từ FFM (chưa lưu): hiện sẵn cho những người chưa có target tuần riêng.
+  const [auto, setAuto] = useState<{ pic: string; value: number; actual: number }[]>([]);
+  const [autoNote, setAutoNote] = useState('');
+  const [needs, setNeeds] = useState<{ week: number; total: number } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -61,6 +63,38 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
     load();
   }, [load]);
 
+  const picList = (dropdowns.lists['pic'] || []).filter((o) => o.active).map((o) => o.value).join('|');
+  useEffect(() => {
+    let dead = false;
+    setAuto([]);
+    setAutoNote('');
+    setNeeds(null);
+    const wk = type === 'week' ? previousWeek(key) : null;
+    if (!wk || !range) return;
+    (async () => {
+      try {
+        const { positions: ffm } = await ffmService.load(wk.year);
+        const total = totalNeeds(ffm, wk.week);
+        if (dead) return;
+        setNeeds({ week: wk.week, total });
+        if (total <= 0) {
+          setAutoNote(`FFM chưa có số Needs của tuần ${wk.week} nên chưa tự tính được target.`);
+          return;
+        }
+        const saved = new Set(rows.filter((r) => r.pic && !r.position && !r.dept).map((r) => r.pic));
+        const split = splitTargets(total, picList ? picList.split('|') : []);
+        const todo = split.filter((r) => !saved.has(r.pic));
+        const got = await Promise.all(todo.map(async (r) => ({ pic: r.pic, value: r.value, actual: await dataService.targetActual(r.pic, range[0], range[1]) })));
+        if (dead) return;
+        setAuto(got.filter((g): g is { pic: string; value: number; actual: number } => g.actual !== null));
+        setAutoNote(`Target tự tính: tổng Needs tuần ${wk.week} trong FFM là ${total}, chia theo tỷ lệ TA ${TA_WEIGHT} : Intern ${INTERN_WEIGHT}. Sửa tay một dòng rồi lưu thì số đó thay cho số tự tính.`);
+      } catch {
+        if (!dead) setAutoNote('Không đọc được FFM nên chưa tự tính được target.');
+      }
+    })();
+    return () => { dead = true; };
+  }, [type, key, range, rows, picList]);
+
   const save = async () => {
     setMsg('');
     setError('');
@@ -76,43 +110,8 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
 
   const allPics = (dropdowns.lists['pic'] || []).filter((o) => o.active).map((o) => o.value);
   const pics = allPics.filter(canEditPic);
-  const prevWk = type === 'week' ? previousWeek(key) : null;
-  const suggest = async () => {
-    setMsg('');
-    setError('');
-    const cur = weekNumberOf(key);
-    if (!cur || !prevWk) return;
-    try {
-      const { positions: ffm } = await ffmService.load(prevWk.year);
-      const total = totalNeeds(ffm, prevWk.week);
-      if (total <= 0) {
-        setSug(null);
-        setError(`FFM chưa có số Needs của tuần ${prevWk.week}.`);
-        return;
-      }
-      // Phần của mỗi người tính trên TẤT CẢ TA và Intern đang hoạt động; chỉ hiện những người mình được sửa.
-      const split = splitTargets(total, allPics);
-      setSug(split.filter((r) => canEditPic(r.pic)).map((r) => ({ pic: r.pic, value: String(r.value) })));
-      setSugInfo(`Tổng Needs tuần ${prevWk.week} trong FFM: ${total}. Chia theo tỷ lệ TA ${TA_WEIGHT} : Intern ${INTERN_WEIGHT} cho target tuần ${cur.week}.`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không đọc được FFM.');
-    }
-  };
-  const saveSuggestion = async () => {
-    if (!sug) return;
-    setMsg('');
-    setError('');
-    try {
-      for (const r of sug) {
-        await dataService.putTarget({ period_type: 'week', period_key: key, pic: r.pic, position: '', dept: '', value: Number(r.value) });
-      }
-      setMsg(`Đã lưu target cho ${sug.length} người.`);
-      setSug(null);
-      load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không lưu được target.');
-    }
-  };
+  // Tổng target đã giao cho từng người (dòng riêng từng PIC, chưa chia theo vị trí/phòng ban) = dòng đã lưu + dòng tự tính.
+  const assigned = rows.filter((r) => r.pic && !r.position && !r.dept).reduce((s, r) => s + r.value, 0) + auto.reduce((s, a) => s + a.value, 0);
   const positions = (dropdowns.lists['position'] || []).filter((o) => o.active).map((o) => o.value);
   const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
 
@@ -133,6 +132,12 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
       </div>
 
       {error && <p className="text-xs text-red-700">{error}</p>}
+      {autoNote && <p className="text-xs text-slate-600">{autoNote}</p>}
+      {needs && needs.total > 0 && (
+        <div className={`rounded-lg border px-3 py-2 text-xs ${assigned > needs.total ? 'border-red-300 bg-red-50 text-red-800' : 'border-slate-200 bg-white text-slate-700'}`} data-no-i18n>
+          Needs tuần {needs.week}: <b>{needs.total}</b> · {isAdmin ? 'Đã giao' : 'Đã giao (phần bạn xem được)'}: <b>{assigned}</b> · {assigned > needs.total ? <>Vượt Needs: <b>{assigned - needs.total}</b>. Cần giảm bớt target.</> : <>Còn lại: <b>{needs.total - assigned}</b></>}
+        </div>
+      )}
 
       <div data-tour="tgt-table" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-xs">
@@ -175,7 +180,28 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
                 </tr>
               );
             })}
-            {rows.length === 0 && (
+            {auto.map((a) => {
+              const pct = a.value > 0 ? Math.round((a.actual * 1000) / a.value) / 10 : null;
+              return (
+                <tr key={`auto-${a.pic}`} className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => canEditPic(a.pic) && setForm({ pic: a.pic, position: '', dept: '', value: String(a.value) })} title={canEditPic(a.pic) ? 'Bấm để sửa' : undefined}>
+                  <td className="px-3 py-2 font-semibold" data-no-i18n>{a.pic} <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Tự tính</span></td>
+                  <td className="px-3 py-2">—</td>
+                  <td className="px-3 py-2">—</td>
+                  <td className="px-3 py-2 text-right" data-no-i18n>{a.value}</td>
+                  <td className="px-3 py-2 text-right font-bold" data-no-i18n>{a.actual}</td>
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-2 bg-slate-100 rounded">
+                        <div className={`h-2 rounded ${(pct ?? 0) >= 100 ? 'bg-emerald-500' : (pct ?? 0) >= 70 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${Math.min(100, pct ?? 0)}%` }} />
+                      </div>
+                      <span className="w-12 text-right" data-no-i18n>{pct === null ? '—' : `${pct}%`}</span>
+                    </div>
+                  </td>
+                  {canWrite && <td className="px-3 py-2" />}
+                </tr>
+              );
+            })}
+            {rows.length === 0 && auto.length === 0 && (
               <EmptyRow
                 colSpan={canWrite ? 7 : 6}
                 icon={Target}
@@ -187,33 +213,6 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
           </tbody>
         </table>
       </div>
-
-      {canWrite && type === 'week' && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <h3 className="text-sm font-bold text-slate-900">Gợi ý target tuần từ FFM</h3>
-            <button type="button" onClick={suggest} className={BTN.primary}>Gợi ý từ FFM</button>
-            <span className="text-xs text-slate-500">Lấy tổng Needs của tuần trước trong FFM, chia 4 : 1 cho TA và Intern. Xem và sửa trước khi lưu.</span>
-          </div>
-          {sug && (
-            <div className="mt-3">
-              <p className="text-xs text-slate-600 mb-2">{sugInfo}</p>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                {sug.map((r, i) => (
-                  <label key={r.pic} className="flex items-center gap-2 text-xs border border-slate-200 rounded-lg px-2 py-1.5">
-                    <span className="flex-1 truncate" data-no-i18n>{r.pic}</span>
-                    <input type="number" min={0} value={r.value} onChange={(e) => setSug(sug.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} className="w-16 h-8 px-2 text-sm border border-[#D5DBE6] rounded-md text-right" />
-                  </label>
-                ))}
-              </div>
-              <div className="mt-3 flex gap-2">
-                <button type="button" onClick={saveSuggestion} className={BTN.primary}>Lưu target cho {sug.length} người</button>
-                <button type="button" onClick={() => setSug(null)} className={BTN.outline}>Bỏ</button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
 
       {canWrite && (
         <div id="target-form" data-tour="tgt-form" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
