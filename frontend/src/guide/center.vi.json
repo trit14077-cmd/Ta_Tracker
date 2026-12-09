@@ -1,0 +1,263 @@
+{
+  "updated": "09/12/2026",
+  "checklist": [
+    { "id": "nav", "text": "Xem qua thanh menu bên trái và các nhóm tab", "article": "menu" },
+    { "id": "role", "text": "Biết vai trò của mình (Admin hay PIC) và việc mình được làm", "article": "roles" },
+    { "id": "tour", "text": "Chạy thử hướng dẫn tương tác “Nhập ứng viên mới”", "tour": "create" },
+    { "id": "stage", "text": "Đọc bài “Bước tuyển được tính thế nào”", "article": "stages" },
+    { "id": "help", "text": "Biết cách báo lỗi hoặc góp ý ở tab Help / Góp ý", "tab": "help" }
+  ],
+  "categories": [
+    { "id": "start", "name": "Làm quen" },
+    { "id": "cand", "name": "Ứng viên" },
+    { "id": "flow", "name": "Quy trình tuyển" }
+  ],
+  "articles": [
+    {
+      "id": "menu",
+      "cat": "start",
+      "title": "Thanh menu và các nhóm tab",
+      "summary": "Mỗi tab nằm ở đâu và tab nào chỉ dành cho Admin.",
+      "related": ["roles", "new-candidate"],
+      "blocks": [
+        { "type": "p", "text": "Menu bên trái chia tab thành sáu nhóm. Tab nào không hiện trên menu của bạn nghĩa là vai trò hiện tại chưa có quyền dùng." },
+        { "type": "table", "rows": [
+          ["Nhóm", "Các tab"],
+          ["Tuyển dụng", "Tổng quan, Ứng viên, Công việc, Lịch, Theo dõi WD, Chỉ tiêu, Yêu cầu tuyển dụng, Hồ sơ nhân sự"],
+          ["Vận hành", "Interview Flow, Hiring Operation, Mã ghế, Chốt OB / CnB"],
+          ["Tiền thưởng và CTV", "Bonus, CTV"],
+          ["Báo cáo", "Báo cáo, FFM"],
+          ["Cài đặt", "Nhập Excel*, Drop-list*, Không tuyển lại*, Nhật ký, Tài khoản*"],
+          ["Hỗ trợ", "Hướng dẫn, Help / Góp ý"]
+        ] },
+        { "type": "note", "text": "Tab có dấu * chỉ Admin dùng được. Riêng Tài khoản, PIC được cấp quyền tạo thực tập cũng thấy." }
+      ]
+    },
+    {
+      "id": "roles",
+      "cat": "start",
+      "title": "Vai trò và quyền",
+      "summary": "Admin và PIC được làm gì.",
+      "related": ["menu", "edit-candidate"],
+      "blocks": [
+        { "type": "p", "text": "Hệ thống có hai vai trò: Admin và PIC. PIC có thể được ủy quyền quản lý hồ sơ của PIC khác." },
+        { "type": "table", "rows": [
+          ["", "Admin", "PIC"],
+          ["Sửa hồ sơ ứng viên", "Mọi hồ sơ", "Hồ sơ của mình và của PIC được ủy quyền"],
+          ["Nhập Excel", "Có", "Không"],
+          ["Drop-list", "Có", "Không"],
+          ["Không tuyển lại", "Có", "Không"],
+          ["Tài khoản", "Có", "Chỉ khi được cấp quyền tạo thực tập"],
+          ["Help / Góp ý", "Gửi và xử lý tất cả phản hồi", "Gửi và xem phản hồi của mình"]
+        ] },
+        { "type": "info", "text": "Muốn đổi quyền, nhờ Admin." }
+      ]
+    },
+    {
+      "id": "new-candidate",
+      "cat": "cand",
+      "title": "Nhập ứng viên mới",
+      "summary": "Các bước tạo hồ sơ và những ô bắt buộc.",
+      "related": ["required", "edit-candidate"],
+      "tour": "create",
+      "blocks": [
+        { "type": "p", "text": "Hồ sơ mới được nhập ở tab Ứng viên. Form chia thành 11 mục. Mục sau chỉ mở khi mục trước điền đủ các ô có dấu *. Ba mục đầu đủ để tạo một hồ sơ." },
+        { "type": "h2", "text": "Các bước" },
+        { "type": "steps", "items": [
+          "Mở tab Ứng viên (nhóm Tuyển dụng).",
+          "Bấm “Nhập ứng viên mới”.",
+          "Điền các ô bắt buộc ở mục 1, 2 và 3.",
+          "Bấm “Lưu”. Muốn nhập tiếp hồ sơ khác, bấm “Lưu và nhập tiếp”: hệ thống lưu hồ sơ này rồi mở sẵn form trống."
+        ] },
+        { "type": "h2", "text": "Ô bắt buộc khi tạo mới" },
+        { "type": "table", "rows": [
+          ["Mục", "Ô"],
+          ["1. Định danh", "PIC, Họ và tên, Giới tính, Ngày/Năm sinh"],
+          ["2. Vị trí tuyển", "Vị trí (Position), Kho (Site)"],
+          ["3. Nguồn", "Nguồn chi tiết (Sub_Source)"]
+        ] },
+        { "type": "note", "text": "Mã ứng viên tự tạo sau khi bạn chọn PIC, không cần nhập. Tài khoản PIC thường đã được gán sẵn PIC của mình." }
+      ]
+    },
+    {
+      "id": "required",
+      "cat": "cand",
+      "title": "Hệ thống báo lỗi khi lưu: cách đọc",
+      "summary": "Đọc thông báo đỏ và sửa theo dòng “Cách sửa”.",
+      "related": ["new-candidate", "attachments"],
+      "blocks": [
+        { "type": "p", "text": "Khi một ô sai hoặc thiếu, hệ thống hiện thông báo đỏ ngay dưới ô, kèm dòng bắt đầu bằng “Cách sửa”. Làm theo dòng đó rồi bấm Lưu lại. Mục nào còn lỗi sẽ có số lỗi ở đầu mục." },
+        { "type": "table", "rows": [
+          ["Gặp phải", "Cách xử lý"],
+          ["Ô có dấu * để trống", "Nhập hoặc chọn giá trị hợp lệ rồi Lưu lại."],
+          ["Mục kế tiếp bị khóa", "Điền đủ các ô có dấu * của mục trước."],
+          ["Đã chọn file CV nhưng không lưu được", "Tích ô “Tôi đã kiểm tra CV…” hoặc bấm “bỏ” để không đính kèm."],
+          ["Thiếu giấy tờ bắt buộc cho vị trí", "Chỉ là cảnh báo: vẫn lưu được, tải file lên khi có."]
+        ] }
+      ]
+    },
+    {
+      "id": "edit-candidate",
+      "cat": "cand",
+      "title": "Sửa thông tin ứng viên",
+      "summary": "Ai được sửa và cách sửa một hồ sơ.",
+      "related": ["roles", "new-candidate"],
+      "tour": "edit",
+      "blocks": [
+        { "type": "p", "text": "Mở hồ sơ từ danh sách rồi bấm “Sửa”. Form hiện tiêu đề “Chỉnh sửa hồ sơ” cùng mã và tên ứng viên." },
+        { "type": "h2", "text": "Các bước" },
+        { "type": "steps", "items": [
+          "Ở tab Ứng viên, nhấp đúp vào dòng ứng viên (trên điện thoại chạm một lần).",
+          "Bấm “Sửa” ở khung chi tiết.",
+          "Chọn mục cần sửa ở thanh mục và đổi thông tin.",
+          "Bấm “Lưu”."
+        ] },
+        { "type": "h2", "text": "Ai sửa được" },
+        { "type": "p", "text": "Admin sửa được mọi hồ sơ. PIC sửa được hồ sơ của chính mình và của các PIC đã được ủy quyền cho mình. Hồ sơ của PIC khác thì chỉ xem." },
+        { "type": "note", "text": "Nếu một vòng phỏng vấn đã rớt, các mục phía sau vòng đó bị khóa." }
+      ]
+    },
+    {
+      "id": "attachments",
+      "cat": "cand",
+      "title": "Đính kèm CV và giấy tờ",
+      "summary": "Tải CV, giấy tờ ở mục 9 và các quy định về file.",
+      "related": ["required", "edit-candidate"],
+      "tour": "upload",
+      "blocks": [
+        { "type": "h2", "text": "CV" },
+        { "type": "steps", "items": [
+          "Mở hồ sơ, mục 1 (Định danh).",
+          "Bấm “Tải file CV lên” và chọn file (PDF, Word hoặc ảnh, tối đa 10 MB).",
+          "Xem file, rồi tích ô “Tôi đã kiểm tra CV…”.",
+          "Bấm “Lưu”. File được tải lên lúc này."
+        ] },
+        { "type": "note", "text": "Chưa tích ô xác nhận thì hệ thống báo lỗi và không đính kèm file. Bấm “bỏ” nếu không muốn đính kèm." },
+        { "type": "h2", "text": "Giấy tờ ở mục 9" },
+        { "type": "p", "text": "Mục “Hồ sơ & thủ tục” có Education Certificate, Health check, ID Card, Resume. Định dạng nhận: .pdf, .doc, .docx, .png, .jpg, .jpeg. Mục này mở khi hồ sơ đã có trạng thái Onboard." },
+        { "type": "p", "text": "Vị trí Rank 6 cần Health check và ID Card. Vị trí lái xe nâng cần thêm giấy phép lái xe nâng. Thiếu giấy tờ chỉ bị cảnh báo." },
+        { "type": "h2", "text": "Salary Proposal và Payslips" },
+        { "type": "table", "rows": [
+          ["Loại", "Quy định"],
+          ["Salary Proposal", "Chỉ áp dụng từ Rank 5 trở lên"],
+          ["Payslips", "Phiếu lương, tải được nhiều file"],
+          ["Chung", "Tối đa 20 file mỗi loại, mỗi file tối đa 10 MB. Nhận .pdf, .doc, .docx, .xlsx, .png, .jpg, .jpeg"]
+        ] }
+      ]
+    },
+    {
+      "id": "stages",
+      "cat": "flow",
+      "title": "Bước tuyển được tính thế nào",
+      "summary": "Chín bước và cách hệ thống suy ra từ R1, R2, Onboard.",
+      "related": ["change-stage", "roles"],
+      "blocks": [
+        { "type": "p", "text": "Bước hiện tại của ứng viên không nhập trực tiếp. Hệ thống tính từ trạng thái R1, R2 và Onboard của hồ sơ." },
+        { "type": "h2", "text": "Chín bước" },
+        { "type": "table", "rows": [
+          ["Bước", "Khi nào"],
+          ["Mới", "Chưa có kết quả R1 và chưa đặt lịch phỏng vấn"],
+          ["Sàng lọc", "R1 đang chờ, hoặc đã có ngày R1 nhưng chưa có kết quả"],
+          ["Phỏng vấn", "Đã đạt R1, hoặc đã hẹn ngày R2"],
+          ["Đánh giá", "R2 đang chờ kết quả"],
+          ["Đạt", "Đạt R2, chưa có thông tin onboard"],
+          ["Offer", "Đã có thông tin onboard (trạng thái hoặc ngày onboard)"],
+          ["Đã nhận việc", "OB Status là Joined"],
+          ["Loại", "Rớt R1 hoặc R2, hủy R2, hoặc không nhận việc (Noshow, Canceled)"],
+          ["Tạm giữ", "KIV hoặc không liên lạc được ở vòng gần nhất"]
+        ] },
+        { "type": "info", "text": "Muốn đổi bước, hãy sửa trạng thái R1, R2 hoặc Onboard của hồ sơ, hoặc dùng “Chuyển bước”." }
+      ]
+    },
+    {
+      "id": "change-stage",
+      "cat": "flow",
+      "title": "Chuyển bước cho ứng viên",
+      "summary": "Dùng “Chuyển bước” hoặc kéo thẻ trên Kanban.",
+      "related": ["stages", "schedule"],
+      "tour": "stage",
+      "blocks": [
+        { "type": "h2", "text": "Chuyển bước ở khung chi tiết" },
+        { "type": "steps", "items": [
+          "Mở hồ sơ ứng viên.",
+          "Ở “Chuyển bước”, chọn ô đích.",
+          "Bấm “Chuyển”.",
+          "Bấm “Sửa” để nhập ngày, giờ nếu cần."
+        ] },
+        { "type": "p", "text": "Các ô đích: R1 (Screening), SU (đạt R1), LU (hẹn phỏng vấn R2), OB (Onboard)." },
+        { "type": "note", "text": "Chỉ chuyển tiến lên, không chuyển lùi. Khung “Chuyển bước” không hiện nếu hồ sơ đã rớt một vòng, đã lưu trữ, hoặc không thuộc quyền của bạn." },
+        { "type": "h2", "text": "Chuyển bằng Kanban" },
+        { "type": "p", "text": "Ở dạng xem Kanban của tab Ứng viên, kéo thẻ sang ô phía sau để chuyển vòng. Ở dạng Bảng, kéo dòng ứng viên thả vào thẻ R1 / SU / LU / OB ở đầu trang." }
+      ]
+    },
+    {
+      "id": "schedule",
+      "cat": "flow",
+      "title": "Đặt lịch và ghi kết quả phỏng vấn",
+      "summary": "Nhập ngày giờ, người phỏng vấn và kết quả R1, R2.",
+      "related": ["change-stage", "onboard"],
+      "tour": "schedule",
+      "blocks": [
+        { "type": "h2", "text": "Đặt lịch" },
+        { "type": "steps", "items": [
+          "Mở hồ sơ, bấm “Sửa”.",
+          "Mục 4 (Vòng 1): nhập R1_Date và R1_Time.",
+          "Mục 5 (Vòng 2): nhập R2_Date, R2_Time và Người phỏng vấn R2. Mục 5 mở khi R1 là Passed hoặc đã có lịch R2.",
+          "Bấm “Lưu”. Ngày giờ phỏng vấn hiện ở tab Lịch."
+        ] },
+        { "type": "h2", "text": "Ghi kết quả" },
+        { "type": "p", "text": "Sau buổi phỏng vấn, chọn R1_STT (hoặc R2_STT), rồi ghi R1_Sub_STT, R1_Note và R1_CDD_FB (phản hồi của ứng viên). Mục 5 tương tự." },
+        { "type": "note", "text": "Ứng viên rớt thì các mục sau vòng đó bị khóa và bạn phải ghi lý do mất ứng viên khi lưu." }
+      ]
+    },
+    {
+      "id": "onboard",
+      "cat": "flow",
+      "title": "Thông tin onboard",
+      "summary": "Nhập ngày onboard, trạng thái và loại tuyển.",
+      "related": ["schedule", "stages"],
+      "tour": "onboard",
+      "blocks": [
+        { "type": "steps", "items": [
+          "Mở hồ sơ, bấm “Sửa”, vào mục 6 (Onboard). Mục này mở khi R2 là Passed hoặc đã có ngày onboard.",
+          "Nhập OBD (ngày onboard) và chọn OB Status.",
+          "Chọn Hire_Type (loại tuyển), thêm OB_Note nếu cần.",
+          "Bấm “Lưu”."
+        ] },
+        { "type": "p", "text": "OB Status là Joined thì hồ sơ thành “Đã nhận việc”. Noshow hoặc Canceled thì thành “Loại”." },
+        { "type": "p", "text": "Thông tin nhân sự của người đã nhận việc nằm ở tab Hồ sơ nhân sự." }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "group": "Quyền và tài khoản",
+      "items": [
+        { "q": "Vì sao tôi không sửa được thông tin ứng viên?", "a": "Chỉ Admin, PIC phụ trách hồ sơ, hoặc PIC được ủy quyền mới sửa được. Nếu hồ sơ là của PIC khác, bạn chỉ xem được. Cũng kiểm tra xem vòng phỏng vấn đã rớt chưa, vì các mục sau vòng rớt bị khóa. Cần quyền, hãy nhờ Admin.", "article": "edit-candidate" },
+        { "q": "Quyền của từng vai trò là gì?", "a": "Xem bảng ở bài “Vai trò và quyền”.", "article": "roles" },
+        { "q": "Vì sao tôi không thấy một số tab trên menu?", "a": "Nhập Excel, Drop-list, Không tuyển lại và Tài khoản chỉ dành cho Admin (Tài khoản còn hiện với PIC được cấp quyền tạo thực tập). Cần dùng thì nhờ Admin.", "article": "menu" }
+      ]
+    },
+    {
+      "group": "Nhập và lưu dữ liệu",
+      "items": [
+        { "q": "Dữ liệu không lưu được, tôi phải làm gì?", "a": "Xem thông báo đỏ trên màn hình và dòng “Cách sửa” dưới từng ô lỗi. Kiểm tra các ô bắt buộc ở mục 1, 2, 3. Nếu đã chọn file CV, phải tích ô xác nhận đã kiểm tra CV. Vẫn không lưu được thì báo ở tab Help / Góp ý, ghi rõ màn hình và thông báo bạn thấy.", "article": "required" },
+        { "q": "Vì sao mục kế tiếp bị khóa, tôi không bấm vào được?", "a": "Mục sau chỉ mở khi mục trước điền đủ ô có dấu *. Các mục Vòng 2, Onboard còn mở theo kết quả: Vòng 2 mở khi R1 là Passed, Onboard mở khi R2 là Passed.", "article": "new-candidate" },
+        { "q": "Vì sao hệ thống báo thiếu giấy tờ nhưng vẫn lưu được?", "a": "Thiếu giấy tờ bắt buộc chỉ là cảnh báo, vì file có thể đến sau. Bạn tải file lên khi có.", "article": "attachments" }
+      ]
+    },
+    {
+      "group": "CV và giấy tờ",
+      "items": [
+        { "q": "Vì sao tôi không tải được giấy tờ?", "a": "Kiểm tra định dạng (.pdf, .doc, .docx, .png, .jpg, .jpeg; riêng Salary Proposal và Payslips nhận thêm .xlsx), dung lượng tối đa 10 MB và tối đa 20 file mỗi loại. Salary Proposal chỉ áp dụng từ Rank 5 trở lên. Với CV, nhớ tích ô xác nhận rồi bấm Lưu.", "article": "attachments" }
+      ]
+    },
+    {
+      "group": "Bước tuyển",
+      "items": [
+        { "q": "Bước tuyển của ứng viên đang sai, sửa thế nào?", "a": "Bước được tính tự động từ R1, R2 và Onboard nên không sửa trực tiếp. Mở hồ sơ bằng Sửa, chỉnh trạng thái vòng tương ứng rồi Lưu. “Chuyển bước” chỉ dùng để tiến lên, không chuyển lùi.", "article": "stages" },
+        { "q": "Vì sao tôi không thấy khung “Chuyển bước”?", "a": "Khung này ẩn khi hồ sơ không thuộc quyền của bạn, đã rớt một vòng, hoặc đã lưu trữ.", "article": "change-stage" }
+      ]
+    }
+  ]
+}

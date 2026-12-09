@@ -503,7 +503,7 @@
     },
     {
      "title": "Phân vai trò",
-     "desc": "Admin, TA, thực tập."
+     "desc": "Hai vai trò: Admin và PIC. PIC có thể được cấp quyền tạo tài khoản thực tập."
     }
    ],
    "flow": [
