@@ -379,13 +379,10 @@ export function parseFfmSummaryExtra(rows: string[][]): FfmWeeklyDc[] {
 
 /**
  * Đổi số Cool Chain / Head Office thành "vị trí" (mỗi DC một dòng) để cộng chung với tab FFM trên màn FFM Week.
- * Dept nào tab FFM đã có số thì bỏ qua, tránh cộng hai lần.
  */
-export function weeklyDcAsPositions(list: FfmWeeklyDc[], fromFfmTab: FfmPosition[]): FfmPosition[] {
-  const have = new Set(fromFfmTab.map((p) => p.dept));
+export function weeklyDcAsPositions(list: FfmWeeklyDc[]): FfmPosition[] {
   const byDc = new Map<string, FfmPosition>();
   for (const r of [...list].sort((a, b) => a.ord - b.ord)) {
-    if (have.has(r.dept)) continue;
     const key = `${r.dept}|${r.region}|${r.dc}`;
     let p = byDc.get(key);
     if (!p) {
@@ -395,4 +392,21 @@ export function weeklyDcAsPositions(list: FfmWeeklyDc[], fromFfmTab: FfmPosition
     p.weeks[String(r.week)] = { request: r.request, actual_end: r.actual, ob: r.ob, attrition: r.churn };
   }
   return [...byDc.values()];
+}
+
+/** Dept của tab FFM xếp vào khối nào của FFM_summary: kho giữ nguyên, phòng ban ngồi ở Head Office gom làm một. */
+function summaryDept(p: FfmPosition): string {
+  if (/^cool ?chain$/i.test(p.dept)) return 'Cool Chain';
+  if (/^ambient /i.test(p.dept)) return p.dept;
+  return /^head office/i.test(p.site) ? 'Head Office' : p.dept;
+}
+
+/**
+ * Số cho màn FFM Week, chia khối như tab FFM_summary. Khối nào đã nhập từ FFM_summary (Cool Chain, Head Office)
+ * thì lấy số đó, không cộng thêm số tab FFM của cùng khối để khỏi đếm hai lần.
+ */
+export function summaryPositions(fromFfmTab: FfmPosition[], extra: FfmPosition[]): FfmPosition[] {
+  const imported = new Set(extra.map((p) => p.dept));
+  const own = fromFfmTab.map((p) => ({ ...p, dept: summaryDept(p) })).filter((p) => !imported.has(p.dept));
+  return [...own, ...extra];
 }

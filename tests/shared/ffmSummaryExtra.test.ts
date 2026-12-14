@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseFfmSummaryExtra, totalsForWeek, weeklyDcAsPositions, type FfmPosition } from '../../shared/ffm.ts';
+import { parseFfmSummaryExtra, summaryPositions, totalsForWeek, weeklyDcAsPositions, type FfmPosition } from '../../shared/ffm.ts';
 
 const title = (name: string) => ['', name, '', '', '', 'FULFILLMENT W15', '', '', 'From', '06/04', 'To', '12/04', '', 'FULFILLMENT W16'];
 const head = ['', 'Region', 'DC', 'AP2026', '', 'Request', 'Actual', 'OB', 'Churn', 'GAP', 'FFM/AP', 'FFM/RQ', '', 'Request', 'Actual', 'OB', 'Churn', 'GAP'];
@@ -40,11 +40,19 @@ describe('parseFfmSummaryExtra', () => {
 describe('weeklyDcAsPositions', () => {
   const rows = parseFfmSummaryExtra(sheet);
   it('cộng được như số tab FFM', () => {
-    const t = totalsForWeek(weeklyDcAsPositions(rows, []), '16');
+    const t = totalsForWeek(weeklyDcAsPositions(rows), '16');
     expect(t).toMatchObject({ ap: 131, request: 131, actual: 129, ob: 4, attrition: 3, gap: 2 });
   });
-  it('Dept đã có ở tab FFM thì không cộng thêm', () => {
-    const own: FfmPosition = { dept: 'Cool Chain', region: 'Miền Bắc', site: 'X', position: 'Kho', pic: '', rank: '', ap: 1, weeks: {} };
-    expect(weeklyDcAsPositions(rows, [own]).map((p) => p.dept)).toEqual(['Head Office']);
+});
+
+describe('summaryPositions', () => {
+  const extra = weeklyDcAsPositions(parseFfmSummaryExtra(sheet));
+  const own = (dept: string, site: string): FfmPosition => ({ dept, region: 'Miền Nam', site, position: 'X', pic: '', rank: '', ap: 1, weeks: {} });
+  const tab = [own('C&B', 'Head Office'), own('Finance', 'Head Office - HN'), own('Coolchain', 'Cool Chain HCM'), own('Ambient FMCG', 'Head Office')];
+  it('gom phòng ban văn phòng thành Head Office, kho giữ nguyên', () => {
+    expect(summaryPositions(tab, []).map((p) => p.dept)).toEqual(['Head Office', 'Head Office', 'Cool Chain', 'Ambient FMCG']);
+  });
+  it('đã nhập FFM_summary thì không cộng thêm số tab FFM của khối đó', () => {
+    expect(summaryPositions(tab, extra)).toEqual([expect.objectContaining({ dept: 'Ambient FMCG' }), ...extra]);
   });
 });
