@@ -22,8 +22,9 @@ import {
 
 import { applyTransfers, type FfmTransfer } from '../../../shared/ffmTransfer.ts';
 import { FfmTransferPanel } from './FfmTransferPanel.tsx';
+import { FfmAttrition } from './FfmAttrition.tsx';
 
-type Sub = 'ffm' | 'summary' | 'rpv2';
+type Sub = 'ffm' | 'summary' | 'rpv2' | 'attrition';
 
 const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
 const num = (v: number | null | undefined) => (v === null || v === undefined ? '—' : String(v));
@@ -219,7 +220,7 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
       </div>
 
       <div data-tour="ffm-subs" className="flex gap-1 border-b border-slate-200">
-        {([['ffm', 'FFM (Tổng quan)'], ['summary', 'FFM Week'], ['rpv2', 'FFM Month']] as [Sub, string][]).map(([k, label]) => (
+        {([['ffm', 'FFM (Tổng quan)'], ['summary', 'FFM Week'], ['rpv2', 'FFM Month'], ['attrition', 'Attrition']] as [Sub, string][]).map(([k, label]) => (
           <button key={k} type="button" onClick={() => setSub(k)} className={subTab(sub === k)}>
             {label}
           </button>
@@ -240,6 +241,8 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
       {error && <div className="text-xs text-red-600">{error}</div>}
       {loading ? (
         <div className="text-xs text-slate-500">Đang tải FFM…</div>
+      ) : sub === 'attrition' ? (
+        <FfmAttrition year={year} isAdmin={isAdmin} />
       ) : positions.length === 0 && monthly.length === 0 ? (
         <div className={card}>
           <EmptyState

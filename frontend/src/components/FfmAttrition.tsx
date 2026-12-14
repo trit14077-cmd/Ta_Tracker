@@ -1,0 +1,194 @@
+// Tab FFM > Attrition: % Churn theo quý / tháng như tab Churn_QoQ, kèm biểu đồ. Admin dán tab "Rpv2(1)" để nạp số.
+import React, { useCallback, useEffect, useState } from 'react';
+import { ffmService } from '../services/ffmService.ts';
+import { churnMonths, churnOf, parseChurnTable, type FfmChurnRow } from '../../../shared/ffmChurn.ts';
+import { parseFfmTsv } from '../../../shared/ffm.ts';
+import { regionEn } from '../../../shared/ffmSummary.ts';
+import { FfmSheetTable, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
+import { BTN } from './ui.tsx';
+
+const DEPTS = ['Ambient FMCG', 'Ambient Retail', 'Cool Chain', 'Head Office'];
+const REGION_ORDER = ['North', 'South', 'Central'];
+const SUB_COLS = ['Actual Begin', 'Actual End', 'OB', 'Churn', '% Churn'] as const;
+// Màu theo Dept, giữ nguyên dù lọc; toàn quốc dùng màu chữ.
+const LINES = [
+  { name: 'Ambient FMCG', color: '#2a78d6' }, { name: 'Ambient Retail', color: '#eb6834' },
+  { name: 'Cool Chain', color: '#1baf7a' }, { name: 'Head Office', color: '#eda100' }, { name: 'Nation Wide', color: '#1f2937' },
+];
+const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const dash = (n: number) => (n === 0 ? '-' : n.toLocaleString('en-US'));
+const pct = (v: number | null, digits = 0) => (v === null ? '' : `${(v * 100).toFixed(digits)}%`);
+
+interface Period { key: string; label: string; months: number[] }
+
+function periodsOf(rows: FfmChurnRow[], mode: 'quarter' | 'month', year: number): Period[] {
+  const have = churnMonths(rows);
+  const yy = `'${String(year).slice(2)}`;
+  const list: Period[] = mode === 'month'
+    ? have.map((m) => ({ key: `m${m}`, label: `${MONTH_EN[m - 1]}${yy}`, months: [m] }))
+    : [1, 2, 3, 4].map((q) => ({ key: `q${q}`, label: `Q${q}${yy}`, months: [3 * q - 2, 3 * q - 1, 3 * q] }))
+      .filter((p) => p.months.some((m) => have.includes(m)));
+  return [...list, { key: 'ytd', label: `YTD${yy}`, months: have }];
+}
+
+function Chart({ rows, periods }: { rows: FfmChurnRow[]; periods: Period[] }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const series = LINES.map((l) => ({
+    ...l, values: periods.map((p) => churnOf(l.name === 'Nation Wide' ? rows : rows.filter((r) => r.dept === l.name), p.months).pct),
+  }));
+  const max = Math.max(0.05, ...series.flatMap((s) => s.values.map((v) => v ?? 0)));
+  const top = Math.ceil(max * 20) / 20;
+  const W = 800, H = 240, left = 40, right = 12, up = 10, down = 24;
+  const x = (i: number) => left + ((W - left - right) * (i + 0.5)) / periods.length;
+  const y = (v: number) => up + (H - up - down) * (1 - v / top);
+  return (
+    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
+      <div className="flex flex-wrap gap-3 text-xs text-slate-700">
+        {series.map((s) => (
+          <span key={s.name} className="flex items-center gap-1">
+            <span className="inline-block w-3 h-[3px] rounded" style={{ background: s.color }} />{s.name}
+            {hover !== null && <span className="font-semibold">{pct(s.values[hover], 1) || '—'}</span>}
+          </span>
+        ))}
+        {hover !== null && <span className="text-slate-500">{periods[hover].label}</span>}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="% Churn" onMouseLeave={() => setHover(null)}>
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => (
+          <g key={f}>
+            <line x1={left} x2={W - right} y1={y(top * f)} y2={y(top * f)} stroke="#e5e7eb" />
+            <text x={left - 6} y={y(top * f) + 3} textAnchor="end" fontSize="10" fill="#64748b">{pct(top * f)}</text>
+          </g>
+        ))}
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={up} y2={H - down} stroke="#94a3b8" />}
+        {series.map((s) => (
+          <g key={s.name}>
+            <polyline fill="none" stroke={s.color} strokeWidth="2"
+              points={s.values.flatMap((v, i) => (v === null ? [] : [`${x(i)},${y(v)}`])).join(' ')} />
+            {s.values.map((v, i) => (v === null ? null : <circle key={i} cx={x(i)} cy={y(v)} r="4" fill={s.color} stroke="#fff" strokeWidth="2" />))}
+          </g>
+        ))}
+        {periods.map((p, i) => (
+          <g key={p.key}>
+            <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#64748b">{p.label}</text>
+            <rect x={x(i) - (W - left - right) / periods.length / 2} y={0} width={(W - left - right) / periods.length} height={H}
+              fill="transparent" onMouseEnter={() => setHover(i)} />
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function ImportBox({ onDone }: { onDone: (year: number) => void }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const submit = async () => {
+    const data = parseChurnTable(parseFfmTsv(text));
+    if (!data.rows.length) { setMsg('Không tìm thấy các khối theo DC. Hãy copy cả tab Rpv2(1).'); return; }
+    if (!window.confirm(`Thay toàn bộ số Attrition năm ${data.year} bằng dữ liệu vừa dán?`)) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await ffmService.importChurn(data.year, data.rows);
+      setText('');
+      onDone(data.year);
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-2">
+      <label className="text-xs text-slate-700 block">Tab Rpv2(1) trên Google Sheets (bấm Ctrl+A, Ctrl+C rồi dán vào đây)
+        <textarea className="mt-1 w-full h-28 border border-slate-300 rounded p-2 text-xs font-mono bg-white text-black" value={text} onChange={(e) => setText(e.target.value)} />
+      </label>
+      <div className="flex items-center gap-2">
+        <button type="button" className={BTN.primary} disabled={busy || !text.trim()} onClick={submit}>{busy ? 'Đang nhập…' : 'Nhập'}</button>
+        {msg && <span className="text-xs text-red-600">{msg}</span>}
+      </div>
+    </div>
+  );
+}
+
+export function FfmAttrition({ year, isAdmin }: { year: number; isAdmin: boolean }) {
+  const [rows, setRows] = useState<FfmChurnRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'quarter' | 'month'>('quarter');
+  const [importOpen, setImportOpen] = useState(false);
+
+  const load = useCallback(() => {
+    setRows(null);
+    setError(null);
+    ffmService.loadChurn(year).then(setRows).catch((e: Error) => { setError(e.message); setRows([]); });
+  }, [year]);
+  useEffect(load, [load]);
+
+  if (rows === null) return <div className="text-xs text-slate-500">Đang tải Attrition…</div>;
+
+  const periods = periodsOf(rows, mode, year);
+  const shown = periods.map((p) => ({ key: p.key, band: p.label }));
+  const row = (key: string, kind: 'data' | 'region' | 'dept' | 'grand', list: FfmChurnRow[], lead: SheetLead[]): SheetRow => ({
+    key, kind, lead,
+    periods: periods.map((p): SheetCell[] => {
+      const v = churnOf(list, p.months);
+      return [{ text: dash(v.begin) }, { text: dash(v.end) }, { text: dash(v.ob) }, { text: dash(v.churn) }, { text: pct(v.pct) }];
+    }),
+  });
+  const depts = DEPTS.filter((d) => rows.some((r) => r.dept === d));
+  const regionsOf = (list: FfmChurnRow[]) => [...new Set(list.map((r) => r.region))]
+    .sort((a, b) => REGION_ORDER.indexOf(regionEn(a)) - REGION_ORDER.indexOf(regionEn(b)));
+
+  const top: SheetRow[] = [];
+  for (const d of depts) {
+    const own = rows.filter((r) => r.dept === d);
+    for (const g of regionsOf(own)) top.push(row(`${d}-${g}`, 'region', own.filter((r) => r.region === g), [{ text: d }, { text: `Total ${regionEn(g)}` }]));
+    top.push(row(d, 'dept', own, [{ text: `Total ${d}`, span: 2 }]), { key: `gap-${d}`, kind: 'gap' });
+  }
+  top.push(row('all', 'grand', rows, [{ text: 'Total Nation Wide', span: 2 }]));
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {([['quarter', 'Theo quý'], ['month', 'Theo tháng']] as const).map(([k, label]) => (
+          <button key={k} type="button" className={mode === k ? BTN.outlineOn : BTN.outline} onClick={() => setMode(k)}>{label}</button>
+        ))}
+        {isAdmin && (
+          <button type="button" className={importOpen ? BTN.outlineOn : BTN.primary} onClick={() => setImportOpen((v) => !v)}>
+            {importOpen ? 'Đóng nhập liệu' : 'Dán từ Sheets'}
+          </button>
+        )}
+      </div>
+      {importOpen && isAdmin && <ImportBox onDone={() => { setImportOpen(false); load(); }} />}
+      {error && <div className="text-xs text-red-600">{error}</div>}
+      {!rows.length ? (
+        <div className="text-xs text-slate-500"><span>Chưa có số Attrition năm</span> {year}.</div>
+      ) : (
+        <>
+          <Chart rows={rows} periods={periods.filter((p) => p.key !== 'ytd')} />
+          <FfmSheetTable title="% CHURN" periods={shown} subCols={SUB_COLS}
+            cols={[{ head: 'Dept', width: 120 }, { head: 'Region', width: 130 }]} rows={top} />
+          {depts.map((d) => {
+            const own = rows.filter((r) => r.dept === d);
+            const body: SheetRow[] = [];
+            for (const g of regionsOf(own)) {
+              const inRegion = own.filter((r) => r.region === g);
+              const dcs = [...new Set([...inRegion].sort((a, b) => a.ord - b.ord).map((r) => r.dc))];
+              dcs.forEach((dc, i) => body.push(row(`${g}-${dc}`, 'data', inRegion.filter((r) => r.dc === dc), [{ text: i === 0 ? regionEn(g) : '' }, { text: dc }])));
+              body.push(row(`t-${g}`, 'region', inRegion, [{ text: `Total ${regionEn(g)}`, span: 2 }]));
+            }
+            body.push(row('total', 'dept', own, [{ text: `Total ${d}`, span: 2 }]));
+            return (
+              <FfmSheetTable key={d} title={d.toUpperCase()} periods={shown} subCols={SUB_COLS}
+                cols={[{ head: 'Region', width: 90 }, { head: d === 'Head Office' ? 'Unit' : 'DC', width: 160 }]} rows={body} />
+            );
+          })}
+        </>
+      )}
+    </div>
+  );
+}

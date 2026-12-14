@@ -1158,6 +1158,16 @@ export const NEW_EN: Record<string, string> = {
   'Kiểm tra lại: chọn hai đầu khác nhau, số người từ 1, ngày hiệu lực không sau hôm nay và thuộc đúng năm đang xem.': 'Please check: pick two different ends, at least 1 person, an effective date not in the future and within the year being viewed.',
   'Không lưu được ca thuyên chuyển.': 'Could not save the transfer.',
   'Không xóa được ca thuyên chuyển.': 'Could not delete the transfer.',
+  // ---- Tab FFM: Attrition (migration 0079)
+  'Không tải được số Attrition.': 'Could not load the attrition figures.',
+  'Không nhập được số Attrition.': 'Could not import the attrition figures.',
+  'Không tìm thấy các khối theo DC. Hãy copy cả tab Rpv2(1).': 'No per-DC blocks found. Copy the whole Rpv2(1) tab.',
+  'Tab Rpv2(1) trên Google Sheets (bấm Ctrl+A, Ctrl+C rồi dán vào đây)': 'The Rpv2(1) tab in Google Sheets (press Ctrl+A, Ctrl+C, then paste here)',
+  'Nhập': 'Import',
+  'Đang tải Attrition…': 'Loading attrition…',
+  'Theo quý': 'By quarter',
+  'Theo tháng': 'By month',
+  'Chưa có số Attrition năm': 'No attrition figures yet for',
   // ---- Tab FFM: panel quản lý site (migration 0061)
   'Đóng quản lý site': 'Close site management',
   // ---- Tab FFM: sửa số liệu trực tiếp (migration 0062)

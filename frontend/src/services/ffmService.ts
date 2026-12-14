@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
 import type { FfmMonthly, FfmMonthlyDc, FfmPosition, FfmWeeklyDc } from '../../../shared/ffm.ts';
 import type { FfmPatch } from '../../../shared/ffmEdit.ts';
+import type { FfmChurnRow } from '../../../shared/ffmChurn.ts';
 import type { FfmPosKey, FfmTransfer } from '../../../shared/ffmTransfer.ts';
 
 type TransferRow = Omit<FfmTransfer, 'from' | 'to'> & {
@@ -78,6 +79,19 @@ export const ffmService = {
       if (r.error) throw dbError(r.error, 'Chưa nhập được số Cool Chain và Head Office.');
     }
     return count;
+  },
+
+  /** Số Attrition theo tháng của từng DC (migration 0079). */
+  async loadChurn(year: number): Promise<FfmChurnRow[]> {
+    const { data, error } = await supabase.from('ffm_churn')
+      .select('month,dept,region,dc,ord,actual_begin,actual_end,ob,churn').eq('year', year).limit(10000);
+    if (error) throw dbError(error, 'Không tải được số Attrition.');
+    return (data || []) as unknown as FfmChurnRow[];
+  },
+
+  async importChurn(year: number, rows: FfmChurnRow[]): Promise<void> {
+    const { error } = await supabase.rpc('ffm_churn_import', { p_year: year, p_rows: rows });
+    if (error) throw dbError(error, 'Không nhập được số Attrition.');
   },
 
   /** Ghi một ca thuyên chuyển (admin). from / to là id vị trí, null = ngoài bảng FFM. */
