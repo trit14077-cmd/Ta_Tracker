@@ -5,7 +5,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 [ -f .env ] && set -a && . ./.env && set +a
-DIR=/var/backups/ta-tracker; sudo mkdir -p "$DIR"; sudo chown "$USER" "$DIR"
+DIR=/var/backups/ta-tracker; [ -w "$DIR" ] || { sudo mkdir -p "$DIR"; sudo chown "$(id -un)" "$DIR"; }
 TS=$(date +%Y%m%d-%H%M%S)
 
 echo "[$TS] pg_dump..."
