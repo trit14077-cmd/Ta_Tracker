@@ -707,7 +707,7 @@
     },
     {
      "title": "Tạo tài khoản xem cho DC",
-     "desc": "DC đăng nhập ở đường dẫn /dc/… và chỉ xem hub của mình.",
+     "desc": "DC đăng nhập ở tên miền riêng của kho và chỉ xem hub của mình.",
      "steps": [
       "Mở mục “Quản lý DC Hub”, bấm “Cấu hình” ở DC cần cấp.",
       "Bật hub rồi bấm “Lưu cấu hình”.",

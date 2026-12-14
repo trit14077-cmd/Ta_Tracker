@@ -4,7 +4,7 @@ import type { DcAccount, DcHub, DcHubInput, DcMoveKind, DcStaff, DcStaffRow } fr
 import { supabase } from '../lib/supabase.ts';
 
 const DETAIL: Record<string, string> = {
-  duplicate_hub: 'Mã DC hoặc đường dẫn đã dùng cho DC khác.',
+  duplicate_hub: 'Mã DC hoặc tên miền con đã dùng cho DC khác.',
   date: 'Ngày hiệu lực phải từ ngày vào trở đi và không ở tương lai.',
   reason: 'Chưa chọn lý do nghỉ.',
   to_hub: 'Chọn DC chuyển đến khác DC hiện tại.',

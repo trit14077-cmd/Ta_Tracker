@@ -1,7 +1,7 @@
 // Tab DC Hub (giai đoạn 1): khai báo hub từng DC, sổ nhân sự theo DC, ghi nghỉ việc / thuyên chuyển / thăng tiến. Chỉ admin.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  DC_MOVE_LABELS, dcHubPath, DC_RESIGN_REASONS, DC_STATUS_LABELS, emptyHubInput, isHigherRank, movementsOfHub, parseStaffPaste, staffOfHub, statusOf,
+  DC_MOVE_LABELS, dcHubUrl, DC_RESIGN_REASONS, DC_STATUS_LABELS, emptyHubInput, isHigherRank, movementsOfHub, parseStaffPaste, staffOfHub, statusOf,
   validateHub, type DcAccount, type DcHub, type DcHubInput, type DcMoveKind, type DcStaff, type DcStatus,
 } from '../../../shared/dcHub.ts';
 import { dcHubService } from '../services/dcHubService.ts';
@@ -121,12 +121,12 @@ function HubsPanel({ hubs, staff, busy, run, accounts }: PanelProps & { accounts
   };
   return (
     <div className="space-y-3">
-      <Table head={['DC', 'Mã', 'Đường dẫn', 'Kho FFM gắn', 'Đang làm', 'Trạng thái', '']} empty="Chưa có DC nào. Điền khung bên dưới để tạo.">
+      <Table head={['DC', 'Mã', 'Tên miền', 'Kho FFM gắn', 'Đang làm', 'Trạng thái', '']} empty="Chưa có DC nào. Điền khung bên dưới để tạo.">
         {hubs.map((h) => (
           <tr key={h.id}>
             <td className={`${td} font-semibold`}>{h.name}</td>
             <td className={td}>{h.code}</td>
-            <td className={td} data-no-i18n><a className="underline text-[#10205E]" href={dcHubPath(h.subdomain)} target="_blank" rel="noreferrer">{dcHubPath(h.subdomain)}</a></td>
+            <td className={td} data-no-i18n><a className="underline text-[#10205E]" href={dcHubUrl(h.subdomain)} target="_blank" rel="noreferrer">{dcHubUrl(h.subdomain).slice(8)}</a></td>
             <td className={td}>{h.ffm_site || '—'}</td>
             <td className={`${td} tabular-nums`}>{staff.filter((s) => s.hub_id === h.id && !s.end_date).length}</td>
             <td className={td}>{h.enabled ? 'Đang bật' : 'Đang tắt'}</td>
@@ -139,7 +139,7 @@ function HubsPanel({ hubs, staff, busy, run, accounts }: PanelProps & { accounts
         <div className="flex flex-wrap items-end gap-x-3 gap-y-5">
           <FilterField label="Tên DC" className="w-64"><input className={FIELD} value={form.name} onChange={(e) => set('name', e.target.value)} /></FilterField>
           <FilterField label="Mã DC" className="w-28"><input className={FIELD} value={form.code} maxLength={8} onChange={(e) => set('code', e.target.value)} /></FilterField>
-          <FilterField label="Đường dẫn" className="w-56"><input className={FIELD} value={form.subdomain} onChange={(e) => set('subdomain', e.target.value)} /></FilterField>
+          <FilterField label="Tên miền con" className="w-56"><input className={FIELD} value={form.subdomain} onChange={(e) => set('subdomain', e.target.value)} /></FilterField>
           <FilterField label="Kho FFM gắn" className="w-56"><input className={FIELD} value={form.ffm_site} onChange={(e) => set('ffm_site', e.target.value)} /></FilterField>
           <label className="inline-flex items-center gap-2 h-10 text-xs">
             <input type="checkbox" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} /> Bật hub

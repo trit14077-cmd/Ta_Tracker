@@ -1,8 +1,19 @@
 // DC Hub (migration 0080): sổ nhân sự theo DC. Hàm thuần, không phụ thuộc React/Supabase.
 // Mỗi dòng dc_staff là một giai đoạn của một người ở một DC + vị trí; chuyển / thăng tiến đóng dòng cũ và mở dòng mới.
 
-/** Đường dẫn trang hub của một DC trên cùng tên miền với app. */
-export const dcHubPath = (slug: string) => `/dc/${slug}`;
+export const DC_HUB_DOMAIN = 'thesupra-masangroup.vn';
+/** Tên miền con đã dùng cho việc khác: không phải hub của DC nào. */
+const RESERVED_SUBDOMAINS = ['recruitment', 'tracker', 'ta-api', 'api', 'www', 'gcp-test'];
+
+/** Địa chỉ trang hub của một DC. */
+export const dcHubUrl = (slug: string) => `https://${slug}.${DC_HUB_DOMAIN}`;
+
+/** "retailhungyen.thesupra-masangroup.vn" → "retailhungyen"; tên miền của app hoặc tên miền khác → null. */
+export function hubSlugFromHost(hostname: string): string | null {
+  const host = hostname.toLowerCase();
+  const sub = host.endsWith(`.${DC_HUB_DOMAIN}`) ? host.slice(0, -DC_HUB_DOMAIN.length - 1) : '';
+  return /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(sub) && !RESERVED_SUBDOMAINS.includes(sub) ? sub : null;
+}
 
 export interface DcHub { id: number; code: string; name: string; subdomain: string; ffm_site: string; enabled: boolean }
 export type DcHubInput = Omit<DcHub, 'id'> & { id?: number };
@@ -33,10 +44,11 @@ export function validateHub(h: DcHubInput, others: DcHub[]): string {
   const sub = h.subdomain.trim().toLowerCase();
   if (!/^[A-Z0-9]{2,8}$/.test(code)) return 'Mã DC gồm 2–8 chữ cái không dấu hoặc số.';
   if (!h.name.trim()) return 'Chưa nhập tên DC.';
-  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(sub)) return 'Đường dẫn chỉ gồm chữ thường không dấu, số và dấu gạch ngang.';
+  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(sub)) return 'Tên miền con chỉ gồm chữ thường không dấu, số và dấu gạch ngang.';
+  if (RESERVED_SUBDOMAINS.includes(sub)) return 'Tên miền con này đã dùng cho việc khác.';
   const rest = others.filter((o) => o.id !== h.id);
   if (rest.some((o) => o.code === code)) return 'Mã DC này đã dùng cho DC khác.';
-  if (rest.some((o) => o.subdomain === sub)) return 'Đường dẫn này đã dùng cho DC khác.';
+  if (rest.some((o) => o.subdomain === sub)) return 'Tên miền con này đã dùng cho DC khác.';
   return '';
 }
 
