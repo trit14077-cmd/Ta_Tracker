@@ -11,7 +11,7 @@ import { ffmService, type FfmAddedSite } from '../services/ffmService.ts';
 import {
   defaultWeek, distinctValues, ffmTone, filterPositions, parseFfmTable, parseFfmTsv, parseRpv2Table, parseRpv2DcTable,
   totalsByDept, totalsForWeek, type FfmFilter, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmTotals,
-  type FfmWeekField, type FfmWeekValues, parseFfmSummaryExtra, weeklyDcAsPositions, type FfmWeeklyDc,
+  type FfmWeekField, type FfmWeekValues, parseFfmSummaryExtra, weeklyDcAsPositions, summaryPositions, type FfmWeeklyDc,
 } from '../../../shared/ffm.ts';
 import { FFM_REGIONS, validateNewSite } from '../../../shared/ffmSites.ts';
 import { buildMonthly, buildMonthlyDc, buildSummary, byDeptRegion, isoWeekRange, regionEn, type MonthCell, type SummaryRow } from '../../../shared/ffmSummary.ts';
@@ -139,8 +139,8 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
     return i > 0 ? weeks[i - 1] : null;
   }, [weeks, week]);
   // FFM Week cộng thêm Cool Chain và Head Office (từ tab FFM_summary); tab FFM (Tổng quan) chỉ có số tab FFM.
-  const extra = useMemo(() => weeklyDcAsPositions(weeklyDc, positions), [weeklyDc, positions]);
-  const weekPositions = useMemo(() => [...positions, ...extra], [positions, extra]);
+  const extra = useMemo(() => weeklyDcAsPositions(weeklyDc), [weeklyDc]);
+  const weekPositions = useMemo(() => summaryPositions(positions, extra), [positions, extra]);
   const depts = useMemo(
     () => (sub === 'rpv2' && monthly.length ? [...new Set(monthly.map((m) => m.dept))] : distinctValues(sub === 'summary' ? weekPositions : positions, 'dept')),
     [sub, monthly, weekPositions, positions],
