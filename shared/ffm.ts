@@ -9,7 +9,8 @@ export const FFM_WEEK_FIELDS = [
 export type FfmWeekField = (typeof FFM_WEEK_FIELDS)[number];
 
 /** Giá trị một tuần của một vị trí. Số đã parse; ô "-" hoặc trống là null. */
-export type FfmWeekValues = Partial<Record<FfmWeekField, number | string | null>>;
+/** transfer_*: số thuyên chuyển app tính thêm khi hiển thị (ffmTransfer.ts), không lưu trong vị trí. */
+export type FfmWeekValues = Partial<Record<FfmWeekField | 'transfer_in' | 'transfer_out' | 'transfer_adj_begin', number | string | null>>;
 
 export interface FfmPosition {
   /** id trong bảng ffm_positions (có khi đọc từ server; dùng để sửa). */

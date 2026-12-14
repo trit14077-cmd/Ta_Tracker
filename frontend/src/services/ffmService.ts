@@ -4,6 +4,14 @@ import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
 import type { FfmMonthly, FfmMonthlyDc, FfmPosition, FfmWeeklyDc } from '../../../shared/ffm.ts';
 import type { FfmPatch } from '../../../shared/ffmEdit.ts';
+import type { FfmPosKey, FfmTransfer } from '../../../shared/ffmTransfer.ts';
+
+type TransferRow = Omit<FfmTransfer, 'from' | 'to'> & {
+  from_dept: string | null; from_region: string; from_site: string; from_position: string;
+  to_dept: string | null; to_region: string; to_site: string; to_position: string;
+};
+const side = (dept: string | null, region: string, site: string, position: string): FfmPosKey | null =>
+  (dept === null ? null : { dept, region, site, position });
 
 function dbError(error: { code?: string } | null, fallback: string): ApiError {
   const code = error?.code || 'ERROR';
@@ -19,17 +27,25 @@ export const ffmService = {
     return [...new Set((data || []).map((r: { year: number }) => r.year))].sort((a, b) => b - a);
   },
 
-  async load(year: number): Promise<{ positions: FfmPosition[]; monthly: FfmMonthly[]; monthlyDc: FfmMonthlyDc[]; weeklyDc: FfmWeeklyDc[] }> {
-    const [pos, mon, dc, wk] = await Promise.all([
+  async load(year: number): Promise<{ positions: FfmPosition[]; monthly: FfmMonthly[]; monthlyDc: FfmMonthlyDc[]; weeklyDc: FfmWeeklyDc[]; transfers: FfmTransfer[] }> {
+    const [pos, mon, dc, wk, tr] = await Promise.all([
       supabase.from('ffm_positions').select('id,dept,region,site,position,pic,rank,ap,weeks').eq('year', year).order('id').limit(5000),
       supabase.from('ffm_monthly').select('month,dept,region,ap,request,actual,ffm_rq').eq('year', year).limit(5000),
       supabase.from('ffm_monthly_dc').select('month,dept,region,dc,ap,request,actual,ffm_rq').eq('year', year).limit(10000),
       supabase.from('ffm_weekly_dc').select('week,dept,region,dc,ord,ap,request,actual,ob,churn').eq('year', year).limit(10000),
+      supabase.from('ffm_transfers').select('id,year,week,effective_date,from_dept,from_region,from_site,from_position,to_dept,to_region,to_site,to_position,qty,note')
+        .eq('year', year).order('effective_date', { ascending: false }).limit(5000),
     ]);
     if (pos.error) throw dbError(pos.error, 'Không tải được dữ liệu FFM.');
     if (mon.error) throw dbError(mon.error, 'Không tải được dữ liệu FFM theo tháng.');
     // Bảng theo DC (migration 0076, 0077) có thể chưa có trên máy chủ cũ: lỗi thì coi như chưa có số.
     return {
+      // Migration 0078 chưa áp thì coi như chưa có ca thuyên chuyển.
+      transfers: tr.error ? [] : ((tr.data || []) as unknown as TransferRow[]).map((r) => ({
+        id: r.id, year: r.year, week: r.week, effective_date: r.effective_date, qty: r.qty, note: r.note,
+        from: side(r.from_dept, r.from_region, r.from_site, r.from_position),
+        to: side(r.to_dept, r.to_region, r.to_site, r.to_position),
+      })),
       weeklyDc: wk.error ? [] : ((wk.data || []) as unknown as FfmWeeklyDc[]),
       monthlyDc: dc.error ? [] : ((dc.data || []) as unknown as FfmMonthlyDc[]),
       positions: (pos.data || []) as unknown as FfmPosition[],
@@ -62,6 +78,19 @@ export const ffmService = {
       if (r.error) throw dbError(r.error, 'Chưa nhập được số Cool Chain và Head Office.');
     }
     return count;
+  },
+
+  /** Ghi một ca thuyên chuyển (admin). from / to là id vị trí, null = ngoài bảng FFM. */
+  async addTransfer(t: { from: number | null; to: number | null; qty: number; date: string; note: string }): Promise<void> {
+    const { error } = await supabase.rpc('ffm_transfer_add', { p: t });
+    if (!error) return;
+    if (error.code === 'PT422') throw new ApiError('Kiểm tra lại: chọn hai đầu khác nhau, số người từ 1, ngày hiệu lực không sau hôm nay và thuộc đúng năm đang xem.', 422, 'INVALID_INPUT');
+    throw dbError(error, 'Không lưu được ca thuyên chuyển.');
+  },
+
+  async deleteTransfer(id: number): Promise<void> {
+    const { error } = await supabase.rpc('ffm_transfer_delete', { p_id: id });
+    if (error) throw dbError(error, 'Không xóa được ca thuyên chuyển.');
   },
 
   /** Sửa một vị trí (admin): trường cấp vị trí và/hoặc số liệu theo tuần. */

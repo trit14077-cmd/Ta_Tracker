@@ -17,8 +17,11 @@ import { FFM_REGIONS, validateNewSite } from '../../../shared/ffmSites.ts';
 import { buildMonthly, buildMonthlyDc, buildSummary, byDeptRegion, isoWeekRange, regionEn, type MonthCell, type SummaryRow } from '../../../shared/ffmSummary.ts';
 import { FfmSheetTable, toneClass, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
 import {
-  applyPositionPatch, positionPatch, STATUS_OPTIONS, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
+  applyPositionPatch, positionPatch, recalcPatch, STATUS_OPTIONS, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
 } from '../../../shared/ffmEdit.ts';
+
+import { applyTransfers, type FfmTransfer } from '../../../shared/ffmTransfer.ts';
+import { FfmTransferPanel } from './FfmTransferPanel.tsx';
 
 type Sub = 'ffm' | 'summary' | 'rpv2';
 
@@ -55,7 +58,11 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const isAdmin = user.role === 'admin';
   const [years, setYears] = useState<number[]>([]);
   const [year, setYear] = useState<number>(new Date().getFullYear());
-  const [positions, setPositions] = useState<FfmPosition[]>([]);
+  // stored: số đã lưu. positions: đã cộng/trừ thuyên chuyển, dùng để hiển thị.
+  const [stored, setPositions] = useState<FfmPosition[]>([]);
+  const [transfers, setTransfers] = useState<FfmTransfer[]>([]);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const positions = useMemo(() => applyTransfers(stored, transfers), [stored, transfers]);
   const [monthly, setMonthly] = useState<FfmMonthly[]>([]);
   const [monthlyDc, setMonthlyDc] = useState<FfmMonthlyDc[]>([]);
   const [weeklyDc, setWeeklyDc] = useState<FfmWeeklyDc[]>([]);
@@ -71,10 +78,13 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const editPosition = async (p: FfmPosition, result: FfmPatch | string) => {
     if (typeof result === 'string') { setError(result); return; }
     if (!p.id) { setError('Không xác định được vị trí để lưu.'); return; }
+    const raw = stored.find((x) => x.id === p.id);
+    if (!raw) return;
+    const patch = recalcPatch(raw, result);
     try {
-      await ffmService.savePosition(p.id, result);
+      await ffmService.savePosition(p.id, patch);
       setError(null);
-      setPositions((list) => list.map((x) => (x.id === p.id ? applyPositionPatch(x, result) : x)));
+      setPositions((list) => list.map((x) => (x.id === p.id ? applyPositionPatch(x, patch) : x)));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -108,7 +118,8 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
   useEffect(() => {
     setLoading(true);
     setError(null);
-    ffmService.load(year).then(({ positions: p, monthly: m, monthlyDc: d, weeklyDc: x }) => {
+    ffmService.load(year).then(({ positions: p, monthly: m, monthlyDc: d, weeklyDc: x, transfers: tr }) => {
+      setTransfers(tr);
       setMonthlyDc(d);
       setWeeklyDc(x);
       setPositions(p);
@@ -196,6 +207,9 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
             <button type="button" className={siteOpen ? BTN.outlineOn : BTN.outline} onClick={() => setSiteOpen((v) => !v)}>
               {siteOpen ? 'Đóng quản lý site' : 'Quản lý site'}
             </button>
+            <button type="button" className={transferOpen ? BTN.outlineOn : BTN.outline} onClick={() => setTransferOpen((v) => !v)}>
+              {transferOpen ? 'Đóng thuyên chuyển' : 'Thuyên chuyển'}
+            </button>
             <button type="button" className={importOpen ? BTN.outlineOn : BTN.primary} onClick={() => setImportOpen((v) => !v)}>
               <ClipboardPaste className="w-4 h-4" /> {importOpen ? 'Đóng nhập liệu' : 'Nhập từ Sheets'}
             </button>
@@ -213,6 +227,11 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
       </div>
 
       {siteOpen && isAdmin && <SitePanel positions={positions} />}
+
+      {transferOpen && isAdmin && (
+        <FfmTransferPanel positions={stored} transfers={transfers}
+          onChanged={async () => setTransfers((await ffmService.load(year)).transfers)} />
+      )}
 
       {importOpen && isAdmin && (
         <ImportPanel year={year} onDone={(y) => { setImportOpen(false); setYear(y); ffmService.years().then(setYears).catch(() => {}); }} />
@@ -303,6 +322,9 @@ const pctText = (v: number | null) => (v === null ? '' : String(Math.round(v * 1
 const numText = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
 const textOf = (x: unknown) => (typeof x === 'string' ? x : '');
 
+const moved = (list: FfmPosition[], week: string, field: 'transfer_in' | 'transfer_out') =>
+  list.reduce((s, p) => s + Number(p.weeks[week]?.[field] ?? 0), 0);
+
 function FfmDetail({ positions, year, week, editable, onEdit }: {
   positions: FfmPosition[]; year: number; week: string | null; editable: boolean;
   onEdit: (p: FfmPosition, result: FfmPatch | string) => void;
@@ -321,7 +343,8 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
     const t = totalsForWeek(list, week);
     const sumOf = (field: FfmWeekField) => list.reduce((s, p) => s + (nv(p.weeks[week] ?? {}, field) ?? 0), 0);
     out.push(<TotalRow key={`t-${key}`} label={key.replace('|', ' · ')} t={t} needs={totalNeeds(list, Number(week))}
-      begin={sumOf('actual_begin')} incoming={sumOf('incoming')} gapNeeds={sumOf('gap_needs')} />);
+      begin={sumOf('actual_begin')} incoming={sumOf('incoming')} gapNeeds={sumOf('gap_needs')}
+      moveIn={moved(list, week, 'transfer_in')} moveOut={moved(list, week, 'transfer_out')} />);
   };
   let bucket: FfmPosition[] = [];
   for (const p of rows) {
@@ -344,13 +367,22 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
         <EditCell className={`${td} ${FZ[5]} bg-white z-[1]`} editable={editable} display={p.rank} initial={p.rank} onCommit={posCommit('rank')} />
         <EditCell className={`${td} ${FZ[6]} text-right bg-white z-[1]`} editable={editable} display={p.ap} initial={numText(p.ap)} onCommit={posCommit('ap')} />
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'request'))} initial={numText(nv(v, 'request'))} onCommit={weekCommit('request')} />
-        <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'actual_begin'))} initial={numText(nv(v, 'actual_begin'))} onCommit={weekCommit('actual_begin')} />
-        <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'actual_end'))} initial={numText(nv(v, 'actual_end'))} onCommit={weekCommit('actual_end')} />
-        {/* FFM/AP, FFM/RQ và GAP là công thức trên sheet: chỉ hiển thị, không sửa tay */}
+        {/* Số đang hiển thị đã gồm thuyên chuyển tuần trước: trừ phần đó ra trước khi lưu. */}
+        <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'actual_begin'))} initial={numText(nv(v, 'actual_begin'))}
+          onCommit={(raw) => {
+            const n = Number(raw.trim());
+            const adj = Number(v.transfer_adj_begin ?? 0);
+            weekCommit('actual_begin')(adj && raw.trim() && Number.isFinite(n) ? String(n - adj) : raw);
+          }} />
+        {/* Actual End, GAP, FFM/AP và FFM/RQ do app tính: chỉ hiển thị, không sửa tay */}
+        <td className={`${td} text-right`}>{num(nv(v, 'actual_end'))}</td>
         <EditCell className={`${tdBase} text-right ${toneClass[ffmTone(nv(v, 'ffm_ap'))]}`} editable={false} display={pct(nv(v, 'ffm_ap'))} initial={pctText(nv(v, 'ffm_ap'))} onCommit={weekCommit('ffm_ap')} />
         <EditCell className={`${tdBase} text-right ${toneClass[ffmTone(nv(v, 'ffm_rq'))]}`} editable={false} display={pct(nv(v, 'ffm_rq'))} initial={pctText(nv(v, 'ffm_rq'))} onCommit={weekCommit('ffm_rq')} />
         <EditCell className={`${td} text-right`} editable={false} display={num(nv(v, 'gap'))} initial={numText(nv(v, 'gap'))} onCommit={weekCommit('gap')} />
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'attrition'))} initial={numText(nv(v, 'attrition'))} onCommit={weekCommit('attrition')} />
+        {/* Thuyên chuyển nhập ở nút "Thuyên chuyển": chỉ xem */}
+        <td className={`${td} text-right`}>{v.transfer_in ?? '—'}</td>
+        <td className={`${td} text-right`}>{v.transfer_out ?? '—'}</td>
         <StatusCell value={textOf(v.status)} editable={editable} onCommit={weekCommit('status')} />
         {/* Needs lấy từ sheet, chỉ xem (Tab Target dùng số này để chia target) */}
         <td className={`${td} text-right`}>{dashNum(nv(v, 'needs'))}</td>
@@ -370,7 +402,7 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
   const range = isoWeekRange(year, Number(week));
   const pctCell = (v: number | null) => <th className={`${tdBase} text-right bg-white ${toneClass[ffmTone(v)]}`}>{pct(v)}</th>;
   const totalCell = (v: React.ReactNode) => <th className={`${tdBase} text-right font-bold bg-[#CFE2F3] text-[#0000FF]`}>{v}</th>;
-  const heads = ['Request', 'Actual Begin', 'Actual End', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Status', 'Needs', 'OB', 'Incoming', 'GAP/Needs', 'Remark'];
+  const heads = ['Request', 'Actual Begin', 'Actual End', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Chuyển đến', 'Chuyển đi', 'Status', 'Needs', 'OB', 'Incoming', 'GAP/Needs', 'Remark'];
   const headCls = 'px-2 py-1.5 text-left text-xs font-bold whitespace-nowrap bg-[#0B5394] text-[#FFD966] border-b border-slate-200';
   return (
     <div className="space-y-1">
@@ -398,6 +430,8 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
             {pctCell(all.ffmRq)}
             {totalCell(all.gap)}
             {totalCell(all.attrition)}
+            {totalCell(moved(rows, week, 'transfer_in'))}
+            {totalCell(moved(rows, week, 'transfer_out'))}
             {totalCell('-')}
             {totalCell(totalNeeds(rows, Number(week)))}
             {totalCell(all.ob)}
@@ -417,8 +451,8 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
   );
 }
 
-function TotalRow({ label, t, needs, begin, incoming, gapNeeds }: {
-  label: string; t: FfmTotals; needs: number; begin: number; incoming: number; gapNeeds: number;
+function TotalRow({ label, t, needs, begin, incoming, gapNeeds, moveIn, moveOut }: {
+  label: string; t: FfmTotals; needs: number; begin: number; incoming: number; gapNeeds: number; moveIn: number; moveOut: number;
 }) {
   const c = `${tdBase} bg-[#CFE2F3] text-[#1C4587]`;
   return (
@@ -432,6 +466,8 @@ function TotalRow({ label, t, needs, begin, incoming, gapNeeds }: {
       <td className={`${tdBase} text-right bg-white ${toneClass[ffmTone(t.ffmRq)]}`}>{pct(t.ffmRq)}</td>
       <td className={`${c} text-right`}>{t.gap}</td>
       <td className={`${c} text-right`}>{t.attrition}</td>
+      <td className={`${c} text-right`}>{moveIn}</td>
+      <td className={`${c} text-right`}>{moveOut}</td>
       <td className={c} />
       <td className={`${c} text-right`}>{needs}</td>
       <td className={`${c} text-right`}>{t.ob}</td>
