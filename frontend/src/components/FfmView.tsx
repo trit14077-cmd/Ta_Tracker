@@ -17,7 +17,7 @@ import { FFM_REGIONS, validateNewSite } from '../../../shared/ffmSites.ts';
 import { buildMonthly, buildMonthlyDc, buildSummary, byDeptRegion, isoWeekRange, regionEn, type MonthCell, type SummaryRow } from '../../../shared/ffmSummary.ts';
 import { FfmSheetTable, toneClass, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
 import {
-  applyPositionPatch, positionPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
+  applyPositionPatch, positionPatch, STATUS_OPTIONS, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
 } from '../../../shared/ffmEdit.ts';
 
 type Sub = 'ffm' | 'summary' | 'rpv2';
@@ -280,6 +280,25 @@ function EditCell({ display, initial, editable, onCommit, className, style }: {
   );
 }
 
+const STATUS_TONE: Record<string, string> = { Critical: 'text-red-700 font-semibold', Urgent: 'text-orange-600 font-semibold', 'On-hold': 'text-slate-500', Closed: 'text-emerald-700' };
+
+/** Ô Status: admin chọn từ danh sách, chọn là lưu. Giá trị lạ đang có sẵn vẫn được giữ trong danh sách. */
+function StatusCell({ value, editable, onCommit }: { value: string; editable: boolean; onCommit: (raw: string) => void }) {
+  const tone = STATUS_TONE[value] ?? 'text-slate-800';
+  if (!editable) return <td className={`${tdBase} ${tone}`}>{value || '—'}</td>;
+  const known = (STATUS_OPTIONS as readonly string[]).includes(value);
+  return (
+    <td className={tdBase}>
+      <select aria-label="Status" value={value} onChange={(e) => onCommit(e.target.value)}
+        className={`w-[96px] text-xs bg-transparent border border-slate-200 rounded px-1 py-0.5 cursor-pointer hover:border-slate-400 ${tone}`}>
+        <option value="">—</option>
+        {value && !known && <option value={value}>{value}</option>}
+        {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+      </select>
+    </td>
+  );
+}
+
 const pctText = (v: number | null) => (v === null ? '' : String(Math.round(v * 1000) / 10).replace(/\.0$/, '') + '%');
 const numText = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
 const textOf = (x: unknown) => (typeof x === 'string' ? x : '');
@@ -288,6 +307,7 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
   positions: FfmPosition[]; year: number; week: string | null; editable: boolean;
   onEdit: (p: FfmPosition, result: FfmPatch | string) => void;
 }) {
+  const [groupTotals, setGroupTotals] = useState(false);
   if (!week) return <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div>;
   // Giữ thứ tự dòng như trên Sheet; chỉ gom lại theo Dept, vùng và site (site mới thêm vẫn nằm đúng nhóm).
   const siteKey = (p: FfmPosition) => `${p.dept}|${p.region}|${p.site}`;
@@ -297,6 +317,7 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
   const out: React.ReactNode[] = [];
   let lastKey = '';
   const flushTotal = (key: string, list: FfmPosition[]) => {
+    if (!groupTotals) return;
     const t = totalsForWeek(list, week);
     const sumOf = (field: FfmWeekField) => list.reduce((s, p) => s + (nv(p.weeks[week] ?? {}, field) ?? 0), 0);
     out.push(<TotalRow key={`t-${key}`} label={key.replace('|', ' · ')} t={t} needs={totalNeeds(list, Number(week))}
@@ -305,6 +326,7 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
   let bucket: FfmPosition[] = [];
   for (const p of rows) {
     const key = `${p.dept}|${p.region}`;
+    const newGroup = lastKey !== '' && key !== lastKey;
     if (key !== lastKey && bucket.length) { flushTotal(lastKey, bucket); bucket = []; }
     lastKey = key;
     bucket.push(p);
@@ -313,7 +335,7 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
     const posCommit = (field: PositionField) => (raw: string) => onEdit(p, positionPatch(field, raw));
     const weekCommit = (field: WeekEditField) => (raw: string) => onEdit(p, weekPatch(w, field, raw));
     out.push(
-      <tr key={`${p.dept}|${p.region}|${p.site}|${p.position}|${p.pic}`} className="hover:bg-slate-50">
+      <tr key={`${p.dept}|${p.region}|${p.site}|${p.position}|${p.pic}`} className={`hover:bg-slate-50 ${newGroup && !groupTotals ? '[&>td]:border-t-2 [&>td]:border-t-[#9FC5E8]' : ''}`}>
         <td className={`${td} ${FZ[0]} bg-white z-[1]`}>{p.dept}</td>
         <td className={`${td} ${FZ[1]} bg-white z-[1]`}>{p.region}</td>
         <EditCell className={`${td} ${FZ[2]} bg-white z-[1]`} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
@@ -329,7 +351,7 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
         <EditCell className={`${tdBase} text-right ${toneClass[ffmTone(nv(v, 'ffm_rq'))]}`} editable={false} display={pct(nv(v, 'ffm_rq'))} initial={pctText(nv(v, 'ffm_rq'))} onCommit={weekCommit('ffm_rq')} />
         <EditCell className={`${td} text-right`} editable={false} display={num(nv(v, 'gap'))} initial={numText(nv(v, 'gap'))} onCommit={weekCommit('gap')} />
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'attrition'))} initial={numText(nv(v, 'attrition'))} onCommit={weekCommit('attrition')} />
-        <EditCell className={td} editable={editable} display={textOf(v.status) || '—'} initial={textOf(v.status)} onCommit={weekCommit('status')} />
+        <StatusCell value={textOf(v.status)} editable={editable} onCommit={weekCommit('status')} />
         {/* Needs lấy từ sheet, chỉ xem (Tab Target dùng số này để chia target) */}
         <td className={`${td} text-right`}>{dashNum(nv(v, 'needs'))}</td>
         <EditCell className={`${td} text-right`} editable={editable} display={dashNum(nv(v, 'ob'))} initial={numText(nv(v, 'ob'))} onCommit={weekCommit('ob')} />
@@ -351,6 +373,11 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
   const heads = ['Request', 'Actual Begin', 'Actual End', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Status', 'Needs', 'OB', 'Incoming', 'GAP/Needs', 'Remark'];
   const headCls = 'px-2 py-1.5 text-left text-xs font-bold whitespace-nowrap bg-[#0B5394] text-[#FFD966] border-b border-slate-200';
   return (
+    <div className="space-y-1">
+    <label className="flex items-center gap-1 text-xs text-slate-600">
+      <input type="checkbox" checked={groupTotals} onChange={(e) => setGroupTotals(e.target.checked)} />
+      Hiện dòng tổng theo Dept và vùng
+    </label>
     <div className={`${card} overflow-auto max-h-[70vh]`}>
       <table className="min-w-full border-separate border-spacing-0">
         <thead className="sticky top-0 z-20">
@@ -385,6 +412,7 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
         </thead>
         <tbody>{out}</tbody>
       </table>
+    </div>
     </div>
   );
 }
