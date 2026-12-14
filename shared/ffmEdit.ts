@@ -1,5 +1,6 @@
 // Tab FFM: sửa số liệu trực tiếp (migration 0062). Hàm thuần: đổi ô nhập thành patch gửi lên RPC và cập nhật bản ghi trên màn hình.
 import { parseFfmCell, type FfmPosition } from './ffm.ts';
+import { ratios } from './ffmTransfer.ts';
 
 /** Trường cấp vị trí (không theo tuần). */
 export const POSITION_FIELDS = ['site', 'position', 'pic', 'rank', 'ap'] as const;
@@ -63,4 +64,46 @@ export function applyPositionPatch(p: FfmPosition, patch: FfmPatch): FfmPosition
     next.weeks[wk] = { ...(next.weeks[wk] ?? {}), ...fields } as FfmPosition['weeks'][string];
   }
   return next;
+}
+
+/**
+ * App tự tính lại sau khi sửa: Actual End = Actual Begin + OB − Attrition, rồi GAP, FFM/RQ, FFM/AP.
+ * Actual End đổi bao nhiêu thì Actual Begin và Actual End của các tuần sau dịch bấy nhiêu.
+ * p là số đã lưu (chưa cộng thuyên chuyển). Trả về patch đã kèm các ô tính lại.
+ */
+export function recalcPatch(p: FfmPosition, patch: FfmPatch): FfmPatch {
+  const isNum = (x: unknown): x is number => typeof x === 'number';
+  const ap = patch.ap ?? p.ap;
+  const weeks: Record<string, Record<string, number | string | null>> = {};
+  const set = (w: string, v: Record<string, unknown>) => { weeks[w] = { ...weeks[w], ...(v as Record<string, number>) }; };
+  for (const [w, fields] of Object.entries(patch.weeks ?? {})) set(w, fields);
+
+  const all = Object.keys(p.weeks).sort((a, b) => Number(a) - Number(b));
+  for (const [w, fields] of Object.entries(patch.weeks ?? {})) {
+    const next = { ...(p.weeks[w] ?? {}), ...fields };
+    const flow = ['actual_begin', 'ob', 'attrition'].some((f) => f in fields);
+    if (!flow && !('request' in fields)) continue;
+    let end = next.actual_end;
+    if (flow && isNum(next.actual_begin)) {
+      end = next.actual_begin + (isNum(next.ob) ? next.ob : 0) - (isNum(next.attrition) ? next.attrition : 0);
+      set(w, { actual_end: end });
+      const delta = isNum(p.weeks[w]?.actual_end) ? end - (p.weeks[w].actual_end as number) : 0;
+      if (delta) {
+        for (const later of all.filter((x) => Number(x) > Number(w))) {
+          const v = p.weeks[later];
+          if (!isNum(v.actual_end)) continue;
+          const e = v.actual_end + delta;
+          set(later, { ...(isNum(v.actual_begin) ? { actual_begin: v.actual_begin + delta } : {}), actual_end: e, ...ratios(ap, v, e) });
+        }
+      }
+    }
+    if (isNum(end)) set(w, ratios(ap, next, end));
+  }
+  if (patch.ap !== undefined) {
+    for (const w of all) {
+      const e = p.weeks[w].actual_end;
+      if (isNum(e) && ap > 0) set(w, { ffm_ap: e / ap });
+    }
+  }
+  return Object.keys(weeks).length ? { ...patch, weeks } : patch;
 }

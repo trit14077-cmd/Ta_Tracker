@@ -9,6 +9,7 @@ import { opsService, type AlertsData, type CalendarEvent, type TaskItem } from '
 import { seatService } from '../services/seatService.ts';
 import { adminService } from '../services/adminService.ts';
 import { wdService } from '../services/wdService.ts';
+import { applyTransfers } from '../../../shared/ffmTransfer.ts';
 import { ffmService } from '../services/ffmService.ts';
 import { stuckService, type StuckSummary } from '../services/stuckService.ts';
 import {
@@ -50,8 +51,8 @@ interface Data {
 async function loadFfmSites(): Promise<{ sites: SiteRow[]; week: string | null }> {
   const years = await ffmService.years();
   if (!years.length) return { sites: [], week: null };
-  const { positions } = await ffmService.load(years[0]);
-  return buildFfmSites(positions);
+  const { positions, transfers } = await ffmService.load(years[0]);
+  return buildFfmSites(applyTransfers(positions, transfers));
 }
 
 /* Bảng màu của khung đầu trang. Cam chỉ dùng cho cảnh báo (quá hạn, số việc chờ); biểu đồ dùng 3 màu khác hẳn cam
