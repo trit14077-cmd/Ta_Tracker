@@ -237,6 +237,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/ffm_transfer_test.sql 2>&1 | tee ffm_transfer.log
           grep -q "FFM_TRANSFER_TEST_PASSED" ffm_transfer.log
+      - name: Tab FFM (0079) – số Attrition chỉ admin nhập, nhập lại thì thay (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/ffm_churn_test.sql 2>&1 | tee ffm_churn.log
+          grep -q "FFM_CHURN_TEST_PASSED" ffm_churn.log
       - name: 20 phiên đồng thời tạo mã cùng PIC không trùng
         run: bash supabase/tests/concurrency_codes.sh
 
