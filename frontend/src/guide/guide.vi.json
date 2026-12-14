@@ -706,6 +706,15 @@
      ]
     },
     {
+     "title": "Tạo tài khoản xem cho DC",
+     "desc": "DC đăng nhập ở tên miền riêng của kho và chỉ xem hub của mình.",
+     "steps": [
+      "Mở mục “Quản lý DC Hub”, bấm “Cấu hình” ở DC cần cấp.",
+      "Bật hub rồi bấm “Lưu cấu hình”.",
+      "Ở khung “Tài khoản xem của DC”, nhập tên đăng nhập, mật khẩu rồi bấm “Tạo tài khoản”."
+     ]
+    },
+    {
      "title": "Ghi biến động nhân sự",
      "desc": "Nghỉ việc, thuyên chuyển, thăng tiến; ghi nhầm thì hoàn tác.",
      "steps": [
@@ -719,7 +728,7 @@
     "Admin dán danh sách từ HR hoặc thêm từng người",
     "Ghi nghỉ việc, thuyên chuyển, thăng tiến",
     "Lưu vào sổ nhân sự theo DC",
-    "Hub của từng DC sẽ đọc ở giai đoạn sau"
+    "DC đăng nhập trang hub của mình để xem"
    ]
   },
   {

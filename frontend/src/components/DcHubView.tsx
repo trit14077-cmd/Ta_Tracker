@@ -1,8 +1,8 @@
 // Tab DC Hub (giai đoạn 1): khai báo hub từng DC, sổ nhân sự theo DC, ghi nghỉ việc / thuyên chuyển / thăng tiến. Chỉ admin.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  DC_HUB_DOMAIN, DC_RESIGN_REASONS, DC_STATUS_LABELS, emptyHubInput, isHigherRank, movementsOfHub, parseStaffPaste, staffOfHub, statusOf,
-  validateHub, type DcHub, type DcHubInput, type DcMoveKind, type DcMovement, type DcStaff, type DcStatus,
+  DC_MOVE_LABELS, dcHubUrl, DC_RESIGN_REASONS, DC_STATUS_LABELS, emptyHubInput, isHigherRank, movementsOfHub, parseStaffPaste, staffOfHub, statusOf,
+  validateHub, type DcAccount, type DcHub, type DcHubInput, type DcMoveKind, type DcStaff, type DcStatus,
 } from '../../../shared/dcHub.ts';
 import { dcHubService } from '../services/dcHubService.ts';
 import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab } from './ui.tsx';
@@ -11,9 +11,6 @@ type Sub = 'hubs' | 'staff' | 'moves';
 const card = 'bg-white rounded-xl border border-[#E6EAF1] shadow-sm';
 const th = 'px-2 py-2 text-left text-xs font-semibold whitespace-nowrap';
 const td = 'px-2 py-1.5 text-xs border-b border-slate-100 whitespace-nowrap';
-const MOVE_LABELS: Record<DcMovement['kind'], string> = {
-  hire: 'Nhận việc', resign: 'Nghỉ việc', transfer_in: 'Chuyển đến', transfer_out: 'Chuyển đi', promotion: 'Thăng tiến',
-};
 
 const todayVn = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const viDate = (d: string) => d.split('-').reverse().join('/');
@@ -36,6 +33,7 @@ export const DcHubView: React.FC = () => {
   const [hubs, setHubs] = useState<DcHub[]>([]);
   const [staff, setStaff] = useState<DcStaff[]>([]);
   const [hubId, setHubId] = useState<number | null>(null);
+  const [accounts, setAccounts] = useState<DcAccount[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -45,6 +43,7 @@ export const DcHubView: React.FC = () => {
       const data = await dcHubService.load();
       setHubs(data.hubs);
       setStaff(data.staff);
+      setAccounts(data.accounts);
       setHubId((cur) => cur ?? data.hubs[0]?.id ?? null);
     } catch (e) {
       setMessage({ ok: false, text: (e as Error).message });
@@ -86,7 +85,7 @@ export const DcHubView: React.FC = () => {
         </div>
       )}
       {loading ? <div className="text-xs text-slate-500">Đang tải...</div>
-        : sub === 'hubs' ? <HubsPanel {...shared} />
+        : sub === 'hubs' ? <HubsPanel {...shared} accounts={accounts} />
         : !hub ? <div className="text-xs text-slate-600">Chưa có DC nào. Tạo DC ở mục Quản lý DC Hub trước.</div>
         : (
           <>
@@ -111,7 +110,7 @@ interface PanelProps {
   run: (action: () => Promise<unknown>, done: string) => Promise<boolean>;
 }
 
-function HubsPanel({ hubs, staff, busy, run }: PanelProps) {
+function HubsPanel({ hubs, staff, busy, run, accounts }: PanelProps & { accounts: DcAccount[] | null }) {
   const [form, setForm] = useState<DcHubInput>(emptyHubInput);
   const [problem, setProblem] = useState('');
   const set = <K extends keyof DcHubInput>(k: K, v: DcHubInput[K]) => { setForm((f) => ({ ...f, [k]: v })); setProblem(''); };
@@ -127,7 +126,7 @@ function HubsPanel({ hubs, staff, busy, run }: PanelProps) {
           <tr key={h.id}>
             <td className={`${td} font-semibold`}>{h.name}</td>
             <td className={td}>{h.code}</td>
-            <td className={td} data-no-i18n>{h.subdomain}.{DC_HUB_DOMAIN}</td>
+            <td className={td} data-no-i18n><a className="underline text-[#10205E]" href={dcHubUrl(h.subdomain)} target="_blank" rel="noreferrer">{dcHubUrl(h.subdomain).slice(8)}</a></td>
             <td className={td}>{h.ffm_site || '—'}</td>
             <td className={`${td} tabular-nums`}>{staff.filter((s) => s.hub_id === h.id && !s.end_date).length}</td>
             <td className={td}>{h.enabled ? 'Đang bật' : 'Đang tắt'}</td>
@@ -149,7 +148,47 @@ function HubsPanel({ hubs, staff, busy, run }: PanelProps) {
           {form.id && <button type="button" className={BTN.outline} onClick={() => { setForm(emptyHubInput()); setProblem(''); }}>Hủy</button>}
         </div>
         {problem && <div className="text-xs text-red-700">{problem}</div>}
-        <div className="text-xs text-slate-500">Trang hub cho từng DC chưa mở ở giai đoạn này; cấu hình được lưu sẵn để dùng sau.</div>
+        <div className="text-xs text-slate-500">DC chỉ xem được trang của mình khi hub đang bật và có tài khoản.</div>
+      </div>
+      {form.id && <AccountsPanel key={form.id} hubId={form.id} accounts={accounts} busy={busy} run={run} />}
+    </div>
+  );
+}
+
+function AccountsPanel({ hubId, accounts, busy, run }: { hubId: number; accounts: DcAccount[] | null; busy: boolean; run: PanelProps['run'] }) {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  if (!accounts) return <div className={`${card} p-4 text-xs text-slate-600`}>Máy chủ chưa áp migration 0081 (tài khoản DC).</div>;
+  const mine = accounts.filter((a) => a.hub_id === hubId);
+  const create = async () => {
+    if (await run(() => dcHubService.createAccount(hubId, username, password), 'Đã tạo tài khoản DC.')) { setUsername(''); setPassword(''); }
+  };
+  const reset = (a: DcAccount) => {
+    const next = window.prompt('Mật khẩu mới (ít nhất 8 ký tự):');
+    if (next) void run(() => dcHubService.resetAccountPassword(a.user_id, next), 'Đã đặt lại mật khẩu.');
+  };
+  return (
+    <div className={`${card} p-4 space-y-4`}>
+      <div className="text-sm font-bold">Tài khoản xem của DC</div>
+      <Table head={['Tên đăng nhập', 'Trạng thái', '']} empty="DC này chưa có tài khoản.">
+        {mine.map((a) => (
+          <tr key={a.user_id}>
+            <td className={`${td} font-semibold`} data-no-i18n>{a.username}</td>
+            <td className={td}>{a.active ? 'Đang bật' : 'Đã khóa'}</td>
+            <td className={`${td} space-x-2`}>
+              <button type="button" className={BTN.outlineSm} disabled={busy} onClick={() => reset(a)}>Đặt lại mật khẩu</button>
+              <button type="button" className={BTN.outlineSm} disabled={busy}
+                onClick={() => void run(() => dcHubService.setAccountActive(a.user_id, !a.active), 'Đã cập nhật tài khoản.')}>
+                {a.active ? 'Khóa' : 'Mở khóa'}
+              </button>
+            </td>
+          </tr>
+        ))}
+      </Table>
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-5">
+        <FilterField label="Tên đăng nhập" className="w-56"><input className={FIELD} value={username} autoComplete="off" onChange={(e) => setUsername(e.target.value)} /></FilterField>
+        <FilterField label="Mật khẩu" className="w-56"><input className={FIELD} type="password" value={password} autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} /></FilterField>
+        <button type="button" className={BTN.primary} disabled={busy || !username || !password} onClick={() => void create()}>Tạo tài khoản</button>
       </div>
     </div>
   );
@@ -315,7 +354,7 @@ function MovesPanel({ hub, hubs, staff, busy, run }: PanelProps & { hub: DcHub }
         {moves.map((m) => (
           <tr key={`${m.kind}-${m.staff.id}`}>
             <td className={td}>{viDate(m.date)}</td>
-            <td className={td}>{MOVE_LABELS[m.kind]}</td>
+            <td className={td}>{DC_MOVE_LABELS[m.kind]}</td>
             <td className={td} data-no-i18n>{m.staff.emp_code}</td>
             <td className={`${td} font-semibold`} data-no-i18n>{m.staff.full_name}</td>
             <td className={td}>{m.kind === 'transfer_out' && m.other ? m.other.position : m.staff.position}</td>

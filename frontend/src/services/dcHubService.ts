@@ -1,6 +1,6 @@
-// DC Hub (0080): đọc bảng dc_hubs / dc_staff, ghi qua RPC. Chỉ admin.
+// DC Hub (0080, 0081): đọc bảng dc_hubs / dc_staff / dc_accounts, ghi qua RPC và Edge admin-users. Chỉ admin.
 import { ApiError } from './candidateService.ts';
-import type { DcHub, DcHubInput, DcMoveKind, DcStaff, DcStaffRow } from '../../../shared/dcHub.ts';
+import type { DcAccount, DcHub, DcHubInput, DcMoveKind, DcStaff, DcStaffRow } from '../../../shared/dcHub.ts';
 import { supabase } from '../lib/supabase.ts';
 
 const DETAIL: Record<string, string> = {
@@ -38,11 +38,29 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<unknown
   return data;
 }
 
+async function callAccounts(body: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.functions.invoke('admin-users', { body });
+  if (!error) return;
+  const ctx = (error as { context?: Response }).context;
+  const j = await ctx?.json?.().catch(() => null);
+  // Bản admin-users cũ trên máy chủ không biết các lệnh dc_*.
+  if (j?.error?.code === 'INVALID_OP') throw new Error('Máy chủ chưa cập nhật chức năng tài khoản DC.');
+  throw new Error(j?.error?.message || 'Thao tác không thành công.');
+}
+
 export const dcHubService = {
-  async load(): Promise<{ hubs: DcHub[]; staff: DcStaff[] }> {
-    const [hubs, staff] = await Promise.all([all<DcHub>('dc_hubs'), all<DcStaff>('dc_staff')]);
-    return { hubs, staff };
+  /** accounts = null khi máy chủ chưa áp 0081: phần còn lại của tab vẫn dùng được. */
+  async load(): Promise<{ hubs: DcHub[]; staff: DcStaff[]; accounts: DcAccount[] | null }> {
+    const [hubs, staff, acc] = await Promise.all([
+      all<DcHub>('dc_hubs'), all<DcStaff>('dc_staff'),
+      supabase.from('dc_accounts').select('user_id, hub_id, username, active').order('username'),
+    ]);
+    return { hubs, staff, accounts: acc.error ? null : (acc.data as DcAccount[]) };
   },
+  createAccount: (hubId: number, username: string, password: string) =>
+    callAccounts({ op: 'dc_create', hub_id: hubId, username, temp_password: password }),
+  resetAccountPassword: (id: string, password: string) => callAccounts({ op: 'dc_reset_password', id, temp_password: password }),
+  setAccountActive: (id: string, active: boolean) => callAccounts({ op: 'dc_set_active', id, active }),
   saveHub: (h: DcHubInput) => rpc('dc_hub_save', { p: h }),
   addStaff: (hubId: number, rows: DcStaffRow[]) => rpc('dc_staff_add', { p_hub: hubId, p_rows: rows }),
   move: (p: { id: number; kind: DcMoveKind; date: string; reason?: string; to_hub?: number; position?: string; rank?: string }) =>

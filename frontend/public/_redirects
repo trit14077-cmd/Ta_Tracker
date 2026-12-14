@@ -2,3 +2,5 @@
 # KHÔNG thêm "/apply /apply.html 200": Pages đổi /apply.html -> /apply (308) => vòng lặp chuyển hướng (lỗi 27/11/2026).
 # Mã TA nằm ở query ?apply=..., không cần /apply/*.
 /apply/*      /apply        302
+# DC Hub: /dc/<đường dẫn> phục vụ trang hub (hub.html). Trỏ tới /hub (pretty URL), không trỏ /hub.html để tránh vòng 308.
+/dc/*         /hub          200

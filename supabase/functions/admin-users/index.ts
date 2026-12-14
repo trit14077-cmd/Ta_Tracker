@@ -7,6 +7,7 @@ import {
   auditChanges, BODY_MAX_JSON, BodyTooLarge, corsHeaders, finalRoleCheck, internManagerCheck, parseRequest, readJsonLimited, selfLockout,
   TOO_LARGE_MESSAGE, usernameToEmail, type ApiError,
 } from './logic.ts';
+import { isDcOp, parseDcRequest } from './dcLogic.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -51,6 +52,51 @@ Deno.serve(async (req) => {
     if (e instanceof BodyTooLarge) return fail({ status: 413, code: 'PAYLOAD_TOO_LARGE', message: TOO_LARGE_MESSAGE });
     return fail({ status: 400, code: 'BAD_JSON', message: 'Nội dung không phải JSON.' });
   }
+  // Tài khoản xem DC Hub (0081): chỉ Admin. Không tạo dòng profiles, nên không vào được app chính.
+  if (isDcOp(body)) {
+    if (caller.role !== 'admin') return fail({ status: 403, code: 'FORBIDDEN', message: 'Chỉ Admin được quản lý tài khoản.' });
+    const dc = parseDcRequest(body);
+    if (!dc.ok) return fail(dc.error);
+    const d = dc.req;
+    const log = async (target: string, changes: Record<string, unknown>) => {
+      await admin.from('audit_logs').insert({
+        actor_id: caller.id, actor_username: caller.username, actor_role: caller.role,
+        action: 'DC_HUB_EDIT', candidate_code: '', changes: { target_user: target, ...changes },
+      });
+    };
+    if (d.op === 'dc_create') {
+      const { data: hub } = await admin.from('dc_hubs').select('id').eq('id', d.hub_id).maybeSingle();
+      if (!hub) return fail({ status: 404, code: 'NOT_FOUND', message: 'Không tìm thấy DC.' });
+      // role 'dc_viewer' đi vào JWT: PostgREST chuyển sang vai trò database cùng tên.
+      const made = await admin.auth.admin.createUser({
+        email: usernameToEmail(d.username), password: d.temp_password, email_confirm: true, role: 'dc_viewer',
+        user_metadata: { username: d.username },
+      });
+      if (made.error || !made.data.user) return fail({ status: 409, code: 'USERNAME_TAKEN', message: 'Tên đăng nhập đã tồn tại.' });
+      const uid = made.data.user.id;
+      const ins = await admin.from('dc_accounts').insert({ user_id: uid, hub_id: d.hub_id, username: d.username });
+      if (ins.error || made.data.user.role !== 'dc_viewer') {
+        await admin.auth.admin.deleteUser(uid); // không để lại user thiếu DC hoặc sai vai trò
+        return fail({ status: 500, code: 'DC_CREATE_FAILED', message: 'Không tạo được tài khoản DC.' });
+      }
+      await log(uid, { dc_account_create: d.username, hub: d.hub_id });
+      return json(201, { id: uid });
+    }
+    const { data: acc } = await admin.from('dc_accounts').select('user_id').eq('user_id', d.id).maybeSingle();
+    if (!acc) return fail({ status: 404, code: 'NOT_FOUND', message: 'Không tìm thấy tài khoản.' });
+    if (d.op === 'dc_reset_password') {
+      const pw = await admin.auth.admin.updateUserById(d.id, { password: d.temp_password });
+      if (pw.error) return fail({ status: 422, code: 'VALIDATION_FAILED', message: 'Không đặt lại được mật khẩu.' });
+      await log(d.id, { dc_account_reset_password: true });
+      return json(200, { id: d.id });
+    }
+    const up = await admin.from('dc_accounts').update({ active: d.active }).eq('user_id', d.id);
+    if (up.error) return fail({ status: 422, code: 'VALIDATION_FAILED', message: up.error.message });
+    await admin.auth.admin.updateUserById(d.id, { ban_duration: d.active ? 'none' : BAN_FOREVER });
+    await log(d.id, { dc_account_active: d.active });
+    return json(200, { id: d.id });
+  }
+
   const parsed = parseRequest(body);
   if (!parsed.ok) return fail(parsed.error);
   const r = parsed.req;
