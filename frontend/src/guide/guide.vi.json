@@ -586,10 +586,10 @@
      "warn": "Chỉ tuần đã có số thực tế mới chọn được."
     },
     {
-     "title": "Đọc FFM Summary và RPV2",
+     "title": "Đọc FFM Week và FFM Month",
      "desc": "Tổng hợp và so với tuần trước.",
      "steps": [
-      "Bấm “FFM Summary” hoặc “RPV2” ở dải tab phía dưới bộ lọc."
+      "Bấm “FFM Week” hoặc “FFM Month” ở dải tab phía dưới bộ lọc."
      ]
     },
     {

@@ -6,7 +6,7 @@ export const POSITION_FIELDS = ['site', 'position', 'pic', 'rank', 'ap'] as cons
 export type PositionField = (typeof POSITION_FIELDS)[number];
 
 /** Trường theo tuần, hiển thị trên bảng FFM. */
-export type WeekEditField = 'request' | 'actual_end' | 'ffm_ap' | 'ffm_rq' | 'gap' | 'attrition' | 'status' | 'ob' | 'remark';
+export type WeekEditField = 'request' | 'actual_begin' | 'actual_end' | 'incoming' | 'ffm_ap' | 'ffm_rq' | 'gap' | 'attrition' | 'status' | 'ob' | 'remark';
 
 /** Trường kiểu chữ trong tuần; các trường còn lại là số hoặc phần trăm. */
 const TEXT_WEEK_FIELDS: ReadonlySet<WeekEditField> = new Set(['status', 'remark']);

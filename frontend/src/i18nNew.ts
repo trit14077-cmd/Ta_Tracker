@@ -1117,6 +1117,12 @@ export const NEW_EN: Record<string, string> = {
   'Không đổi được người đánh giá.': 'Could not replace the assessor.',
   // ---- Tab FFM: FfmView, ffmService (migration 0060)
   'FFM: tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng': 'FFM: weekly fill rate, summary and monthly comparison',
+  'FFM (Tổng quan)': 'FFM (Overview)',
+  'Chưa nhập được số Cool Chain và Head Office.': 'The Cool Chain and Head Office figures could not be imported.',
+  'Chưa có số Cool Chain và Head Office. Dán tab FFM_summary ở mục Nhập từ Sheets.': 'No Cool Chain or Head Office figures yet. Paste the FFM_summary tab under Import from Sheets.',
+  'Các tuần chưa có số Cool Chain và Head Office:': 'Weeks without Cool Chain and Head Office figures:',
+  'Không tìm thấy khối Cool Chain và Head Office trong dữ liệu FFM_summary đã dán.': 'No Cool Chain or Head Office block was found in the pasted FFM_summary data.',
+  'Tab FFM_summary (tuỳ chọn, lấy Cool Chain và Head Office)': 'FFM_summary tab (optional, for Cool Chain and Head Office)',
   'Tất cả Dept': 'All Dept',
   'Tất cả Region': 'All Region',
   'Đóng nhập liệu': 'Close import',

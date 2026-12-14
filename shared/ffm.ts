@@ -293,3 +293,105 @@ export function filterPositions(positions: FfmPosition[], f: FfmFilter): FfmPosi
 export function distinctValues(positions: FfmPosition[], key: 'dept' | 'region' | 'pic'): string[] {
   return [...new Set(positions.map((p) => p[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
 }
+
+// ---- FFM_summary: Cool Chain và Head Office (migration 0077) ----
+// Hai khối này không có trong tab FFM, số được gõ tay theo tuần ở tab FFM_summary.
+
+/** Số một tuần của một DC thuộc Cool Chain / Head Office. */
+export interface FfmWeeklyDc {
+  week: number;
+  dept: string;
+  region: string;
+  dc: string;
+  /** Thứ tự dòng trên Sheet. */
+  ord: number;
+  ap: number;
+  request: number | null;
+  actual: number | null;
+  ob: number | null;
+  churn: number | null;
+}
+
+const SUMMARY_EXTRA_DEPT: Record<string, string> = { COOLCHAIN: 'Cool Chain', 'COOL CHAIN': 'Cool Chain', 'HEAD OFFICE': 'Head Office' };
+const SUMMARY_REGION: Record<string, string> = { North: 'Miền Bắc', South: 'Miền Nam', Central: 'Miền Trung' };
+
+/**
+ * Đọc các khối COOLCHAIN và HEAD OFFICE. Mỗi khối: dòng tên khối có nhãn "FULFILLMENT Wnn" cho từng tuần, dòng tiêu đề
+ * (Region, DC, AP2026, Request, Actual, OB, Churn...), rồi các dòng DC. Vùng chỉ ghi ở dòng đầu; dòng "Total ..." bỏ qua.
+ * Cột nhãn được dò theo tên khối nên copy từ A1 hay B1 đều đọc được.
+ */
+export function parseFfmSummaryExtra(rows: string[][]): FfmWeeklyDc[] {
+  const out: FfmWeeklyDc[] = [];
+  let dept = '';
+  let region = '';
+  let c0 = 0;
+  let apCol = -1;
+  let ord = 0;
+  let title: string[] = [];
+  let weeks: { col: number; week: number }[] = [];
+  const cell = (row: string[], c: number) => (row[c] ?? '').trim();
+  for (const row of rows) {
+    // Dòng tên khối: có nhãn tuần. Khối của Dept khác thì ngừng đọc cho tới khối kế tiếp.
+    if (row.some((c) => /^FULFILLMENT\s+W\d+/i.test((c ?? '').trim()))) {
+      const at = row.findIndex((c) => (c ?? '').trim() !== '');
+      dept = SUMMARY_EXTRA_DEPT[cell(row, at).toUpperCase()] ?? '';
+      c0 = at;
+      title = row;
+      region = '';
+      weeks = [];
+      continue;
+    }
+    if (!dept) continue;
+    if (!weeks.length) {
+      let prev = -1;
+      row.forEach((c, col) => {
+        if ((c ?? '').trim() !== 'Request') return;
+        // Nhãn tuần gần nhất nằm sau cụm trước và không vượt quá cột Request.
+        for (let i = col; i > prev; i--) {
+          const m = /FULFILLMENT\s+W(\d+)/i.exec(title[i] ?? '');
+          if (m) { weeks.push({ col, week: Number(m[1]) }); break; }
+        }
+        prev = col;
+      });
+      apCol = row.findIndex((c) => /^AP/i.test((c ?? '').trim()));
+      continue;
+    }
+    const first = cell(row, c0);
+    if (/^Total\b/i.test(first)) continue;
+    if (first !== '') region = SUMMARY_REGION[first] ?? first;
+    const dc = cell(row, c0 + 1);
+    if (dc === '' || region === '') continue;
+    const ap = numOrNull(parseFfmCell(row[apCol])) ?? 0;
+    ord += 1;
+    for (const w of weeks) {
+      out.push({
+        week: w.week, dept, region, dc, ord, ap,
+        request: numOrNull(parseFfmCell(row[w.col])),
+        actual: numOrNull(parseFfmCell(row[w.col + 1])),
+        ob: numOrNull(parseFfmCell(row[w.col + 2])),
+        churn: numOrNull(parseFfmCell(row[w.col + 3])),
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Đổi số Cool Chain / Head Office thành "vị trí" (mỗi DC một dòng) để cộng chung với tab FFM trên màn FFM Week.
+ * Dept nào tab FFM đã có số thì bỏ qua, tránh cộng hai lần.
+ */
+export function weeklyDcAsPositions(list: FfmWeeklyDc[], fromFfmTab: FfmPosition[]): FfmPosition[] {
+  const have = new Set(fromFfmTab.map((p) => p.dept));
+  const byDc = new Map<string, FfmPosition>();
+  for (const r of [...list].sort((a, b) => a.ord - b.ord)) {
+    if (have.has(r.dept)) continue;
+    const key = `${r.dept}|${r.region}|${r.dc}`;
+    let p = byDc.get(key);
+    if (!p) {
+      p = { dept: r.dept, region: r.region, site: r.dc, position: '', pic: '', rank: '', ap: r.ap, weeks: {} };
+      byDc.set(key, p);
+    }
+    p.weeks[String(r.week)] = { request: r.request, actual_end: r.actual, ob: r.ob, attrition: r.churn };
+  }
+  return [...byDc.values()];
+}

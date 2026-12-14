@@ -21,6 +21,44 @@ function mk(kind: SummaryRow['kind'], list: FfmPosition[], weeks: string[], dept
   return { kind, dept, region, site, label, ap: sumAp(list), byWeek };
 }
 
+// ---- Thứ tự và nhãn giống Sheet ----
+const DEPT_ORDER = ['Ambient FMCG', 'Ambient Retail', 'Cool Chain', 'Head Office'];
+const REGION_ORDER = ['North', 'South', 'Central'];
+const REGION_EN: Record<string, string> = { 'Miền Bắc': 'North', 'Miền Nam': 'South', 'Miền Trung': 'Central' };
+
+/** Tab FFM ghi "Miền Bắc", tab rpv2 ghi "North": đưa về một cách viết (như dòng "Total North" trên Sheet). */
+export const regionEn = (region: string) => REGION_EN[region] ?? region;
+
+const rank = (list: string[], v: string) => {
+  const i = list.indexOf(v);
+  return i < 0 ? list.length : i;
+};
+
+type DeptRegion = { dept: string; region: string };
+const deptRank = (a: DeptRegion, b: DeptRegion) => rank(DEPT_ORDER, a.dept) - rank(DEPT_ORDER, b.dept);
+const regionRank = (a: DeptRegion, b: DeptRegion) => rank(REGION_ORDER, regionEn(a.region)) - rank(REGION_ORDER, regionEn(b.region));
+
+/** So theo Dept rồi tới vùng, đúng thứ tự trên Sheet. Giá trị lạ xếp cuối, vẫn gom theo tên. */
+export const byDeptRegion = (a: DeptRegion, b: DeptRegion) =>
+  deptRank(a, b) || a.dept.localeCompare(b.dept, 'vi') || regionRank(a, b) || a.region.localeCompare(b.region, 'vi');
+
+/** Như trên nhưng giá trị lạ giữ nguyên thứ tự đưa vào (dùng cho bảng đã tự gom nhóm). */
+const bySheetRank = (a: DeptRegion, b: DeptRegion) => deptRank(a, b) || regionRank(a, b);
+
+/** Ngày thứ Hai và Chủ nhật (dd/mm) của tuần ISO, như ô "From ... To ..." trên Sheet. */
+export function isoWeekRange(year: number, week: number): { from: string; to: string } {
+  const jan4 = Date.UTC(year, 0, 4); // 04/01 luôn thuộc tuần 1
+  const monday = jan4 + ((week - 1) * 7 - ((new Date(jan4).getUTCDay() + 6) % 7)) * 86400000;
+  const dm = (t: number) => {
+    const d = new Date(t);
+    return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  };
+  return { from: dm(monday), to: dm(monday + 6 * 86400000) };
+}
+
+const sameFilter = (m: { dept: string; region: string }, f: FfmFilter) =>
+  (!f.dept || m.dept === f.dept) && (!f.region || regionEn(m.region) === regionEn(f.region));
+
 /** Giữ thứ tự xuất hiện đầu tiên của từng giá trị. */
 function groupBy<T>(items: T[], key: (t: T) => string): Map<string, T[]> {
   const m = new Map<string, T[]>();
@@ -74,7 +112,7 @@ const cellOf = (list: FfmMonthly[]): MonthCell => {
 };
 
 export function buildMonthly(monthly: FfmMonthly[], filter: FfmFilter = {}): { months: number[]; rows: MonthlyRow[] } {
-  const kept = monthly.filter((m) => (!filter.dept || m.dept === filter.dept) && (!filter.region || m.region === filter.region));
+  const kept = monthly.filter((m) => sameFilter(m, filter)).sort(bySheetRank);
   const months = [...new Set(kept.map((m) => m.month))].sort((a, b) => a - b);
   const apOf = (list: FfmMonthly[]) => {
     // AP là số cả năm của dept × region, lặp lại ở mọi tháng: lấy một lần cho mỗi dept × region.
@@ -112,7 +150,7 @@ export interface MonthlyDcRow {
 }
 
 export function buildMonthlyDc(list: FfmMonthlyDc[], filter: FfmFilter = {}): { months: number[]; rows: MonthlyDcRow[] } {
-  const kept = list.filter((m) => (!filter.dept || m.dept === filter.dept) && (!filter.region || m.region === filter.region));
+  const kept = list.filter((m) => sameFilter(m, filter)).sort((a, b) => bySheetRank(a, b) || a.dc.localeCompare(b.dc, 'vi'));
   const months = [...new Set(kept.map((m) => m.month))].sort((a, b) => a - b);
   // AP lặp lại ở mọi tháng: lấy một lần cho mỗi DC.
   const apOf = (l: FfmMonthlyDc[]) => {

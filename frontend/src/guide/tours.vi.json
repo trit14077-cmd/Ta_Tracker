@@ -477,7 +477,7 @@
     {
       "id": "ffm-use",
       "title": "Xem tỷ lệ lấp đầy (FFM)",
-      "desc": "Chọn năm, tuần và đọc FFM, FFM Summary, RPV2.",
+      "desc": "Chọn năm, tuần và đọc FFM (Tổng quan), FFM Week, FFM Month.",
       "tab": "ffm",
       "minutes": 2,
       "steps": [
@@ -491,7 +491,7 @@
         {
           "target": "ffm-subs",
           "title": "Ba màn xem",
-          "body": "FFM (chi tiết từng vị trí; Admin bấm vào ô để sửa, Enter để lưu, Esc để hủy), FFM Summary (tổng hợp, so với tuần trước) và RPV2.",
+          "body": "FFM (Tổng quan) (chi tiết từng vị trí; Admin bấm vào ô để sửa, Enter để lưu, Esc để hủy), FFM Week (tổng theo vùng và DC, theo tuần) và FFM Month (theo tháng).",
           "needs": "Mở tab FFM.",
           "place": "bottom"
         }
