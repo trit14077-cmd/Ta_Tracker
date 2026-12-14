@@ -1,7 +1,8 @@
 // DC Hub (migration 0080): sổ nhân sự theo DC. Hàm thuần, không phụ thuộc React/Supabase.
 // Mỗi dòng dc_staff là một giai đoạn của một người ở một DC + vị trí; chuyển / thăng tiến đóng dòng cũ và mở dòng mới.
 
-export const DC_HUB_DOMAIN = 'thesupra-masangroup.vn';
+/** Đường dẫn trang hub của một DC trên cùng tên miền với app. */
+export const dcHubPath = (slug: string) => `/dc/${slug}`;
 
 export interface DcHub { id: number; code: string; name: string; subdomain: string; ffm_site: string; enabled: boolean }
 export type DcHubInput = Omit<DcHub, 'id'> & { id?: number };
@@ -32,10 +33,10 @@ export function validateHub(h: DcHubInput, others: DcHub[]): string {
   const sub = h.subdomain.trim().toLowerCase();
   if (!/^[A-Z0-9]{2,8}$/.test(code)) return 'Mã DC gồm 2–8 chữ cái không dấu hoặc số.';
   if (!h.name.trim()) return 'Chưa nhập tên DC.';
-  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(sub)) return 'Tên miền con chỉ gồm chữ thường không dấu, số và dấu gạch ngang.';
+  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(sub)) return 'Đường dẫn chỉ gồm chữ thường không dấu, số và dấu gạch ngang.';
   const rest = others.filter((o) => o.id !== h.id);
   if (rest.some((o) => o.code === code)) return 'Mã DC này đã dùng cho DC khác.';
-  if (rest.some((o) => o.subdomain === sub)) return 'Tên miền con này đã dùng cho DC khác.';
+  if (rest.some((o) => o.subdomain === sub)) return 'Đường dẫn này đã dùng cho DC khác.';
   return '';
 }
 
@@ -129,3 +130,33 @@ export function movementsOfHub(all: DcStaff[], hubId: number): DcMovement[] {
 
 /** Rank mới có cao hơn không (1A cao nhất). Thiếu rank ở một bên thì không chặn. */
 export const isHigherRank = (from: string, to: string): boolean => !from || !to || to.toUpperCase() <= from.toUpperCase();
+
+export interface DcAccount { user_id: string; hub_id: number; username: string; active: boolean }
+/** Kết quả RPC dc_hub_view (0081): hub của người đăng nhập. */
+export interface DcHubViewData { hub: { id: number; code: string; name: string }; hubs: { id: number; name: string }[]; staff: DcStaff[] }
+
+export const DC_MOVE_LABELS: Record<DcMovement['kind'], string> = {
+  hire: 'Nhận việc', resign: 'Nghỉ việc', transfer_in: 'Chuyển đến', transfer_out: 'Chuyển đi', promotion: 'Thăng tiến',
+};
+
+/** Ngày đầu tuần (thứ Hai) chứa ngày đã cho, dạng YYYY-MM-DD. */
+export function weekStart(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+/** Số đang làm và số vào / rời DC trong tuần này, tháng này (thuyên chuyển tính cả hai chiều, thăng tiến không tính). */
+export function hubStats(all: DcStaff[], hubId: number, today: string) {
+  const moves = movementsOfHub(all, hubId);
+  const count = (kinds: DcMovement['kind'][], from: string) => moves.filter((m) => kinds.includes(m.kind) && m.date >= from && m.date <= today).length;
+  const week = weekStart(today);
+  const month = `${today.slice(0, 7)}-01`;
+  return {
+    active: staffOfHub(all, hubId).filter((s) => !s.end_date).length,
+    inWeek: count(['hire', 'transfer_in'], week),
+    outWeek: count(['resign', 'transfer_out'], week),
+    inMonth: count(['hire', 'transfer_in'], month),
+    outMonth: count(['resign', 'transfer_out'], month),
+  };
+}

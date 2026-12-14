@@ -51,7 +51,7 @@ describe('kiểm tra nhập liệu', () => {
     expect(validateHub({ code: 'hp', name: 'HP', subdomain: 'retailhaiphong', ffm_site: '', enabled: false }, hubs)).toBe('');
     expect(validateHub({ code: 'HY', name: 'x', subdomain: 'khac', ffm_site: '', enabled: false }, hubs)).toContain('Mã DC này');
     expect(validateHub({ ...hubs[0]! }, hubs)).toBe('');
-    expect(validateHub({ code: 'AB', name: 'x', subdomain: 'Có Dấu', ffm_site: '', enabled: false }, hubs)).toContain('Tên miền con chỉ');
+    expect(validateHub({ code: 'AB', name: 'x', subdomain: 'Có Dấu', ffm_site: '', enabled: false }, hubs)).toContain('Đường dẫn chỉ');
   });
   it('rank', () => {
     expect(isHigherRank('6A', '4C')).toBe(true);
