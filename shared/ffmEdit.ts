@@ -8,6 +8,9 @@ export type PositionField = (typeof POSITION_FIELDS)[number];
 /** Trường theo tuần, hiển thị trên bảng FFM. */
 export type WeekEditField = 'request' | 'actual_begin' | 'actual_end' | 'incoming' | 'ffm_ap' | 'ffm_rq' | 'gap' | 'attrition' | 'status' | 'ob' | 'remark';
 
+/** Các lựa chọn của cột Status (đúng chữ đang dùng trên Sheet). */
+export const STATUS_OPTIONS = ['Critical', 'Urgent', 'On-hold', 'Closed'] as const;
+
 /** Trường kiểu chữ trong tuần; các trường còn lại là số hoặc phần trăm. */
 const TEXT_WEEK_FIELDS: ReadonlySet<WeekEditField> = new Set(['status', 'remark']);
 
