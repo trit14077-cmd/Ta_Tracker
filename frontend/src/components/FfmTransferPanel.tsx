@@ -1,8 +1,8 @@
 // Tab FFM: nhập và xem các ca thuyên chuyển nội bộ (admin). Mỗi ca nhập một lần, app trừ bên đi và cộng bên đến.
 import React, { useMemo, useState } from 'react';
 import { ffmService } from '../services/ffmService.ts';
-import { unmatchedTransfers, type FfmPosKey, type FfmTransfer } from '../../../shared/ffmTransfer.ts';
-import type { FfmPosition } from '../../../shared/ffm.ts';
+import { availableToMove, unmatchedTransfers, type FfmPosKey, type FfmTransfer } from '../../../shared/ffmTransfer.ts';
+import { isoWeek, type FfmPosition } from '../../../shared/ffm.ts';
 import { BTN } from './ui.tsx';
 
 const field = 'mt-1 w-full border border-slate-300 rounded px-2 py-1 text-xs bg-white text-black';
@@ -67,6 +67,9 @@ export function FfmTransferPanel({ positions, transfers, onChanged }: {
     if (!Number.isInteger(n) || n < 1) { setMsg('Số người phải là số nguyên từ 1.'); return; }
     if (!date || date > today()) { setMsg('Chỉ ghi khi đã nhận việc: ngày hiệu lực không được sau hôm nay.'); return; }
     const id = (v: string) => (v === OUTSIDE ? null : Number(v));
+    const source = positions.find((p) => p.id === id(from));
+    const left = source ? availableToMove(positions, transfers, source, isoWeek(new Date(`${date}T00:00:00`))) : null;
+    if (left !== null && n > left) { setMsg(`Nơi đi chỉ còn ${left} người, không chuyển ${n} người được.`); return; }
     void run(async () => {
       await ffmService.addTransfer({ from: id(from), to: id(to), qty: n, date, note: note.trim() });
       setFrom(''); setTo(''); setQty('1'); setNote('');

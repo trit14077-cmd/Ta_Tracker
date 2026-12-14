@@ -50,7 +50,8 @@ export const ffmService = {
       weeklyDc: wk.error ? [] : ((wk.data || []) as unknown as FfmWeeklyDc[]),
       monthlyDc: dc.error ? [] : ((dc.data || []) as unknown as FfmMonthlyDc[]),
       positions: (pos.data || []) as unknown as FfmPosition[],
-      monthly: (mon.data || []) as unknown as FfmMonthly[],
+      // Bản nhập cũ đọc lẫn dòng kho của rpv2 vào bảng này (Dept là North/South/Central): bỏ.
+      monthly: ((mon.data || []) as unknown as FfmMonthly[]).filter((m) => !['North', 'South', 'Central'].includes(m.dept)),
     };
   },
 

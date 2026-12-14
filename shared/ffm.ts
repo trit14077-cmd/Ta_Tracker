@@ -122,6 +122,8 @@ export function parseRpv2Table(rows: string[][]): FfmMonthly[] {
   const out: FfmMonthly[] = [];
   for (const row of rows.slice(3)) {
     const dept = (row[1] ?? '').trim();
+    // Từ dòng tiêu đề khối theo DC trở xuống là phần của parseRpv2DcTable.
+    if (RPV2_BLOCK_DEPT[dept.toUpperCase()] && row.some((c) => /^End\s/.test((c ?? '').trim()))) break;
     const region = (row[2] ?? '').trim().replace(/^Total\s+/, '');
     if (dept === '' || /^Total\s/.test(dept) || region === '') continue;
     const ap = numOrNull(parseFfmCell(row[3])) ?? 0;
@@ -395,7 +397,7 @@ export function weeklyDcAsPositions(list: FfmWeeklyDc[]): FfmPosition[] {
 }
 
 /** Dept của tab FFM xếp vào khối nào của FFM_summary: kho giữ nguyên, phòng ban ngồi ở Head Office gom làm một. */
-function summaryDept(p: FfmPosition): string {
+export function summaryDept(p: Pick<FfmPosition, 'dept' | 'site'>): string {
   if (/^cool ?chain$/i.test(p.dept)) return 'Cool Chain';
   if (/^ambient /i.test(p.dept)) return p.dept;
   return /^head office/i.test(p.site) ? 'Head Office' : p.dept;

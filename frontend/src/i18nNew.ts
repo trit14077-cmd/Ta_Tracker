@@ -1969,6 +1969,7 @@ const noun = (s: string) => NOUN_EN[s] ?? translateText(s);
 
 // [mẫu, cách dựng câu tiếng Anh] – giá trị chen vào (tên, mã, số) giữ nguyên
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [
+  [/^Nơi đi chỉ còn (\d+) người, không chuyển (\d+) người được\.$/, (_, a, b) => `The source position has only ${a} people, cannot move ${b}.`],
   // Task 31: AI viết brief
   [/^Hôm nay còn (\d+)\/(\d+) lượt$/, (_, a, b) => `${a}/${b} uses left today`],
   [/^Đã che: (.*)\.$/, (_, x) => `Masked: ${x}.`],

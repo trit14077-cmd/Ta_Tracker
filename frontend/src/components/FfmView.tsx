@@ -20,7 +20,7 @@ import {
   applyPositionPatch, positionPatch, recalcPatch, STATUS_OPTIONS, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
 } from '../../../shared/ffmEdit.ts';
 
-import { applyTransfers, type FfmTransfer } from '../../../shared/ffmTransfer.ts';
+import { applyTransfers, applyTransfersMonthly, applyTransfersToSummary, type FfmTransfer } from '../../../shared/ffmTransfer.ts';
 import { FfmTransferPanel } from './FfmTransferPanel.tsx';
 import { FfmAttrition } from './FfmAttrition.tsx';
 
@@ -140,7 +140,7 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
     return i > 0 ? weeks[i - 1] : null;
   }, [weeks, week]);
   // FFM Week cộng thêm Cool Chain và Head Office (từ tab FFM_summary); tab FFM (Tổng quan) chỉ có số tab FFM.
-  const extra = useMemo(() => weeklyDcAsPositions(weeklyDc), [weeklyDc]);
+  const extra = useMemo(() => applyTransfersToSummary(weeklyDcAsPositions(weeklyDc), transfers), [weeklyDc, transfers]);
   const weekPositions = useMemo(() => summaryPositions(positions, extra), [positions, extra]);
   const depts = useMemo(
     () => (sub === 'rpv2' && monthly.length ? [...new Set(monthly.map((m) => m.dept))] : distinctValues(sub === 'summary' ? weekPositions : positions, 'dept')),
@@ -263,8 +263,8 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
           extraWeeks={new Set(extra.flatMap((p) => Object.keys(p.weeks)))} />
       ) : (
         <>
-          <Rpv2Table monthly={monthly} year={year} filter={shown} editable={isAdmin} onEdit={editMonthly} />
-          <Rpv2DcTable list={monthlyDc} year={year} filter={shown} />
+          <Rpv2Table monthly={applyTransfersMonthly(monthly, transfers)} year={year} filter={shown} editable={isAdmin} onEdit={editMonthly} />
+          <Rpv2DcTable list={applyTransfersMonthly(monthlyDc, transfers)} year={year} filter={shown} />
         </>
       )}
     </div>
