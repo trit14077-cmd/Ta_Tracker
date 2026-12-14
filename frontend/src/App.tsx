@@ -6,7 +6,7 @@ import { LangSwitch } from './i18n.tsx';
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, ShieldAlert, LogOut, KeyRound,
   ClipboardCheck, ChevronsLeft, ChevronsRight, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
-  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, TrendingUp, ChevronDown, LayoutDashboard, Smartphone, BriefcaseBusiness, LifeBuoy, BookOpen,
+  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, Warehouse, TrendingUp, ChevronDown, LayoutDashboard, Smartphone, BriefcaseBusiness, LifeBuoy, BookOpen,
 } from 'lucide-react';
 import { OverviewHome } from './components/OverviewHome.tsx';
 import { SEG, segBtn } from './components/ui.tsx';
@@ -51,11 +51,12 @@ import { GuideTourProvider } from './components/GuideTour.tsx';
 import { HrProfilesView } from './components/HrProfilesView.tsx';
 import { CtvView } from './components/CtvView.tsx';
 import { FfmView } from './components/FfmView.tsx';
+import { DcHubView } from './components/DcHubView.tsx';
 import { HeroKpiContext, HeroSlotContext, PageHero, PAGE_DESCRIPTIONS, type HeroKpi } from './components/PageHero.tsx';
 import { applicationsService } from './services/applicationsService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from './services/candidateService.ts';
 
-type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'hiring_requests' | 'hr_profiles' | 'ctv' | 'ffm' | 'rehire' | 'help' | 'guide';
+type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'hiring_requests' | 'hr_profiles' | 'ctv' | 'ffm' | 'dc_hub' | 'rehire' | 'help' | 'guide';
 
 const SIDEBAR_MIN = 68; // icons only
 const SIDEBAR_DEFAULT = 240;
@@ -83,12 +84,13 @@ const TITLES: Record<NavTab, string> = {
   hr_profiles: 'Hồ sơ nhân sự: thông tin nhân sự và checklist WD của người đã Joined',
   ctv: 'CTV: danh sách, hồ sơ, hiệu quả và trả tiền cho cộng tác viên',
   ffm: 'FFM: tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng',
+  dc_hub: 'DC Hub: hub và nhân sự theo từng DC',
   rehire: 'Không tuyển lại: danh sách ứng viên không nên tuyển lại',
   help: 'Help / Góp ý: báo lỗi, góp ý và hỏi đáp để cải thiện hệ thống',
   guide: 'Hướng dẫn: cách dùng từng tab và dữ liệu đi từ đâu đến đâu',
 };
 // Màn hình đã chuyển sang hệ mới. Các mục khác hiện mờ cho tới khi chuyển xong (IMPLEMENTATION_TASKS M4–M7).
-const READY: NavTab[] = ['overview', 'users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'hiring_requests', 'hr_profiles', 'ctv', 'ffm', 'rehire', 'help', 'guide'];
+const READY: NavTab[] = ['overview', 'users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'hiring_requests', 'hr_profiles', 'ctv', 'ffm', 'dc_hub', 'rehire', 'help', 'guide'];
 
 export default function App() {
   const [sidebarW, setSidebarW] = useState<number>(() => {
@@ -413,6 +415,7 @@ export default function App() {
     { id: 'hiring_operation', label: 'Hiring Operation', icon: Building2 },
     { id: 'ctv', label: 'CTV', icon: Handshake },
     { id: 'ffm', label: 'FFM', icon: TrendingUp },
+    { id: 'dc_hub', label: 'DC Hub', icon: Warehouse, adminOnly: true },
     { id: 'droplist', label: 'Drop-list', icon: ListFilter, adminOnly: true },
     { id: 'audit', label: 'Nhật ký', icon: History },
     { id: 'users', label: 'Tài khoản', icon: ShieldCheck, adminOnly: true },
@@ -425,7 +428,7 @@ export default function App() {
   // 5 nhóm theo mockup task 32 (menu gom nhóm, thay cho danh sách phẳng 17 mục).
   const NAV_GROUPS: { title: string; ids: NavTab[] }[] = [
     { title: 'Tuyển dụng', ids: ['overview', 'candidates', 'tasks', 'calendar', 'follow_wd', 'targets', 'hiring_requests', 'hr_profiles'] },
-    { title: 'Vận hành', ids: ['interview_flow', 'hiring_operation', 'seat_codes', 'cnb_ob'] },
+    { title: 'Vận hành', ids: ['interview_flow', 'hiring_operation', 'seat_codes', 'cnb_ob', 'dc_hub'] },
     { title: 'Tiền thưởng và CTV', ids: ['bonus', 'ctv'] },
     { title: 'Báo cáo', ids: ['reports', 'ffm'] },
     { title: 'Cài đặt', ids: ['import_excel', 'droplist', 'rehire', 'audit', 'users'] },
@@ -769,6 +772,8 @@ export default function App() {
             <CtvView user={user} />
           ) : activeTab === 'ffm' ? (
             <FfmView user={user} />
+          ) : activeTab === 'dc_hub' && user.role === 'admin' ? (
+            <DcHubView />
           ) : activeTab === 'guide' ? (
             <GuideView user={user} labels={Object.fromEntries(navItems.map((n) => [n.id, n.label]))} onOpenTab={(id) => setActiveTab(id as NavTab)} />
           ) : activeTab === 'help' ? (

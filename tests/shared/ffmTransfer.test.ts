@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyTransfers, unmatchedTransfers, type FfmPosKey, type FfmTransfer } from '../../shared/ffmTransfer.ts';
+import { applyTransfers, applyTransfersMonthly, applyTransfersToSummary, availableToMove, unmatchedTransfers, type FfmPosKey, type FfmTransfer } from '../../shared/ffmTransfer.ts';
 import { recalcPatch } from '../../shared/ffmEdit.ts';
-import { totalsForWeek, type FfmPosition } from '../../shared/ffm.ts';
+import { parseRpv2Table, totalsForWeek, type FfmPosition } from '../../shared/ffm.ts';
 
 const pos = (site: string, weeks: FfmPosition['weeks'], ap = 10): FfmPosition =>
   ({ dept: 'Inbound', region: 'Miền Nam', site, position: 'Picker', pic: '', rank: '', ap, weeks });
@@ -64,3 +64,57 @@ describe('recalcPatch', () => {
     expect(recalcPatch(A, text)).toEqual(text);
   });
 });
+
+describe('applyTransfersMonthly', () => {
+  const row = (month: number, region: string, actual: number | null) => ({ month, dept: 'Head Office', region, ap: 10, request: 10, actual, ffm_rq: null });
+  const ho = (region: string): FfmPosKey => ({ dept: 'Finance', region, site: 'Head Office', position: 'Staff' });
+  const t: FfmTransfer = { id: 1, year: 2026, week: 10, effective_date: '2026-03-05', qty: 2, note: '', from: ho('Miền Bắc'), to: ho('Miền Nam') };
+
+  it('từ tháng hiệu lực trở đi, phòng ban Head Office gom vào khối Head Office', () => {
+    const list = [row(2, 'North', 8), row(3, 'North', 8), row(4, 'North', null), row(2, 'South', 5), row(3, 'South', 5)];
+    const out = applyTransfersMonthly(list, [t]);
+    expect(out.map((m) => m.actual)).toEqual([8, 6, null, 5, 7]);
+    expect(out[1].ffm_rq).toBe(0.6);
+  });
+
+  it('bảng theo DC khớp đúng kho; tháng sau nhận số cộng dồn', () => {
+    const list = [{ ...row(4, 'South', 5), dc: 'Head Office' }, { ...row(4, 'South', 5), dc: 'Kho khác' }];
+    expect(applyTransfersMonthly(list, [t]).map((m) => m.actual)).toEqual([7, 5]);
+  });
+});
+
+describe('applyTransfersToSummary', () => {
+  it('số dán Cool Chain/Head Office cũng cộng trừ theo kho', () => {
+    const dc: FfmPosition = { dept: 'Cool Chain', region: 'Miền Nam', site: 'Cool Chain HCM', position: '', pic: '', rank: '', ap: 5, weeks: { '10': { request: 5, actual_end: 5 } } };
+    const to: FfmPosKey = { dept: 'Coolchain', region: 'Miền Nam', site: 'Cool Chain HCM', position: 'Picker' };
+    const [out] = applyTransfersToSummary([dc], [{ id: 1, year: 2026, week: 10, effective_date: '2026-03-05', qty: 2, note: '', from: null, to }]);
+    expect(out.weeks['10'].actual_end).toBe(7);
+  });
+});
+
+describe('availableToMove', () => {
+  it('lấy mức thấp nhất từ tuần chuyển trở đi, tính cả ca đã ghi', () => {
+    expect(availableToMove([A, B], [], key('A'), 10)).toBe(10);
+    expect(availableToMove([A, B], [move(11, 'A', 'B', 7)], key('A'), 10)).toBe(3);
+    // Tuần chưa có số thực tế: dùng tuần gần nhất, vẫn trừ các ca sau đó.
+    expect(availableToMove([A, B], [move(12, 'A', 'B', 4)], key('A'), 13)).toBe(6);
+  });
+
+  it('chưa có số thực tế thì không kiểm', () => {
+    expect(availableToMove([pos('C', {})], [], key('C'), 10)).toBeNull();
+  });
+});
+
+describe('parseRpv2Table', () => {
+  it('không đọc lẫn các khối theo DC ở nửa dưới', () => {
+    const rows = [
+      [], ['', '', '', '', 'End Jan\'26', '', ''], [],
+      ['', 'Ambient FMCG', 'Total North', '10', '10', '8', '80%'],
+      ['', 'AMBIENT FMCG', '', '', 'End Jan\'26'],
+      ['', 'Region', 'DC', 'AP2026'],
+      ['', 'North', 'TTPP Hải Dương', '5', '5', '4', '80%'],
+    ];
+    expect(parseRpv2Table(rows).map((m) => m.dept)).toEqual(['Ambient FMCG']);
+  });
+});
+

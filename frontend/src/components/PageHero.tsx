@@ -93,4 +93,5 @@ export const PAGE_DESCRIPTIONS: Record<string, string> = {
   ctv: 'Danh sách, hồ sơ, hiệu quả và trả tiền cho cộng tác viên.',
   ffm: 'Tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng.',
   rehire: 'Danh sách ứng viên không nên tuyển lại.',
+  dc_hub: 'Hub và nhân sự theo từng DC: nghỉ việc, thuyên chuyển, thăng tiến.',
 };

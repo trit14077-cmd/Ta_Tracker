@@ -1,7 +1,8 @@
 // Tab FFM: thuyên chuyển nội bộ (migration 0078). App là nguồn gốc của số thuyên chuyển; Sheet không ghi các ca này.
 //  Actual End = Actual Begin + OB + Chuyển đến − Attrition − Chuyển đi
 // Số đã lưu của vị trí giữ nguyên; thuyên chuyển chỉ được cộng/trừ khi hiển thị, nên dán lại Sheet không làm mất.
-import type { FfmPosition, FfmWeekValues } from './ffm.ts';
+import { summaryDept, type FfmMonthly, type FfmPosition, type FfmWeekValues } from './ffm.ts';
+import { regionEn } from './ffmSummary.ts';
 
 /** Một đầu của ca thuyên chuyển. */
 export interface FfmPosKey { dept: string; region: string; site: string; position: string }
@@ -87,4 +88,64 @@ export function ratios(ap: number, base: FfmWeekValues, end: number): FfmWeekVal
 export function unmatchedTransfers(positions: FfmPosition[], transfers: FfmTransfer[]): FfmTransfer[] {
   const known = new Set(positions.map(posKey));
   return transfers.filter((t) => (t.from && !known.has(posKey(t.from))) || (t.to && !known.has(posKey(t.to))));
+}
+
+/** Khối, vùng, kho mà một đầu thuyên chuyển rơi vào ở bảng tổng hợp (tên như tab FFM_summary, rpv2). */
+const summarySide = (k: FfmPosKey): FfmPosKey => ({ dept: summaryDept(k), region: k.region, site: k.site, position: '' });
+
+/** Bảng tuần: số Cool Chain, Head Office dán từ FFM_summary cũng cộng/trừ thuyên chuyển. extra: theo kho. */
+export function applyTransfersToSummary(extra: FfmPosition[], transfers: FfmTransfer[]): FfmPosition[] {
+  return applyTransfers(extra, transfers.map((t) => ({ ...t, from: t.from && summarySide(t.from), to: t.to && summarySide(t.to) })));
+}
+
+/**
+ * Bảng tháng (rpv2): Actual của tháng có hiệu lực và các tháng sau cộng/trừ số người, FFM/RQ tính lại.
+ * Chỉ chỉnh các tháng đã có số thực tế. list: dòng Dept × vùng, hoặc dòng theo DC (có dc).
+ */
+export function applyTransfersMonthly<T extends FfmMonthly & { dc?: string }>(list: T[], transfers: FfmTransfer[]): T[] {
+  const byDc = list.some((m) => m.dc !== undefined);
+  const keyOf = (dept: string, region: string, dc: string) => `${dept}|${regionEn(region)}|${byDc ? dc : ''}`;
+  const moves = new Map<string, { month: number; n: number }[]>();
+  for (const t of transfers) {
+    // Ngày cuối/đầu năm có thể thuộc tuần ISO của năm bên cạnh: kẹp về đầu hoặc sau cuối năm.
+    const y = Number(t.effective_date.slice(0, 4));
+    const month = y < t.year ? 1 : y > t.year ? 13 : Number(t.effective_date.slice(5, 7));
+    for (const [side, n] of [[t.to, t.qty], [t.from, -t.qty]] as const) {
+      if (!side) continue;
+      const s = summarySide(side);
+      const k = keyOf(s.dept, s.region, s.site);
+      moves.set(k, [...(moves.get(k) ?? []), { month, n }]);
+    }
+  }
+  const actualMonths = new Set(list.filter((m) => isNum(m.actual)).map((m) => m.month));
+  return list.map((m) => {
+    if (!actualMonths.has(m.month)) return m;
+    const net = (moves.get(keyOf(m.dept, m.region, m.dc ?? '')) ?? []).reduce((sum, x) => (x.month <= m.month ? sum + x.n : sum), 0);
+    if (!net) return m;
+    const actual = (m.actual ?? 0) + net;
+    return { ...m, actual, ffm_rq: m.request ? actual / m.request : null };
+  });
+}
+
+/**
+ * Số người còn có thể chuyển đi khỏi một vị trí từ tuần week: mức thấp nhất từ tuần đó trở về sau
+ * (số thực tế gần nhất, cộng/trừ các ca đã ghi). null: chưa có số thực tế nên không kiểm được.
+ */
+export function availableToMove(positions: FfmPosition[], transfers: FfmTransfer[], from: FfmPosKey, week: number): number | null {
+  const key = posKey(from);
+  const mine = positions.filter((p) => posKey(p) === key);
+  const at = (w: number) => mine.map((p) => p.weeks[String(w)]?.actual_end).filter(isNum);
+  const data = [...new Set(mine.flatMap((p) => Object.keys(p.weeks).map(Number)))].filter((w) => at(w).length).sort((a, b) => a - b);
+  const moves = transfers.flatMap((t) => [
+    ...(t.from && posKey(t.from) === key ? [{ week: t.week, n: -t.qty }] : []),
+    ...(t.to && posKey(t.to) === key ? [{ week: t.week, n: t.qty }] : []),
+  ]);
+  let min: number | null = null;
+  for (const x of [week, ...data, ...moves.map((m) => m.week)]) {
+    const last = data.filter((w) => w <= x).pop();
+    if (x < week || last === undefined) continue;
+    const n = at(last).reduce((s, v) => s + v, 0) + moves.reduce((s, m) => (m.week <= x ? s + m.n : s), 0);
+    min = min === null ? n : Math.min(min, n);
+  }
+  return min === null ? null : Math.max(min, 0);
 }

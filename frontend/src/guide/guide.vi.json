@@ -683,6 +683,46 @@
    ]
   },
   {
+   "id": "dc_hub",
+   "group": 1,
+   "who": "admin",
+   "whoText": "Admin",
+   "purpose": "Khai báo hub của từng DC và theo dõi nhân sự của DC.",
+   "jobs": [
+    {
+     "title": "Tạo và cấu hình DC",
+     "desc": "Mã, tên, tên miền con và kho FFM gắn.",
+     "steps": [
+      "Mở tab DC Hub, mục “Quản lý DC Hub”.",
+      "Điền khung “Thêm DC mới” rồi bấm “Lưu cấu hình”."
+     ]
+    },
+    {
+     "title": "Nhập danh sách nhân sự",
+     "desc": "Dán từ file HR hoặc thêm từng người.",
+     "steps": [
+      "Mở mục “Nhân sự theo DC” và chọn DC.",
+      "Bấm “Dán từ Sheets”, dán các cột rồi bấm “Nhập”."
+     ]
+    },
+    {
+     "title": "Ghi biến động nhân sự",
+     "desc": "Nghỉ việc, thuyên chuyển, thăng tiến; ghi nhầm thì hoàn tác.",
+     "steps": [
+      "Mở mục “Biến động nhân sự” và chọn DC.",
+      "Chọn người, ngày hiệu lực rồi bấm nút ghi.",
+      "Ghi nhầm thì bấm “Hoàn tác” ở dòng mới nhất của người đó."
+     ]
+    }
+   ],
+   "flow": [
+    "Admin dán danh sách từ HR hoặc thêm từng người",
+    "Ghi nghỉ việc, thuyên chuyển, thăng tiến",
+    "Lưu vào sổ nhân sự theo DC",
+    "Hub của từng DC sẽ đọc ở giai đoạn sau"
+   ]
+  },
+  {
    "id": "rehire",
    "group": 4,
    "who": "admin",
