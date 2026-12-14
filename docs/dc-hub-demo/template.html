@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DC Hub (demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--brand:#10205E;--brand2:#1B2F7A;--bg:#F5F8FA;--ink:#0F1A3D;--ink2:#475569;--mute:#56607F;--line:#E6EAF1;--field:#D5DBE6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.45 'Plus Jakarta Sans','Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+svg.ic{width:18px;height:18px;flex:none;display:inline-block}
+.demo{background:#fef3c7;border-bottom:1px solid #fcd34d;padding:6px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px;color:#78350f;height:auto}
+.url{background:#fff;border:1px solid #fcd34d;border-radius:99px;padding:3px 14px;font-family:'IBM Plex Mono',Consolas,monospace;color:var(--ink);flex:1;min-width:240px}
+.app{display:flex;min-height:100vh}
+aside{width:240px;flex:none;background:var(--brand);color:#cbd5e1;display:flex;flex-direction:column;border-right:1px solid var(--brand2)}
+.brand{display:flex;gap:10px;align-items:center;padding:22px 20px 20px}
+.brand img{width:36px;height:36px;object-fit:contain}
+.brand b{display:block;font-size:13px;color:#fff}
+.brand small{font-size:12px;color:#94a3b8}
+nav{flex:1;padding:0 14px;display:flex;flex-direction:column;gap:2px}
+nav .grp{display:flex;justify-content:space-between;align-items:center;background:none;border:0;color:#94a3b8;font:600 12px/1.4 inherit;font-family:inherit;text-transform:uppercase;letter-spacing:.025em;padding:8px 12px 4px;cursor:pointer}
+nav .grp:hover{color:#fff}
+nav .grp svg{width:14px;height:14px}
+nav .grp.shut svg{transform:rotate(-90deg)}
+nav .it{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;color:#cbd5e1;font:500 13px/1.4 inherit;font-family:inherit;padding:8px 12px;border-radius:10px;cursor:pointer;text-align:left}
+nav .it svg{color:#94a3b8}
+nav .it:hover,nav .it.on{background:var(--brand2);color:#fff}
+nav .it.on{font-weight:600}
+nav .it.on svg{color:#7dd3fc}
+.who{padding:16px 20px;border-top:1px solid var(--brand2);font-size:11.5px;color:#94a3b8}
+.who div:first-child{color:#fff;font-size:13px;font-weight:600}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+header{height:56px;background:var(--brand);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 24px}
+#crumb{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#crumb i{font-style:normal;font-weight:500;color:rgba(255,255,255,.6)}
+.right{display:flex;gap:12px;align-items:center}
+.lang{display:inline-flex;background:#fff;border-radius:8px;padding:2px;gap:2px}
+.lang button{border:0;background:none;color:var(--brand);font:inherit;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;cursor:pointer}
+.lang button.on{background:var(--brand);color:#fff}
+.acct{display:flex;gap:8px;align-items:center;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);border-radius:99px;padding:4px 10px 4px 4px;font-size:12px}
+.acct b{width:28px;height:28px;border-radius:50%;background:#fff;color:var(--brand);display:flex;align-items:center;justify-content:center;font-size:11px}
+#burger{display:none;background:none;border:0;color:#fff;cursor:pointer}
+main{padding:24px;flex:1;min-width:0}
+.hero{margin:-24px -24px 16px;padding:24px 24px 48px;color:#fff;background-size:cover;background-position:center 38%;background-image:linear-gradient(180deg,rgba(245,248,250,0) 72%,#F5F8FA 100%),linear-gradient(180deg,#10205E 0%,rgba(16,32,94,0) 30%),linear-gradient(90deg,rgba(16,32,94,.88) 0%,rgba(16,32,94,.6) 45%,rgba(16,32,94,.25) 100%),url(__HERO__)}
+.hero.filled{padding-bottom:24px;background-image:linear-gradient(180deg,#10205E 0%,rgba(16,32,94,0) 26%),linear-gradient(90deg,rgba(16,32,94,.84) 0%,rgba(16,32,94,.55) 45%,rgba(16,32,94,.2) 100%),url(__HERO__)}
+.hero h2{font-size:28px;font-weight:800;color:#fff;letter-spacing:-.02em;margin:0;display:block;line-height:1.2}
+.hero p{font-size:14px;color:rgba(255,255,255,.8);margin-top:4px}
+.kpis{display:flex;flex-wrap:wrap;gap:12px}
+.hero .kpis{margin-top:16px}
+.kpi{min-width:150px;border-radius:16px;padding:12px 16px;border:1px solid rgba(255,255,255,.2);background:rgba(16,32,94,.45);backdrop-filter:blur(12px)}
+.kl{font-size:12px;color:rgba(255,255,255,.75)}
+.kv{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.kd{font-size:12px;color:var(--mute);font-weight:500}
+.hero .kd{color:rgba(255,255,255,.7)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(15,23,42,.06);padding:16px;margin-bottom:16px}
+h2{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;margin-bottom:16px}
+.cols>.card{margin:0;min-width:0}
+.scroll{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--brand);color:#fff;text-align:left;padding:9px 10px;font-size:12px;font-weight:600;position:sticky;top:0;white-space:nowrap;border-right:1px solid var(--brand2)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:hover td{background:#F1F3F9}
+td a{color:var(--brand);font-weight:600}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.total td{font-weight:700;background:#F1F3F9}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600}
+.g{background:#dcfce7;color:#166534}.y{background:#fef3c7;color:#92400e}.r{background:#fee2e2;color:#991b1b}.b{background:#dbeafe;color:#1e40af}.x{background:#e2e8f0;color:#334155}
+.filters{display:flex;gap:20px 12px;flex-wrap:wrap;margin:8px 0 14px;align-items:flex-end}
+.fl{position:relative;display:flex;flex-direction:column}
+.fl>span{position:absolute;top:-8px;left:10px;background:#fff;padding:0 5px;font-size:11px;font-weight:600;color:var(--brand);line-height:16px;white-space:nowrap}
+select,input,textarea{font:inherit;font-size:13px;border:1px solid var(--field);border-radius:8px;padding:0 10px;background:#fff;color:#1e293b}
+select,input{height:40px}
+input[type=checkbox]{height:auto}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.seg{display:inline-flex;flex-wrap:wrap;padding:2px;gap:2px;border:1px solid var(--field);border-radius:8px;background:#fff}
+.seg button{border:0;background:none;height:32px;padding:0 12px;border-radius:6px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;color:#475569}
+.seg button:hover{background:#f1f5f9}
+.seg button.on{background:var(--brand);color:#fff}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--ink2);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.plot svg,svg.plot{display:block;width:100%;height:auto}
+svg text{font-size:11px;fill:#64748b}
+svg .val{fill:#334155;font-weight:600}
+.hit:hover{fill:rgba(15,23,42,.05)}
+#tip{position:fixed;pointer-events:none;background:#0f172a;color:#fff;font-size:12px;padding:6px 10px;border-radius:6px;display:none;white-space:pre-line;z-index:9}
+.ok{background:#dcfce7;border:1px solid #86efac;color:#14532d;border-radius:12px;padding:10px 14px;margin-bottom:16px}
+.err{background:#fee2e2;border:1px solid #fca5a5;color:#7f1d1d;border-radius:12px;padding:10px 14px;margin-bottom:16px}
+.form{display:flex;gap:20px 12px;flex-wrap:wrap;align-items:flex-end;margin-top:8px}
+.btn{font:inherit;font-size:14px;font-weight:600;height:40px;padding:0 16px;border-radius:8px;border:0;background:var(--brand);color:#fff;cursor:pointer}
+.btn:hover{background:var(--brand2)}
+/* 3 form biến động: cùng một lưới cột nên thẳng hàng từ trên xuống */
+[data-act=move] .form,[data-act=promo] .form,[data-act=quit] .form{display:grid;grid-template-columns:220px minmax(0,1fr) 320px 170px 200px}
+.form select,.form input{width:100%;min-width:0}
+@media(max-width:1300px){[data-act=move] .form,[data-act=promo] .form,[data-act=quit] .form{grid-template-columns:1fr 1fr}}
+.checks{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px}
+@media(max-width:767px){aside{display:none}aside.open{display:flex;position:fixed;inset:0 auto 0 0;z-index:8;overflow:auto}#burger{display:block}main{padding:12px}.hero{margin:-12px -12px 12px}.cols{grid-template-columns:1fr}.acct span{display:none}}
+.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tools .fl{min-width:200px}
+.ffm thead{position:sticky;top:0;z-index:3}
+.ffm th{position:static}
+.ffm td,.ffm th{font-size:12px;padding:7px 10px}
+.ffm .pin{position:sticky;left:0;z-index:1;min-width:230px}
+.ffm td.pin{background:#fff;font-weight:600}
+.ffm th.pin{background:var(--brand)}
+.ffm tr.sum th{background:var(--brand2)}
+.t-bad{color:#CC0000}.t-warn{color:#FF6D01}.t-good{color:#34A853}
+.ffm th .t-bad,.ffm th .t-warn,.ffm th .t-good{color:#fff}
+.st-critical{color:#b91c1c;font-weight:600}.st-urgent{color:#ea580c;font-weight:600}.st-closed{color:#047857}
+.subtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.subtabs button{background:none;border:0;border-bottom:2px solid transparent;font:inherit;font-size:13px;font-weight:600;color:var(--mute);padding:8px 14px;cursor:pointer;margin-bottom:-1px}
+.subtabs button.on{color:var(--brand);border-bottom-color:var(--brand)}
+footer{font-size:12px;color:var(--mute);text-align:center;padding:0 20px 20px}
+dialog{margin:auto;border:0;border-radius:14px;padding:20px;width:min(640px,calc(100vw - 24px));color:var(--ink);box-shadow:0 20px 60px rgba(15,23,42,.35)}
+dialog::backdrop{background:rgba(15,23,42,.55)}
+.dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.dhead h3{font-size:16px}
+.x-btn{background:none;border:0;font-size:22px;line-height:1;cursor:pointer;color:#64748b}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.grid3 label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#475569;min-width:0}
+.grid3 .w2{grid-column:span 2}.grid3 .w3{grid-column:1/-1}
+.grid3 textarea{padding:8px 10px}
+.dfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.btn.alt{background:#fff;color:var(--brand);border:1px solid var(--field)}
+.btn.alt:hover{background:#f8fafc}
+.plus{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:560px){.grid3{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="demo"><b>BẢN DEMO · dữ liệu giả</b><span class="seg"><button data-app="admin">App tổng (TA nhập)</button><button data-app="hub">Hub của DC</button></span><span class="url" id="url"></span><label id="dcbox">Xem thử DC khác: <select id="dc"></select></label></div>
+<div class="app">
+<aside id="side">
+  <div class="brand"><img src="__LOGO__" alt="THE SUPRA"><span><b>THE SUPRA</b><small id="brandsub"></small></span></div>
+  <nav id="nav"></nav>
+  <div class="who" id="who"></div>
+</aside>
+<div class="col">
+<header><div style="display:flex;gap:8px;align-items:center;min-width:0"><button id="burger" aria-label="Mở menu">__IC_menu__</button><div id="crumb"></div></div>
+  <div class="right">__IC_bell__<span class="lang"><button data-lang="vi">VI</button><button data-lang="en">EN</button></span><span class="acct" id="acct"></span></div></header>
+<main id="main"></main>
+<footer>Họ tên, mã nhân viên và số liệu trong trang này đều được sinh ngẫu nhiên để minh họa.</footer>
+</div>
+</div>
+<dialog id="dlg"></dialog>
+<div id="tip"></div>
+<script>
+'use strict';
+const DCS=[
+ {slug:'retailhungyen',name:'DC Retail Hưng Yên',code:'HY',seed:11,size:1},
+ {slug:'retailhaiphong',name:'DC Retail Hải Phòng',code:'HP',seed:23,size:.7},
+ {slug:'retaildanang',name:'DC Retail Đà Nẵng',code:'DN',seed:37,size:.55},
+ {slug:'retailbinhduong1',name:'DC Retail Bình Dương 1',code:'BD',seed:51,size:1.3},
+];
+const DOMAIN='thesupra-masangroup.vn';
+const POS=[['Trưởng kho',1],['Giám sát kho vận',5],['Trưởng nhóm Điều phối Kho vận',6],['Chuyên viên Điều phối Kho vận',7],
+ ['Nhân viên Kho Pick/Pack',96],['Nhân viên Kho Fix',34],['Lái xe nâng Reachtruck',14],['Lái xe nâng Forklift',11]];
+const DAY=864e5, TODAY=Date.UTC(2026,11,14);
+const d=(m,day)=>Date.UTC(2026,m-1,day);
+const fmt=t=>t==null?'':new Date(t).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
+const HO=['Nguyễn','Trần','Lê','Phạm','Hoàng','Vũ','Đặng','Bùi','Đỗ','Ngô','Dương','Phan'];
+const DEM=['Văn','Thị','Đức','Minh','Ngọc','Quang','Thu','Hữu','Thanh','Xuân'];
+const TEN=['An','Bình','Cường','Dũng','Giang','Hà','Hải','Hạnh','Hiếu','Hùng','Huy','Khánh','Lan','Linh','Long','Mai','Nam','Nga','Phong','Phúc','Quân','Sơn','Thảo','Trang','Tú','Tuấn','Yến'];
+const REASON=['Lý do cá nhân','Chuyển sang công ty khác','Thu nhập','Ca làm không phù hợp','Nghỉ không báo trước','Không qua thử việc'];
+
+/* ---------- Sinh dữ liệu: mọi số trên trang đều tính từ 4 danh sách này ---------- */
+function rng(seed){let s=seed;return ()=>(s=(s*48271)%2147483647)/2147483647;}
+function staff(dc){
+  const rnd=rng(dc.seed);
+  const pick=a=>a[Math.floor(rnd()*a.length)];
+  const between=(a,b)=>a+Math.floor(rnd()*(Math.floor((b-a)/DAY)+1))*DAY;
+  const name=()=>`${pick(HO)} ${pick(DEM)} ${pick(TEN)}`;
+  const emps=[];
+  let id=1;
+  const positions=POS.map(([p,n])=>({name:p,ap:p==='Trưởng kho'?1:Math.max(1,Math.round(n*dc.size))}));
+  for(const p of positions){
+    const big=p.ap>20;
+    const add=(start,end)=>emps.push({code:`${dc.code}${String(id++).padStart(4,'0')}`,name:name(),pos:p.name,start,end,reason:end?pick(REASON):''});
+    const base=Math.round(p.ap*(big?.86:p.ap>1?.9:1));
+    for(let i=0;i<base;i++) add(between(Date.UTC(2023,0,1),d(6,20)),null);
+    const moves=p.ap===1?0:Math.max(1,Math.round(p.ap*(big?.3:.18)));
+    for(let i=0;i<moves;i++){
+      const left=emps.filter(e=>e.pos===p.name&&!e.end);
+      const out=pick(left); out.end=between(Math.max(d(7,1),out.start+DAY),TODAY-DAY); out.reason=pick(REASON);
+      if(rnd()<.92) add(between(d(7,6),TODAY-DAY),null);
+    }
+  }
+  return {positions,emps,reqs:[],cands:[],rnd,pick,between,name};
+}
+
+/* Thuyên chuyển: một lần chuyển = đóng hồ sơ ở DC đi và mở hồ sơ (cùng mã NV) ở DC đến. */
+function transfer(all){
+  const rnd=rng(97), pick=a=>a[Math.floor(rnd()*a.length)];
+  const gapOf=(x,p)=>x.positions.find(q=>q.name===p).ap-x.emps.filter(e=>e.pos===p&&!e.end).length;
+  for(let i=0;i<24;i++){
+    const to=pick(DCS), from=pick(DCS.filter(x=>x!==to)), A=all[from.slug], B=all[to.slug];
+    const t=d(7,6)+Math.floor(rnd()*((TODAY-d(7,6))/DAY))*DAY;
+    const pool=A.emps.filter(e=>!e.end&&!e.fromDc&&e.start<t-60*DAY&&e.pos!=='Trưởng kho'&&gapOf(B,e.pos)>0);
+    if(!pool.length) continue;
+    const e=pick(pool);
+    e.end=t; e.toDc=to.name; e.reason='';
+    B.emps.push({code:e.code,name:e.name,pos:e.pos,start:t,end:null,reason:'',fromDc:from.name});
+  }
+}
+
+/* Thăng tiến: đóng hồ sơ ở vị trí cũ, mở hồ sơ (cùng mã NV) ở vị trí mới. */
+const LADDER={'Trưởng kho':['Giám sát kho vận'],'Giám sát kho vận':['Trưởng nhóm Điều phối Kho vận'],'Trưởng nhóm Điều phối Kho vận':['Chuyên viên Điều phối Kho vận'],
+  'Chuyên viên Điều phối Kho vận':['Nhân viên Kho Pick/Pack','Nhân viên Kho Fix']};
+function promote(all){
+  const rnd=rng(131), pick=a=>a[Math.floor(rnd()*a.length)];
+  for(const x of DCS){
+    const emps=all[x.slug].emps;
+    for(const to of Object.keys(LADDER).reverse().concat('Chuyên viên Điều phối Kho vận')){
+      const e=pick(emps.filter(e=>e.pos===to&&!e.end&&!e.fromDc&&!e.fromPos&&e.start<d(6,30)));
+      if(!e) continue;
+      const t=d(7,6)+Math.floor(rnd()*((TODAY-d(7,6))/DAY))*DAY, from=pick(LADDER[to]);
+      emps.push({code:e.code,name:e.name,pos:from,start:e.start,end:t,toPos:to,reason:''});
+      Object.assign(e,{joined:e.start,start:t,fromPos:from});
+    }
+  }
+}
+
+function recruit(dc,x){
+  const {positions,emps,reqs,cands,rnd,pick,between,name}=x;
+  let r=1,c=1;
+  const addCand=(req,stage,date,person)=>cands.push({id:c++,name:person||name(),pos:req.pos,req:req.code,stage,date,
+    time:pick(['08:30','09:30','10:30','14:00','15:30']),src:pick(['Referrals','Facebook Ads','Facebook Seeding (TA)','Facebook Fanpage (The Supra)','TopCV (Apply)','Vieclam24h (Apply)','Zalo','Freelancer'])});
+  for(const p of positions){
+    const act=emps.filter(e=>e.pos===p.name&&!e.end).length;
+    const gap=p.ap-act; if(gap<=0) continue;
+    const open=between(d(10,1),d(11,15));
+    const hired=emps.filter(e=>e.pos===p.name&&!e.end&&!e.fromDc&&!e.fromPos&&e.start>=open);
+    const req={code:`YC-${dc.code}-${String(r++).padStart(3,'0')}`,pos:p.name,qty:gap+hired.length,open,need:between(d(12,5),d(12,31))};
+    reqs.push(req);
+    hired.forEach(e=>addCand(req,'Đã nhận việc',Math.max(open,e.start-10*DAY),e.name));
+    const wait=Math.round(gap*.3*rnd()+.3);
+    for(let i=0;i<wait;i++) addCand(req,'Chờ nhận việc',between(TODAY-14*DAY,TODAY-DAY));
+    for(let i=0;i<Math.ceil(gap*.8);i++) addCand(req,rnd()<.6?'Không đạt':'Không đến',between(open,TODAY-DAY));
+    for(let i=0;i<Math.ceil(gap*.9);i++) addCand(req,'Hẹn phỏng vấn',between(TODAY,TODAY+9*DAY));
+  }
+}
+const ALL=Object.fromEntries(DCS.map(x=>[x.slug,staff(x)]));
+transfer(ALL);
+promote(ALL);
+DCS.forEach(x=>recruit(x,ALL[x.slug]));
+
+/* ---------- Tính toán ---------- */
+const headAt=(emps,t)=>emps.filter(e=>e.start<=t&&(e.end==null||e.end>t)).length;
+const inRange=(t,a,b)=>t!=null&&t>=a&&t<=b;
+function periods(mode){
+  if(mode==='month') return [7,8,9,10,11,12].map(m=>({label:'T'+m,title:'Tháng '+m+(m===12?' (đến 14/12)':''),from:d(m,1),to:Math.min(d(m+1,1)-DAY,TODAY)}));
+  return Array.from({length:12},(_,i)=>{const from=d(9,28)+i*7*DAY, w=40+i; // T2 28/9/2026 = đầu tuần 40
+    return {label:'W'+w,title:`Tuần ${w} (${fmt(from).slice(0,5)}–${fmt(from+6*DAY).slice(0,5)})`,from,to:from+6*DAY>TODAY?TODAY:from+6*DAY};});
+}
+function moveCount(emps,a,b){
+  const s0=emps.filter(e=>inRange(e.start,a,b)), x0=emps.filter(e=>inRange(e.end,a,b));
+  const s=s0.filter(e=>!e.fromPos), x=x0.filter(e=>!e.toPos);
+  const tin=s.filter(e=>e.fromDc).length, tout=x.filter(e=>e.toDc).length;
+  return {in:s.length,out:x.length,hire:s.length-tin,tin,quit:x.length-tout,tout,pin:s0.length-s.length,pout:x0.length-x.length};
+}
+const people=data=>data.emps.filter(e=>!e.toPos); // bỏ hồ sơ vị trí cũ
+const promos=data=>data.emps.filter(e=>e.fromPos).sort((a,b)=>b.start-a.start);
+const status=e=>!e.end?'Active':e.toDc?'Chuyển đi':'Resigned';
+const transfers=data=>[
+  ...data.emps.filter(e=>e.fromDc).map(e=>({t:e.start,k:'Đến',e,from:e.fromDc,to:dc.name})),
+  ...data.emps.filter(e=>e.toDc).map(e=>({t:e.end,k:'Đi',e,from:dc.name,to:e.toDc})),
+].sort((a,b)=>b.t-a.t);
+const series=(data,mode,pos)=>{
+  const emps=pos?data.emps.filter(e=>e.pos===pos):data.emps;
+  const ap=data.positions.filter(p=>!pos||p.name===pos).reduce((a,p)=>a+p.ap,0);
+  return periods(mode).map(p=>({...p,ap,act:headAt(emps,p.to),
+    ...moveCount(emps,p.from,p.to)})).map(x=>({...x,tip:`Tuyển mới ${x.hire} · Chuyển đến ${x.tin}\nNghỉ việc ${x.quit} · Chuyển đi ${x.tout}`}));
+};
+const ratio=(a,b)=>b?Math.round(a/b*100):0;
+const band=v=>v>=95?'g':v>=85?'y':'r';
+const icon={g:'✓',y:'!',r:'▲'};
+const pill=v=>`<span class="chip ${band(v)}">${icon[band(v)]} ${v}%</span>`;
+
+/* ---------- Biểu đồ ---------- */
+const bar=(x,y,w,h,fill)=>h<=0?'':`<path fill="${fill}" d="M${x} ${y+h}V${y+Math.min(4,h)}q0 -4 4 -4h${w-8}q4 0 4 4V${y+h}z"/>`;
+function chart(rows,keys,{unit='',max}={}){
+  const W=600,H=220,L=40,B=24,T=16;
+  const top=max||Math.max(4,Math.ceil(Math.max(...rows.flatMap(r=>keys.map(k=>r[k.k])))/4)*4);
+  const slot=(W-L)/rows.length, bw=Math.min(24,(slot-8)/keys.length-2), y=v=>T+(H-T-B)*(1-v/top);
+  let o=`<svg class="plot" viewBox="0 0 ${W} ${H}" role="img">`;
+  for(let i=0;i<=4;i++){const v=top*i/4;o+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8f0"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}${unit}</text>`;}
+  rows.forEach((r,i)=>{
+    const x0=L+i*slot+(slot-keys.length*(bw+2))/2;
+    keys.forEach((k,j)=>{const x=x0+j*(bw+2);o+=bar(x,y(r[k.k]),bw,H-B-y(r[k.k]),k.c);
+      if(keys.length===1&&i===rows.length-1)o+=`<text class="val" x="${x+bw/2}" y="${y(r[k.k])-5}" text-anchor="middle">${r[k.k]}${unit}</text>`;});
+    o+=`<text x="${L+i*slot+slot/2}" y="${H-7}" text-anchor="middle">${r.label}</text>`;
+    o+=`<rect class="hit" x="${L+i*slot}" y="${T}" width="${slot}" height="${H-T-B}" fill="transparent" data-tip="${r.title}\n${keys.map(k=>`${k.n}: ${r[k.k]}${unit}`).join('\n')}${r.tip?'\n'+r.tip:''}"/>`;
+  });
+  return o+'</svg>';
+}
+const ffmChart=rows=>chart(rows.map(r=>({...r,v:ratio(r.act,r.ap),tip:`${r.act}/${r.ap} người`})),[{k:'v',n:'FFM',c:'#2a78d6'}],{unit:'%',max:Math.max(100,...rows.map(r=>ratio(r.act,r.ap)))});
+const IO=[{k:'in',n:'Vào',c:'#2a78d6'},{k:'out',n:'Ra',c:'#eb6834'}];
+const legend=`<div class="legend"><span><i style="background:#2a78d6"></i>Vào</span><span><i style="background:#eb6834"></i>Ra</span></div>`;
+const table=(head,rows,num=[])=>`<div class="scroll"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'n':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="${r.cls||''}">${r.map((c,i)=>`<td class="${num.includes(i)?'n':''}">${c}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}">Không có dòng nào khớp bộ lọc.</td></tr>`}</tbody></table></div>`;
+let heroKpis='';
+const hero=html=>{heroKpis=html;return '';};
+const kpi=(l,v,s)=>`<div class="kpi"><div class="kl">${l}</div><div class="kv">${v}</div><div class="kd">${s}</div></div>`;
+const seg=(key,opts)=>`<span class="seg">${opts.map(([v,l])=>`<button data-set="${key}" data-v="${v}" class="${state[key]===v?'on':''}">${l}</button>`).join('')}</span>`;
+const FLABEL={status:'Trạng thái',pos:'Vị trí',stage:'Kết quả',req:'Yêu cầu',dir:'Chiều'};
+const sel=(key,all,opts)=>`<label class="fl"><span>${FLABEL[key]}</span><select data-f="${key}"><option value="">${all}</option>${opts.map(o=>`<option ${state[key]===o?'selected':''}>${o}</option>`).join('')}</select></label>`;
+const modeSeg=()=>seg('mode',[['week','Theo tuần'],['month','Theo tháng']]);
+const stageChip={'Đã nhận việc':'g','Chờ nhận việc':'b','Hẹn phỏng vấn':'y','Không đạt':'r','Không đến':'x'};
+const reqStats=q=>{const l=data.cands.filter(c=>c.req===q.code),n=s=>l.filter(c=>c.stage===s).length;
+  return {total:l.length,sched:n('Hẹn phỏng vấn'),wait:n('Chờ nhận việc'),ob:n('Đã nhận việc')};};
+
+/* ---------- Yêu cầu tuyển: trạng thái + form (cùng trường với form trong app) ---------- */
+const reqStatus=(q,s)=>q.state==='hold'?['x','Tạm dừng']:q.state==='canceled'?['x','Đã hủy']:s.ob>=q.qty?['g','Đủ người']:s.wait?['b','Chờ nhận việc']:q.need&&q.need<TODAY?['r','Quá hạn']:s.total?['y','Đang phỏng vấn']:['x','Đang tìm CV'];
+const newBtn='<button class="btn plus" data-new>+ Thêm yêu cầu</button>';
+const RANK={'Trưởng kho':'4A','Giám sát kho vận':'4B','Trưởng nhóm Điều phối Kho vận':'4C','Chuyên viên Điều phối Kho vận':'5B'};
+const REGION={HY:'Miền Bắc',HP:'Miền Bắc',DN:'Miền Trung',BD:'Miền Nam'};
+function openRequest(){
+  const x=appMode==='admin'?DCS.find(o=>o.slug===adc):dc, today=new Date(TODAY).toISOString().slice(0,10), first='Nhân viên Kho Pick/Pack';
+  const unit=appMode==='admin'?`<select name="dc">${DCS.map(o=>`<option value="${o.slug}" ${o===x?'selected':''}>${o.name}</option>`).join('')}</select>`:`<input value="${x.name}" readonly><input type="hidden" name="dc" value="${x.slug}">`;
+  $('dlg').innerHTML=`<form data-act="request"><div class="dhead"><h3>Thêm yêu cầu tuyển</h3><button type="button" class="x-btn" data-close aria-label="Đóng">×</button></div>
+   <div class="grid3">
+    <label class="w2">Vị trí *<select name="pos" id="rq-pos">${POS.map(([p])=>`<option ${p===first?'selected':''}>${p}</option>`).join('')}</select></label>
+    <label>Rank<input name="rank" id="rq-rank" value="${RANK[first]||'6A'}"></label>
+    <label>Phòng ban (Function)<input name="dept" value="Ambient Retail"></label>
+    <label>Miền<input name="region" value="${REGION[x.code]}"></label>
+    <label>Đơn vị (Unit)${unit}</label>
+    <label>Số người cần tuyển<input type="number" name="hc" min="1" max="500" value="1" required></label>
+    <label>Ngày yêu cầu *<input type="date" name="date" value="${today}" required></label>
+    <label>Hạn cần có người<input type="date" name="need" min="${today}"></label>
+    <label>Tình trạng<select name="state"><option value="open">Đang tuyển</option><option value="hold">Tạm dừng</option><option value="canceled">Đã hủy</option></select></label>
+    <label class="w3">Ghi chú<textarea name="remarks" rows="3"></textarea></label>
+   </div>
+   <p class="kd" style="margin-top:10px">Đang tìm CV / Đang phỏng vấn / Chờ nhận việc / Đủ người do hệ thống tự suy ra từ hồ sơ được gắn.</p>
+   <div class="err" id="rq-err" style="display:none;margin:10px 0 0"></div>
+   <div class="dfoot"><button type="button" class="btn alt" data-close>Hủy</button><button class="btn">Lưu</button></div></form>`;
+  $('dlg').showModal();
+}
+function allRequests(){
+  const rows=DCS.flatMap(o=>ALL[o.slug].reqs.map(q=>{const l=ALL[o.slug].cands.filter(c=>c.req===q.code),n=s=>l.filter(c=>c.stage===s).length;
+    const st=reqStatus(q,{total:l.length,wait:n('Chờ nhận việc'),ob:n('Đã nhận việc')});
+    return {t:q.created||q.open,cells:[q.code,o.name,q.pos,q.qty,n('Đã nhận việc'),fmt(q.open),fmt(q.need),q.by||'TA',`<span class="chip ${st[0]}">${st[1]}</span>`,`<a href="#" data-open="${o.slug}" data-tab="Yêu cầu tuyển">Xem trên hub →</a>`]};}))
+    .sort((a,b)=>b.t-a.t).map(r=>r.cells);
+  return `<div class="card"><h2>Danh sách yêu cầu của tất cả DC ${newBtn}</h2>${table(['Mã yêu cầu','DC','Vị trí','Cần tuyển','Đã OB','Ngày mở','Cần trước','Người tạo','Trạng thái',''],rows,[3,4])}</div>`;
+}
+
+/* Chi tiết vào / ra: hai tab, mỗi tab có cột ghi chú đúng nghĩa của nó */
+function moveList(moves){
+  const tab=state.io||'Ra', list=moves.filter(m=>m.k===tab), out=tab==='Ra';
+  const btn=k=>`<button data-set="io" data-v="${k}" class="${tab===k?'on':''}">${k==='Ra'?'Nhân sự rời DC':'Nhân sự gia nhập'} (${moves.filter(m=>m.k===k).length})</button>`;
+  const rows=list.map(m=>out
+    ?[fmt(m.t),m.e.code,m.e.name,m.e.pos,fmt(m.e.joined||m.e.start),m.e.toDc?'Chuyển đi':'Nghỉ việc',m.e.toDc?'Chuyển sang '+m.e.toDc:m.e.reason]
+    :[fmt(m.t),m.e.code,m.e.name,m.e.pos,m.e.fromDc?'Chuyển đến':'Tuyển mới',m.e.fromDc?'Chuyển từ '+m.e.fromDc:'—']);
+  return `<div class="card"><h2>Danh sách chi tiết</h2><div class="subtabs">${btn('Ra')}${btn('Vào')}</div>
+    ${table(out?['Ngày rời DC','Mã NV','Họ tên','Vị trí','Ngày vào','Loại','Ghi chú (lý do)']:['Ngày vào','Mã NV','Họ tên','Vị trí','Loại','Ghi chú'],rows)}</div>`;
+}
+
+/* ---------- Các màn hình ---------- */
+const VIEWS={
+ 'Tổng quan'(){
+  const act=headAt(data.emps,TODAY), ap=data.positions.reduce((a,p)=>a+p.ap,0);
+  const m=series(data,'month').at(-1);
+  const up=data.cands.filter(c=>c.stage==='Hẹn phỏng vấn').sort((a,b)=>a.date-b.date);
+  const short=data.positions.map(p=>{const a=data.emps.filter(e=>e.pos===p.name&&!e.end).length;return {...p,a,gap:p.ap-a};}).filter(p=>p.gap>0).sort((a,b)=>b.gap-a.gap);
+  return `${hero(`${kpi('Đang làm việc',act,`Định biên ${ap}`)}${kpi('FFM hiện tại',ratio(act,ap)+'%',`Còn thiếu ${short.reduce((a,p)=>a+p.gap,0)} người`)}
+   ${kpi('Vào / Ra tháng 12',`${m.in} / ${m.out}`,'Tính đến 14/12')}${kpi('Thuyên chuyển đến / đi',`${transfers(data).filter(x=>x.k==='Đến').length} / ${transfers(data).filter(x=>x.k==='Đi').length}`,'Từ 07/2026')}${kpi('Thăng tiến',promos(data).length,'Từ 07/2026')}${kpi('Lịch phỏng vấn sắp tới',up.length,'Từ 14/12 trở đi')}
+   ${kpi('Chờ nhận việc',data.cands.filter(c=>c.stage==='Chờ nhận việc').length,`${data.reqs.length} yêu cầu tuyển đang mở`)}`)}
+  <div class="cols"><div class="card"><h2>FFM toàn DC ${modeSeg()}</h2>${ffmChart(series(data,state.mode))}</div>
+   <div class="card"><h2>Nhân sự vào / ra</h2>${legend}${chart(series(data,state.mode),IO)}</div></div>
+  <div class="cols"><div class="card"><h2>Vị trí đang thiếu</h2>${table(['Vị trí','Định biên','Đang làm','Thiếu','FFM'],short.map(p=>[p.name,p.ap,p.a,p.gap,pill(ratio(p.a,p.ap))]),[1,2,3])}</div>
+   <div class="card"><h2>Phỏng vấn gần nhất</h2>${table(['Ngày giờ','Ứng viên','Vị trí'],up.slice(0,8).map(c=>[`${fmt(c.date).slice(0,5)} ${c.time}`,c.name,c.pos]))}</div></div>`;
+ },
+ 'Nhân sự'(){
+  const q=state.q.toLowerCase();
+  const list=people(data).filter(e=>(!state.status||status(e)===state.status)&&(!state.pos||e.pos===state.pos)&&(!q||(e.name+e.code).toLowerCase().includes(q)))
+    .sort((a,b)=>b.start-a.start);
+  const count=s=>people(data).filter(e=>status(e)===s).length;
+  return `<div class="card"><h2>Danh sách nhân sự <span class="kd">${count('Active')} Active · ${count('Resigned')} Resigned · ${count('Chuyển đi')} Chuyển đi (từ 07/2026)</span></h2>
+   <div class="filters"><label class="fl"><span>Tìm kiếm</span><input id="q" data-f="q" placeholder="Tên hoặc mã NV" value="${state.q.replace(/"/g,'&quot;')}"></label>${sel('status','Mọi trạng thái',['Active','Resigned','Chuyển đi'])}${sel('pos','Mọi vị trí',data.positions.map(p=>p.name))}<span class="kd" style="align-self:center">${list.length} người</span></div>
+   ${table(['Mã NV','Họ tên','Vị trí','Ngày vào','Trạng thái','Ngày nghỉ / chuyển','Ghi chú'],list.map(e=>[e.code,e.name,e.pos,fmt(e.joined||e.start),`<span class="chip ${{Active:'g',Resigned:'x','Chuyển đi':'b'}[status(e)]}">${status(e)}</span>`,fmt(e.end),e.toDc?'Sang '+e.toDc:e.fromPos?'Thăng tiến từ '+e.fromPos:e.fromDc?'Đến từ '+e.fromDc:e.reason]))}</div>`;
+ },
+ 'Ra / Vào'(){
+  const s=series(data,state.mode);
+  const moves=data.emps.flatMap(e=>[e.start>=d(7,1)&&!e.fromPos?{t:e.start,k:'Vào',e}:null,e.end&&!e.toPos?{t:e.end,k:'Ra',e}:null]).filter(Boolean).sort((a,b)=>b.t-a.t);
+  const rows=s.map((p,i)=>{const begin=headAt(data.emps,p.from-1);return [p.title,begin,p.hire,p.tin,p.quit,p.tout,p.act,begin+p.act?(p.quit/((begin+p.act)/2)*100).toFixed(1)+'%':'–'];}).reverse();
+  return `<div class="card"><h2>Biến động nhân sự ${modeSeg()}</h2>${legend}<div style="max-width:900px">${chart(s,IO)}</div>
+    ${table(['Kỳ','Đầu kỳ','Tuyển mới','Chuyển đến','Nghỉ việc','Chuyển đi','Cuối kỳ','Tỷ lệ nghỉ'],rows,[1,2,3,4,5,6,7])}</div>
+   ${moveList(moves)}`;
+ },
+ 'Thuyên chuyển'(){
+  const all=transfers(data), list=all.filter(x=>(!state.dir||x.k===state.dir)&&(!state.pos||x.e.pos===state.pos));
+  const byDc=DCS.filter(x=>x!==dc).map(o=>{const i=all.filter(x=>x.k==='Đến'&&x.from===o.name).length,u=all.filter(x=>x.k==='Đi'&&x.to===o.name).length;return [o.name,i,u,(i>u?'+':'')+(i-u)];});
+  const i=all.filter(x=>x.k==='Đến').length,u=all.length-i;
+  return `${hero(`${kpi('Chuyển đến',i,'Từ 07/2026')}${kpi('Chuyển đi',u,'Từ 07/2026')}${kpi('Chênh lệch',(i>u?'+':'')+(i-u),'Đến trừ đi')}`)}
+   <div class="card"><h2>Theo từng DC</h2>${table(['DC','Nhận từ DC này','Chuyển sang DC này','Chênh lệch'],byDc,[1,2,3])}</div>
+   <div class="card"><h2>Danh sách thuyên chuyển</h2><div class="filters">${sel('dir','Đến và đi',['Đến','Đi'])}${sel('pos','Mọi vị trí',data.positions.map(p=>p.name))}<span class="kd" style="align-self:center">${list.length} lượt</span></div>
+   ${table(['Ngày','Chiều','Mã NV','Họ tên','Vị trí','Từ DC','Sang DC'],list.map(x=>[fmt(x.t),`<span class="chip ${x.k==='Đến'?'b':'y'}">${x.k==='Đến'?'→ Đến':'← Đi'}</span>`,x.e.code,x.e.name,x.e.pos,x.from,x.to]))}</div>`;
+ },
+ 'Thăng tiến'(){
+  const all=promos(data), list=all.filter(e=>!state.pos||e.pos===state.pos);
+  return `${hero(`${kpi('Thăng tiến',all.length,'Từ 07/2026')}${kpi('Trong tháng 12',all.filter(e=>e.start>=d(12,1)).length,'Tính đến 14/12')}`)}
+   <div class="card"><h2>Danh sách thăng tiến</h2><div class="filters">${sel('pos','Mọi vị trí mới',data.positions.map(p=>p.name))}<span class="kd" style="align-self:center">${list.length} người</span></div>
+   ${table(['Ngày hiệu lực','Mã NV','Họ tên','Vị trí cũ','Rank cũ','Vị trí mới','Rank mới','Ngày vào'],list.map(e=>[fmt(e.start),e.code,e.name,e.fromPos,RANK[e.fromPos]||'6A',e.pos,RANK[e.pos]||'6A',fmt(e.joined)]))}</div>`;
+ },
+ 'FFM'(){
+  // Cùng bộ cột với tab "FFM (Tổng quan)" của app: xem một kỳ, mỗi vị trí một dòng.
+  const ps=periods(state.mode), week=state.mode==='week';
+  // Mặc định: tuần đủ gần nhất (tuần đang chạy mới có 1 ngày); theo tháng thì tháng hiện tại.
+  const cur=ps.find(p=>p.label===state.period)||ps[week?ps.length-2:ps.length-1], latest=cur.to>=ps.at(-2).to;
+  const heads=['Request','Actual Begin','Actual End','FFM/AP','FFM/RQ','GAP','Attrition','Chuyển đến','Chuyển đi','Thăng tiến','Status','Needs','OB','Incoming','GAP/Needs','Remark'];
+  const rows=data.positions.map(p=>{
+    const emps=data.emps.filter(e=>e.pos===p.name), m=moveCount(emps,cur.from,cur.to), end=headAt(emps,cur.to), gap=p.ap-end, needs=Math.max(0,gap);
+    const incoming=latest?data.cands.filter(c=>c.pos===p.name&&c.stage==='Chờ nhận việc').length:0;
+    return {name:p.name,ap:p.ap,v:{req:p.ap,begin:headAt(emps,cur.from-1),end,gap,quit:m.quit,tin:m.tin,tout:m.tout,pin:m.pin,pout:m.pout,needs,ob:m.hire,incoming,left:Math.max(0,needs-incoming)}};
+  });
+  const sum=k=>rows.reduce((a,r)=>a+r.v[k],0), ap=rows.reduce((a,r)=>a+r.ap,0);
+  const total={req:sum('req'),begin:sum('begin'),end:sum('end'),gap:sum('gap'),quit:sum('quit'),tin:sum('tin'),tout:sum('tout'),pin:sum('pin'),pout:sum('pout'),needs:sum('needs'),ob:sum('ob'),incoming:sum('incoming'),left:sum('left')};
+  const tone=(a,b)=>{const r=b?a/b:0;return `<b class="t-${r<.9?'bad':r<.95?'warn':'good'}">${Math.round(r*100)}%</b>`;};
+  const status=r=>{const x=r.v.end/r.ap;return r.v.gap<=0?'<span class="st-closed">Closed</span>':x<.9?'<span class="st-critical">Critical</span>':x<.95?'<span class="st-urgent">Urgent</span>':'—';};
+  const promoCell=v=>v.pin===v.pout?(v.pin?'±0':'—'):v.pin>v.pout?`+${v.pin-v.pout}`:`−${v.pout-v.pin}`;
+  const cells=(v,a,st)=>[v.req,v.begin,v.end,tone(v.end,a),tone(v.end,v.req),v.gap,v.quit,v.tin||'—',v.tout||'—',promoCell(v),st,v.needs||'-',v.ob||'-',v.incoming||'-',v.left||'-','—'];
+  const tag=week?cur.label:cur.label.replace('T','Tháng ');
+  const left=(c,i)=>`<td class="${i>9&&i!==10?'':'n'}">${c}</td>`;
+  return `<div class="card"><h2>FULFILLMENT UPDATE<span class="tools">
+     <label class="fl"><span>${week?'Tuần':'Tháng'}</span><select data-f="period">${ps.slice().reverse().map(p=>`<option value="${p.label}" ${p.label===cur.label?'selected':''}>${p.title}</option>`).join('')}</select></label>${modeSeg()}</span></h2>
+   <div class="scroll"><table class="ffm"><thead>
+     <tr><th class="pin" colspan="2">FULFILLMENT UPDATE</th><th class="n">${ap}</th><th colspan="${heads.length}">${week?'Week '+cur.label.slice(1):tag} · From ${fmt(cur.from)} To ${fmt(cur.to)}</th></tr>
+     <tr class="sum"><th class="pin" colspan="2">Tổng · ${dc.name}</th><th></th>${cells(total,ap,'-').map((c,i)=>`<th class="n">${i===15?'':c}</th>`).join('')}</tr>
+     <tr><th class="pin">Position</th><th>Rank</th><th class="n">AP2026</th>${heads.map(x=>`<th>${x} ${week?'W'+cur.label.slice(1):cur.label}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr><td class="pin">${r.name}</td><td>${RANK[r.name]||'6A'}</td><td class="n">${r.ap}</td>${cells(r.v,r.ap,status(r)).map(left).join('')}</tr>`).join('')}</tbody></table></div><div class="kd" style="margin-top:8px">Cột Thăng tiến: +1 là có người được thăng tiến lên vị trí này, −1 là có người rời vị trí này để lên vị trí cao hơn, ±0 là vừa có người lên vừa có người đi.</div></div>
+   <div class="card"><h2>Biểu đồ FFM ${state.pos||'toàn DC'} <span class="tools">${sel('pos','Toàn DC',data.positions.map(p=>p.name))}</span></h2><div style="max-width:900px">${ffmChart(series(data,state.mode,state.pos))}</div></div>`;
+ },
+ 'Yêu cầu tuyển'(){
+  const rows=data.reqs.map(q=>{const s=reqStats(q),st=reqStatus(q,s);
+    return [`<a href="#" data-req="${q.code}">${q.code}</a>`,q.pos,q.qty,s.total,s.sched,s.wait,s.ob,q.qty-s.ob,fmt(q.open),fmt(q.need),`<span class="chip ${st[0]}">${st[1]}</span>`];});
+  return `<div class="card"><h2>Theo dõi tuyển dụng theo yêu cầu <span style="display:flex;gap:12px;align-items:center"><span class="kd">Bấm mã yêu cầu để xem ứng viên</span>${newBtn}</span></h2>
+    ${table(['Mã yêu cầu','Vị trí','Cần tuyển','Ứng viên','Hẹn PV','Chờ OB','Đã OB','Còn thiếu','Ngày mở','Cần trước','Trạng thái'],rows,[2,3,4,5,6,7])}</div>`;
+ },
+ 'Phỏng vấn'(){
+  const list=data.cands.filter(c=>(!state.stage||c.stage===state.stage)&&(!state.pos||c.pos===state.pos)&&(!state.req||c.req===state.req))
+    .sort((a,b)=>(a.date>=TODAY?0:1)-(b.date>=TODAY?0:1)||(a.date>=TODAY?a.date-b.date:b.date-a.date));
+  return `<div class="card"><h2>Danh sách phỏng vấn <span class="kd">Lịch sắp tới xếp trước</span></h2>
+   <div class="filters">${sel('stage','Mọi kết quả',Object.keys(stageChip))}${sel('pos','Mọi vị trí',data.positions.map(p=>p.name))}${sel('req','Mọi yêu cầu',data.reqs.map(q=>q.code))}<span class="kd" style="align-self:center">${list.length} ứng viên</span></div>
+   ${table(['Ngày PV','Giờ','Ứng viên','Vị trí','Yêu cầu','Nguồn','Kết quả'],list.map(c=>[fmt(c.date),c.time,c.name,c.pos,c.req,c.src,`<span class="chip ${stageChip[c.stage]}">${c.stage}</span>`]))}</div>`;
+ },
+};
+
+/* ---------- App tổng: phần quản lý hub ---------- */
+const TABS=['Nhân sự','Ra / Vào','Thuyên chuyển','Thăng tiến','FFM','Yêu cầu tuyển','Phỏng vấn'];
+DCS.forEach(x=>Object.assign(x,{sub:x.slug,on:true,site:x.name.replace('DC Retail ','Kho '),tabs:[...TABS],
+  viewers:[`quanly.${x.code.toLowerCase()}@example.com`,`hr.${x.code.toLowerCase()}@example.com`]}));
+const clean=v=>String(v||'').replace(/[<>"&]/g,'').trim();
+const iso=t=>new Date(t).toISOString().slice(0,10);
+let appMode='admin', adminView='Quản lý DC Hub', adc=DCS[0].slug, flash=null, journal=[];
+const ffmNow=x=>{const data=ALL[x.slug];return ratio(headAt(data.emps,TODAY),data.positions.reduce((a,p)=>a+p.ap,0));};
+const opt=(list,cur)=>list.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('');
+const dcPick=()=>`<label class="fl"><span>DC</span><select data-adc>${opt(DCS.map(x=>[x.slug,x.name]),adc)}</select></label>`;
+const journalCard=()=>`<div class="card"><h2>Vừa ghi trong lần xem này <span class="kd">Tải lại trang là về dữ liệu ban đầu</span></h2>${table(['Loại','Họ tên','Nội dung','Ảnh hưởng FFM',''],journal.map(j=>[j.type,j.name,j.text,j.effect,`<a href="#" data-open="${j.slug}" data-tab="${j.tab}">Xem trên hub →</a>`]))}</div>`;
+
+const ADMIN={
+ 'Quản lý DC Hub'(){
+  const x=DCS.find(o=>o.slug===adc);
+  return `<div class="card"><h2>Danh sách hub</h2>${table(['DC','Tên miền','Kho gắn','Đang làm','FFM','Người xem','Trạng thái',''],DCS.map(o=>[o.name,o.sub+'.'+DOMAIN,o.site,headAt(ALL[o.slug].emps,TODAY),pill(ffmNow(o)),o.viewers.length,
+     o.on?'<span class="chip g">Đang bật</span>':'<span class="chip x">Đang tắt</span>',`<a href="#" data-cfg="${o.slug}">Cấu hình</a> · <a href="#" data-open="${o.slug}">Mở hub →</a>`]),[3,5])}</div>
+  <form class="card" data-act="config"><h2>Cấu hình: ${x.name}</h2>
+   <div class="form">${dcPick()}<label class="fl"><span>Tên miền con</span><input name="sub" value="${x.sub}" size="22"></label><label class="fl"><span>Kho gắn (theo tab FFM)</span><input name="site" value="${x.site}" size="22"></label>
+    <label class="fl"><span>Trạng thái</span><select name="on">${opt([['1','Đang bật'],['0','Đang tắt']],x.on?'1':'0')}</select></label></div>
+   <h2 style="margin-top:16px">DC được thấy mục nào</h2><div class="checks">${TABS.map(t=>`<label><input type="checkbox" name="tab" value="${t}" ${x.tabs.includes(t)?'checked':''}> ${t}</label>`).join('')}</div>
+   <h2 style="margin-top:16px">Ai được đăng nhập xem hub này <span class="kd">Mỗi dòng một email</span></h2>
+   <textarea name="viewers" rows="4" style="width:100%;max-width:420px;font:inherit;padding:8px;border:1px solid #d5dbe6;border-radius:8px">${x.viewers.join('\n')}</textarea>
+   <div style="margin-top:12px"><button class="btn">Lưu cấu hình</button></div></form>`;
+ },
+ 'Nhân sự theo DC'(){
+  const data=ALL[adc], list=people(data).slice().sort((a,b)=>b.start-a.start);
+  return `<form class="card" data-act="hire"><h2>Thêm nhân viên mới nhận việc</h2><div class="form">${dcPick()}
+     <label class="fl"><span>Họ tên</span><input name="name" required></label><label class="fl"><span>Vị trí</span><select name="pos">${opt(data.positions.map(p=>[p.name,p.name]),'Nhân viên Kho Pick/Pack')}</select></label>
+     <label class="fl"><span>Ngày vào</span><input type="date" name="date" value="${iso(TODAY)}" min="2026-07-01" max="${iso(TODAY)}" required></label><button class="btn">Thêm</button></div></form>
+   ${journalCard()}
+   <div class="card"><h2>Danh sách nhân sự <span class="kd">${list.length} hồ sơ</span></h2>${table(['Mã NV','Họ tên','Vị trí','Ngày vào','Trạng thái'],list.map(e=>[e.code,e.name,e.pos,fmt(e.joined||e.start),status(e)]))}</div>`;
+ },
+ 'Biến động nhân sự'(){
+  const act=ALL[adc].emps.filter(e=>!e.end).sort((a,b)=>a.code.localeCompare(b.code));
+  const who=`<label class="fl"><span>Nhân viên</span><select name="code" required><option value="">— Chọn người —</option>${act.map(e=>`<option value="${e.code}">${e.code} · ${e.name} · ${e.pos}</option>`).join('')}</select></label>`;
+  const date=`<label class="fl"><span>Ngày hiệu lực</span><input type="date" name="date" value="${iso(TODAY)}" min="2026-07-01" max="${iso(TODAY)}" required></label>`;
+  return `<form class="card" data-act="move"><h2>Ghi thuyên chuyển</h2><div class="form">${dcPick()}${who}<label class="fl"><span>Sang DC</span><select name="to">${opt(DCS.filter(o=>o.slug!==adc).map(o=>[o.slug,o.name]),'')}</select></label>${date}<button class="btn">Ghi thuyên chuyển</button></div>
+     <div class="kd" style="margin-top:8px">Ghi một lần: DC đi trừ người, DC đến cộng người, FFM hai bên tự tính lại.</div></form>
+   <form class="card" data-act="promo"><h2>Ghi thăng tiến</h2><div class="form">${dcPick()}${who}<label class="fl"><span>Vị trí mới</span><select name="pos">${opt(Object.keys(LADDER).map(p=>[p,p+' ('+RANK[p]+')']),'Chuyên viên Điều phối Kho vận')}</select></label>${date}<button class="btn">Ghi thăng tiến</button></div>
+     <div class="kd" style="margin-top:8px">Đổi vị trí trong cùng DC: tổng quân số giữ nguyên, FFM của hai vị trí tự tính lại.</div></form>
+   <form class="card" data-act="quit"><h2>Ghi nghỉ việc</h2><div class="form">${dcPick()}${who}<label class="fl"><span>Lý do</span><select name="reason">${opt(REASON.map(r=>[r,r]),'')}</select></label>${date}<button class="btn">Ghi nghỉ việc</button></div></form>
+   ${journalCard()}`;
+ },
+};
+
+const ACTIONS={
+ config(f){
+  const x=DCS.find(o=>o.slug===adc), sub=clean(f.get('sub')).toLowerCase();
+  if(!/^[a-z0-9-]+$/.test(sub)) throw 'Tên miền con chỉ gồm chữ thường không dấu, số và dấu gạch ngang.';
+  if(DCS.some(o=>o!==x&&o.sub===sub)) throw 'Tên miền con này đã dùng cho DC khác.';
+  Object.assign(x,{sub,site:clean(f.get('site')),on:f.get('on')==='1',tabs:f.getAll('tab'),viewers:f.get('viewers').split('\n').map(clean).filter(Boolean)});
+  return `Đã lưu cấu hình ${x.name}.`;
+ },
+ hire(f){
+  const x=DCS.find(o=>o.slug===adc), data=ALL[adc], name=clean(f.get('name')), t=Date.parse(f.get('date'));
+  if(!name) throw 'Chưa nhập họ tên.';
+  const before=ffmNow(x), code=x.code+String(9000+journal.length+1);
+  data.emps.push({code,name,pos:f.get('pos'),start:t,end:null,reason:''});
+  journal.unshift({type:'Vào mới',name,text:`${x.name}, từ ${fmt(t)}`,effect:`${before}% → ${ffmNow(x)}%`,slug:adc,tab:'Nhân sự'});
+  return `Đã thêm ${name} (${code}) vào ${x.name}.`;
+ },
+ request(f){
+  const x=DCS.find(o=>o.slug===f.get('dc')), list=ALL[x.slug].reqs, qty=Number(f.get('hc')), open=Date.parse(f.get('date')), need=f.get('need')?Date.parse(f.get('need')):null;
+  if(!(Number.isInteger(qty)&&qty>=1&&qty<=500)) throw 'Số người cần tuyển phải từ 1 đến 500.';
+  if(!open) throw 'Chưa chọn ngày yêu cầu.';
+  if(need&&need<open) throw 'Hạn cần có người không được trước ngày yêu cầu.';
+  const code=`YC-${x.code}-${String(list.length+1).padStart(3,'0')}`;
+  list.push({code,pos:f.get('pos'),qty,open,need,created:TODAY+list.length,state:f.get('state'),rank:clean(f.get('rank')),remarks:clean(f.get('remarks')),
+    by:appMode==='admin'?'TA':`Quản lý ${x.code}`});
+  return `Đã tạo yêu cầu ${code}: ${qty} ${f.get('pos')} cho ${x.name}.`;
+ },
+ move(f){ return leave(f,true); },
+ promo(f){
+  const x=DCS.find(o=>o.slug===adc), data=ALL[adc], e=data.emps.find(o=>o.code===f.get('code')&&!o.end), to=f.get('pos'), t=Date.parse(f.get('date'));
+  if(!e) throw 'Chưa chọn nhân viên.';
+  if(!((RANK[to]||'6A')<(RANK[e.pos]||'6A'))) throw `Vị trí mới phải cao hơn vị trí hiện tại (${e.pos}, rank ${RANK[e.pos]||'6A'}).`;
+  if(!(t>=e.start)) throw `Ngày hiệu lực phải từ ${fmt(e.start)} trở đi.`;
+  const from=e.pos, n=p=>headAt(data.emps.filter(o=>o.pos===p),TODAY), a=n(from), b=n(to);
+  e.end=t; e.toPos=to;
+  data.emps.push({code:e.code,name:e.name,pos:to,start:t,end:null,reason:'',fromPos:from,joined:e.joined||e.start});
+  journal.unshift({type:'Thăng tiến',name:e.name,text:`${from} → ${to}, ${fmt(t)}`,effect:`${from}: ${a} → ${n(from)} · ${to}: ${b} → ${n(to)} người`,slug:x.slug,tab:'Thăng tiến'});
+  return `Đã ghi thăng tiến cho ${e.name} lên ${to}.`;
+ },
+ quit(f){ return leave(f,false); },
+};
+function leave(f,isMove){
+  const A=DCS.find(o=>o.slug===adc), e=ALL[adc].emps.find(o=>o.code===f.get('code')&&!o.end), t=Date.parse(f.get('date'));
+  if(!e) throw 'Chưa chọn nhân viên.';
+  if(!(t>=e.start)) throw `Ngày hiệu lực phải từ ngày vào (${fmt(e.start)}) trở đi.`;
+  const B=isMove?DCS.find(o=>o.slug===f.get('to')):null, a0=ffmNow(A), b0=B&&ffmNow(B);
+  e.end=t;
+  if(B){ e.toDc=B.name; e.reason=''; ALL[B.slug].emps.push({code:e.code,name:e.name,pos:e.pos,start:t,end:null,reason:'',fromDc:A.name}); }
+  else e.reason=f.get('reason');
+  journal.unshift({type:B?'Thuyên chuyển':'Nghỉ việc',name:e.name,text:B?`${A.name} → ${B.name}, ${fmt(t)}`:`${A.name}, ${e.reason}, ${fmt(t)}`,
+    effect:`${A.code}: ${a0}% → ${ffmNow(A)}%`+(B?` · ${B.code}: ${b0}% → ${ffmNow(B)}%`:''),slug:adc,tab:B?'Thuyên chuyển':'Ra / Vào'});
+  return B?`Đã chuyển ${e.name} sang ${B.name}.`:`Đã ghi nghỉ việc cho ${e.name}.`;
+}
+
+/* ---------- Khung trang ---------- */
+const ICONS=__ICONS__;
+const icon_=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg>`;
+const APP_NAV=[
+ ['Tuyển dụng',[['Tổng quan','layout-dashboard'],['Ứng viên','users'],['Công việc','list-todo'],['Lịch','calendar-days'],['Theo dõi WD','clipboard-check'],['Chỉ tiêu','target'],['Yêu cầu tuyển dụng','briefcase-business'],['Hồ sơ nhân sự','clipboard-list']]],
+ ['Vận hành',[['Interview Flow','workflow'],['Hiring Operation','building-2'],['Mã ghế','armchair'],['Chốt OB / CnB','clipboard-list']]],
+ ['Tiền thưởng và CTV',[['Bonus','gift'],['CTV','handshake']]],
+ ['Báo cáo',[['Báo cáo','chart-column'],['FFM','trending-up']]],
+ ['Cài đặt',[['Nhập Excel','file-spreadsheet'],['Drop-list','list-filter'],['Không tuyển lại','shield-alert'],['Nhật ký','history'],['Tài khoản','shield-check']]],
+ ['Hỗ trợ',[['Hướng dẫn','book-open'],['Help / Góp ý','life-buoy']]],
+];
+const ADMIN_ICON={'Quản lý DC Hub':'building-2','Nhân sự theo DC':'users','Biến động nhân sự':'arrow-left-right'};
+const HUB_ICON={'Tổng quan':'layout-dashboard','Nhân sự':'users','Ra / Vào':'arrow-up-down','Thuyên chuyển':'arrow-left-right','Thăng tiến':'award','FFM':'trending-up','Yêu cầu tuyển':'briefcase-business','Phỏng vấn':'calendar-days'};
+const DESC={'Quản lý DC Hub':'Khai báo hub của từng DC: tên miền, kho gắn, mục được xem và người được xem.','Nhân sự theo DC':'Danh sách nhân viên của từng DC và người mới nhận việc.','Biến động nhân sự':'Thuyên chuyển, thăng tiến, nghỉ việc: ghi một lần, FFM và hub tự cập nhật.'};
+let opened={}, other='';
+const $=id=>document.getElementById(id);
+const blank={mode:'week',q:'',status:'',pos:'',stage:'',req:'',dir:'',period:'',io:''};
+let state={...blank}, view='Tổng quan', data, dc;
+// Chạy trên tên miền thật thì DC lấy từ tên miền con; mở file thì lấy từ ?dc= hoặc ô chọn.
+const wanted=new URLSearchParams(location.search).get('dc')||location.hostname.split('.')[0];
+function load(slug){
+  dc=DCS.find(x=>x.slug===slug||x.sub===slug)||DCS[0]; data=ALL[dc.slug]; state={...blank}; render();
+}
+function render(){
+  const admin=appMode==='admin';
+  const views=admin?Object.keys(ADMIN):Object.keys(VIEWS).filter(v=>v==='Tổng quan'||dc.tabs.includes(v));
+  if(!admin&&!views.includes(view)) view='Tổng quan';
+  const cur=admin?(other||adminView):view;
+  // Menu app tổng: đúng các nhóm của app, thêm nhóm "DC Hub" cho phần mới.
+  const groups=admin?[...APP_NAV.slice(0,4),['DC Hub',Object.keys(ADMIN).map(v=>[v,ADMIN_ICON[v]])],...APP_NAV.slice(4)]
+    :[['DC Hub',views.map(v=>[v,HUB_ICON[v]])]];
+  $('nav').innerHTML=groups.map(([g,items])=>{const open=opened[g]??items.some(i=>i[0]===cur);
+    return `<button class="grp ${open?'':'shut'}" data-grp="${g}"><span>${g}</span>${icon_('chevron-down')}</button>`+(open?items.map(([v,i])=>`<button class="it ${v===cur?'on':''}" data-view="${v}">${icon_(i)}<span>${v}</span></button>`).join(''):'');}).join('');
+  const title=admin?cur:(cur==='Tổng quan'?dc.name:cur);
+  const desc=admin?(DESC[cur]||(cur==='Yêu cầu tuyển dụng'?'Yêu cầu do TA nhập hoặc DC gửi từ hub.':'')):`${dc.name} · số liệu đến thứ Hai 14/12/2026`;
+  $('brandsub').textContent=admin?'Quản lý tuyển dụng':dc.name;
+  $('crumb').innerHTML=`<i>Trang chủ</i> / ${cur}`;
+  $('who').innerHTML=admin?'<div>Tài khoản demo</div><div>Vai trò: ADMIN</div>':`<div>Quản lý ${dc.code}</div><div>Vai trò: XEM HUB</div>`;
+  $('acct').innerHTML=admin?'<b>T</b><span>ta.demo</span>':`<b>Q</b><span>quanly.${dc.code.toLowerCase()}</span>`;
+  document.title=(admin?cur:dc.name)+' · THE SUPRA (demo)';
+  $('url').textContent=admin?'🔒 App tổng (TA Tracker)':`🔒 ${dc.sub}.${DOMAIN}`;
+  $('dcbox').style.display=admin?'none':''; $('dc').value=dc.slug;
+  document.querySelectorAll('[data-app]').forEach(b=>b.className=b.dataset.app===appMode?'on':'');
+  const note=flash?`<div class="${flash.ok?'ok':'err'}">${flash.text}</div>`:'';
+  heroKpis='';
+  const body=admin?(other==='Yêu cầu tuyển dụng'?allRequests():other?'<div class="card">Màn này đã có sẵn trong app, demo không dựng lại. Phần mới nằm ở nhóm <b>DC Hub</b>.</div>':ADMIN[adminView]())
+    :dc.on?VIEWS[view]():'<div class="card">Hub này đang tắt. Liên hệ đội TA để mở lại.</div>';
+  $('main').innerHTML=`<section class="hero ${heroKpis?'filled':''}"><h2>${title}</h2><p>${desc}</p>${heroKpis?`<div class="kpis">${heroKpis}</div>`:''}</section>`+note+body;
+  $('tip').style.display='none';
+}
+$('dc').innerHTML=DCS.map(x=>`<option value="${x.slug}">${x.name}</option>`).join('');
+$('dc').onchange=e=>load(e.target.value);
+document.addEventListener('click',e=>{
+  if(e.target.closest('#burger')){$('side').classList.toggle('open');return;}
+  if(e.target.closest('[data-new]')){flash=null;return openRequest();}
+  if(e.target.closest('[data-close]')){$('dlg').close();return;}
+  const t=e.target.closest('[data-grp],[data-view],[data-set],[data-req],[data-app],[data-open],[data-cfg]'); if(!t) return;
+  e.preventDefault(); flash=null;
+  if(t.dataset.grp){opened[t.dataset.grp]=t.classList.contains('shut');return render();}
+  if(t.dataset.view) $('side').classList.remove('open');
+  if(t.dataset.app||t.dataset.open||t.dataset.cfg) other='';
+  if(t.dataset.app) appMode=t.dataset.app;
+  else if(t.dataset.open){appMode='hub';view=t.dataset.tab||'Tổng quan';return load(t.dataset.open);}
+  else if(t.dataset.cfg) adc=t.dataset.cfg;
+  else if(t.dataset.view&&appMode==='admin'){if(ADMIN[t.dataset.view]){adminView=t.dataset.view;other='';}else other=t.dataset.view;}
+  else if(t.dataset.view){view=t.dataset.view;state={...blank,mode:state.mode};}
+  else if(t.dataset.set){state[t.dataset.set]=t.dataset.v;state.period='';}
+  else {view='Phỏng vấn';state={...blank,mode:state.mode,req:t.dataset.req};}
+  render();
+});
+document.addEventListener('input',e=>{
+  const k=e.target.dataset.f; if(!k) return;
+  state[k]=e.target.value; render();
+  if(k==='q'){const i=$('q');i.focus();i.setSelectionRange(i.value.length,i.value.length);}
+});
+document.addEventListener('change',e=>{
+  if(e.target.dataset.adc===undefined) return;
+  adc=e.target.value; flash=null; render();
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  const act=e.target.dataset.act;
+  try{flash={ok:true,text:ACTIONS[act](new FormData(e.target))};}
+  catch(err){
+    if(act==='request'){$('rq-err').textContent=String(err);$('rq-err').style.display='';return;}
+    flash={ok:false,text:String(err)};
+  }
+  if(act==='request') $('dlg').close();
+  render(); scrollTo(0,0);
+});
+document.addEventListener('change',e=>{ if(e.target.id==='rq-pos') $('rq-rank').value=RANK[e.target.value]||'6A'; });
+document.addEventListener('mousemove',e=>{
+  const tip=$('tip'),t=e.target.dataset&&e.target.dataset.tip;
+  if(!t){tip.style.display='none';return;}
+  tip.textContent=t;tip.style.display='block';
+  tip.style.left=Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+12)+'px';
+});
+// Mở từ tên miền con hoặc ?dc= thì vào thẳng hub của DC đó.
+if(DCS.some(x=>x.slug===wanted)) appMode='hub';
+load(wanted);
+__LANG__
+</script>
+</body>
+</html>

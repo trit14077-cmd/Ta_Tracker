@@ -1,0 +1,51 @@
+// DC Hub (0080): đọc bảng dc_hubs / dc_staff, ghi qua RPC. Chỉ admin.
+import { ApiError } from './candidateService.ts';
+import type { DcHub, DcHubInput, DcMoveKind, DcStaff, DcStaffRow } from '../../../shared/dcHub.ts';
+import { supabase } from '../lib/supabase.ts';
+
+const DETAIL: Record<string, string> = {
+  duplicate_hub: 'Mã DC hoặc tên miền con đã dùng cho DC khác.',
+  date: 'Ngày hiệu lực phải từ ngày vào trở đi và không ở tương lai.',
+  reason: 'Chưa chọn lý do nghỉ.',
+  to_hub: 'Chọn DC chuyển đến khác DC hiện tại.',
+  position: 'Vị trí mới phải khác vị trí hiện tại.',
+  not_latest: 'Chỉ hoàn tác được thao tác gần nhất của người này.',
+};
+
+function dbError(e: { code?: string; message: string; details?: string | null }): ApiError {
+  const detail = e.details ?? '';
+  if (e.code === 'PT403' || e.code === '42501') return new ApiError('Chỉ Admin được dùng DC Hub.', 403, 'FORBIDDEN');
+  if (e.code === 'PGRST202' || e.code === '42P01' || e.code === 'PGRST205') return new ApiError('Máy chủ chưa áp migration 0080 (DC Hub).', 500, 'MISSING_MIGRATION');
+  if (detail.startsWith('exists:')) return new ApiError('Mã NV đang làm việc hoặc trùng thời gian đã có: ' + detail.slice(7), 422, 'INVALID_INPUT');
+  if (detail.startsWith('row:')) return new ApiError('Dữ liệu chưa hợp lệ ở dòng ' + detail.slice(4) + '.', 422, 'INVALID_INPUT');
+  if (DETAIL[detail]) return new ApiError(DETAIL[detail], 422, 'INVALID_INPUT');
+  return new ApiError(e.message, 500, 'DB_ERROR');
+}
+
+async function all<T>(table: 'dc_hubs' | 'dc_staff'): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from(table).select('*').order('id').range(from, from + 999);
+    if (error) throw dbError(error);
+    out.push(...(data as T[]));
+    if (data.length < 1000) return out;
+  }
+}
+
+async function rpc(name: string, args: Record<string, unknown>): Promise<unknown> {
+  const { data, error } = await supabase.rpc(name, args);
+  if (error) throw dbError(error);
+  return data;
+}
+
+export const dcHubService = {
+  async load(): Promise<{ hubs: DcHub[]; staff: DcStaff[] }> {
+    const [hubs, staff] = await Promise.all([all<DcHub>('dc_hubs'), all<DcStaff>('dc_staff')]);
+    return { hubs, staff };
+  },
+  saveHub: (h: DcHubInput) => rpc('dc_hub_save', { p: h }),
+  addStaff: (hubId: number, rows: DcStaffRow[]) => rpc('dc_staff_add', { p_hub: hubId, p_rows: rows }),
+  move: (p: { id: number; kind: DcMoveKind; date: string; reason?: string; to_hub?: number; position?: string; rank?: string }) =>
+    rpc('dc_staff_move', { p }),
+  undo: (id: number) => rpc('dc_staff_undo', { p_id: id }),
+};
