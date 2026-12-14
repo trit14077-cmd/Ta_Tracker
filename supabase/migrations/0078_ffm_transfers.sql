@@ -117,6 +117,8 @@ begin
    where year = old.year and to_dept = old.dept and to_region = old.region and to_site = old.site and to_position = old."position";
   return new;
 end $$;
+-- Hàm trigger, không ai cần gọi trực tiếp.
+revoke all on function app.ffm_transfers_follow_rename() from public, anon, authenticated;
 
 create trigger ffm_positions_rename_transfers
 after update of dept, region, site, "position" on public.ffm_positions
