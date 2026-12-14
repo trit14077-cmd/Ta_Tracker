@@ -2,7 +2,7 @@
 // Nhập từ sheet qua RPC ffm_import (chỉ admin).
 import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
-import type { FfmMonthly, FfmPosition } from '../../../shared/ffm.ts';
+import type { FfmMonthly, FfmMonthlyDc, FfmPosition, FfmWeeklyDc } from '../../../shared/ffm.ts';
 import type { FfmPatch } from '../../../shared/ffmEdit.ts';
 
 function dbError(error: { code?: string } | null, fallback: string): ApiError {
@@ -19,26 +19,49 @@ export const ffmService = {
     return [...new Set((data || []).map((r: { year: number }) => r.year))].sort((a, b) => b - a);
   },
 
-  async load(year: number): Promise<{ positions: FfmPosition[]; monthly: FfmMonthly[] }> {
-    const [pos, mon] = await Promise.all([
-      supabase.from('ffm_positions').select('id,dept,region,site,position,pic,rank,ap,weeks').eq('year', year).limit(5000),
+  async load(year: number): Promise<{ positions: FfmPosition[]; monthly: FfmMonthly[]; monthlyDc: FfmMonthlyDc[]; weeklyDc: FfmWeeklyDc[] }> {
+    const [pos, mon, dc, wk] = await Promise.all([
+      supabase.from('ffm_positions').select('id,dept,region,site,position,pic,rank,ap,weeks').eq('year', year).order('id').limit(5000),
       supabase.from('ffm_monthly').select('month,dept,region,ap,request,actual,ffm_rq').eq('year', year).limit(5000),
+      supabase.from('ffm_monthly_dc').select('month,dept,region,dc,ap,request,actual,ffm_rq').eq('year', year).limit(10000),
+      supabase.from('ffm_weekly_dc').select('week,dept,region,dc,ord,ap,request,actual,ob,churn').eq('year', year).limit(10000),
     ]);
     if (pos.error) throw dbError(pos.error, 'Không tải được dữ liệu FFM.');
     if (mon.error) throw dbError(mon.error, 'Không tải được dữ liệu FFM theo tháng.');
+    // Bảng theo DC (migration 0076, 0077) có thể chưa có trên máy chủ cũ: lỗi thì coi như chưa có số.
     return {
+      weeklyDc: wk.error ? [] : ((wk.data || []) as unknown as FfmWeeklyDc[]),
+      monthlyDc: dc.error ? [] : ((dc.data || []) as unknown as FfmMonthlyDc[]),
       positions: (pos.data || []) as unknown as FfmPosition[],
       monthly: (mon.data || []) as unknown as FfmMonthly[],
     };
   },
 
-  /** Nạp dữ liệu từ sheet. replace = true: xóa cả năm rồi nạp lại. Trả về số vị trí đã ghi. */
-  async importYear(year: number, positions: FfmPosition[], monthly: FfmMonthly[], replace: boolean): Promise<number> {
-    const { data, error } = await supabase.rpc('ffm_import', {
-      p_year: year, p_positions: positions, p_monthly: monthly, p_replace: replace,
-    });
-    if (error) throw dbError(error, 'Không nhập được dữ liệu FFM.');
-    return Number(data ?? 0);
+  /**
+   * Nạp dữ liệu từ sheet. replace = true: xóa số cũ của năm rồi nạp lại. Trả về số vị trí đã ghi.
+   * Chỉ dán tab FFM_summary thì không gọi ffm_import, số tab FFM và rpv2 giữ nguyên.
+   */
+  async importYear(
+    year: number, positions: FfmPosition[], monthly: FfmMonthly[], replace: boolean,
+    monthlyDc: FfmMonthlyDc[] = [], weeklyDc: FfmWeeklyDc[] = [],
+  ): Promise<number> {
+    let count = 0;
+    if (positions.length || monthly.length) {
+      const { data, error } = await supabase.rpc('ffm_import', {
+        p_year: year, p_positions: positions, p_monthly: monthly, p_replace: replace,
+      });
+      if (error) throw dbError(error, 'Không nhập được dữ liệu FFM.');
+      count = Number(data ?? 0);
+    }
+    if (monthlyDc.length) {
+      const r = await supabase.rpc('ffm_monthly_dc_import', { p_year: year, p_rows: monthlyDc, p_replace: replace });
+      if (r.error) throw dbError(r.error, 'Đã nhập FFM nhưng chưa nhập được số RPV2 theo DC.');
+    }
+    if (weeklyDc.length) {
+      const r = await supabase.rpc('ffm_weekly_dc_import', { p_year: year, p_rows: weeklyDc, p_replace: replace });
+      if (r.error) throw dbError(r.error, 'Chưa nhập được số Cool Chain và Head Office.');
+    }
+    return count;
   },
 
   /** Sửa một vị trí (admin): trường cấp vị trí và/hoặc số liệu theo tuần. */

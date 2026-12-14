@@ -1,6 +1,6 @@
 // FFM Summary kiểu Sheet "FFM_summary": nhóm Dept → Region (→ Site/DC), có dòng tổng theo Dept và tổng toàn quốc,
 // mỗi tuần một cụm cột (Request, Actual, OB, Churn, GAP, FFM/AP, FFM/RQ).
-import { totalsForWeek, type FfmFilter, type FfmMonthly, type FfmPosition, type FfmTotals } from './ffm.ts';
+import { totalsForWeek, type FfmFilter, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmTotals } from './ffm.ts';
 
 export interface SummaryRow {
   kind: 'region' | 'site' | 'dept' | 'grand';
@@ -20,6 +20,44 @@ function mk(kind: SummaryRow['kind'], list: FfmPosition[], weeks: string[], dept
   for (const w of weeks) byWeek[w] = totalsForWeek(list, w);
   return { kind, dept, region, site, label, ap: sumAp(list), byWeek };
 }
+
+// ---- Thứ tự và nhãn giống Sheet ----
+const DEPT_ORDER = ['Ambient FMCG', 'Ambient Retail', 'Cool Chain', 'Head Office'];
+const REGION_ORDER = ['North', 'South', 'Central'];
+const REGION_EN: Record<string, string> = { 'Miền Bắc': 'North', 'Miền Nam': 'South', 'Miền Trung': 'Central' };
+
+/** Tab FFM ghi "Miền Bắc", tab rpv2 ghi "North": đưa về một cách viết (như dòng "Total North" trên Sheet). */
+export const regionEn = (region: string) => REGION_EN[region] ?? region;
+
+const rank = (list: string[], v: string) => {
+  const i = list.indexOf(v);
+  return i < 0 ? list.length : i;
+};
+
+type DeptRegion = { dept: string; region: string };
+const deptRank = (a: DeptRegion, b: DeptRegion) => rank(DEPT_ORDER, a.dept) - rank(DEPT_ORDER, b.dept);
+const regionRank = (a: DeptRegion, b: DeptRegion) => rank(REGION_ORDER, regionEn(a.region)) - rank(REGION_ORDER, regionEn(b.region));
+
+/** So theo Dept rồi tới vùng, đúng thứ tự trên Sheet. Giá trị lạ xếp cuối, vẫn gom theo tên. */
+export const byDeptRegion = (a: DeptRegion, b: DeptRegion) =>
+  deptRank(a, b) || a.dept.localeCompare(b.dept, 'vi') || regionRank(a, b) || a.region.localeCompare(b.region, 'vi');
+
+/** Như trên nhưng giá trị lạ giữ nguyên thứ tự đưa vào (dùng cho bảng đã tự gom nhóm). */
+const bySheetRank = (a: DeptRegion, b: DeptRegion) => deptRank(a, b) || regionRank(a, b);
+
+/** Ngày thứ Hai và Chủ nhật (dd/mm) của tuần ISO, như ô "From ... To ..." trên Sheet. */
+export function isoWeekRange(year: number, week: number): { from: string; to: string } {
+  const jan4 = Date.UTC(year, 0, 4); // 04/01 luôn thuộc tuần 1
+  const monday = jan4 + ((week - 1) * 7 - ((new Date(jan4).getUTCDay() + 6) % 7)) * 86400000;
+  const dm = (t: number) => {
+    const d = new Date(t);
+    return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  };
+  return { from: dm(monday), to: dm(monday + 6 * 86400000) };
+}
+
+const sameFilter = (m: { dept: string; region: string }, f: FfmFilter) =>
+  (!f.dept || m.dept === f.dept) && (!f.region || regionEn(m.region) === regionEn(f.region));
 
 /** Giữ thứ tự xuất hiện đầu tiên của từng giá trị. */
 function groupBy<T>(items: T[], key: (t: T) => string): Map<string, T[]> {
@@ -74,7 +112,7 @@ const cellOf = (list: FfmMonthly[]): MonthCell => {
 };
 
 export function buildMonthly(monthly: FfmMonthly[], filter: FfmFilter = {}): { months: number[]; rows: MonthlyRow[] } {
-  const kept = monthly.filter((m) => (!filter.dept || m.dept === filter.dept) && (!filter.region || m.region === filter.region));
+  const kept = monthly.filter((m) => sameFilter(m, filter)).sort(bySheetRank);
   const months = [...new Set(kept.map((m) => m.month))].sort((a, b) => a - b);
   const apOf = (list: FfmMonthly[]) => {
     // AP là số cả năm của dept × region, lặp lại ở mọi tháng: lấy một lần cho mỗi dept × region.
@@ -98,5 +136,46 @@ export function buildMonthly(monthly: FfmMonthly[], filter: FfmFilter = {}): { m
     rows.push({ kind: 'dept', dept, region: '', ap: apOf(dl), byMonth: byMonthOf(dl) });
   }
   if (kept.length) rows.push({ kind: 'grand', dept: '', region: '', ap: apOf(kept), byMonth: byMonthOf(kept) });
+  return { months, rows };
+}
+
+// ---- RPV2 theo từng DC: dept → vùng → DC, có dòng tổng vùng, tổng Dept và tổng toàn quốc ----
+export interface MonthlyDcRow {
+  kind: 'dc' | 'region' | 'dept' | 'grand';
+  dept: string;
+  region: string;
+  dc: string;
+  ap: number;
+  byMonth: Record<number, MonthCell>;
+}
+
+export function buildMonthlyDc(list: FfmMonthlyDc[], filter: FfmFilter = {}): { months: number[]; rows: MonthlyDcRow[] } {
+  const kept = list.filter((m) => sameFilter(m, filter)).sort((a, b) => bySheetRank(a, b) || a.dc.localeCompare(b.dc, 'vi'));
+  const months = [...new Set(kept.map((m) => m.month))].sort((a, b) => a - b);
+  // AP lặp lại ở mọi tháng: lấy một lần cho mỗi DC.
+  const apOf = (l: FfmMonthlyDc[]) => {
+    const seen = new Map<string, number>();
+    for (const m of l) if (!seen.has(`${m.dept}|${m.region}|${m.dc}`)) seen.set(`${m.dept}|${m.region}|${m.dc}`, m.ap ?? 0);
+    return [...seen.values()].reduce((s, v) => s + v, 0);
+  };
+  const byMonthOf = (l: FfmMonthlyDc[]) => Object.fromEntries(months.map((mo) => [mo, cellOf(l.filter((m) => m.month === mo))])) as Record<number, MonthCell>;
+  const rows: MonthlyDcRow[] = [];
+  for (const [dept, dl] of groupBy(kept, (m) => m.dept)) {
+    for (const [region, rl] of groupBy(dl, (m) => m.region)) {
+      for (const [dc, cl] of groupBy(rl, (m) => m.dc)) {
+        const byMonth: Record<number, MonthCell> = {};
+        for (const mo of months) {
+          const one = cl.find((m) => m.month === mo);
+          byMonth[mo] = one
+            ? { request: one.request, actual: one.actual, ffmRq: one.ffm_rq ?? (one.request && one.actual !== null ? one.actual / one.request : null) }
+            : { request: null, actual: null, ffmRq: null };
+        }
+        rows.push({ kind: 'dc', dept, region, dc, ap: apOf(cl), byMonth });
+      }
+      rows.push({ kind: 'region', dept, region, dc: '', ap: apOf(rl), byMonth: byMonthOf(rl) });
+    }
+    rows.push({ kind: 'dept', dept, region: '', dc: '', ap: apOf(dl), byMonth: byMonthOf(dl) });
+  }
+  if (kept.length) rows.push({ kind: 'grand', dept: '', region: '', dc: '', ap: apOf(kept), byMonth: byMonthOf(kept) });
   return { months, rows };
 }
