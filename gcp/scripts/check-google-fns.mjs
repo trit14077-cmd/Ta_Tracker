@@ -3,7 +3,7 @@
 // Mặc định CHỈ ĐỌC / chẩn đoán. Các bước có ghi phải bật bằng cờ riêng (xem dưới). Không in khóa, mật khẩu, tên file, nội dung hồ sơ.
 //
 // Biến môi trường (nhập vào terminal, KHÔNG dán vào chat):
-//   API_BASE=https://gcp-test.ta-tracker.pages.dev   (hoặc https://tracker.thesupra-masangroup.vn sau cutover)
+//   API_BASE=https://gcp-test.ta-tracker.pages.dev   (hoặc https://recruitment.thesupra-masangroup.vn sau cutover)
 //   ANON_KEY=<khóa anon công khai của bản đang thử>   TEST_USER=Admin   TEST_PASS=<mật khẩu>   (cần tài khoản Admin)
 // Chạy:  node scripts/check-google-fns.mjs [cờ]
 // Cờ (đều có GHI, chỉ bật khi hiểu rõ):
