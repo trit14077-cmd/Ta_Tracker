@@ -18,6 +18,8 @@ import { MobileShell } from './mobile/MobileShell.tsx';
 import { MOBILE_AUTO, NARROW_QUERY, UI_PREF_KEY, normalizePref, pickUi, prefFromSearch, type UiPref } from './mobile/mobileLogic.ts';
 import { authService, canEditPic, type UserProfile } from './services/authService.ts';
 import { configError } from './lib/supabase.ts';
+import { canSeeTab, SELECTABLE_TABS, staffKind } from './lib/navTabs.ts';
+import { setDownloadsBlocked } from './lib/downloadGuard.ts';
 import { UserAdminView } from './components/UserAdminView.tsx';
 import { CandidateTableView } from './components/CandidateTableView.tsx';
 import { OverviewDashboard } from './components/OverviewDashboard.tsx';
@@ -211,6 +213,14 @@ export default function App() {
   const [changingPass, setChangingPass] = useState<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  // Quyền xem tab (0083) và hạn chế tải file của Intern.
+  useEffect(() => {
+    if (!user) return;
+    setDownloadsBlocked(staffKind(user) === 'intern');
+    if (SELECTABLE_TABS.some((t) => t.id === activeTab) && !canSeeTab(user, activeTab)) {
+      setActiveTab((SELECTABLE_TABS.find((t) => canSeeTab(user, t.id))?.id ?? 'guide') as NavTab);
+    }
+  }, [user, activeTab]);
   // Thẻ số trên đầu trang (PageHero) do màn hình đang mở đưa lên qua useHeroKpis.
   const [heroKpis, setHeroKpis] = useState<HeroKpi[] | undefined>(undefined);
   // Chỗ trống trong đầu trang (vd. 6 thẻ bước tuyển màn Ứng viên đặt lên ảnh nền như Tổng quan).
@@ -424,7 +434,7 @@ export default function App() {
     { id: 'help', label: 'Help / Góp ý', icon: LifeBuoy },
   ];
   const navLabel = navItems.find((n) => n.id === activeTab)?.label ?? TITLES[activeTab];
-  const visibleNavItems = navItems.filter((item) => !item.adminOnly || user.role === 'admin' || (item.id === 'users' && Boolean(user.can_create_interns)));
+  const visibleNavItems = navItems.filter((item) => (!item.adminOnly || user.role === 'admin' || (item.id === 'users' && Boolean(user.can_create_interns))) && (item.adminOnly || canSeeTab(user, item.id)));
   // 5 nhóm theo mockup task 32 (menu gom nhóm, thay cho danh sách phẳng 17 mục).
   const NAV_GROUPS: { title: string; ids: NavTab[] }[] = [
     { title: 'Tuyển dụng', ids: ['overview', 'candidates', 'tasks', 'calendar', 'follow_wd', 'targets', 'hiring_requests', 'hr_profiles'] },

@@ -3,12 +3,14 @@
 export const EMAIL_DOMAIN = 'ta.supra.internal'; // D-05b: username -> email giả, người dùng không thấy
 export const PASSWORD_MIN = 8; // giữ như hệ cũ (Api.gs change-password)
 const USERNAME_RE = /^[A-Za-z0-9._-]{3,40}$/;
+const TAB_ID_RE = /^[a-z_]{1,30}$/;
 
 export type Role = 'admin' | 'pic';
 export type AdminRequest =
   | { op: 'create'; username: string; full_name: string; role: Role; pic_code: string | null; temp_password: string }
-  | { op: 'update'; id: string; role?: Role; pic_code?: string | null; active?: boolean; full_name?: string; can_view_all_targets?: boolean }
-  | { op: 'reset_password'; id: string; temp_password: string };
+  | { op: 'update'; id: string; role?: Role; pic_code?: string | null; active?: boolean; full_name?: string; can_view_all_targets?: boolean; allowed_tabs?: string[] | null }
+  | { op: 'reset_password'; id: string; temp_password: string }
+  | { op: 'delete'; id: string };
 
 export interface ApiError { status: number; code: string; message: string; fields?: Record<string, string> }
 export type Parsed = { ok: true; req: AdminRequest } | { ok: false; error: ApiError };
@@ -67,6 +69,12 @@ export function parseRequest(body: unknown): Parsed {
       if (typeof b.can_view_all_targets !== 'boolean') return bad({ can_view_all_targets: 'Phải là true/false.' });
       req.can_view_all_targets = b.can_view_all_targets;
     }
+    if ('allowed_tabs' in b) {
+      if (b.allowed_tabs === null) req.allowed_tabs = null;
+      else if (Array.isArray(b.allowed_tabs) && b.allowed_tabs.length <= 60 && b.allowed_tabs.every((t) => typeof t === 'string' && TAB_ID_RE.test(t))) {
+        req.allowed_tabs = [...new Set(b.allowed_tabs as string[])];
+      } else return bad({ allowed_tabs: 'Danh sách tab không hợp lệ.' });
+    }
     if (Object.keys(req).length === 2) return bad({ body: 'Không có thay đổi nào.' });
     return { ok: true, req };
   }
@@ -79,7 +87,13 @@ export function parseRequest(body: unknown): Parsed {
     return { ok: true, req: { op, id, temp_password: str(b.temp_password) } };
   }
 
-  return bad({ op: 'op phải là create, update hoặc reset_password.' }, 'INVALID_OP');
+  if (op === 'delete') {
+    const id = str(b.id);
+    if (!UUID_RE.test(id)) return bad({ id: 'Thiếu hoặc sai id tài khoản.' });
+    return { ok: true, req: { op, id } };
+  }
+
+  return bad({ op: 'op phải là create, update, reset_password hoặc delete.' }, 'INVALID_OP');
 }
 
 /** Sau khi áp thay đổi, tài khoản có hợp lệ không (TA phải có PIC – giống ràng buộc pic_requires_code ở DB). */
@@ -105,8 +119,9 @@ export function internManagerCheck(callerId: string, req: AdminRequest, targetCr
     return null;
   }
   if (targetCreatedBy !== callerId) return deny('Bạn chỉ được quản lý tài khoản Intern do chính bạn tạo.');
+  if (req.op === 'delete') return deny('Chỉ Admin được xóa tài khoản.');
   if (req.op === 'update') {
-    if ('role' in req || 'pic_code' in req || 'can_view_all_targets' in req) {
+    if ('role' in req || 'pic_code' in req || 'can_view_all_targets' in req || 'allowed_tabs' in req) {
       return deny('Bạn chỉ được khóa/mở khóa hoặc đổi tên tài khoản Intern.');
     }
   }
@@ -115,6 +130,9 @@ export function internManagerCheck(callerId: string, req: AdminRequest, targetCr
 
 /** Admin không được tự khóa / tự hạ quyền mình (tránh hệ thống mất Admin). */
 export function selfLockout(callerId: string, req: AdminRequest): ApiError | null {
+  if (req.op === 'delete' && req.id === callerId) {
+    return { status: 409, code: 'SELF_LOCKOUT', message: 'Không thể tự xóa tài khoản của chính mình.' };
+  }
   if (req.op !== 'update' || req.id !== callerId) return null;
   if (req.active === false || req.role === 'pic') {
     return { status: 409, code: 'SELF_LOCKOUT', message: 'Không thể tự khóa hoặc tự hạ quyền tài khoản Admin của chính mình.' };

@@ -2,9 +2,10 @@
 // Khác bản cũ: id là UUID (bỏ cột ID), thêm cột "Xem mọi target" (TARGET, G1), bỏ thông báo workspace (D-09),
 // không cho Admin tự khóa mình (server cũng chặn: SELF_LOCKOUT).
 import React, { useState, useEffect, useCallback } from 'react';
-import { Users, UserPlus, KeyRound, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Users, UserPlus, KeyRound, CheckCircle2, AlertTriangle, Trash2, LayoutList } from 'lucide-react';
 import { userAdminService } from '../services/userAdminService.ts';
 import type { UserProfile } from '../services/authService.ts';
+import { SELECTABLE_TABS, STAFF_LABEL, staffKind } from '../lib/navTabs.ts';
 
 interface UserAdminViewProps {
   currentUserId: string;
@@ -26,6 +27,8 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
 
   const [resetTarget, setResetTarget] = useState<{ id: string; username: string } | null>(null);
   const [newResetPass, setNewResetPass] = useState<string>('');
+  // Gắn quyền xem tab: all = thấy hết (allowed_tabs NULL), ngược lại chỉ các tab trong selected.
+  const [tabsTarget, setTabsTarget] = useState<{ id: string; username: string; all: boolean; selected: string[] } | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -93,6 +96,25 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
 
   const handleToggleTargets = (u: UserProfile) =>
     run(() => userAdminService.updateUser(u.id, { can_view_all_targets: !u.can_view_all_targets }), undefined, 'Không thể cập nhật quyền xem target.');
+
+  const handleDelete = (u: UserProfile) => {
+    if (!window.confirm(`Xóa hẳn tài khoản "${u.username}"? Không hoàn tác được. Hồ sơ ứng viên và lịch sử của tài khoản vẫn giữ nguyên.`)) return;
+    return run(() => userAdminService.deleteUser(u.id), `Đã xóa tài khoản "${u.username}".`, 'Không xóa được tài khoản.');
+  };
+
+  const openTabs = (u: UserProfile) =>
+    setTabsTarget({ id: u.id, username: u.username, all: !u.allowed_tabs, selected: u.allowed_tabs ?? SELECTABLE_TABS.map((t) => t.id) });
+
+  const handleSaveTabs = async () => {
+    if (!tabsTarget) return;
+    const t = tabsTarget;
+    const ok = await run(
+      () => userAdminService.updateUser(t.id, { allowed_tabs: t.all ? null : t.selected }),
+      `Đã lưu quyền xem tab cho "${t.username}". Họ tải lại trang là thấy.`,
+      'Không lưu được quyền xem tab.',
+    );
+    if (ok) setTabsTarget(null);
+  };
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -285,6 +307,42 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
         </div>
       )}
 
+      {tabsTarget && (
+        <div className="bg-sky-50 border border-sky-200 rounded-lg p-4 space-y-3">
+          <div className="text-xs text-sky-900 font-medium">
+            Tab được xem của <strong>{tabsTarget.username}</strong> (Admin luôn thấy hết; Hướng dẫn và Góp ý luôn hiện):
+          </div>
+          <label className="inline-flex items-center gap-1.5 text-xs cursor-pointer">
+            <input type="checkbox" checked={tabsTarget.all} onChange={(e) => setTabsTarget({ ...tabsTarget, all: e.target.checked })} />
+            <span>Thấy tất cả tab</span>
+          </label>
+          {!tabsTarget.all && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-1.5">
+              {SELECTABLE_TABS.map((t) => (
+                <label key={t.id} className="inline-flex items-center gap-1.5 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={tabsTarget.selected.includes(t.id)}
+                    onChange={(e) =>
+                      setTabsTarget({ ...tabsTarget, selected: e.target.checked ? [...tabsTarget.selected, t.id] : tabsTarget.selected.filter((x) => x !== t.id) })
+                    }
+                  />
+                  <span>{t.label}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <button type="button" disabled={busy} onClick={handleSaveTabs} className="px-3 py-1.5 text-xs font-semibold text-white bg-sky-700 rounded hover:bg-sky-800 disabled:opacity-50">
+              Lưu quyền xem
+            </button>
+            <button type="button" onClick={() => setTabsTarget(null)} className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded">
+              Hủy
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Users Table */}
       <div data-tour="usr-table" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
@@ -317,11 +375,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
                     </td>
                     <td className="py-2.5 px-4" data-no-i18n>{u.full_name}</td>
                     <td className="py-2.5 px-4 uppercase font-mono-tabular font-semibold">
-                      {u.role === 'admin' ? (
-                        <span className="text-blue-700">ADMIN</span>
-                      ) : (
-                        <span className="text-slate-700">PIC</span>
-                      )}
+                      <span className={u.role === 'admin' ? 'text-blue-700' : 'text-slate-700'}>{STAFF_LABEL[staffKind(u)]}</span>
                     </td>
                     <td className="py-2.5 px-4">
                       {limited ? (
@@ -375,6 +429,16 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
                         <KeyRound className="w-3 h-3" />
                         <span>Đặt lại MK</span>
                       </button>
+                      {!limited && u.role !== 'admin' && (
+                        <button
+                          type="button"
+                          onClick={() => openTabs(u)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-sky-800 bg-sky-50 rounded hover:bg-sky-100"
+                        >
+                          <LayoutList className="w-3 h-3" />
+                          <span>Quyền tab</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         disabled={busy || isSelf}
@@ -388,6 +452,17 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
                       >
                         {u.active ? 'Khóa TK' : 'Mở khóa'}
                       </button>
+                      {!limited && u.role !== 'admin' && !isSelf && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleDelete(u)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-white bg-red-600 rounded hover:bg-red-700 disabled:opacity-40"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Xóa TK</span>
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );

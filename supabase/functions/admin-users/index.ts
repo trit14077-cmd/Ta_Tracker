@@ -1,5 +1,5 @@
 // Edge Function admin-users (M3-2, API_SPEC §4.5). Admin đang hoạt động gọi được; TA quản lý nhóm chỉ trong phạm vi Intern (0032/0033).
-// POST {op:"create"|"update"|"reset_password", ...}. Dùng service role (secret có sẵn của Edge Function) để
+// POST {op:"create"|"update"|"reset_password"|"delete", ...}. Dùng service role (secret có sẵn của Edge Function) để
 // quản lý auth.users + profiles; người gọi được xác thực bằng JWT của chính họ.
 // Biến môi trường: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (Supabase cấp sẵn), ALLOWED_ORIGINS (danh sách, phân cách dấu phẩy).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
     if (roleErr) return fail(roleErr);
     if ('pic_code' in r && !(await picExists(pic))) return fail({ status: 422, code: 'VALIDATION_FAILED', message: 'PIC không có trong danh mục.' });
     const patch: Record<string, unknown> = {};
-    for (const k of ['role', 'pic_code', 'active', 'full_name', 'can_view_all_targets'] as const) if (k in r) patch[k] = (r as Record<string, unknown>)[k];
+    for (const k of ['role', 'pic_code', 'active', 'full_name', 'can_view_all_targets', 'allowed_tabs'] as const) if (k in r) patch[k] = (r as Record<string, unknown>)[k];
     const up = await admin.from('profiles').update(patch).eq('id', r.id);
     if (up.error) return fail({ status: 422, code: 'VALIDATION_FAILED', message: up.error.message });
     if ('active' in r && r.active !== target.active) {
@@ -163,6 +163,16 @@ Deno.serve(async (req) => {
     }
     await audit('USER_UPDATE', r.id);
     return json(200, { id: r.id, ...patch });
+  }
+
+  if (r.op === 'delete') {
+    if (target.role === 'admin') return fail({ status: 409, code: 'ADMIN_PROTECTED', message: 'Không xóa được tài khoản Admin. Hạ quyền trước nếu thật sự cần.' });
+    const del = await admin.auth.admin.deleteUser(r.id);
+    if (del.error) {
+      return fail({ status: 409, code: 'DELETE_BLOCKED', message: 'Tài khoản này còn dữ liệu gắn với nó nên chưa xóa được. Hãy bấm Khóa TK thay vì xóa.' });
+    }
+    await audit('USER_DELETE', r.id);
+    return json(200, { id: r.id, deleted: true });
   }
 
   // reset_password

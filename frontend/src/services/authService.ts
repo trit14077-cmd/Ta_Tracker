@@ -15,9 +15,11 @@ export interface UserProfile {
   managed_pics?: string[];
   /** Được tạo/quản lý tài khoản Intern (chỉ nhóm TA quản lý). */
   can_create_interns?: boolean;
+  /** Tab Admin cho phép xem (0083). NULL/thiếu = thấy hết. */
+  allowed_tabs?: string[] | null;
 }
 
-const PROFILE_COLS = 'id, username, full_name, role, pic_code, active, can_view_all_targets';
+const PROFILE_COLS = 'id, username, full_name, role, pic_code, active, can_view_all_targets, allowed_tabs';
 
 /** Có quyền sửa hồ sơ của PIC này không: Admin, PIC của chính mình, hoặc PIC được ủy quyền. */
 export function canEditPic(user: Pick<UserProfile, 'role' | 'pic_code' | 'managed_pics'>, pic: unknown): boolean {
