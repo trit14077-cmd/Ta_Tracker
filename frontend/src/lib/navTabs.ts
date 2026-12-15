@@ -1,5 +1,6 @@
 // Quyền xem tab (migration 0083) và hạn chế của Intern.
-import type { UserProfile } from '../services/authService.ts';
+// Không import authService: file này được test ở gốc repo, nơi chưa có kiểu của Vite và Supabase.
+interface TabUser { role: 'admin' | 'pic'; pic_code?: string | null; allowed_tabs?: string[] | null }
 
 /** Các tab Admin có thể tick cho TA/Intern. Tab chỉ dành cho Admin (Nhập Excel, DC Hub, Drop-list, Tài khoản, Không tuyển lại) không nằm ở đây. */
 export const SELECTABLE_TABS: { id: string; label: string }[] = [
@@ -26,12 +27,12 @@ export const SELECTABLE_TABS: { id: string; label: string }[] = [
 const INTERN_PIC_RE = /^Intern\d+-/;
 
 export type StaffKind = 'admin' | 'ta' | 'intern';
-export const staffKind = (u: Pick<UserProfile, 'role' | 'pic_code'>): StaffKind =>
+export const staffKind = (u: Pick<TabUser, 'role' | 'pic_code'>): StaffKind =>
   u.role === 'admin' ? 'admin' : INTERN_PIC_RE.test(u.pic_code ?? '') ? 'intern' : 'ta';
 export const STAFF_LABEL: Record<StaffKind, string> = { admin: 'Admin', ta: 'TA', intern: 'Intern' };
 
 /** Tab có được hiện cho tài khoản này không. Admin thấy hết; allowed_tabs rỗng/NULL = thấy hết như trước. Hướng dẫn và Góp ý luôn hiện. */
-export function canSeeTab(u: Pick<UserProfile, 'role' | 'allowed_tabs'>, id: string): boolean {
+export function canSeeTab(u: Pick<TabUser, 'role' | 'allowed_tabs'>, id: string): boolean {
   if (u.role === 'admin' || !u.allowed_tabs) return true;
   return id === 'guide' || id === 'help' || u.allowed_tabs.includes(id);
 }
