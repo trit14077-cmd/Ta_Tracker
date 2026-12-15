@@ -23,7 +23,8 @@ const ROW = {
   grand: 'bg-black text-white',
 };
 const HEAD = 'bg-[#073763] text-white font-bold text-left whitespace-nowrap';
-const CELL = 'px-2 py-1 text-xs whitespace-nowrap border-b border-r border-slate-200';
+// Sheet dùng Montserrat cỡ 10pt (≈13px); ô phần trăm ở dòng tổng cỡ 12pt (≈16px) đậm.
+const CELL = 'px-2 py-1 text-[13px] font-[Montserrat,sans-serif] whitespace-nowrap border-b border-r border-slate-200';
 
 export function FfmSheetTable({ title, cols, periods, subCols, rows, tailHead }: {
   title: string;
@@ -78,7 +79,7 @@ export function FfmSheetTable({ title, cols, periods, subCols, rows, tailHead }:
                 {r.periods.flatMap((cells, p) => cells.map((c, i) => (
                   // Ô phần trăm nền trắng, chữ màu theo ngưỡng, kể cả trên dòng tổng (giống Sheet).
                   <td key={`${p}-${i}`}
-                    className={`${CELL} ${c.tone ? `bg-white ${toneClass[c.tone]}` : bg} ${i === 0 ? 'border-l-4 border-l-white' : ''}`}>{c.text}</td>
+                    className={`${CELL} ${c.tone ? `bg-white ${toneClass[c.tone]}` : bg} ${c.tone && (r.kind === 'dept' || r.kind === 'grand') ? 'text-base font-bold' : ''} ${i === 0 ? 'border-l-4 border-l-white' : ''}`}>{c.text}</td>
                 )))}
                 {tailHead && <td className={`${CELL} ${bg} border-l-4 border-l-white`}>{r.tail}</td>}
               </tr>
