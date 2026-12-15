@@ -45,7 +45,6 @@ const FZ = [
   'sticky left-[560px] w-[60px] min-w-[60px] max-w-[60px]',
   'sticky left-[620px] w-[64px] min-w-[64px] max-w-[64px] border-r border-slate-300',
 ].map((c) => `${c} overflow-hidden text-ellipsis`);
-const sel = 'border border-slate-300 rounded px-2 py-1 text-xs bg-white';
 
 function allWeeksOf(positions: FfmPosition[]): string[] {
   const s = new Set<string>();
