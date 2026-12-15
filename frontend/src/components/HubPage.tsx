@@ -1,25 +1,23 @@
-// Trang hub của một DC (chỉ xem): nhân sự đang làm / đã nghỉ và biến động vào, rời DC.
+// Trang hub của một DC: nhân sự, ra / vào, thuyên chuyển, thăng tiến, FFM, yêu cầu tuyển (gửi được), phỏng vấn.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  DC_MOVE_LABELS, DC_STATUS_LABELS, hubStats, movementsOfHub, staffOfHub, statusOf,
+  DC_STATUS_LABELS, hubStats, staffOfHub, statusOf,
   type DcHubViewData, type DcStatus,
 } from '../../../shared/dcHub.ts';
 import { hubViewService } from '../services/hubViewService.ts';
-import { BTN, FIELD, FilterField, TH, subTab } from './ui.tsx';
+import { HubFfm } from './HubFfm.tsx';
+import { HubInOut, HubPromotions, HubTransfers } from './HubMoves.tsx';
+import { HubInterviews, HubRequests } from './HubRecruit.tsx';
+import { Boxes, card, Table, td, todayVn, viDate } from './HubTable.tsx';
+import { BTN, FIELD, FilterField, subTab } from './ui.tsx';
 
-const card = 'bg-white border border-slate-200 rounded-xl';
-const td = 'px-3 py-2 border-t border-slate-100';
-const todayVn = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-const viDate = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—');
-
-const Table: React.FC<{ head: string[]; empty: string; children: React.ReactNode[] }> = ({ head, empty, children }) => (
-  <div className={`${card} overflow-x-auto`}>
-    <table className="w-full text-xs">
-      <thead><tr>{head.map((h) => <th key={h} className={`${TH} px-3`}>{h}</th>)}</tr></thead>
-      <tbody>{children.length ? children : <tr><td className={`${td} text-slate-500`} colSpan={head.length}>{empty}</td></tr>}</tbody>
-    </table>
-  </div>
-);
+const TABS = [
+  ['staff', 'Nhân sự'], ['inout', 'Ra / Vào'], ['transfers', 'Thuyên chuyển'], ['promotions', 'Thăng tiến'],
+  ['ffm', 'FFM'], ['requests', 'Yêu cầu tuyển'], ['interviews', 'Phỏng vấn'],
+] as const;
+type Tab = (typeof TABS)[number][0];
+/** Các tab cần máy chủ đã áp 0082. */
+const NEEDS_0082: Tab[] = ['ffm', 'requests', 'interviews'];
 
 export const HubPage: React.FC = () => {
   const [state, setState] = useState<'loading' | 'login' | 'ready'>('loading');
@@ -28,7 +26,7 @@ export const HubPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<'staff' | 'moves'>('staff');
+  const [tab, setTab] = useState<Tab>('staff');
   const [status, setStatus] = useState<'' | DcStatus>('active');
 
   const load = useCallback(async () => {
@@ -83,9 +81,7 @@ export const HubPage: React.FC = () => {
 
   const hubId = data.hub.id;
   const stats = hubStats(data.staff, hubId, todayVn());
-  const hubName = (id: number) => data.hubs.find((h) => h.id === id)?.name ?? '';
   const staff = staffOfHub(data.staff, hubId).filter((s) => !status || statusOf(s) === status);
-  const moves = movementsOfHub(data.staff, hubId);
   const boxes: [string, number][] = [
     ['Đang làm', stats.active], ['Vào tuần này', stats.inWeek], ['Rời tuần này', stats.outWeek],
     ['Vào tháng này', stats.inMonth], ['Rời tháng này', stats.outMonth],
@@ -97,19 +93,13 @@ export const HubPage: React.FC = () => {
         <button type="button" className={BTN.outlineSm} onClick={() => void logout()}>Đăng xuất</button>
       </header>
       <main className="max-w-6xl mx-auto p-4 space-y-3">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          {boxes.map(([label, n]) => (
-            <div key={label} className={`${card} p-3`}>
-              <div className="text-xs text-slate-500">{label}</div>
-              <div className="text-2xl font-bold tabular-nums">{n}</div>
-            </div>
+        <Boxes items={boxes} />
+        <div className="flex flex-wrap gap-1 border-b border-slate-200">
+          {TABS.map(([key, label]) => (
+            <button key={key} type="button" className={subTab(tab === key)} onClick={() => setTab(key)}>{label}</button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-1 border-b border-slate-200">
-          <button type="button" className={subTab(tab === 'staff')} onClick={() => setTab('staff')}>Nhân sự</button>
-          <button type="button" className={subTab(tab === 'moves')} onClick={() => setTab('moves')}>Biến động nhân sự</button>
-        </div>
-        {tab === 'staff' ? (
+        {tab === 'staff' && (
           <>
             <FilterField label="Trạng thái" className="w-56">
               <select className={FIELD} value={status} onChange={(e) => setStatus(e.target.value as '' | DcStatus)}>
@@ -131,25 +121,14 @@ export const HubPage: React.FC = () => {
               ))}
             </Table>
           </>
-        ) : (
-          <Table head={['Ngày', 'Biến động', 'Mã NV', 'Họ tên', 'Chi tiết']} empty="Chưa có biến động nào.">
-            {moves.map((m) => (
-              <tr key={`${m.kind}-${m.staff.id}`}>
-                <td className={td}>{viDate(m.date)}</td>
-                <td className={td}>{DC_MOVE_LABELS[m.kind]}</td>
-                <td className={td} data-no-i18n>{m.staff.emp_code}</td>
-                <td className={`${td} font-semibold`} data-no-i18n>{m.staff.full_name}</td>
-                <td className={td} data-no-i18n>
-                  {m.kind === 'resign' ? m.staff.end_reason
-                    : m.kind === 'transfer_in' && m.other ? hubName(m.other.hub_id)
-                    : m.kind === 'transfer_out' ? hubName(m.staff.hub_id)
-                    : m.kind === 'promotion' && m.other ? `${m.other.position} → ${m.staff.position}`
-                    : m.staff.position}
-                </td>
-              </tr>
-            ))}
-          </Table>
         )}
+        {tab === 'inout' && <HubInOut data={data} />}
+        {tab === 'transfers' && <HubTransfers data={data} />}
+        {tab === 'promotions' && <HubPromotions data={data} />}
+        {NEEDS_0082.includes(tab) && !data.requests && <div className={`${card} p-4 text-xs text-slate-600`}>Máy chủ chưa cập nhật mục này.</div>}
+        {tab === 'ffm' && data.ffm && <HubFfm data={data} />}
+        {tab === 'requests' && data.requests && <HubRequests data={data} reload={load} />}
+        {tab === 'interviews' && data.requests && <HubInterviews data={data} />}
       </main>
     </div>
   );

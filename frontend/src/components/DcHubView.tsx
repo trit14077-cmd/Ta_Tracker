@@ -4,10 +4,11 @@ import {
   DC_MOVE_LABELS, dcHubUrl, DC_RESIGN_REASONS, DC_STATUS_LABELS, emptyHubInput, isHigherRank, movementsOfHub, parseStaffPaste, staffOfHub, statusOf,
   validateHub, type DcAccount, type DcHub, type DcHubInput, type DcMoveKind, type DcStaff, type DcStatus,
 } from '../../../shared/dcHub.ts';
-import { dcHubService } from '../services/dcHubService.ts';
+import { dcRequestCode } from '../../../shared/dcHubReport.ts';
+import { dcHubService, type DcAdminRequest } from '../services/dcHubService.ts';
 import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab } from './ui.tsx';
 
-type Sub = 'hubs' | 'staff' | 'moves';
+type Sub = 'hubs' | 'staff' | 'moves' | 'requests';
 const card = 'bg-white rounded-xl border border-[#E6EAF1] shadow-sm';
 const th = 'px-2 py-2 text-left text-xs font-semibold whitespace-nowrap';
 const td = 'px-2 py-1.5 text-xs border-b border-slate-100 whitespace-nowrap';
@@ -34,13 +35,17 @@ export const DcHubView: React.FC = () => {
   const [staff, setStaff] = useState<DcStaff[]>([]);
   const [hubId, setHubId] = useState<number | null>(null);
   const [accounts, setAccounts] = useState<DcAccount[] | null>(null);
+  const [requests, setRequests] = useState<DcAdminRequest[] | null>(null);
+  const [sites, setSites] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      const data = await dcHubService.load();
+      const [data, extra] = await Promise.all([dcHubService.load(), dcHubService.loadRequests()]);
+      setRequests(extra.requests);
+      setSites(extra.sites);
       setHubs(data.hubs);
       setStaff(data.staff);
       setAccounts(data.accounts);
@@ -71,12 +76,15 @@ export const DcHubView: React.FC = () => {
 
   const hub = hubs.find((h) => h.id === hubId) ?? null;
   const shared = { hubs, staff, busy, run };
+  const pending = (requests ?? []).filter((r) => r.status === 'pending').length;
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1 border-b border-slate-200">
-        {([['hubs', 'Quản lý DC Hub'], ['staff', 'Nhân sự theo DC'], ['moves', 'Biến động nhân sự']] as [Sub, string][]).map(([k, label]) => (
-          <button key={k} type="button" onClick={() => { setSub(k); setMessage(null); }} className={subTab(sub === k)}>{label}</button>
+        {([['hubs', 'Quản lý DC Hub'], ['staff', 'Nhân sự theo DC'], ['moves', 'Biến động nhân sự'], ['requests', 'Yêu cầu từ DC']] as [Sub, string][]).map(([k, label]) => (
+          <button key={k} type="button" onClick={() => { setSub(k); setMessage(null); }} className={subTab(sub === k)}>
+            {label}{k === 'requests' && pending > 0 && <span data-no-i18n> ({pending})</span>}
+          </button>
         ))}
       </div>
       {message && (
@@ -85,7 +93,8 @@ export const DcHubView: React.FC = () => {
         </div>
       )}
       {loading ? <div className="text-xs text-slate-500">Đang tải...</div>
-        : sub === 'hubs' ? <HubsPanel {...shared} accounts={accounts} />
+        : sub === 'hubs' ? <HubsPanel {...shared} accounts={accounts} sites={sites} />
+        : sub === 'requests' ? <RequestsPanel {...shared} requests={requests} />
         : !hub ? <div className="text-xs text-slate-600">Chưa có DC nào. Tạo DC ở mục Quản lý DC Hub trước.</div>
         : (
           <>
@@ -110,7 +119,7 @@ interface PanelProps {
   run: (action: () => Promise<unknown>, done: string) => Promise<boolean>;
 }
 
-function HubsPanel({ hubs, staff, busy, run, accounts }: PanelProps & { accounts: DcAccount[] | null }) {
+function HubsPanel({ hubs, staff, busy, run, accounts, sites }: PanelProps & { accounts: DcAccount[] | null; sites: string[] }) {
   const [form, setForm] = useState<DcHubInput>(emptyHubInput);
   const [problem, setProblem] = useState('');
   const set = <K extends keyof DcHubInput>(k: K, v: DcHubInput[K]) => { setForm((f) => ({ ...f, [k]: v })); setProblem(''); };
@@ -140,7 +149,8 @@ function HubsPanel({ hubs, staff, busy, run, accounts }: PanelProps & { accounts
           <FilterField label="Tên DC" className="w-64"><input className={FIELD} value={form.name} onChange={(e) => set('name', e.target.value)} /></FilterField>
           <FilterField label="Mã DC" className="w-28"><input className={FIELD} value={form.code} maxLength={8} onChange={(e) => set('code', e.target.value)} /></FilterField>
           <FilterField label="Tên miền con" className="w-56"><input className={FIELD} value={form.subdomain} onChange={(e) => set('subdomain', e.target.value)} /></FilterField>
-          <FilterField label="Kho FFM gắn" className="w-56"><input className={FIELD} value={form.ffm_site} onChange={(e) => set('ffm_site', e.target.value)} /></FilterField>
+          <FilterField label="Kho FFM gắn" className="w-56"><input className={FIELD} list="dc-ffm-sites" value={form.ffm_site} onChange={(e) => set('ffm_site', e.target.value)} /></FilterField>
+          <datalist id="dc-ffm-sites">{sites.map((s) => <option key={s} value={s} />)}</datalist>
           <label className="inline-flex items-center gap-2 h-10 text-xs">
             <input type="checkbox" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} /> Bật hub
           </label>
@@ -148,10 +158,54 @@ function HubsPanel({ hubs, staff, busy, run, accounts }: PanelProps & { accounts
           {form.id && <button type="button" className={BTN.outline} onClick={() => { setForm(emptyHubInput()); setProblem(''); }}>Hủy</button>}
         </div>
         {problem && <div className="text-xs text-red-700">{problem}</div>}
+        {sites.length > 0 && form.ffm_site.trim() !== '' && !sites.some((s) => s.toLowerCase() === form.ffm_site.trim().toLowerCase()) && (
+          <div className="text-xs text-amber-700">Tab FFM chưa có kho tên này, trang hub sẽ không có số FFM.</div>
+        )}
         <div className="text-xs text-slate-500">DC chỉ xem được trang của mình khi hub đang bật và có tài khoản.</div>
       </div>
       {form.id && <AccountsPanel key={form.id} hubId={form.id} accounts={accounts} busy={busy} run={run} />}
     </div>
+  );
+}
+
+function RequestsPanel({ hubs, busy, run, requests }: PanelProps & { requests: DcAdminRequest[] | null }) {
+  if (!requests) return <div className={`${card} p-4 text-xs text-slate-600`}>Máy chủ chưa áp migration 0082 (yêu cầu từ DC).</div>;
+  const STATUS: Record<DcAdminRequest['status'], string> = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối', withdrawn: 'Đã rút' };
+  const hubOf = (id: number) => hubs.find((h) => h.id === id);
+  const approve = (r: DcAdminRequest) => {
+    if (window.confirm('Duyệt yêu cầu này? Một dòng mới sẽ được thêm vào tab Yêu cầu tuyển dụng.')) {
+      void run(() => dcHubService.decideRequest(r.id, true, ''), 'Đã duyệt. Gắn ứng viên ở tab Yêu cầu tuyển dụng.');
+    }
+  };
+  const reject = (r: DcAdminRequest) => {
+    const reason = window.prompt('Lý do từ chối (DC sẽ thấy):')?.trim();
+    if (reason) void run(() => dcHubService.decideRequest(r.id, false, reason), 'Đã từ chối yêu cầu.');
+  };
+  // Chờ duyệt xếp trước, còn lại giữ thứ tự mới nhất trước.
+  const list = [...requests].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'));
+  return (
+    <Table head={['Mã yêu cầu', 'DC', 'Vị trí', 'Rank', 'Số người', 'Cần trước', 'Ghi chú', 'Trạng thái', '']} empty="Chưa có yêu cầu nào từ DC.">
+      {list.map((r) => (
+        <tr key={r.id}>
+          <td className={`${td} font-semibold`} data-no-i18n>{dcRequestCode(hubOf(r.hub_id)?.code ?? '', r.id)}</td>
+          <td className={td} data-no-i18n>{hubOf(r.hub_id)?.name ?? ''}</td>
+          <td className={td} data-no-i18n>{r.position}</td>
+          <td className={td} data-no-i18n>{r.rank || '—'}</td>
+          <td className={`${td} tabular-nums`}>{r.hc}</td>
+          <td className={td}>{r.need_by ? viDate(r.need_by) : '—'}</td>
+          <td className={`${td} whitespace-normal max-w-xs`} data-no-i18n>{r.note || '—'}</td>
+          <td className={td}>{STATUS[r.status]}</td>
+          <td className={`${td} space-x-2`}>
+            {r.status === 'pending' && (
+              <>
+                <button type="button" className={BTN.outlineSm} disabled={busy} onClick={() => approve(r)}>Duyệt</button>
+                <button type="button" className={BTN.outlineSm} disabled={busy} onClick={() => reject(r)}>Từ chối</button>
+              </>
+            )}
+          </td>
+        </tr>
+      ))}
+    </Table>
   );
 }
 

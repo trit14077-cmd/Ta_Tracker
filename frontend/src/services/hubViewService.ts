@@ -8,7 +8,24 @@ const client = createClient(API_URL || 'http://invalid.local', (import.meta.env.
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ta-dc-hub' },
 });
 
+export interface DcRequestInput { position: string; rank: string; hc: number; need_by: string; note: string }
+
+const REQUEST_ERRORS: Record<string, string> = {
+  too_many: 'Đang có quá nhiều yêu cầu chờ duyệt. Chờ TA xử lý rồi gửi tiếp.',
+  need_by: 'Ngày cần có người không được ở quá khứ.',
+};
+
+async function write(name: string, args: Record<string, unknown>): Promise<void> {
+  const { error } = await client.rpc(name, args);
+  if (!error) return;
+  if (error.code === 'PT403' || error.code === '42501') throw new Error('Tài khoản này không xem được hub (chưa gán DC, đã khóa hoặc hub đang tắt).');
+  if (error.code === 'PT404') throw new Error('Yêu cầu này TA đã xử lý rồi. Tải lại trang để xem.');
+  throw new Error(REQUEST_ERRORS[error.details ?? ''] ?? 'Không gửi được yêu cầu.');
+}
+
 export const hubViewService = {
+  addRequest: (input: DcRequestInput) => write('dc_request_add', { p: input }),
+  withdrawRequest: (id: number) => write('dc_request_withdraw', { p_id: id }),
   async hasSession(): Promise<boolean> {
     return Boolean((await client.auth.getSession()).data.session);
   },

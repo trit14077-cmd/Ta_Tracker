@@ -64,11 +64,12 @@ where d.defaclrole = (select oid from pg_roles where rolname = 'postgres')
   and coalesce(n.nspname, 'public') in ('public', 'app')
   and a.grantee in (select oid from pg_roles where rolname in ('anon', 'authenticated'))
   and a.privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')
--- 8) Tài khoản DC (0081): không quyền trên bảng nào, chỉ gọi được dc_hub_view()
+-- 8) Tài khoản DC (0081, 0082): không quyền trên bảng nào, chỉ gọi được 3 hàm của trang hub
 union all
 select '8 dc_viewer có quyền trên bảng/view', obj
 from rel where has_table_privilege('dc_viewer', oid, 'select,insert,update,delete,truncate,references,trigger')
 union all
 select '8 dc_viewer gọi được hàm', obj from fn
-where has_function_privilege('dc_viewer', oid, 'execute') and obj <> 'dc_hub_view()'
+where has_function_privilege('dc_viewer', oid, 'execute')
+  and obj not in ('dc_hub_view()', 'dc_request_add(jsonb)', 'dc_request_withdraw(bigint)')
 order by 1, 2;
