@@ -237,6 +237,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/dc_hub_test.sql 2>&1 | tee dc_hub.log
           grep -q "DC_HUB_TEST_PASSED" dc_hub.log
+      - name: DC Hub (0082) – DC gửi yêu cầu, TA duyệt, FFM / phỏng vấn chỉ của kho mình (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/dc_requests_test.sql 2>&1 | tee dc_requests.log
+          grep -q "DC_REQUESTS_TEST_PASSED" dc_requests.log
       - name: Tab FFM (0078) – thuyên chuyển chỉ admin ghi, đổi tên vị trí thì đi theo (tự rollback)
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/ffm_transfer_test.sql 2>&1 | tee ffm_transfer.log

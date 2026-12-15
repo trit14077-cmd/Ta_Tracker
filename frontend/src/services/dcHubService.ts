@@ -1,9 +1,16 @@
 // DC Hub (0080, 0081): đọc bảng dc_hubs / dc_staff / dc_accounts, ghi qua RPC và Edge admin-users. Chỉ admin.
 import { ApiError } from './candidateService.ts';
-import type { DcAccount, DcHub, DcHubInput, DcMoveKind, DcStaff, DcStaffRow } from '../../../shared/dcHub.ts';
+import type { DcAccount, DcHub, DcHubInput, DcMoveKind, DcRequestStatus, DcStaff, DcStaffRow } from '../../../shared/dcHub.ts';
 import { supabase } from '../lib/supabase.ts';
 
+export interface DcAdminRequest {
+  id: number; hub_id: number; position: string; rank: string; hc: number; need_by: string | null; note: string;
+  status: DcRequestStatus; decision_note: string; created_at: string;
+}
+
 const DETAIL: Record<string, string> = {
+  not_pending: 'Yêu cầu này đã được xử lý hoặc DC đã rút.',
+  note: 'Từ chối cần ghi lý do (tối đa 500 ký tự).',
   duplicate_hub: 'Mã DC hoặc tên miền con đã dùng cho DC khác.',
   date: 'Ngày hiệu lực phải từ ngày vào trở đi và không ở tương lai.',
   reason: 'Chưa chọn lý do nghỉ.',
@@ -61,6 +68,16 @@ export const dcHubService = {
     callAccounts({ op: 'dc_create', hub_id: hubId, username, temp_password: password }),
   resetAccountPassword: (id: string, password: string) => callAccounts({ op: 'dc_reset_password', id, temp_password: password }),
   setAccountActive: (id: string, active: boolean) => callAccounts({ op: 'dc_set_active', id, active }),
+  /** requests = null khi máy chủ chưa áp 0082. */
+  async loadRequests(): Promise<{ requests: DcAdminRequest[] | null; sites: string[] }> {
+    const [req, ffm] = await Promise.all([
+      supabase.from('dc_requests').select('id, hub_id, position, rank, hc, need_by, note, status, decision_note, created_at').order('id', { ascending: false }).limit(500),
+      supabase.from('ffm_positions').select('site').limit(5000),
+    ]);
+    const sites = [...new Set(((ffm.data ?? []) as { site: string }[]).map((r) => r.site.trim()).filter(Boolean))];
+    return { requests: req.error ? null : (req.data as DcAdminRequest[]), sites: sites.sort((a, b) => a.localeCompare(b, 'vi')) };
+  },
+  decideRequest: (id: number, approve: boolean, note: string) => rpc('dc_request_decide', { p_id: id, p_approve: approve, p_note: note }),
   saveHub: (h: DcHubInput) => rpc('dc_hub_save', { p: h }),
   addStaff: (hubId: number, rows: DcStaffRow[]) => rpc('dc_staff_add', { p_hub: hubId, p_rows: rows }),
   move: (p: { id: number; kind: DcMoveKind; date: string; reason?: string; to_hub?: number; position?: string; rank?: string }) =>

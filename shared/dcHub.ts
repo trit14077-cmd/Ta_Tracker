@@ -1,6 +1,9 @@
 // DC Hub (migration 0080): sổ nhân sự theo DC. Hàm thuần, không phụ thuộc React/Supabase.
 // Mỗi dòng dc_staff là một giai đoạn của một người ở một DC + vị trí; chuyển / thăng tiến đóng dòng cũ và mở dòng mới.
 
+import type { FfmPosition } from './ffm.ts';
+import type { FfmTransfer } from './ffmTransfer.ts';
+
 export const DC_HUB_DOMAIN = 'thesupra-masangroup.vn';
 /** Tên miền con đã dùng cho việc khác: không phải hub của DC nào. */
 const RESERVED_SUBDOMAINS = ['recruitment', 'tracker', 'ta-api', 'api', 'www', 'gcp-test'];
@@ -144,8 +147,28 @@ export function movementsOfHub(all: DcStaff[], hubId: number): DcMovement[] {
 export const isHigherRank = (from: string, to: string): boolean => !from || !to || to.toUpperCase() <= from.toUpperCase();
 
 export interface DcAccount { user_id: string; hub_id: number; username: string; active: boolean }
-/** Kết quả RPC dc_hub_view (0081): hub của người đăng nhập. */
-export interface DcHubViewData { hub: { id: number; code: string; name: string }; hubs: { id: number; name: string }[]; staff: DcStaff[] }
+export type DcRequestStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
+/** Yêu cầu tuyển DC gửi (0082). state: trạng thái dòng bên tab Yêu cầu tuyển dụng sau khi duyệt. */
+export interface DcRequest {
+  id: number; position: string; rank: string; hc: number; need_by: string | null; note: string;
+  status: DcRequestStatus; decision_note: string; created: string; state: 'open' | 'hold' | 'canceled' | null;
+}
+/** Ứng viên TA đã gắn vào yêu cầu của DC (không kèm liên hệ). request = DcRequest.id. */
+export interface DcCandidate {
+  request: number; name: string; source: string;
+  r1_date: string | null; r1_time: string; r1_status: string;
+  r2_date: string | null; r2_time: string; r2_status: string;
+  ob_date: string | null; ob_status: string;
+}
+/** Kết quả RPC dc_hub_view: hub của người đăng nhập. ffm / requests / candidates chỉ có khi máy chủ đã áp 0082. */
+export interface DcHubViewData {
+  hub: { id: number; code: string; name: string; ffm_site?: string };
+  hubs: { id: number; name: string }[];
+  staff: DcStaff[];
+  ffm?: { year: number | null; positions: FfmPosition[]; transfers: FfmTransfer[] };
+  requests?: DcRequest[];
+  candidates?: DcCandidate[];
+}
 
 export const DC_MOVE_LABELS: Record<DcMovement['kind'], string> = {
   hire: 'Nhận việc', resign: 'Nghỉ việc', transfer_in: 'Chuyển đến', transfer_out: 'Chuyển đi', promotion: 'Thăng tiến',

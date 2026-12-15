@@ -722,13 +722,22 @@
       "Chọn người, ngày hiệu lực rồi bấm nút ghi.",
       "Ghi nhầm thì bấm “Hoàn tác” ở dòng mới nhất của người đó."
      ]
+    },
+    {
+     "title": "Duyệt yêu cầu tuyển của DC",
+     "desc": "DC gửi yêu cầu trên trang hub; duyệt xong TA gắn ứng viên như thường.",
+     "steps": [
+      "Mở mục “Yêu cầu từ DC”.",
+      "Bấm “Duyệt” hoặc “Từ chối” (từ chối phải ghi lý do).",
+      "Ở tab Yêu cầu tuyển dụng, gắn hồ sơ ứng viên vào yêu cầu; DC sẽ thấy ứng viên và lịch phỏng vấn."
+     ]
     }
    ],
    "flow": [
     "Admin dán danh sách từ HR hoặc thêm từng người",
-    "Ghi nghỉ việc, thuyên chuyển, thăng tiến",
-    "Lưu vào sổ nhân sự theo DC",
-    "DC đăng nhập trang hub của mình để xem"
+    "Ghi nghỉ việc, thuyên chuyển, thăng tiến; duyệt yêu cầu DC gửi",
+    "Lưu vào sổ nhân sự theo DC và tab Yêu cầu tuyển dụng",
+    "DC đăng nhập trang hub để xem và gửi yêu cầu tuyển"
    ]
   },
   {
