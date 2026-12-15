@@ -176,7 +176,7 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
             {(years.length ? years : [year]).map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </FilterField>
-        {sub !== 'rpv2' && (
+        {sub === 'summary' && (
           <FilterField label="Tuần" className="w-32">
             <select className={FIELD} value={week ?? ''} onChange={(e) => setWeek(e.target.value || null)}>
               {weeks.map((w) => <option key={w} value={w}>Tuần {w}</option>)}
@@ -256,7 +256,7 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
       ) : sub === 'ffm' ? (
         <>
           {isAdmin && <div className="text-xs text-slate-500">Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.</div>}
-          <FfmDetail positions={filtered} year={year} week={week} editable={isAdmin} onEdit={editPosition} />
+          <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={setWeek} editable={isAdmin} onEdit={editPosition} />
         </>
       ) : sub === 'summary' ? (
         <FfmSummary positions={filtered} year={year} week={week} prevWeek={prevWeek} isAdmin={isAdmin}
@@ -328,12 +328,17 @@ const textOf = (x: unknown) => (typeof x === 'string' ? x : '');
 const moved = (list: FfmPosition[], week: string, field: 'transfer_in' | 'transfer_out') =>
   list.reduce((s, p) => s + Number(p.weeks[week]?.[field] ?? 0), 0);
 
-function FfmDetail({ positions, year, week, editable, onEdit }: {
-  positions: FfmPosition[]; year: number; week: string | null; editable: boolean;
+function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, onEdit }: {
+  positions: FfmPosition[]; year: number; week: string | null; weeks: string[]; onWeek: (w: string) => void; editable: boolean;
   onEdit: (p: FfmPosition, result: FfmPatch | string) => void;
 }) {
   const [groupTotals, setGroupTotals] = useState(false);
   if (!week) return <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div>;
+  // Bảng xem 4 tuần liền nhau, tuần đang chọn là tuần cuối; bấm mũi tên để kéo sang tuần trước / sau.
+  const endIdx = Math.max(0, allWeeks.indexOf(week));
+  const shownWeeks = allWeeks.slice(Math.max(0, endIdx - 3), endIdx + 1);
+  const canPrev = endIdx - 3 > 0;
+  const canNext = endIdx < allWeeks.length - 1;
   // Giữ thứ tự dòng như trên Sheet; chỉ gom lại theo Dept, vùng và site (site mới thêm vẫn nằm đúng nhóm).
   const siteKey = (p: FfmPosition) => `${p.dept}|${p.region}|${p.site}`;
   const siteAt = new Map<string, number>();
@@ -343,32 +348,13 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
   let lastKey = '';
   const flushTotal = (key: string, list: FfmPosition[]) => {
     if (!groupTotals) return;
-    const t = totalsForWeek(list, week);
-    const sumOf = (field: FfmWeekField) => list.reduce((s, p) => s + (nv(p.weeks[week] ?? {}, field) ?? 0), 0);
-    out.push(<TotalRow key={`t-${key}`} label={key.replace('|', ' · ')} t={t} needs={totalNeeds(list, Number(week))}
-      begin={sumOf('actual_begin')} incoming={sumOf('incoming')} gapNeeds={sumOf('gap_needs')}
-      moveIn={moved(list, week, 'transfer_in')} moveOut={moved(list, week, 'transfer_out')} />);
+    out.push(<TotalRow key={`t-${key}`} label={key.replace('|', ' · ')} list={list} weeks={shownWeeks} />);
   };
-  let bucket: FfmPosition[] = [];
-  for (const p of rows) {
-    const key = `${p.dept}|${p.region}`;
-    const newGroup = lastKey !== '' && key !== lastKey;
-    if (key !== lastKey && bucket.length) { flushTotal(lastKey, bucket); bucket = []; }
-    lastKey = key;
-    bucket.push(p);
-    const v = p.weeks[week] ?? {};
-    const w: string = week;
-    const posCommit = (field: PositionField) => (raw: string) => onEdit(p, positionPatch(field, raw));
+  const weekCols = (p: FfmPosition, w: string) => {
+    const v = p.weeks[w] ?? {};
     const weekCommit = (field: WeekEditField) => (raw: string) => onEdit(p, weekPatch(w, field, raw));
-    out.push(
-      <tr key={`${p.dept}|${p.region}|${p.site}|${p.position}|${p.pic}`} className={`hover:bg-slate-50 ${newGroup && !groupTotals ? '[&>td]:border-t-2 [&>td]:border-t-[#9FC5E8]' : ''}`}>
-        <td className={`${td} ${FZ[0]} bg-white z-[1]`}>{p.dept}</td>
-        <td className={`${td} ${FZ[1]} bg-white z-[1]`}>{p.region}</td>
-        <EditCell className={`${td} ${FZ[2]} bg-white z-[1]`} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
-        <EditCell className={`${td} ${FZ[3]} bg-white z-[1]`} editable={editable} display={p.position} initial={p.position} onCommit={posCommit('position')} />
-        <EditCell className={`${td} ${FZ[4]} bg-white z-[1]`} editable={editable} display={p.pic} initial={p.pic} onCommit={posCommit('pic')} />
-        <EditCell className={`${td} ${FZ[5]} bg-white z-[1]`} editable={editable} display={p.rank} initial={p.rank} onCommit={posCommit('rank')} />
-        <EditCell className={`${td} ${FZ[6]} text-right bg-white z-[1]`} editable={editable} display={p.ap} initial={numText(p.ap)} onCommit={posCommit('ap')} />
+    return (
+      <>
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'request'))} initial={numText(nv(v, 'request'))} onCommit={weekCommit('request')} />
         {/* Số đang hiển thị đã gồm thuyên chuyển tuần trước: trừ phần đó ra trước khi lưu. */}
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'actual_begin'))} initial={numText(nv(v, 'actual_begin'))}
@@ -394,57 +380,98 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
         {/* GAP/Needs là công thức trên sheet: chỉ xem */}
         <td className={`${td} text-right`}>{dashNum(nv(v, 'gap_needs'))}</td>
         <EditCell className={`${td} max-w-[220px] truncate`} editable={editable} display={textOf(v.remark)} initial={textOf(v.remark)} onCommit={weekCommit('remark')} />
+      </>
+    );
+  };
+  let bucket: FfmPosition[] = [];
+  for (const p of rows) {
+    const key = `${p.dept}|${p.region}`;
+    const newGroup = lastKey !== '' && key !== lastKey;
+    if (key !== lastKey && bucket.length) { flushTotal(lastKey, bucket); bucket = []; }
+    lastKey = key;
+    bucket.push(p);
+    const posCommit = (field: PositionField) => (raw: string) => onEdit(p, positionPatch(field, raw));
+    out.push(
+      <tr key={`${p.dept}|${p.region}|${p.site}|${p.position}|${p.pic}`} className={`hover:bg-slate-50 ${newGroup && !groupTotals ? '[&>td]:border-t-2 [&>td]:border-t-[#9FC5E8]' : ''}`}>
+        <td className={`${td} ${FZ[0]} bg-white z-[1]`}>{p.dept}</td>
+        <td className={`${td} ${FZ[1]} bg-white z-[1]`}>{p.region}</td>
+        <EditCell className={`${td} ${FZ[2]} bg-white z-[1]`} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
+        <EditCell className={`${td} ${FZ[3]} bg-white z-[1]`} editable={editable} display={p.position} initial={p.position} onCommit={posCommit('position')} />
+        <EditCell className={`${td} ${FZ[4]} bg-white z-[1]`} editable={editable} display={p.pic} initial={p.pic} onCommit={posCommit('pic')} />
+        <EditCell className={`${td} ${FZ[5]} bg-white z-[1]`} editable={editable} display={p.rank} initial={p.rank} onCommit={posCommit('rank')} />
+        <EditCell className={`${td} ${FZ[6]} text-right bg-white z-[1]`} editable={editable} display={p.ap} initial={numText(p.ap)} onCommit={posCommit('ap')} />
+        {shownWeeks.map((w) => <React.Fragment key={w}>{weekCols(p, w)}</React.Fragment>)}
       </tr>,
     );
   }
   if (bucket.length) flushTotal(lastKey, bucket);
 
   // Phần đầu bảng như Sheet: dải tiêu đề, một dòng tổng toàn bảng, rồi tên cột.
-  const all = totalsForWeek(rows, week);
-  const sum = (field: FfmWeekField) => rows.reduce((s, p) => s + (nv(p.weeks[week] ?? {}, field) ?? 0), 0);
-  const range = isoWeekRange(year, Number(week));
+  // Phần đầu bảng như Sheet: dải tiêu đề, một dòng tổng toàn bảng, rồi tên cột; mỗi tuần một khối cột.
+  const first = totalsForWeek(rows, week);
   const pctCell = (v: number | null) => <th className={`${tdBase} text-right bg-white ${toneClass[ffmTone(v)]}`}>{pct(v)}</th>;
   const totalCell = (v: React.ReactNode) => <th className={`${tdBase} text-right font-bold bg-[#CFE2F3] text-[#0000FF]`}>{v}</th>;
   const heads = ['Request', 'Actual Begin', 'Actual End', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Chuyển đến', 'Chuyển đi', 'Status', 'Needs', 'OB', 'Incoming', 'GAP/Needs', 'Remark'];
   const headCls = 'px-2 py-1.5 text-left text-xs font-bold whitespace-nowrap bg-[#0B5394] text-[#FFD966] border-b border-slate-200';
+  const navBtn = 'px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed';
   return (
     <div className="space-y-1">
-    <label className="flex items-center gap-1 text-xs text-slate-600">
-      <input type="checkbox" checked={groupTotals} onChange={(e) => setGroupTotals(e.target.checked)} />
-      Hiện dòng tổng theo Dept và vùng
-    </label>
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="flex items-center gap-1.5">
+        <button type="button" className={navBtn} disabled={!canPrev} onClick={() => onWeek(allWeeks[endIdx - 1])} aria-label="Xem tuần trước">‹ Tuần trước</button>
+        <span className="text-xs font-semibold text-slate-700 tabular-nums">Tuần {shownWeeks[0]}{shownWeeks.length > 1 ? `–${shownWeeks[shownWeeks.length - 1]}` : ''}</span>
+        <button type="button" className={navBtn} disabled={!canNext} onClick={() => onWeek(allWeeks[endIdx + 1])} aria-label="Xem tuần sau">Tuần sau ›</button>
+      </div>
+      <label className="flex items-center gap-1 text-xs text-slate-600">
+        <input type="checkbox" checked={groupTotals} onChange={(e) => setGroupTotals(e.target.checked)} />
+        Hiện dòng tổng theo Dept và vùng
+      </label>
+    </div>
     <div className={`${card} overflow-auto max-h-[70vh]`}>
       <table className="min-w-full border-separate border-spacing-0">
         <thead className="sticky top-0 z-20">
           <tr>
             <th className="sticky left-0 z-30 bg-[#3C78D8] text-[#FFE599] text-left text-base font-bold px-2 py-1.5 whitespace-nowrap" colSpan={6}>FULFILLMENT UPDATE</th>
-            <th className={`${FZ[6]} z-30 bg-[#073763] text-[#FFD966] text-sm font-bold px-2 text-right`}>{all.ap}</th>
-            <th className="bg-[#0B5394] text-[#FFD966] text-xs font-bold px-2 text-left whitespace-nowrap" colSpan={heads.length}>
-              Week {week} · From {range.from} To {range.to}
-            </th>
+            <th className={`${FZ[6]} z-30 bg-[#073763] text-[#FFD966] text-sm font-bold px-2 text-right`}>{first.ap}</th>
+            {shownWeeks.map((w) => {
+              const range = isoWeekRange(year, Number(w));
+              return (
+                <th key={w} className="bg-[#0B5394] text-[#FFD966] text-xs font-bold px-2 text-left whitespace-nowrap border-l-2 border-l-white" colSpan={heads.length}>
+                  Week {w} · From {range.from} To {range.to}
+                </th>
+              );
+            })}
           </tr>
           <tr>
             <th className="sticky left-0 z-30 bg-white" colSpan={6} />
             <th className={`${FZ[6]} z-30 bg-white`} />
-            {totalCell(all.request)}
-            {totalCell(sum('actual_begin'))}
-            {totalCell(all.actual)}
-            {pctCell(all.ffmAp)}
-            {pctCell(all.ffmRq)}
-            {totalCell(all.gap)}
-            {totalCell(all.attrition)}
-            {totalCell(moved(rows, week, 'transfer_in'))}
-            {totalCell(moved(rows, week, 'transfer_out'))}
-            {totalCell('-')}
-            {totalCell(totalNeeds(rows, Number(week)))}
-            {totalCell(all.ob)}
-            {totalCell(sum('incoming'))}
-            {totalCell(sum('gap_needs'))}
-            {totalCell('')}
+            {shownWeeks.map((w) => {
+              const all = totalsForWeek(rows, w);
+              const sum = (field: FfmWeekField) => rows.reduce((s, p) => s + (nv(p.weeks[w] ?? {}, field) ?? 0), 0);
+              return (
+                <React.Fragment key={w}>
+                  {totalCell(all.request)}
+                  {totalCell(sum('actual_begin'))}
+                  {totalCell(all.actual)}
+                  {pctCell(all.ffmAp)}
+                  {pctCell(all.ffmRq)}
+                  {totalCell(all.gap)}
+                  {totalCell(all.attrition)}
+                  {totalCell(moved(rows, w, 'transfer_in'))}
+                  {totalCell(moved(rows, w, 'transfer_out'))}
+                  {totalCell('-')}
+                  {totalCell(totalNeeds(rows, Number(w)))}
+                  {totalCell(all.ob)}
+                  {totalCell(sum('incoming'))}
+                  {totalCell(sum('gap_needs'))}
+                  {totalCell('')}
+                </React.Fragment>
+              );
+            })}
           </tr>
           <tr>
             {['Dept', 'Region', 'Site', 'Position', 'PIC', 'Rank', `AP${year}`].map((h, i) => <th key={h} className={`${headCls} ${FZ[i]} z-30`}>{h}</th>)}
-            {heads.map((h) => <th key={h} className={headCls}>{h} W{week}</th>)}
+            {shownWeeks.flatMap((w) => heads.map((h) => <th key={`${w}-${h}`} className={headCls}>{h} W{w}</th>))}
           </tr>
         </thead>
         <tbody>{out}</tbody>
@@ -454,29 +481,36 @@ function FfmDetail({ positions, year, week, editable, onEdit }: {
   );
 }
 
-function TotalRow({ label, t, needs, begin, incoming, gapNeeds, moveIn, moveOut }: {
-  label: string; t: FfmTotals; needs: number; begin: number; incoming: number; gapNeeds: number; moveIn: number; moveOut: number;
-}) {
+function TotalRow({ label, list, weeks }: { label: string; list: FfmPosition[]; weeks: string[] }) {
   const c = `${tdBase} bg-[#CFE2F3] text-[#1C4587]`;
+  const ap = totalsForWeek(list, weeks[weeks.length - 1]).ap;
   return (
     <tr className="font-bold">
       <td className={`${c} sticky left-[0px] z-[1]`} colSpan={6}>Tổng · {label}</td>
-      <td className={`${c} ${FZ[6]} text-right z-[1]`}>{t.ap}</td>
-      <td className={`${c} text-right`}>{t.request}</td>
-      <td className={`${c} text-right`}>{begin}</td>
-      <td className={`${c} text-right`}>{t.actual}</td>
-      <td className={`${tdBase} text-right bg-white ${toneClass[ffmTone(t.ffmAp)]}`}>{pct(t.ffmAp)}</td>
-      <td className={`${tdBase} text-right bg-white ${toneClass[ffmTone(t.ffmRq)]}`}>{pct(t.ffmRq)}</td>
-      <td className={`${c} text-right`}>{t.gap}</td>
-      <td className={`${c} text-right`}>{t.attrition}</td>
-      <td className={`${c} text-right`}>{moveIn}</td>
-      <td className={`${c} text-right`}>{moveOut}</td>
-      <td className={c} />
-      <td className={`${c} text-right`}>{needs}</td>
-      <td className={`${c} text-right`}>{t.ob}</td>
-      <td className={`${c} text-right`}>{incoming}</td>
-      <td className={`${c} text-right`}>{gapNeeds}</td>
-      <td className={c} />
+      <td className={`${c} ${FZ[6]} text-right z-[1]`}>{ap}</td>
+      {weeks.map((w) => {
+        const t = totalsForWeek(list, w);
+        const sumOf = (field: FfmWeekField) => list.reduce((s, p) => s + (nv(p.weeks[w] ?? {}, field) ?? 0), 0);
+        return (
+          <React.Fragment key={w}>
+            <td className={`${c} text-right`}>{t.request}</td>
+            <td className={`${c} text-right`}>{sumOf('actual_begin')}</td>
+            <td className={`${c} text-right`}>{t.actual}</td>
+            <td className={`${tdBase} text-right bg-white ${toneClass[ffmTone(t.ffmAp)]}`}>{pct(t.ffmAp)}</td>
+            <td className={`${tdBase} text-right bg-white ${toneClass[ffmTone(t.ffmRq)]}`}>{pct(t.ffmRq)}</td>
+            <td className={`${c} text-right`}>{t.gap}</td>
+            <td className={`${c} text-right`}>{t.attrition}</td>
+            <td className={`${c} text-right`}>{moved(list, w, 'transfer_in')}</td>
+            <td className={`${c} text-right`}>{moved(list, w, 'transfer_out')}</td>
+            <td className={c} />
+            <td className={`${c} text-right`}>{totalNeeds(list, Number(w))}</td>
+            <td className={`${c} text-right`}>{t.ob}</td>
+            <td className={`${c} text-right`}>{sumOf('incoming')}</td>
+            <td className={`${c} text-right`}>{sumOf('gap_needs')}</td>
+            <td className={c} />
+          </React.Fragment>
+        );
+      })}
     </tr>
   );
 }
