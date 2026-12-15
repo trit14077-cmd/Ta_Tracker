@@ -382,7 +382,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
       </div>
 
       {/* How it works */}
-      <section aria-labelledby="steps-title" className="py-12 lg:py-16 bg-[linear-gradient(180deg,#1C2E8C_0px,#2F4DB5_180px,#A9BDEB_430px,#F4F6FB_100%)]">
+      <section aria-labelledby="steps-title" className="pt-12 pb-8 lg:pt-16 lg:pb-8 bg-[linear-gradient(180deg,#1C2E8C_0%,#2F4DB5_45%,#A9BDEB_80%,#F4F6FB_100%)]">
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
           <p className="text-lg font-bold uppercase tracking-[0.14em] text-[#C9D7F5]">Quy trình</p>
           <h2 id="steps-title" className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-white">4 bước để bắt đầu công việc</h2>
