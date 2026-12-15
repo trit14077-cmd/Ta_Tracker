@@ -17,9 +17,8 @@ import {
 } from 'lucide-react';
 import { ApiError } from '../services/candidateService.ts';
 import { applicationsService as dataService, type ApplicationForm } from '../services/applicationsService.ts';
-import logoUrl from '../assets/the-supra-logo.png';
 import markUrl from '../assets/supra-mark.png';
-import buildingUrl from '../assets/supra-building.jpg';
+import truckUrl from '../assets/apply-hero.jpg';
 import workerUrl from '../assets/apply-worker.jpg';
 import patternUrl from '../assets/apply-pattern.jpg';
 
@@ -32,8 +31,9 @@ import patternUrl from '../assets/apply-pattern.jpg';
  */
 
 const MAX_BYTES = 5 * 1024 * 1024;
-// Ảnh tòa nhà mờ dần lên trên và sang phải để hòa vào nền (giống trang đăng nhập).
-const BUILDING_MASK = 'linear-gradient(to bottom, transparent 0%, #000 30%), linear-gradient(to right, #000 60%, transparent 100%)';
+// Chỉ hai vị trí này không cần CV (ẩn ô tải CV). Giữ giống supabase/functions/apply/logic.ts.
+const NO_CV_POSITIONS = ['nhân viên kho', 'nhân viên lái xe nâng'];
+const needsCv = (position: string) => !NO_CV_POSITIONS.includes(position.trim().normalize('NFC').toLowerCase());
 const EXT = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
 type Errors = Partial<Record<'full_name' | 'phone' | 'email' | 'area' | 'position' | 'note' | 'consent' | 'cv', string>>;
 type Region = { region: string; locations: string[] };
@@ -66,14 +66,14 @@ async function shrinkImage(file: File): Promise<File> {
 }
 
 const STEPS = [
-  { icon: Send, title: 'Gửi thông tin', text: 'Điền form bên trên trong khoảng 2 phút. CV có thể gửi kèm hoặc bổ sung sau.' },
+  { icon: Send, title: 'Gửi thông tin', text: 'Điền form bên trên trong khoảng 2 phút. Đính kèm CV nếu vị trí yêu cầu.' },
   { icon: PhoneCall, title: 'Trao đổi qua điện thoại', text: 'Chuyên viên tuyển dụng gọi cho bạn để tìm hiểu nhu cầu, khu vực và ca làm mong muốn.' },
   { icon: MessagesSquare, title: 'Phỏng vấn', text: 'Bạn gặp trực tiếp quản lý bộ phận để trao đổi về công việc và môi trường làm việc.' },
   { icon: Handshake, title: 'Nhận việc', text: 'Hoàn tất giấy tờ, nhận lịch đi làm và được hướng dẫn trong những ngày đầu.' },
 ];
 
 const FAQ = [
-  { q: 'Tôi chưa có CV thì có ứng tuyển được không?', a: 'Được. CV không bắt buộc. Bạn chỉ cần để lại họ tên và số điện thoại; nếu cần, chuyên viên tuyển dụng sẽ hướng dẫn bạn bổ sung sau.' },
+  { q: 'Tôi chưa có CV thì có ứng tuyển được không?', a: 'Được, nếu bạn ứng tuyển Nhân viên Kho hoặc Nhân viên Lái xe nâng. Các vị trí khác cần đính kèm CV.' },
   { q: 'Ứng tuyển có mất phí không?', a: 'Không. THE SUPRA không thu bất kỳ khoản phí nào trong suốt quá trình tuyển dụng. Nếu có ai yêu cầu bạn nộp tiền để được nhận việc, hãy từ chối và báo cho chúng tôi.' },
   { q: 'Khi nào tôi được liên hệ?', a: 'Hồ sơ được chuyển ngay đến bộ phận tuyển dụng. Chúng tôi sẽ gọi cho bạn qua số điện thoại đã đăng ký khi có vị trí phù hợp với khu vực bạn mong muốn.' },
   { q: 'Thông tin của tôi được dùng vào việc gì?', a: 'Chỉ dùng cho mục đích tuyển dụng của THE SUPRA và chỉ bộ phận tuyển dụng được xem. Chúng tôi không chia sẻ thông tin của bạn cho bên ngoài.' },
@@ -144,6 +144,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
     else if (digits.length < 9 || digits.length > 12) e.phone = 'Số điện thoại chưa đúng (VD: 0912345678).';
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Email chưa đúng định dạng.';
     if (!form.position || !positions.includes(form.position)) e.position = 'Vui lòng chọn vị trí ứng tuyển.';
+    else if (needsCv(form.position) && !file) e.cv = 'Vui lòng đính kèm CV cho vị trí này.';
     if (!form.consent) e.consent = 'Vui lòng đồng ý để chúng tôi lưu và sử dụng thông tin.';
     return e;
   };
@@ -160,7 +161,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
     }
     setSending(true);
     try {
-      const cv = file;
+      const cv = needsCv(form.position) ? file : null;
       // Many people at once: Google runs at most ~30 at the same moment and answers the others "busy" (503 / an HTML
       // error page / a dropped call). Try again up to 5 times, waiting longer each time (about 30 s in all, with a
       // random part so people do not all come back at the same second). Safe: a repeat of a submission that was in
@@ -200,7 +201,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
       ref={formRef}
       id="ung-tuyen"
       aria-labelledby="ap-form-title"
-      className="scroll-mt-20 rounded-3xl border border-white bg-white/90 backdrop-blur-xl text-slate-900 shadow-[0_24px_60px_rgba(28,46,140,0.14)]"
+      className="scroll-mt-20 rounded-3xl border border-white bg-white text-slate-900 shadow-[0_24px_60px_rgba(28,46,140,0.14)]"
     >
       {/* The form shows at once; the link is checked in the background and only a bad link replaces it. */}
       {linkState === 'bad' ? (
@@ -230,25 +231,12 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
             <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="ap-position" className={label}>Vị trí ứng tuyển <span className="text-red-600">*</span></label>
-                <input
-                  id="ap-position"
-                  list="ap-positions"
-                  autoComplete="off"
-                  value={form.position}
-                  onChange={(e) => {
-                    // Gõ đúng tên nhưng khác hoa/thường thì đổi về đúng tên trong danh sách.
-                    const typed = e.target.value;
-                    set('position', positions.find((p) => p.toLowerCase() === typed.trim().toLowerCase()) ?? typed);
-                  }}
-                  placeholder="Gõ để tìm vị trí..."
-                  className={`${input} ${border('position')}`}
-                  aria-invalid={Boolean(errors.position)}
-                />
-                <datalist id="ap-positions">
+                <select id="ap-position" value={form.position} onChange={(e) => set('position', e.target.value)} className={`${input} ${border('position')}`} aria-invalid={Boolean(errors.position)}>
+                  <option value="">-- Chọn vị trí --</option>
                   {positions.map((p) => (
-                    <option key={p} value={p} />
+                    <option key={p} value={p}>{p}</option>
                   ))}
-                </datalist>
+                </select>
                 {err('position')}
               </div>
               <div>
@@ -278,8 +266,9 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
               </div>
             </div>
 
+            {needsCv(form.position) && (
             <div>
-              <span className={label}>CV <span className="font-normal text-slate-500">(không bắt buộc · PDF, DOC, DOCX, JPG, PNG · tối đa 5 MB)</span></span>
+              <span className={label}>CV <span className="text-red-600">*</span> <span className="font-normal text-slate-500">(PDF, DOC, DOCX, JPG, PNG · tối đa 5 MB)</span></span>
               {file ? (
                 <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl border border-[#1C2E8C]/40 bg-blue-50/60">
                   <FileText className="w-5 h-5 text-[#1C2E8C] shrink-0" />
@@ -314,6 +303,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
               <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ''; }} />
               {err('cv')}
             </div>
+            )}
 
             <div>
               <label htmlFor="ap-note" className={label}>Giới thiệu ngắn / Ghi chú</label>
@@ -358,51 +348,40 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
 
   // ---------------------------------------------------------------- page
   return (
-    <div className="min-h-screen bg-[#F6F8FC] text-[#0F1A3D] antialiased">
-      {/* Màn đầu: cùng nền, vòng tròn và ảnh tòa nhà như trang đăng nhập */}
-      <div className="relative overflow-hidden min-h-screen bg-[linear-gradient(160deg,#D9E4F6_0%,#E9EFF9_42%,#F6F8FC_100%)]">
-        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
-          <circle cx="1180" cy="40" r="260" fill="#E4EAF6" opacity=".8" />
-          <circle cx="1040" cy="460" r="420" fill="none" stroke="#FFFFFF" strokeOpacity=".7" strokeWidth="1.5" />
-          <circle cx="1120" cy="420" r="520" fill="none" stroke="#FFFFFF" strokeOpacity=".5" strokeWidth="1.5" />
-          <circle cx="980" cy="760" r="300" fill="#FFFFFF" opacity=".35" />
-        </svg>
-        <img
-          src={buildingUrl}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute left-0 bottom-0 hidden lg:block w-[min(62vw,900px)] h-[40vh] max-h-[420px] object-cover object-left-top"
-          style={{ WebkitMaskImage: BUILDING_MASK, maskImage: BUILDING_MASK, WebkitMaskComposite: 'source-in', maskComposite: 'intersect' }}
-        />
+    <div className="min-h-screen bg-[#F4F6FB] text-[#0F1A3D] antialiased">
+      {/* Màn đầu: cùng nền, vòng tròn như trang đăng nhập, ảnh xe container ở góc */}
+      <div className="relative overflow-hidden bg-[#1C2E8C]">
+        <img src={truckUrl} alt="" aria-hidden="true" className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center" />
+        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(14,26,79,0.94)_0%,rgba(28,46,140,0.78)_40%,rgba(47,77,181,0.18)_72%,rgba(47,77,181,0)_100%)]" />
 
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#F4F6FB]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-[#1C2E8C]" />
 
         <header className="relative z-10 flex items-center gap-3 px-5 pt-5 md:px-16 md:pt-8">
-          <img src={markUrl} alt="" className="h-11 w-auto drop-shadow-[0_1px_2px_rgba(28,46,140,0.35)]" />
-          <span className="text-base md:text-[17px] font-extrabold tracking-[0.04em] text-[#1C2E8C]">THE SUPRA</span>
+          <img src={markUrl} alt="" className="h-11 w-auto brightness-0 invert" />
+          <span className="text-base md:text-[17px] font-extrabold tracking-[0.04em] text-white">THE SUPRA</span>
         </header>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-[1180px] flex-col items-center gap-10 px-5 pt-8 pb-24 md:px-16 lg:flex-row lg:items-start lg:justify-between lg:gap-12">
+        <div className="relative z-10 mx-auto flex w-full max-w-[1180px] flex-col items-center gap-10 px-5 pt-8 pb-14 md:px-16 lg:flex-row lg:items-start lg:justify-between lg:gap-12">
           <div className="w-full max-w-[520px] text-center lg:pt-14 lg:text-left">
-            <span className="inline-flex items-center gap-2.5 rounded-full border border-white bg-white/70 px-4 py-2 text-xs font-semibold tracking-[0.04em] text-[#1C2E8C]">
-              <span className="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-[#1C2E8C] to-[#7F96D6]" />
+            <span className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold tracking-[0.04em] text-white">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#8BA2DC]" />
               THE SUPRA – TUYỂN DỤNG
             </span>
-            <h1 className="mt-6 text-4xl md:text-[56px] font-extrabold leading-[1.1] tracking-[-0.025em] text-[#0E1A4F]">
-              Gia nhập <span className="bg-gradient-to-r from-[#1C2E8C] via-[#3D5FCB] to-[#8BA2DC] bg-clip-text text-transparent">đội ngũ</span>
+            <h1 className="mt-6 text-4xl md:text-[56px] font-extrabold leading-[1.1] tracking-[-0.025em] text-white">
+              Gia nhập <span className="bg-gradient-to-r from-[#AFC3F5] to-[#7F9DEB] bg-clip-text text-transparent">đội ngũ</span>
             </h1>
-            <p className="mt-3.5 text-base md:text-lg leading-relaxed text-[#2A3563]">
+            <p className="mt-3.5 text-base md:text-lg leading-relaxed text-[#DCE4F8]">
               Để lại thông tin trong khoảng 2 phút, bộ phận tuyển dụng sẽ liên hệ với bạn.
             </p>
-            <div className="mx-auto mt-6 h-[3px] w-[110px] rounded-full bg-gradient-to-r from-[#1C2E8C] to-[#8BA2DC] lg:mx-0" />
+            <div className="mx-auto mt-6 h-[3px] w-[110px] rounded-full bg-gradient-to-r from-[#AFC3F5] to-[#4F6FD0] lg:mx-0" />
             <ul className="mt-6 flex flex-wrap justify-center gap-2 lg:justify-start">
               {[
-                { icon: FileText, t: 'CV không bắt buộc' },
+                { icon: FileText, t: 'Nộp hồ sơ khoảng 2 phút' },
                 { icon: Wallet, t: 'Không thu phí' },
                 { icon: ShieldCheck, t: 'Bảo mật thông tin' },
               ].map(({ icon: Icon, t }) => (
-                <li key={t} className="inline-flex items-center gap-1.5 rounded-full border border-white bg-white/70 px-3 py-1.5 text-[13px] font-semibold text-[#0E1A4F]">
-                  <Icon className="w-3.5 h-3.5 text-[#1C2E8C]" /> {t}
+                <li key={t} className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[13px] font-semibold text-white">
+                  <Icon className="w-3.5 h-3.5 text-[#AFC3F5]" /> {t}
                 </li>
               ))}
             </ul>
@@ -412,38 +391,36 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
       </div>
 
       {/* How it works */}
-      <section aria-labelledby="steps-title" className="relative overflow-hidden py-16 lg:py-24 bg-[linear-gradient(180deg,#F4F6FB_0%,#E6ECF8_55%,#F4F6FB_100%)]">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-40 top-24 h-[460px] w-[460px] rounded-full bg-[#DCE4F5]/70" />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-56 bottom-[-220px] h-[520px] w-[520px] rounded-full border border-white" />
+      <section aria-labelledby="steps-title" className="py-12 lg:py-16 bg-[linear-gradient(180deg,#1C2E8C_0px,#2F4DB5_180px,#A9BDEB_430px,#F4F6FB_100%)]">
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
-          <p className="text-sm font-semibold text-[#1C2E8C]">Quy trình</p>
-          <h2 id="steps-title" className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0E1A4F]">4 bước để bắt đầu công việc</h2>
-          <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_380px] items-center">
-          <ol className="grid gap-6 sm:grid-cols-2">
+          <p className="text-lg font-bold uppercase tracking-[0.14em] text-[#C9D7F5]">Quy trình</p>
+          <h2 id="steps-title" className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-white">4 bước để bắt đầu công việc</h2>
+          <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_340px] items-stretch">
+          <ol className="grid gap-3 sm:grid-cols-2">
             {STEPS.map(({ icon: Icon, title, text }, i) => (
-              <li key={title} className="relative rounded-3xl border border-white bg-white/90 p-6 shadow-[0_18px_40px_rgba(28,46,140,0.10)]">
-                <div className="flex items-center justify-between">
-                  <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#1C2E8C] to-[#4F6FD0] text-white shadow-[0_6px_14px_rgba(28,46,140,0.28)] flex items-center justify-center">
-                    <Icon className="w-5 h-5" />
-                  </span>
-                  <span className="text-4xl font-extrabold text-[#D3DCF0] tabular-nums select-none" aria-hidden="true">0{i + 1}</span>
+              <li key={title} className="flex items-start gap-3.5 rounded-2xl bg-white p-4 shadow-[0_10px_24px_rgba(28,46,140,0.12)]">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-[#1C2E8C] to-[#4F6FD0] text-white flex items-center justify-center">
+                  <Icon className="w-[18px] h-[18px]" />
+                </span>
+                <div>
+                  <h3 className="text-[15px] font-bold text-[#0E1A4F]">
+                    <span className="sr-only">Bước {i + 1}: </span>
+                    <span className="mr-1.5 text-[#4F6FD0] tabular-nums" aria-hidden="true">{i + 1}.</span>
+                    {title}
+                  </h3>
+                  <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{text}</p>
                 </div>
-                <h3 className="mt-5 text-base font-bold text-slate-900">
-                  <span className="sr-only">Bước {i + 1}: </span>
-                  {title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
               </li>
             ))}
           </ol>
-          <img src={workerUrl} alt="Nhân viên kho đang kiểm tra hàng hóa" loading="lazy" className="hidden lg:block w-full h-full max-h-[420px] object-cover rounded-3xl border-4 border-white shadow-[0_24px_60px_rgba(28,46,140,0.18)]" />
+          <img src={workerUrl} alt="Nhân viên kho đang kiểm tra hàng hóa" loading="lazy" className="hidden lg:block w-full h-0 min-h-full object-cover rounded-2xl border-4 border-white shadow-[0_24px_60px_rgba(28,46,140,0.18)]" />
           </div>
         </div>
       </section>
 
       {/* Where we recruit (from the company's drop-lists) */}
       {regions.length > 0 && (
-        <section aria-labelledby="areas-title" className="py-16 lg:py-24 bg-[#F4F6FB]">
+        <section aria-labelledby="areas-title" className="py-12 lg:py-16">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <p className="text-sm font-semibold text-[#1C2E8C]">Địa điểm làm việc</p>
             <h2 id="areas-title" className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0E1A4F]">Khu vực đang tuyển dụng</h2>
@@ -467,7 +444,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
       )}
 
       {/* FAQ */}
-      <section aria-labelledby="faq-title" className="py-16 lg:py-24 bg-[linear-gradient(180deg,#F4F6FB_0%,#E9EFF9_100%)]">
+      <section aria-labelledby="faq-title" className="py-12 lg:py-16">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <p className="text-sm font-semibold text-[#1C2E8C] text-center">Câu hỏi thường gặp</p>
           <h2 id="faq-title" className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0E1A4F] text-center">Bạn cần biết trước khi ứng tuyển</h2>
@@ -491,7 +468,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-14 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
               <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Sẵn sàng bắt đầu cùng THE SUPRA?</h2>
-              <p className="mt-2 text-blue-100/85">Chỉ mất khoảng 2 phút. Không cần CV.</p>
+              <p className="mt-2 text-blue-100/85">Chỉ mất khoảng 2 phút. Chuyên viên tuyển dụng sẽ gọi cho bạn.</p>
             </div>
             <button type="button" onClick={goToForm} className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-white text-[#1C2E8C] font-bold hover:bg-[#EEF2F9] transition-colors">
               Ứng tuyển ngay <ArrowRight className="w-4 h-4" />
@@ -500,9 +477,9 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
         </section>
       )}
 
-      <footer className="bg-[#F4F6FB] border-t border-[#DDE4F2]">
+      <footer className="border-t border-[#DDE4F2]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-sm text-slate-500">
-          <img src={logoUrl} alt="THE SUPRA" className="h-9 w-auto self-start" />
+          <span className="flex items-center gap-2.5 self-start font-extrabold tracking-wide text-[#1C2E8C]"><img src={markUrl} alt="" className="h-9 w-auto" />THE SUPRA</span>
           <p className="max-w-xl sm:text-right">
             © {year} THE SUPRA. THE SUPRA không thu phí tuyển dụng dưới bất kỳ hình thức nào. Hãy cảnh giác với các lời mời nộp tiền để được nhận việc.
           </p>
