@@ -9,7 +9,7 @@ import type { UserProfile } from '../services/authService.ts';
 import { ffmService } from '../services/ffmService.ts';
 import {
   defaultWeek, distinctValues, ffmTone, filterPositions,
-  totalsByDept, totalsForWeek, type FfmFilter, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmTotals,
+  totalsForWeek, type FfmFilter, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmTotals,
   type FfmWeekField, type FfmWeekValues, weeklyDcAsPositions, summaryPositions, type FfmWeeklyDc,
 } from '../../../shared/ffm.ts';
 import { buildMonthly, buildMonthlyDc, buildSummary, byDeptRegion, isoWeekRange, regionEn, type MonthCell, type SummaryRow } from '../../../shared/ffmSummary.ts';
@@ -127,11 +127,6 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
   }, [year]);
 
   const weeks = useMemo(() => allWeeksOf(positions), [positions]);
-  const prevWeek = useMemo(() => {
-    if (!week) return null;
-    const i = weeks.indexOf(week);
-    return i > 0 ? weeks[i - 1] : null;
-  }, [weeks, week]);
   // FFM Week cộng thêm Cool Chain và Head Office (từ tab FFM_summary); tab FFM (Tổng quan) chỉ có số tab FFM.
   const extra = useMemo(() => applyTransfersToSummary(weeklyDcAsPositions(weeklyDc), transfers), [weeklyDc, transfers]);
   const weekPositions = useMemo(() => summaryPositions(positions, extra), [positions, extra]);
@@ -216,7 +211,7 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
           <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={setWeek} editable={isAdmin} onEdit={editPosition} />
         </>
       ) : sub === 'summary' ? (
-        <FfmSummary positions={filtered} year={year} week={week} prevWeek={prevWeek} isAdmin={isAdmin}
+        <FfmSummary positions={filtered} year={year} week={week}
           extraWeeks={new Set(extra.flatMap((p) => Object.keys(p.weeks)))} />
       ) : (
         <>
@@ -472,52 +467,20 @@ function TotalRow({ label, list, weeks }: { label: string; list: FfmPosition[]; 
   );
 }
 
-/* ---------- FFM Summary: thẻ KPI theo dept + bảng dept × region so với tuần trước ---------- */
-function FfmSummary({ positions, year, week, prevWeek, isAdmin, extraWeeks }: {
-  positions: FfmPosition[]; year: number; week: string | null; prevWeek: string | null; isAdmin: boolean;
+/* ---------- FFM Week: giống tab FFM_summary (các bảng Dept × vùng và theo DC, mỗi tuần một cụm cột) ---------- */
+function FfmSummary({ positions, year, week, extraWeeks }: {
+  positions: FfmPosition[]; year: number; week: string | null;
   /** Các tuần đã có số Cool Chain / Head Office. */
   extraWeeks: Set<string>;
 }) {
   if (!week) return <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div>;
-  const cur = totalsByDept(positions, week);
-  const prev = prevWeek ? totalsByDept(positions, prevWeek) : new Map<string, FfmTotals>();
-  const all = totalsForWeek(positions, week);
   // Như Sheet: các tuần xếp cạnh nhau, tới tuần đang chọn.
   const weeks = allWeeksOf(positions).filter((w) => Number(w) <= Number(week));
   // Cool Chain / Head Office (position trống) giữ thứ tự dòng của Sheet, còn lại xếp theo tên DC.
   const sorted = [...positions].sort((a, b) => byDeptRegion(a, b) || (a.position && b.position ? a.site.localeCompare(b.site, 'vi') : 0));
   const missing = extraWeeks.size ? weeks.filter((w) => !extraWeeks.has(w)) : [];
-  const allPrev = prevWeek ? totalsForWeek(positions, prevWeek) : null;
-  const deltaPp = (c: number | null, p: number | null | undefined) =>
-    c === null || p === null || p === undefined ? null : Math.round((c - p) * 100);
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        <Kpi label="Tổng AP" value={String(all.ap)} />
-        <Kpi label="Request" value={String(all.request)} />
-        <Kpi label="Actual" value={String(all.actual)} />
-        <Kpi label="FFM/RQ" value={pct(all.ffmRq)} delta={deltaPp(all.ffmRq, allPrev?.ffmRq)} />
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-        {[...cur.entries()].map(([dept, t]) => {
-          const p = prev.get(dept);
-          return (
-            <div key={dept} className={`${card} p-3`}>
-              <div className="text-xs font-semibold text-slate-800">{dept}</div>
-              <div className="mt-1 text-xs text-slate-600">AP {t.ap} · Request {t.request} · Actual {t.actual} · GAP {t.gap}</div>
-              <div className="mt-1 text-xs">
-                FFM/AP <span className={toneClass[ffmTone(t.ffmAp)]}>{pct(t.ffmAp)}</span> · FFM/RQ <span className={toneClass[ffmTone(t.ffmRq)]}>{pct(t.ffmRq)}</span>
-                {deltaPp(t.ffmRq, p?.ffmRq) !== null && (
-                  <span className="ml-1 text-xs text-slate-500">({(deltaPp(t.ffmRq, p?.ffmRq) ?? 0) >= 0 ? '▲' : '▼'} {Math.abs(deltaPp(t.ffmRq, p?.ffmRq) ?? 0)} điểm so với tuần {prevWeek})</span>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {!extraWeeks.size && isAdmin && (
-        <div className="text-xs text-amber-700">Chưa có số Cool Chain và Head Office. Dán tab FFM_summary ở mục Nhập từ Sheets.</div>
-      )}
       {missing.length > 0 && (
         <div className="text-xs text-amber-700"><span>Các tuần chưa có số Cool Chain và Head Office:</span> {missing.map((w) => `W${w}`).join(', ')}</div>
       )}
@@ -543,31 +506,26 @@ function WeekTables({ positions, year, weeks }: { positions: FfmPosition[]; year
     const r = isoWeekRange(year, Number(w));
     return { key: w, band: `FULFILLMENT W${w} · From ${r.from} To ${r.to}` };
   });
-  const cur = weeks[weeks.length - 1];
-  const prev = weeks.length > 1 ? weeks[weeks.length - 2] : null;
-  const change = (r: SummaryRow) => {
-    const c = r.byWeek[cur]?.ffmRq ?? null;
-    const p = prev ? r.byWeek[prev]?.ffmRq ?? null : null;
-    if (c === null || p === null) return '—';
-    const d = Math.round((c - p) * 100);
-    return `${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}`;
-  };
   const row = (key: string, kind: 'data' | 'region' | 'dept' | 'grand', r: SummaryRow, lead: SheetLead[]): SheetRow => ({
-    key, kind, lead: [...lead, { text: r.ap.toLocaleString('en-US') }], periods: weeks.map((w) => weekCells(r.byWeek[w])), tail: change(r),
+    key, kind, lead: [...lead, { text: r.ap.toLocaleString('en-US') }], periods: weeks.map((w) => weekCells(r.byWeek[w])),
   });
-  const tailHead = prev ? 'Thay đổi FFM/RQ' : undefined;
   const apHead = { head: `AP${year}`, width: 68 };
 
   const top: SheetRow[] = [];
+  let lastDept = '';
   buildSummary(positions, weeks, 'region').forEach((r, i) => {
     if (r.kind === 'grand') top.push(row(`g${i}`, 'grand', r, [{ text: 'Total Nation Wide', span: 2 }]));
     else if (r.kind === 'dept') top.push(row(`d${i}`, 'dept', r, [{ text: `Total ${r.dept}`, span: 2 }]), { key: `s${i}`, kind: 'gap' });
-    else top.push(row(`r${i}`, 'region', r, [{ text: r.dept }, { text: `Total ${regionEn(r.region)}` }]));
+    else {
+      // Như Sheet (ô Dept gộp): tên Dept chỉ hiện ở dòng đầu của nhóm.
+      top.push(row(`r${i}`, 'region', r, [{ text: r.dept === lastDept ? '' : r.dept }, { text: `Total ${regionEn(r.region)}` }]));
+      lastDept = r.dept;
+    }
   });
 
   return (
     <>
-      <FfmSheetTable title="FULFILLMENT UPDATE_WoW" tailHead={tailHead} periods={periods} subCols={SUM_COLS}
+      <FfmSheetTable title="FULFILLMENT UPDATE_WoW" periods={periods} subCols={SUM_COLS}
         cols={[{ head: 'Dept', width: 120 }, { head: 'Region', width: 130 }, apHead]} rows={top} />
       {[...new Set(positions.map((p) => p.dept))].map((dept) => {
         let lastRegion = '';
@@ -581,23 +539,11 @@ function WeekTables({ positions, year, weeks }: { positions: FfmPosition[]; year
             return row(`s${i}`, 'data', r, [{ text: first ? regionEn(r.region) : '' }, { text: <b>{r.label}</b> }]);
           });
         return (
-          <FfmSheetTable key={dept} title={dept.toUpperCase()} tailHead={tailHead} periods={periods} subCols={SUM_COLS}
+          <FfmSheetTable key={dept} title={dept.toUpperCase()} periods={periods} subCols={SUM_COLS}
             cols={[{ head: 'Region', width: 80 }, { head: dcHead(dept), width: 190 }, apHead]} rows={rows} />
         );
       })}
     </>
-  );
-}
-
-function Kpi({ label, value, delta }: { label: string; value: string; delta?: number | null }) {
-  return (
-    <div className={`${card} p-3`}>
-      <div className="text-xs text-slate-500">{label}</div>
-      <div className="text-lg font-semibold text-slate-900">{value}</div>
-      {delta !== undefined && delta !== null && (
-        <div className={`text-xs ${delta >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)} điểm so với tuần trước</div>
-      )}
-    </div>
   );
 }
 
@@ -615,15 +561,18 @@ function Rpv2Table({ monthly, year, filter, editable, onEdit }: {
 }) {
   const { months, rows } = buildMonthly(monthly, filter);
   const out: SheetRow[] = [];
+  let lastDept = '';
   rows.forEach((r, i) => {
     const periods = months.map((m) => monthCells(r.byMonth[m]));
     const ap = { text: r.ap.toLocaleString('en-US') };
     if (r.kind === 'grand') out.push({ key: `g${i}`, kind: 'grand', lead: [{ text: 'Total Nation Wide', span: 2 }, ap], periods });
     else if (r.kind === 'dept') out.push({ key: `d${i}`, kind: 'dept', lead: [{ text: `Total ${r.dept}`, span: 2 }, ap], periods }, { key: `s${i}`, kind: 'gap' });
     else {
+      const showDept = r.dept !== lastDept;
+      lastDept = r.dept;
       out.push({
         key: `r${i}`, kind: 'region', periods,
-        lead: [{ text: r.dept }, { text: `Total ${regionEn(r.region)}` }, {
+        lead: [{ text: showDept ? r.dept : '' }, { text: `Total ${regionEn(r.region)}` }, {
           render: (className, style) => (
             <EditCell className={className} style={style} editable={editable} display={r.ap} initial={numText(r.ap)}
               onCommit={(raw) => months.forEach((mo) => onEdit(r.dept, r.region, mo, 'ap', raw))} />
