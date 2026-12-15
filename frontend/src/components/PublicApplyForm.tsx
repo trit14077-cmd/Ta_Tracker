@@ -15,6 +15,7 @@ import {
   X,
   ChevronDown,
 } from 'lucide-react';
+import { ComboField } from './ComboField.tsx';
 import { ApiError } from '../services/candidateService.ts';
 import { applicationsService as dataService, type ApplicationForm } from '../services/applicationsService.ts';
 import markUrl from '../assets/supra-mark.png';
@@ -143,7 +144,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
     if (!form.phone.trim()) e.phone = 'Vui lòng nhập số điện thoại.';
     else if (digits.length < 9 || digits.length > 12) e.phone = 'Số điện thoại chưa đúng (VD: 0912345678).';
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Email chưa đúng định dạng.';
-    if (!form.position || !positions.includes(form.position)) e.position = 'Vui lòng chọn vị trí ứng tuyển.';
+    if (!form.position || !positions.includes(form.position)) e.position = 'Vui lòng chọn một vị trí trong danh sách.';
     else if (needsCv(form.position) && !file) e.cv = 'Vui lòng đính kèm CV cho vị trí này.';
     if (!form.consent) e.consent = 'Vui lòng đồng ý để chúng tôi lưu và sử dụng thông tin.';
     return e;
@@ -231,12 +232,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
             <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="ap-position" className={label}>Vị trí ứng tuyển <span className="text-red-600">*</span></label>
-                <select id="ap-position" value={form.position} onChange={(e) => set('position', e.target.value)} className={`${input} ${border('position')}`} aria-invalid={Boolean(errors.position)}>
-                  <option value="">-- Chọn vị trí --</option>
-                  {positions.map((p) => (
-                    <option key={p} value={p}>{p}</option>
-                  ))}
-                </select>
+                <ComboField id="ap-position" value={form.position} options={positions} onChange={(v: string) => set('position', v)} className={`${input} ${border('position')}`} invalid={Boolean(errors.position)} placeholder="Gõ hoặc chọn vị trí..." listLabel="Mở danh sách vị trí" />
                 {err('position')}
               </div>
               <div>
@@ -256,12 +252,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
               </div>
               <div>
                 <label htmlFor="ap-area" className={label}>Khu vực mong muốn làm việc</label>
-                <input id="ap-area" list="ap-areas" value={form.area} onChange={(e) => set('area', e.target.value)} placeholder="VD: Bình Dương" className={`${input} ${border('area')}`} maxLength={100} />
-                <datalist id="ap-areas">
-                  {allLocations.map((l) => (
-                    <option key={l} value={l} />
-                  ))}
-                </datalist>
+                <ComboField id="ap-area" value={form.area} options={[...new Set(allLocations)]} onChange={(v: string) => set('area', v)} className={`${input} ${border('area')}`} placeholder="Gõ hoặc chọn tỉnh / thành" allowFree maxLength={100} listLabel="Mở danh sách tỉnh thành" />
                 {err('area')}
               </div>
             </div>
