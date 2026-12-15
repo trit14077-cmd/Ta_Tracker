@@ -4,7 +4,6 @@ import { totalNeeds } from '../../../shared/targetSplit.ts';
 import { TrendingUp } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
 import { FIELD, FilterCard, FilterField, subTab } from './ui.tsx';
-import { useHeroKpis } from './PageHero.tsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { UserProfile } from '../services/authService.ts';
 import { ffmService } from '../services/ffmService.ts';
@@ -148,18 +147,6 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const filtered = useMemo(() => filterPositions(sub === 'summary' ? weekPositions : positions, shown), [sub, weekPositions, positions, shown]);
   const regions = useMemo(() => distinctValues(positions, 'region'), [positions]);
   const pics = useMemo(() => distinctValues(positions, 'pic'), [positions]);
-  // Giao diện mới: số chính của tuần đang chọn (theo bộ lọc) lên đầu trang.
-  const heroTotals = useMemo(() => (week ? totalsForWeek(filtered, week) : null), [filtered, week]);
-  useHeroKpis(
-    heroTotals && sub !== 'rpv2'
-      ? [
-          { label: `%FFM tuần ${week}`, value: heroTotals.ffmRq === null ? '—' : `${Math.round(heroTotals.ffmRq * 100)}%` },
-          { label: 'Request', value: heroTotals.request },
-          { label: 'Actual', value: heroTotals.actual },
-          { label: 'GAP', value: heroTotals.gap },
-        ]
-      : undefined,
-  );
 
   return (
     <div className="space-y-3">
