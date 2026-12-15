@@ -3,17 +3,21 @@ import { describe, expect, it } from 'vitest';
 import { applyCvFileName, validateApply } from '../../supabase/functions/apply/logic.ts';
 
 const OK = {
-  full_name: '  Nguyễn   Văn A ', phone: '0912 345 678', email: '', area: 'Bình Dương', position: 'Kế toán', note: '', consent: true, website: '',
+  full_name: '  Nguyễn   Văn A ', phone: '0912 345 678', email: '', area: 'Bình Dương', position: 'Nhân viên kho', note: '', consent: true, website: '',
 };
 const POS = ['Kế toán', 'Nhân viên kho'];
 const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0, 0, 0, 0]);
 
 describe('validateApply', () => {
+  it('CV: bắt buộc, trừ Nhân viên Kho và Nhân viên Lái xe nâng', () => {
+    expect(validateApply({ ...OK, position: 'Kế toán' }, null, POS)).toMatchObject({ ok: false, fields: { cv: 'Vui lòng đính kèm CV cho vị trí này.' } });
+    expect(validateApply({ ...OK, position: 'Nhân viên Lái xe nâng' }, null, ['Nhân viên Lái xe nâng'])).toMatchObject({ ok: true });
+  });
   it('hợp lệ: chuẩn hóa tên, SĐT 9 số, vị trí', () => {
     const r = validateApply(OK, null, POS);
     expect(r).toEqual({
       ok: true, cv: null,
-      clean: { full_name: 'Nguyễn Văn A', phone: '912345678', email: '', area: 'Bình Dương', position: 'Kế toán', note: '' },
+      clean: { full_name: 'Nguyễn Văn A', phone: '912345678', email: '', area: 'Bình Dương', position: 'Nhân viên kho', note: '' },
     });
   });
   it('báo lỗi từng ô như hệ cũ', () => {

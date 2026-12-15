@@ -18,6 +18,10 @@ export interface ApplyClean {
 export interface CvInfo { name: string; ext: string; mime: string }
 
 /** `positions`: danh sách vị trí đang mở (dropdown 'position'); vị trí phải nằm trong danh sách này. */
+/** Chỉ hai vị trí này không cần CV; mọi vị trí khác bắt buộc. Giữ giống PublicApplyForm.tsx. */
+export const NO_CV_POSITIONS = ['nhân viên kho', 'nhân viên lái xe nâng'];
+export const needsCv = (position: string): boolean => !NO_CV_POSITIONS.includes(position.trim().normalize('NFC').toLowerCase());
+
 export function validateApply(b: ApplyInput, cv: { name: string; size: number; head: Uint8Array } | null, positions: string[]):
   { ok: true; clean: ApplyClean; cv: CvInfo | null } | { ok: false; fields: Record<string, string> } {
   const errors: Record<string, string> = {};
@@ -38,6 +42,7 @@ export function validateApply(b: ApplyInput, cv: { name: string; size: number; h
   if (b.consent !== true) errors.consent = 'Vui lòng đồng ý để chúng tôi lưu và sử dụng thông tin.';
 
   let info: CvInfo | null = null;
+  if (!cv && position && needsCv(position)) errors.cv = 'Vui lòng đính kèm CV cho vị trí này.';
   if (cv && cv.size > 0) {
     const cvName = String(cv.name || '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
     const ext = (cvName.lastIndexOf('.') >= 0 ? cvName.slice(cvName.lastIndexOf('.') + 1) : '').toLowerCase();
