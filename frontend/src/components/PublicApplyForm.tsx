@@ -351,8 +351,8 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
     <div className="min-h-screen bg-[#F4F6FB] text-[#0F1A3D] antialiased">
       {/* Màn đầu: cùng nền, vòng tròn như trang đăng nhập, ảnh xe container ở góc */}
       <div className="relative overflow-hidden bg-[#1C2E8C]">
-        <img src={truckUrl} alt="" aria-hidden="true" className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center" />
-        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(14,26,79,0.94)_0%,rgba(28,46,140,0.78)_40%,rgba(47,77,181,0.18)_72%,rgba(47,77,181,0)_100%)]" />
+        <img src={truckUrl} alt="" aria-hidden="true" className="pointer-events-none select-none absolute inset-x-0 top-0 h-[440px] w-full object-cover object-[12%_85%] lg:inset-0 lg:h-full lg:object-center" />
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[440px] bg-[linear-gradient(180deg,rgba(14,26,79,0.80)_0%,rgba(22,36,110,0.78)_55%,#1C2E8C_100%)] lg:inset-0 lg:h-auto lg:bg-[linear-gradient(90deg,rgba(14,26,79,0.94)_0%,rgba(28,46,140,0.78)_40%,rgba(47,77,181,0.18)_72%,rgba(47,77,181,0)_100%)]" />
 
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-[#1C2E8C]" />
 
