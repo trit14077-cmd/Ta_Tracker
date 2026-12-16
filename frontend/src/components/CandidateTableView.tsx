@@ -899,24 +899,24 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
       {/* High-Density 61-Column Data Grid with Pinned Code & Name */}
       <div className="border-t border-[#E6EAF1] rounded-b-xl overflow-hidden">
-        <div className="overflow-x-auto relative">
+        <div className="overflow-auto relative max-h-[max(360px,calc(100dvh-140px))]">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
                 {/* Action column pinned at left 0 */}
-                <th className="sticky left-0 z-20 bg-slate-100 py-2.5 px-2.5 border-r border-slate-200 w-[84px] min-w-[84px] text-center">
+                <th className="sticky left-0 top-0 z-30 bg-slate-100 py-2.5 px-2 border-r border-slate-200 w-[84px] min-w-[84px] text-center">
                   Thao tác
                 </th>
 
                 {/* Pinned Candidate Code */}
                 {pinnedFields.map((pf, idx) => {
-                  const leftOffset = idx === 0 ? 'md:left-[84px]' : 'md:left-[224px]';
-                  const widthCls = idx === 0 ? 'w-[140px] min-w-[140px]' : 'w-[190px] min-w-[190px]';
+                  const leftOffset = idx === 0 ? 'md:left-[84px]' : 'md:left-[202px]';
+                  const widthCls = idx === 0 ? 'w-[118px] min-w-[118px]' : 'w-[180px] min-w-[180px]';
                   return (
                     <th
                       key={pf.key}
                       onClick={() => handleSort(pf.key)}
-                      className={`md:sticky ${leftOffset} md:z-20 bg-slate-100 py-2.5 px-3 border-r border-slate-200 ${widthCls} cursor-pointer hover:bg-slate-200/70 select-none`}
+                      className={`sticky top-0 z-20 md:z-30 ${leftOffset} bg-slate-100 py-2.5 px-2 border-r border-slate-200 ${widthCls} cursor-pointer hover:bg-slate-200/70 select-none`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="truncate">
@@ -935,9 +935,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 {scrollableFields.map((field) => (
                   <th
                     key={field.key}
-                    style={{ minWidth: field.width || 140 }}
-                    onClick={() => handleSort(field.key)}
-                    className="py-2.5 px-3 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 select-none whitespace-nowrap"
+                                        onClick={() => handleSort(field.key)}
+                    className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 select-none whitespace-nowrap"
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span>
@@ -1006,9 +1005,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
                     const stickyClass =
                       isPinnedIdx === 0
-                        ? 'md:sticky md:left-[84px] md:z-10 bg-white group-hover:bg-slate-50 w-[140px] min-w-[140px] font-mono-tabular font-semibold text-slate-900'
+                        ? 'md:sticky md:left-[84px] md:z-10 bg-white group-hover:bg-slate-50 w-[118px] min-w-[118px] font-mono-tabular font-semibold text-slate-900'
                         : isPinnedIdx === 1
-                          ? 'md:sticky md:left-[224px] md:z-10 bg-white group-hover:bg-slate-50 w-[190px] min-w-[190px] font-semibold text-slate-900'
+                          ? 'md:sticky md:left-[202px] md:z-10 bg-white group-hover:bg-slate-50 w-[180px] min-w-[180px] font-semibold text-slate-900'
                           : '';
 
                     if (isEditingThis) {
@@ -1094,7 +1093,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         key={field.key}
                         title={row.dup && (field.key === 'full_name' || field.key === 'phone') ? dupText(row.dup) : undefined}
                         style={row.dup && (field.key === 'full_name' || field.key === 'phone') ? { backgroundColor: '#fef2f2', color: '#b91c1c', fontWeight: 600 } : undefined}
-                        className={`py-2 px-3 border-r border-[#EEF1F6] whitespace-nowrap ${stickyClass} ${isMono ? 'font-mono-tabular' : ''
+                        className={`py-2 px-2 border-r border-[#EEF1F6] whitespace-nowrap ${stickyClass} ${isMono ? 'font-mono-tabular' : ''
                           } ${field.type === 'money' || field.type === 'percentage' ? 'text-right' : ''} ${''
                           }`}
                       >
@@ -1119,7 +1118,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                             <span className="text-slate-300">—</span>
                           )
                         ) : rawVal ? (
-                          <span>{rawVal}</span>
+                          <span className={field.pinned ? '' : 'inline-block max-w-[240px] truncate align-bottom'} title={rawVal}>{rawVal}</span>
                         ) : (
                           <span className="text-slate-300">—</span>
                         )}
