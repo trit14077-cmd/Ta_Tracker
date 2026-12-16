@@ -1,3 +1,4 @@
+import { vnSearchPattern } from '../../../shared/vnSearch.ts';
 import { supabase } from '../lib/supabase.ts';
 import { assertDownloadAllowed } from '../lib/downloadGuard.ts';
 import { FIELD_CATALOG } from '../../../shared/fieldCatalog.ts';
@@ -312,14 +313,13 @@ export interface CandidateSuggestion {
 export const candidateService = {
   /** Gợi ý cho ô tìm nhanh: tên, mã ứng viên, mã nhân viên, SĐT. RLS lọc theo PIC như danh sách. */
   async suggestCandidates(q: string): Promise<CandidateSuggestion[]> {
-    const term = q.trim().replace(/[%_*"\\]/g, '');
-    if (!term) return [];
-    const like = `"%${term}%"`;
+    const pattern = vnSearchPattern(q);
+    if (!pattern) return [];
     const { data, error } = await supabase
       .from('recruitment_records')
       .select('id, candidate_code, full_name, position, site, emp_id')
       .eq('is_archived', false)
-      .or(['full_name', 'candidate_code', 'emp_id', 'phone'].map((c) => `${c}.ilike.${like}`).join(','))
+      .or(['full_name', 'candidate_code', 'emp_id', 'phone'].map((c) => `${c}.imatch."${pattern}"`).join(','))
       .order('id', { ascending: false })
       .limit(8);
     if (error) throw error;
