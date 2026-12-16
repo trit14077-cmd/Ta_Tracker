@@ -228,7 +228,7 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
   const filterLabel = activeSub || activeBox ? kpiFilterLabel(activeBox, activeSub) : '';
   const grid = (
     <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_1fr_1.4fr_1fr] gap-2 items-stretch">
-      {(['lead', 'r1', 'su', 'lu', 'r2', 'ob'] as TileKey[]).map((k) => card(tile(k)))}
+      {(['lead', 'r1', 'lu', 'su', 'r2', 'ob'] as TileKey[]).map((k) => card(tile(k)))}
     </div>
   );
 
