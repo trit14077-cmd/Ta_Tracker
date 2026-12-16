@@ -481,6 +481,15 @@ export const INITIAL_DROPDOWN_LISTS: DropdownListMeta[] = [
     ],
   },
   {
+    listKey: 'offer_status',
+    label: 'Accept offer',
+    options: [
+      'Chờ phản hồi',
+      'Đã accept',
+      'Từ chối',
+    ],
+  },
+  {
     listKey: 'doc_099_250',
     label: '099/250',
     options: [

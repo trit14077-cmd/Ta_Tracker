@@ -914,6 +914,17 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     width: 150,
     description: 'VND. Chỉ áp dụng Rank 4 trở lên (3x, 4x).',
   },
+  {
+    index: 83,
+    key: 'offer_status',
+    label: 'Accept offer',
+    excelHeader: 'Offer Status',
+    aliases: ['Accept offer'],
+    sectionId: 6,
+    type: 'dropdown',
+    dropdownListKey: 'offer_status',
+    width: 140,
+  },
 ];
 
 export const FIELD_BY_KEY: Record<string, FieldDefinition> = Object.fromEntries(
