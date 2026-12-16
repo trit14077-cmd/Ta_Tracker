@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+import { useHeroTitleSlot } from './PageHero.tsx';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { PipelineKpiStrip, type DraggedCandidate } from './PipelineKpiStrip.tsx';
 import { BTN } from './ui.tsx';
@@ -412,8 +414,28 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     }
   };
 
+  // Ô tìm nằm trên đầu trang (chung hàng với tên tab); không có đầu trang thì nằm trong thanh công cụ.
+  const heroTitleSlot = useHeroTitleSlot();
+  const searchInHero = kpiEnabled && heroTitleSlot !== null;
+  const quickSearch = (
+              <CandidateQuickSearch
+                value={localSearch}
+                onChange={(v) => {
+                  setLocalSearch(v);
+                  setPage(1);
+                }}
+                onPick={(id) => {
+                  setDetailError('');
+                  candidateService.getCandidate(id)
+                    .then(setDetailRow)
+                    .catch((e: Error) => setErrorMsg(e.message));
+                }}
+              />
+  );
+
   return (
     <div className="space-y-4">
+      {searchInHero && createPortal(quickSearch, heroTitleSlot)}
       {kpiEnabled && (
         <PipelineKpiStrip
           pic={user.role === 'admin' ? filters.pic : ''}
@@ -476,19 +498,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               </button>
             </div>
             <div className="col-span-2 order-first lg:col-span-1 lg:order-none min-w-0">
-              <CandidateQuickSearch
-                value={localSearch}
-                onChange={(v) => {
-                  setLocalSearch(v);
-                  setPage(1);
-                }}
-                onPick={(id) => {
-                  setDetailError('');
-                  candidateService.getCandidate(id)
-                    .then(setDetailRow)
-                    .catch((e: Error) => setErrorMsg(e.message));
-                }}
-              />
+              {searchInHero ? null : quickSearch}
             </div>
             <div className="flex flex-wrap items-center justify-end gap-1.5">
               <button

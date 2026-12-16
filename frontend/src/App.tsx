@@ -225,8 +225,9 @@ export default function App() {
   const [heroKpis, setHeroKpis] = useState<HeroKpi[] | undefined>(undefined);
   // Chỗ trống trong đầu trang (vd. 6 thẻ bước tuyển màn Ứng viên đặt lên ảnh nền như Tổng quan).
   const [heroSlotEl, setHeroSlotEl] = useState<HTMLDivElement | null>(null);
+  const [heroTitleSlotEl, setHeroTitleSlotEl] = useState<HTMLDivElement | null>(null);
   const [heroFilled, setHeroFilled] = useState(false);
-  const heroSlot = useMemo(() => ({ el: heroSlotEl, setFilled: setHeroFilled }), [heroSlotEl]);
+  const heroSlot = useMemo(() => ({ el: heroSlotEl, titleEl: heroTitleSlotEl, setFilled: setHeroFilled }), [heroSlotEl, heroTitleSlotEl]);
   // Danh sách ứng viên: kiểu xem Bảng / Kanban (nhớ trong trình duyệt như hệ cũ, khóa 'supra.candidateView').
   const [candView, setCandView] = useState<'table' | 'kanban'>(() => {
     try {
@@ -654,7 +655,7 @@ export default function App() {
         <HeroSlotContext.Provider value={heroSlot}>
         <GuideTourProvider userKey={user.username} activeTab={activeTab} onOpenTab={(id) => setActiveTab(id as NavTab)}>
         <main className="app-main flex-1 p-3 md:p-6 overflow-y-auto">
-          {activeTab !== 'overview' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} filled={heroFilled} />}
+          {activeTab !== 'overview' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} titleSlotRef={setHeroTitleSlotEl} filled={heroFilled} />}
           {activeTab === 'overview' ? (
             <OverviewHome user={user} onNavigate={(tab) => setActiveTab(tab)} onOpenCandidate={openCandidateById} onOpenStuck={openStuckList} />
           ) : activeTab === 'users' && (user.role === 'admin' || user.can_create_interns) ? (
