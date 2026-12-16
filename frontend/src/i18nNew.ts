@@ -17,6 +17,7 @@ export const NEW_EN: Record<string, string> = {
   'Nhóm cột': 'Column groups',
   'Bộ lọc': 'Filters',
   'Cột': 'Columns',
+  'Hạn hôm nay': 'Due today',
   'Ứng viên mới': 'New candidate',
   'Hệ thống Quản lý & Theo dõi Ứng viên Tuyển dụng Nội bộ': 'Internal Recruitment Management & Candidate Tracking System',
   'Chào buổi sáng': 'Good morning',
