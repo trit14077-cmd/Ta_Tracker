@@ -1,7 +1,7 @@
 // M3-2: kiểm tra yêu cầu của Edge admin-users (phần thuần, không cần Deno/DB).
 import { describe, expect, it } from 'vitest';
 import {
-  auditChanges, corsHeaders, finalRoleCheck, internManagerCheck, parseRequest, selfLockout, usernameToEmail,
+  auditChanges, corsHeaders, deletedEmail, deletedUsername, EMAIL_DOMAIN, finalRoleCheck, internManagerCheck, parseRequest, selfLockout, usernameToEmail,
 } from '../../supabase/functions/admin-users/logic.ts';
 
 const ID = '00000000-0000-4000-8000-000000000001';
@@ -125,6 +125,10 @@ describe('quy tắc nghiệp vụ', () => {
       expect(ok({ op: 'update', id: ID, allowed_tabs: null })).toEqual({ op: 'update', id: ID, allowed_tabs: null });
       expect(parseRequest({ op: 'update', id: ID, allowed_tabs: ['Overview;drop'] }).ok).toBe(false);
       expect(parseRequest({ op: 'update', id: ID, allowed_tabs: 'overview' }).ok).toBe(false);
+    });
+    it('xóa mềm: tên và email thay thế không trùng tên cũ', () => {
+      expect(deletedUsername(ID, 'lan.ta')).toBe(`lan.ta.xoa-${ID.slice(0, 8)}`);
+      expect(deletedEmail(ID)).toBe(`deleted-${ID}@${EMAIL_DOMAIN}`);
     });
     it('Intern manager không đổi quyền tab', () => {
       expect(internManagerCheck(ME, ok({ op: 'update', id: ID, allowed_tabs: ['overview'] }), ME)?.status).toBe(403);

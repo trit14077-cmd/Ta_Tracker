@@ -26,6 +26,7 @@ export const userAdminService = {
     const { data, error } = await supabase
       .from('profiles')
       .select('id, username, full_name, role, pic_code, active, can_view_all_targets, allowed_tabs')
+      .is('deleted_at', null)
       .order('username');
     if (error) throw new Error('Không tải được danh sách tài khoản.');
     return (data ?? []) as UserProfile[];
@@ -52,7 +53,7 @@ export const userAdminService = {
     return ((data as { folders?: string[] })?.folders ?? []);
   },
 
-  /** Admin: xóa hẳn tài khoản (không xóa được Admin; còn dữ liệu gắn với nó thì máy chủ báo hãy Khóa). */
+  /** Admin: xóa mềm tài khoản (không xóa được Admin). Hồ sơ và lịch sử giữ nguyên. */
   deleteUser(id: string) {
     return callAdminUsers({ op: 'delete', id });
   },

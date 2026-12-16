@@ -5,7 +5,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Users, UserPlus, KeyRound, CheckCircle2, AlertTriangle, Trash2, LayoutList } from 'lucide-react';
 import { userAdminService } from '../services/userAdminService.ts';
 import type { UserProfile } from '../services/authService.ts';
-import { SELECTABLE_TABS, STAFF_LABEL, staffKind } from '../lib/navTabs.ts';
+import { defaultTabs, SELECTABLE_TABS, STAFF_LABEL, staffKind } from '../lib/navTabs.ts';
 
 interface UserAdminViewProps {
   currentUserId: string;
@@ -27,8 +27,8 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
 
   const [resetTarget, setResetTarget] = useState<{ id: string; username: string } | null>(null);
   const [newResetPass, setNewResetPass] = useState<string>('');
-  // Gắn quyền xem tab: all = thấy hết (allowed_tabs NULL), ngược lại chỉ các tab trong selected.
-  const [tabsTarget, setTabsTarget] = useState<{ id: string; username: string; all: boolean; selected: string[] } | null>(null);
+  // Gắn quyền xem tab: useDefault = theo mặc định của loại tài khoản (allowed_tabs NULL), ngược lại chỉ các tab trong selected.
+  const [tabsTarget, setTabsTarget] = useState<{ id: string; username: string; useDefault: boolean; intern: boolean; selected: string[] } | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -98,18 +98,18 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
     run(() => userAdminService.updateUser(u.id, { can_view_all_targets: !u.can_view_all_targets }), undefined, 'Không thể cập nhật quyền xem target.');
 
   const handleDelete = (u: UserProfile) => {
-    if (!window.confirm(`Xóa hẳn tài khoản "${u.username}"? Không hoàn tác được. Hồ sơ ứng viên và lịch sử của tài khoản vẫn giữ nguyên.`)) return;
+    if (!window.confirm(`Xóa tài khoản "${u.username}"? Tài khoản sẽ không đăng nhập được và biến khỏi danh sách. Hồ sơ ứng viên và lịch sử của tài khoản vẫn giữ nguyên.`)) return;
     return run(() => userAdminService.deleteUser(u.id), `Đã xóa tài khoản "${u.username}".`, 'Không xóa được tài khoản.');
   };
 
   const openTabs = (u: UserProfile) =>
-    setTabsTarget({ id: u.id, username: u.username, all: !u.allowed_tabs, selected: u.allowed_tabs ?? SELECTABLE_TABS.map((t) => t.id) });
+    setTabsTarget({ id: u.id, username: u.username, useDefault: !u.allowed_tabs, intern: staffKind(u) === 'intern', selected: u.allowed_tabs ?? defaultTabs(u) });
 
   const handleSaveTabs = async () => {
     if (!tabsTarget) return;
     const t = tabsTarget;
     const ok = await run(
-      () => userAdminService.updateUser(t.id, { allowed_tabs: t.all ? null : t.selected }),
+      () => userAdminService.updateUser(t.id, { allowed_tabs: t.useDefault ? null : t.selected }),
       `Đã lưu quyền xem tab cho "${t.username}". Họ tải lại trang là thấy.`,
       'Không lưu được quyền xem tab.',
     );
@@ -313,10 +313,10 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
             Tab được xem của <strong>{tabsTarget.username}</strong> (Admin luôn thấy hết; Hướng dẫn và Góp ý luôn hiện):
           </div>
           <label className="inline-flex items-center gap-1.5 text-xs cursor-pointer">
-            <input type="checkbox" checked={tabsTarget.all} onChange={(e) => setTabsTarget({ ...tabsTarget, all: e.target.checked })} />
-            <span>Thấy tất cả tab</span>
+            <input type="checkbox" checked={tabsTarget.useDefault} onChange={(e) => setTabsTarget({ ...tabsTarget, useDefault: e.target.checked })} />
+            <span>{tabsTarget.intern ? 'Mặc định của Intern (Tổng quan, Ứng viên, Công việc, Lịch, Interview Flow)' : 'Mặc định của TA (thấy tất cả tab)'}</span>
           </label>
-          {!tabsTarget.all && (
+          {!tabsTarget.useDefault && (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-1.5">
               {SELECTABLE_TABS.map((t) => (
                 <label key={t.id} className="inline-flex items-center gap-1.5 text-xs cursor-pointer">

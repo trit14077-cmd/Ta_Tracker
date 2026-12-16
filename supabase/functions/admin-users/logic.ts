@@ -12,6 +12,10 @@ export type AdminRequest =
   | { op: 'reset_password'; id: string; temp_password: string }
   | { op: 'delete'; id: string };
 
+/** Tên đăng nhập và email thay thế cho tài khoản đã xóa, để tên cũ tạo lại được. */
+export const deletedUsername = (id: string, username: string): string => `${username}.xoa-${id.slice(0, 8)}`;
+export const deletedEmail = (id: string): string => `deleted-${id}@${EMAIL_DOMAIN}`;
+
 export interface ApiError { status: number; code: string; message: string; fields?: Record<string, string> }
 export type Parsed = { ok: true; req: AdminRequest } | { ok: false; error: ApiError };
 

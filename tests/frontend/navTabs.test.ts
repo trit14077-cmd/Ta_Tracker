@@ -14,6 +14,12 @@ describe('navTabs', () => {
     expect(canSeeTab({ role: 'pic', allowed_tabs: [] }, 'help')).toBe(true);
     expect(canSeeTab({ role: 'admin', allowed_tabs: ['candidates'] }, 'ffm')).toBe(true);
   });
+  it('Intern chưa tick gì thì chỉ thấy bộ tab cơ bản; Admin tick thì theo danh sách', () => {
+    const intern = { role: 'pic' as const, pic_code: 'Intern23-NM.Linh' };
+    expect(canSeeTab({ ...intern, allowed_tabs: null }, 'interview_flow')).toBe(true);
+    expect(canSeeTab({ ...intern, allowed_tabs: null }, 'ffm')).toBe(false);
+    expect(canSeeTab({ ...intern, allowed_tabs: ['ffm'] }, 'ffm')).toBe(true);
+  });
   it('danh sách chọn không có tab chỉ dành cho Admin', () => {
     const ids = SELECTABLE_TABS.map((t) => t.id);
     for (const adminOnly of ['import_excel', 'dc_hub', 'droplist', 'users', 'rehire']) expect(ids).not.toContain(adminOnly);

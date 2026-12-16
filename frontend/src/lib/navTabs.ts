@@ -31,8 +31,15 @@ export const staffKind = (u: Pick<TabUser, 'role' | 'pic_code'>): StaffKind =>
   u.role === 'admin' ? 'admin' : INTERN_PIC_RE.test(u.pic_code ?? '') ? 'intern' : 'ta';
 export const STAFF_LABEL: Record<StaffKind, string> = { admin: 'Admin', ta: 'TA', intern: 'Intern' };
 
-/** Tab có được hiện cho tài khoản này không. Admin thấy hết; allowed_tabs rỗng/NULL = thấy hết như trước. Hướng dẫn và Góp ý luôn hiện. */
-export function canSeeTab(u: Pick<TabUser, 'role' | 'allowed_tabs'>, id: string): boolean {
-  if (u.role === 'admin' || !u.allowed_tabs) return true;
-  return id === 'guide' || id === 'help' || u.allowed_tabs.includes(id);
+/** Tab của Intern khi Admin chưa tick riêng. */
+export const INTERN_DEFAULT_TABS: readonly string[] = ['overview', 'candidates', 'tasks', 'calendar', 'interview_flow'];
+
+/** Tab được xem khi allowed_tabs là NULL: TA thấy hết, Intern chỉ bộ cơ bản. */
+export const defaultTabs = (u: Pick<TabUser, 'role' | 'pic_code'>): string[] =>
+  staffKind(u) === 'intern' ? [...INTERN_DEFAULT_TABS] : SELECTABLE_TABS.map((t) => t.id);
+
+/** Tab có được hiện cho tài khoản này không. Admin thấy hết; Hướng dẫn và Góp ý luôn hiện. */
+export function canSeeTab(u: TabUser, id: string): boolean {
+  if (u.role === 'admin' || id === 'guide' || id === 'help') return true;
+  return (u.allowed_tabs ?? defaultTabs(u)).includes(id);
 }

@@ -3,7 +3,7 @@
 // quản lý auth.users + profiles; người gọi được xác thực bằng JWT của chính họ.
 // Biến môi trường: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (Supabase cấp sẵn), ALLOWED_ORIGINS (danh sách, phân cách dấu phẩy).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import {
+import { deletedEmail, deletedUsername,
   auditChanges, BODY_MAX_JSON, BodyTooLarge, corsHeaders, finalRoleCheck, internManagerCheck, parseRequest, readJsonLimited, selfLockout,
   TOO_LARGE_MESSAGE, usernameToEmail, type ApiError,
 } from './logic.ts';
@@ -140,8 +140,8 @@ Deno.serve(async (req) => {
     return json(201, { id: uid, username: r.username, role: r.role, pic_code: r.pic_code });
   }
 
-  const { data: target } = await admin.from('profiles').select('id, role, pic_code, active, created_by').eq('id', r.id).maybeSingle();
-  if (!target) return fail({ status: 404, code: 'NOT_FOUND', message: 'Không tìm thấy tài khoản.' });
+  const { data: target } = await admin.from('profiles').select('id, username, role, pic_code, active, created_by, deleted_at').eq('id', r.id).maybeSingle();
+  if (!target || target.deleted_at) return fail({ status: 404, code: 'NOT_FOUND', message: 'Không tìm thấy tài khoản.' });
   if (internManager) {
     const denied = internManagerCheck(caller.id, r, target.created_by);
     if (denied) return fail(denied);
@@ -167,10 +167,13 @@ Deno.serve(async (req) => {
 
   if (r.op === 'delete') {
     if (target.role === 'admin') return fail({ status: 409, code: 'ADMIN_PROTECTED', message: 'Không xóa được tài khoản Admin. Hạ quyền trước nếu thật sự cần.' });
-    const del = await admin.auth.admin.deleteUser(r.id);
-    if (del.error) {
-      return fail({ status: 409, code: 'DELETE_BLOCKED', message: 'Tài khoản này còn dữ liệu gắn với nó nên chưa xóa được. Hãy bấm Khóa TK thay vì xóa.' });
-    }
+    // Xóa mềm: khóa đăng nhập, nhả tên đăng nhập (đổi email + username), giữ dòng profiles cho hồ sơ và nhật ký.
+    // auth trước, profiles sau: hỏng giữa chừng thì tài khoản vẫn còn trong danh sách để bấm Xóa lại.
+    const gone = deletedUsername(r.id, target.username);
+    const off = await admin.auth.admin.updateUserById(r.id, { ban_duration: BAN_FOREVER, email: deletedEmail(r.id), email_confirm: true });
+    if (off.error) return fail({ status: 422, code: 'DELETE_FAILED', message: 'Không xóa được tài khoản.' });
+    const up = await admin.from('profiles').update({ active: false, deleted_at: new Date().toISOString(), username: gone }).eq('id', r.id);
+    if (up.error) return fail({ status: 422, code: 'DELETE_FAILED', message: 'Không xóa được tài khoản.' });
     await audit('USER_DELETE', r.id);
     return json(200, { id: r.id, deleted: true });
   }
