@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { LangSwitch } from './i18n.tsx';
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, ShieldAlert, LogOut, KeyRound,
-  ClipboardCheck, ChevronsLeft, ChevronsRight, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
+  ClipboardCheck, ChevronsLeft, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
   Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, Warehouse, TrendingUp, ChevronDown, LayoutDashboard, Smartphone, BriefcaseBusiness, LifeBuoy, BookOpen,
 } from 'lucide-react';
 import { OverviewHome } from './components/OverviewHome.tsx';
@@ -471,13 +471,13 @@ export default function App() {
             type="button"
             onClick={toggleSidebar}
             title={collapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
-            className="max-md:hidden w-6 h-6 shrink-0 rounded-full border border-[#1B2F7A] bg-[#1B2F7A] text-slate-400 hover:text-sky-300 hover:border-sky-300 flex items-center justify-center shadow-sm"
+            className={`max-md:hidden shrink-0 border border-[#1B2F7A] bg-[#1B2F7A] hover:text-sky-300 hover:border-sky-300 flex items-center justify-center shadow-sm ${collapsed ? 'w-10 h-10 rounded-xl text-white' : 'w-6 h-6 rounded-full text-slate-400'}`}
           >
-            {collapsed ? <ChevronsRight className="w-3.5 h-3.5" /> : <ChevronsLeft className="w-3.5 h-3.5" />}
+            {collapsed ? <Menu className="w-5 h-5" /> : <ChevronsLeft className="w-3.5 h-3.5" />}
           </button>
         </div>
 
-        <nav className={`flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden ${collapsed ? 'px-2' : 'px-3.5'}`}>
+        <nav className={`flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden ${collapsed ? 'invisible' : 'px-3.5'}`}>
           {navGroups.map((group, gIdx) => {
             const containsActive = group.items.some((item) => item.id === activeTab);
             const isOpen = navGroupState[group.title] ?? containsActive;
