@@ -3,7 +3,6 @@ import { PipelineKpiStrip, type DraggedCandidate } from './PipelineKpiStrip.tsx'
 import { BTN } from './ui.tsx';
 import { boardPosition, BOARD_SUBS } from '../../../shared/pipelineRules.ts';
 import {
-  Search,
   Filter,
   Plus,
   Edit3,
@@ -42,6 +41,7 @@ import { canEditPic, type UserProfile } from '../services/authService.ts';
 import { StatusChip } from './StatusChip.tsx';
 import { RowActionsMenu } from './RowActionsMenu.tsx';
 import { SearchableSelect } from './SearchableSelect.tsx';
+import { CandidateQuickSearch } from './CandidateQuickSearch.tsx';
 import { ConflictResolutionModal } from './ConflictResolutionModal.tsx';
 import { CandidateFormView } from './CandidateFormView.tsx';
 import { CandidateDetailModal } from './CandidateDetailModal.tsx';
@@ -448,7 +448,6 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
       {/* Action & Filter Header */}
       <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 space-y-4">
-        {/* One search box only: the one in the top bar (it feeds this list). New candidate on the left. */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -469,13 +468,19 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               <FileSpreadsheet className="w-4 h-4" />
               <span>{exporting ? 'Đang xuất...' : 'Xuất Excel (76 cột)'}</span>
             </button>
-            {localSearch.trim() && (
-              <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
-                <Search className="w-3.5 h-3.5 text-slate-500" />
-                Đang tìm: <strong className="text-slate-900" data-no-i18n>{localSearch.trim()}</strong>
-                <span className="text-slate-500">(ô tìm kiếm ở thanh trên cùng)</span>
-              </span>
-            )}
+            <CandidateQuickSearch
+              value={localSearch}
+              onChange={(v) => {
+                setLocalSearch(v);
+                setPage(1);
+              }}
+              onPick={(id) => {
+                setDetailError('');
+                candidateService.getCandidate(id)
+                  .then(setDetailRow)
+                  .catch((e: Error) => setErrorMsg(e.message));
+              }}
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
