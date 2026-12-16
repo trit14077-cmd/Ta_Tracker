@@ -455,7 +455,7 @@ export default function App() {
       {isMobile && navOpen && <div className="fixed inset-0 z-30 bg-slate-900/40" onClick={() => setNavOpen(false)} aria-hidden="true" />}
       <aside
         style={{ width: isMobile ? 260 : sidebarW }}
-        className={`relative shrink-0 bg-[#10205E] text-slate-300 flex flex-col border-r border-[#1B2F7A] overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl max-md:transition-transform ${
+        className={`${collapsed ? 'hidden' : 'flex'} relative shrink-0 bg-[#10205E] text-slate-300 flex-col border-r border-[#1B2F7A] overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl max-md:transition-transform ${
           navOpen ? '' : 'max-md:-translate-x-full'
         } ${sidebarDragging ? '' : 'md:transition-[width] md:duration-200 md:ease-out'}`}
       >
@@ -569,9 +569,9 @@ export default function App() {
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
-              onClick={() => setNavOpen(true)}
+              onClick={() => (isMobile ? setNavOpen(true) : toggleSidebar())}
               aria-label="Mở menu"
-              className={`md:hidden shrink-0 p-1.5 -ml-1 rounded-md text-white hover:bg-white/10`}
+              className={`${collapsed ? '' : 'md:hidden'} shrink-0 p-1.5 -ml-1 rounded-md text-white hover:bg-white/10`}
             >
               <Menu className="w-5 h-5" />
             </button>
