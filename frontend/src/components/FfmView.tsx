@@ -48,6 +48,8 @@ const FZ = [
 /** Khung cuộn của bảng 4 tuần: thu bảng cho vừa (cột cố định + trọn tuần đang chọn) rồi cuộn sẵn tới tuần đó. */
 function WeekScroller({ week, children }: { week: string; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
+  // Mở ra là trượt tới bảng, dòng tiêu đề bảng nằm sát mép trên màn hình (như trên Sheet).
+  useEffect(() => { box.current?.scrollIntoView({ block: 'start' }); }, []);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -71,7 +73,7 @@ function WeekScroller({ week, children }: { week: string; children: React.ReactN
     ro.observe(el);
     return () => ro.disconnect();
   }, [week]);
-  return <div ref={box} className={`${card} overflow-auto max-h-[70vh]`}>{children}</div>;
+  return <div ref={box} className={`${card} overflow-auto max-h-[100dvh]`}>{children}</div>;
 }
 
 function allWeeksOf(positions: FfmPosition[]): string[] {
