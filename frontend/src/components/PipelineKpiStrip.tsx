@@ -42,6 +42,8 @@ const TILE_OF_DROP: Record<string, string> = { lead: 'Lead', r1: 'R1', lusu: 'SU
 /** Small clickable lines under a card (sub-indicators that are only a part of the card). */
 const LINES: Partial<Record<TileKey, string[]>> = { r1: ['r1_wait'], ob: ['ob_wait'] };
 const R2_TILES = ['r2_passed', 'r2_failed', 'r2_canceled'];
+/** Nhãn ngắn trong thẻ (thẻ thấp, chỉ có một dòng phụ); nhãn đầy đủ nằm ở title. */
+const SHORT: Record<string, string> = { r1_wait: 'Chờ kết quả', r2_passed: 'Pass', r2_failed: 'Fail', r2_canceled: 'Hủy', ob_wait: 'Chờ kết quả' };
 
 /** Text of the active filter, for the banner under the cards. */
 export function kpiFilterLabel(box: string, sub: string): string {
@@ -154,7 +156,7 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
   const isOn = (t: Tile) => (t.filter.sub ? activeSub === t.filter.sub : activeBox === t.filter.box && !activeSub);
   const click = (t: Tile) => (t.filter.sub ? onSelectSub(t.filter.sub) : onSelectBox(t.filter.box!));
 
-  const subButton = (key: string, tile: boolean) => {
+  const subButton = (key: string) => {
     const s = BOARD_SUBS.find((x) => x.key === key)!;
     const on = activeSub === key;
     const n = subs?.[key] ?? 0;
@@ -166,11 +168,9 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
         aria-pressed={on}
         title={`${s.hint}. ${on ? 'Bấm lại để hiện tất cả.' : 'Bấm để xem danh sách.'}`}
         onClick={() => onSelectSub(key)}
-        className={`w-full rounded px-1.5 py-0.5 text-xs leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${
-          tile ? 'flex flex-col items-center text-center' : 'flex items-center justify-between gap-2 text-left'
-        } ${on ? 'bg-white text-[#10205E]' : 'text-[#E2E8F0] hover:bg-white/10'}`}
+        className={`min-w-0 inline-flex items-center gap-1 rounded px-1 text-[11px] leading-5 whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${on ? 'bg-white text-[#10205E]' : 'text-[#E2E8F0] hover:bg-white/10'}`}
       >
-        <span className={tile ? 'font-semibold' : ''}>{s.label}</span>
+        <span className="truncate">{SHORT[key] ?? s.label}</span>
         <span className={`font-bold tabular-nums ${on ? 'text-[#10205E]' : red ? 'text-[#FFB27A]' : 'text-white'}`} data-no-i18n>
           {n.toLocaleString('vi-VN')}
         </span>
@@ -198,7 +198,7 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
           e.preventDefault();
           drop(t);
         }}
-        className={`min-w-0 rounded-2xl border backdrop-blur-md text-white px-4 py-3 transition flex flex-col h-full ${on ? 'border-white/80 bg-[#10205E]/70 ring-2 ring-white/60' : 'border-white/20 bg-[#10205E]/45 hover:bg-[#10205E]/60'} ${ok ? '!border-emerald-300 ring-2 ring-emerald-300' : ''} ${refused ? '!border-red-300 ring-2 ring-red-300' : ''} ${busy ? 'opacity-60' : ''}`}
+        className={`min-w-0 rounded-xl border backdrop-blur-md text-white px-3 py-2 transition flex flex-col h-full ${on ? 'border-white/80 bg-[#10205E]/70 ring-2 ring-white/60' : 'border-white/20 bg-[#10205E]/45 hover:bg-[#10205E]/60'} ${ok ? '!border-emerald-300 ring-2 ring-emerald-300' : ''} ${refused ? '!border-red-300 ring-2 ring-red-300' : ''} ${busy ? 'opacity-60' : ''}`}
       >
         <button
           type="button"
@@ -207,22 +207,22 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
           onClick={() => click(t)}
           className="text-left w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded"
         >
-          <span className="flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap text-[#F1F5F9]">
-            <span className={`h-2 w-2 rounded-full ${t.cls}`} aria-hidden />
-            {t.label}
+          <span className="flex items-center gap-1.5">
+            <span className={`h-2 w-2 rounded-full shrink-0 ${t.cls}`} aria-hidden />
+            <span className="text-xs font-semibold whitespace-nowrap text-[#F1F5F9]">{t.label}</span>
+            {failed > 0 && <span className="min-w-0 truncate text-[11px] font-semibold text-[#FFB27A]">{`${failed} đã rớt`}</span>}
+            <span className="ml-auto pl-1 text-2xl font-extrabold leading-none text-white tabular-nums" data-no-i18n>
+              {n === null ? '–' : n.toLocaleString('vi-VN')}
+            </span>
           </span>
-          <span className="mt-1.5 block text-3xl font-extrabold leading-none text-white tabular-nums" data-no-i18n>
-            {n === null ? '–' : n.toLocaleString('vi-VN')}
-          </span>
-          <span className="mt-1.5 block min-h-[2rem] text-xs text-[#E2E8F0] leading-4">{t.hint}</span>
-          <span className="block min-h-[1rem] text-xs font-semibold text-[#FFB27A] leading-4">{failed > 0 ? `${failed} đã rớt` : ''}</span>
         </button>
-        {/* Chân thẻ: luôn dính đáy, cùng chiều cao ở mọi thẻ để các dòng thẳng hàng */}
-        <div className="mt-auto pt-1.5">
-          <div className="min-h-[2.75rem] border-t border-white/20 pt-1.5">
-            {subs && LINES[t.key] && <div className="space-y-0.5">{LINES[t.key]!.map((k) => subButton(k, false))}</div>}
-            {subs && t.key === 'r2' && <div className="grid grid-cols-3 gap-1">{R2_TILES.map((k) => subButton(k, true))}</div>}
-          </div>
+        {/* Một dòng phụ, cao bằng nhau ở mọi thẻ */}
+        <div className="mt-1.5 pt-1 border-t border-white/20 flex items-center justify-between gap-0.5 min-h-[1.5rem]">
+          {subs && LINES[t.key]
+            ? LINES[t.key]!.map((k) => subButton(k))
+            : subs && t.key === 'r2'
+              ? R2_TILES.map((k) => subButton(k))
+              : <span className="min-w-0 truncate px-1 text-[11px] leading-5 text-[#E2E8F0]" title={t.hint}>{t.hint}</span>}
         </div>
       </div>
     );
@@ -231,7 +231,7 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
   const tile = (k: TileKey) => TILES.find((t) => t.key === k)!;
   const filterLabel = activeSub || activeBox ? kpiFilterLabel(activeBox, activeSub) : '';
   const grid = (
-    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 items-stretch">
+    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_1fr_1.4fr_1fr] gap-2 items-stretch">
       {(['lead', 'r1', 'su', 'lu', 'r2', 'ob'] as TileKey[]).map((k) => card(tile(k)))}
     </div>
   );
@@ -239,7 +239,7 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
   return (
     <div className="space-y-2">
       {heroSlot ? createPortal(grid, heroSlot) : grid}
-      {filterLabel ? (
+      {filterLabel && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-xs leading-5 rounded border border-blue-200 bg-blue-50 text-blue-900">
           <span>
             Đang xem: <strong>{filterLabel}</strong>. Kéo dòng sang thẻ khác khi ứng viên đạt yêu cầu.
@@ -247,18 +247,10 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
           <button
             type="button"
             onClick={() => (activeSub ? onSelectSub(activeSub) : onSelectBox(activeBox as BoardCol))}
-            className="ml-auto underline"
+            className="font-semibold underline"
           >
             Hiện tất cả
           </button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-xs leading-5 rounded border border-slate-200 bg-slate-50 text-slate-600">
-          <span>Bấm vào thẻ để chỉ xem ứng viên ở đó.</span>
-          <span>
-            Kéo ứng viên thả vào thẻ để chuyển bước (chỉ tiến lên): <strong>SU</strong> = đạt R1, <strong>LU</strong> = đã hẹn R2, <strong>OB</strong> = đạt R2.
-          </span>
-          <span>Kết quả R2 nhập trong hồ sơ.</span>
         </div>
       )}
       {msg && (
