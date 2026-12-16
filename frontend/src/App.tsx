@@ -655,7 +655,7 @@ export default function App() {
         <HeroSlotContext.Provider value={heroSlot}>
         <GuideTourProvider userKey={user.username} activeTab={activeTab} onOpenTab={(id) => setActiveTab(id as NavTab)}>
         <main className="app-main flex-1 p-3 md:p-6 overflow-y-auto">
-          {activeTab !== 'overview' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} titleSlotRef={setHeroTitleSlotEl} filled={heroFilled} />}
+          {activeTab !== 'overview' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} filled={heroFilled} />}
           {activeTab === 'overview' ? (
             <OverviewHome user={user} onNavigate={(tab) => setActiveTab(tab)} onOpenCandidate={openCandidateById} onOpenStuck={openStuckList} />
           ) : activeTab === 'users' && (user.role === 'admin' || user.can_create_interns) ? (
@@ -663,6 +663,7 @@ export default function App() {
           ) : activeTab === 'candidates' ? (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-end gap-2">
+                {!showKanban && <div ref={setHeroTitleSlotEl} className="w-full min-w-0 lg:w-auto lg:flex-1 lg:max-w-md lg:mr-auto" />}
                 <button
                   type="button"
                   onClick={() => setShowApplications(true)}

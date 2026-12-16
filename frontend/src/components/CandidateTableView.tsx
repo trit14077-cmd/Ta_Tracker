@@ -414,9 +414,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     }
   };
 
-  // Ô tìm nằm trên đầu trang (chung hàng với tên tab); không có đầu trang thì nằm trong thanh công cụ.
+  // Ô tìm nằm chung hàng với nút "Ứng tuyển online"; không có chỗ trống đó thì nằm trong thanh công cụ.
   const heroTitleSlot = useHeroTitleSlot();
-  const searchInHero = kpiEnabled && heroTitleSlot !== null;
+  const searchInHero = heroTitleSlot !== null;
   const quickSearch = (
               <CandidateQuickSearch
                 value={localSearch}

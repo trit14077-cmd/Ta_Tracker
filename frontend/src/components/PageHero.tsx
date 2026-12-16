@@ -41,7 +41,7 @@ export function useHeroSlot(): HTMLElement | null {
   return el;
 }
 
-/** Chỗ trống giữa hàng tên tab (vd. ô tìm ứng viên); null khi chưa có đầu trang. */
+/** Chỗ trống trên hàng nút "Ứng tuyển online" để màn Ứng viên đặt ô tìm; null khi chưa có. */
 export function useHeroTitleSlot(): HTMLElement | null {
   return useContext(HeroSlotContext).titleEl;
 }
@@ -52,9 +52,8 @@ export const PageHero: React.FC<{
   kpis?: HeroKpi[];
   /** Phần tử chỗ trống (HeroSlotContext); filled = có màn hình đang đặt khối vào. */
   slotRef?: (el: HTMLDivElement | null) => void;
-  titleSlotRef?: (el: HTMLDivElement | null) => void;
   filled?: boolean;
-}> = ({ title, description, kpis, slotRef, titleSlotRef, filled }) => (
+}> = ({ title, description, kpis, slotRef, filled }) => (
   <section
     // Tràn sát thanh trên cùng và sidebar: bù padding p-3 md:p-6 của <main> (App.tsx).
     className={`-mx-3 -mt-3 md:-mx-6 md:-mt-6 mb-3 md:mb-4 px-3 md:px-6 pt-5 md:pt-6 ${filled ? 'pb-5 md:pb-6' : 'pb-10 md:pb-12'} text-white bg-cover bg-[center_38%]`}
@@ -65,10 +64,7 @@ export const PageHero: React.FC<{
         : `linear-gradient(180deg, rgba(245,248,250,0) 72%, rgba(245,248,250,1) 100%), linear-gradient(180deg, rgba(16,32,94,1) 0%, rgba(16,32,94,0) 30%), linear-gradient(90deg, rgba(16,32,94,.88) 0%, rgba(16,32,94,.6) 45%, rgba(16,32,94,.25) 100%), url(${buildingUrl})`,
     }}
   >
-    <div className={filled ? 'grid gap-3 lg:grid-cols-[1fr_minmax(0,28rem)_1fr] lg:items-center' : ''}>
-      <h2 className="text-2xl md:text-[28px] font-extrabold leading-tight tracking-[-0.02em]">{title}</h2>
-      <div ref={titleSlotRef} className={filled ? 'min-w-0 text-left' : 'hidden'} />
-    </div>
+    <h2 className="text-2xl md:text-[28px] font-extrabold leading-tight tracking-[-0.02em]">{title}</h2>
     {description && <p className="mt-1 text-sm text-white/80 max-w-3xl">{description}</p>}
     {kpis && kpis.length > 0 && (
       <div className="mt-4 flex flex-wrap gap-3">
