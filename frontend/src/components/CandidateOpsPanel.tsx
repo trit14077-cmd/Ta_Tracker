@@ -131,7 +131,7 @@ const HiringBox: React.FC<{ candidate: CandidateRecord; candidateId: number; can
             {isAdmin && <button type="button" onClick={() => run(() => dataService.confirmHiring(candidateId, false), 'Đã mở lại.')} className="text-xs text-amber-700 underline">Mở lại</button>}
           </>
         ) : canEdit ? (
-          <button type="button" disabled={!all} onClick={() => window.confirm('Xác nhận tuyển ứng viên này? Ô Accept offer sẽ chuyển sang Đã accept nếu OB Status đang trống hoặc Pending.') && run(() => dataService.confirmHiring(candidateId, true), 'Đã xác nhận tuyển.')} className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 rounded hover:bg-emerald-700 disabled:opacity-50" title={all ? '' : 'Hoàn thành tất cả các mục trước'}>
+          <button type="button" disabled={!all} onClick={() => window.confirm('Xác nhận tuyển ứng viên này? Ô Phản hồi thư mời sẽ chuyển sang Đã đồng ý nếu OB Status đang trống hoặc Pending.') && run(() => dataService.confirmHiring(candidateId, true), 'Đã xác nhận tuyển.')} className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 rounded hover:bg-emerald-700 disabled:opacity-50" title={all ? '' : 'Hoàn thành tất cả các mục trước'}>
             Xác nhận tuyển
           </button>
         ) : null}

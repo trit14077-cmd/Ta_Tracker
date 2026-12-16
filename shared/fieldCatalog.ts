@@ -918,9 +918,9 @@ export const FIELD_CATALOG: FieldDefinition[] = [
   {
     index: 83,
     key: 'offer_status',
-    label: 'Accept offer',
+    label: 'Phản hồi thư mời',
     excelHeader: 'Offer Status',
-    aliases: ['Accept offer'],
+    aliases: ['Accept offer', 'Phản hồi thư mời'],
     sectionId: 6,
     type: 'dropdown',
     dropdownListKey: 'offer_status',

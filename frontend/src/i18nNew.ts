@@ -1771,6 +1771,7 @@ export const NEW_EN: Record<string, string> = {
   'Chưa phỏng vấn': 'Not interviewed yet',
   'Chờ OB': 'Waiting OB',
   'Từ chối offer': 'Declined offer',
+  'Xác nhận tuyển ứng viên này? Ô Phản hồi thư mời sẽ chuyển sang Đã đồng ý nếu OB Status đang trống hoặc Pending.': 'Confirm hiring this candidate? Offer response will change to Accepted if OB Status is empty or Pending.',
   'Còn thiếu': 'Still needed',
   '· Đúng hạn:': '· On time:',
   'Hồ sơ đã gắn': 'Linked records',

@@ -13,6 +13,8 @@ interface SearchableSelectProps {
   onProposeNewValue?: () => void;
   /** Optional heading per option; options must already be ordered by group. */
   groupOf?: (option: string) => string;
+  /** Optional display text per option; the stored value stays unchanged. */
+  labelOf?: (option: string) => string;
 }
 
 /**
@@ -30,6 +32,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   compact = false,
   onProposeNewValue,
   groupOf,
+  labelOf = (o) => o,
 }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -119,7 +122,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         }`}
       >
         <span className={`truncate ${value ? 'text-slate-900 font-medium' : 'text-slate-500'}`}>
-          {value || placeholder}
+          {value ? labelOf(value) : placeholder}
         </span>
         <div className="flex items-center gap-1 shrink-0 ml-1">
           {value && !disabled && (
@@ -187,7 +190,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                         : 'text-slate-700 hover:bg-slate-100'
                     }`}
                   >
-                    <span className="truncate">{opt}</span>
+                    <span className="truncate">{labelOf(opt)}</span>
                     {isSelected && <span className="text-xs text-blue-600 ml-2 shrink-0">Đã chọn</span>}
                   </button>
                   </React.Fragment>

@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { valueLabel } from '../../../shared/formRules.ts';
 import { useHeroTitleSlot } from './PageHero.tsx';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { PipelineKpiStrip, type DraggedCandidate } from './PipelineKpiStrip.tsx';
@@ -1118,7 +1119,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                             <span className="text-slate-300">—</span>
                           )
                         ) : rawVal ? (
-                          <span className={field.pinned ? '' : 'inline-block max-w-[240px] truncate align-bottom'} title={rawVal}>{rawVal}</span>
+                          <span className={field.pinned ? '' : 'inline-block max-w-[240px] truncate align-bottom'} title={valueLabel(field.key, rawVal)}>{valueLabel(field.key, rawVal)}</span>
                         ) : (
                           <span className="text-slate-300">—</span>
                         )}
