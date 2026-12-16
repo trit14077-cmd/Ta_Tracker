@@ -4,7 +4,7 @@ import { totalNeeds } from '../../../shared/targetSplit.ts';
 import { TrendingUp } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
 import { FIELD, FilterCard, FilterField, subTab } from './ui.tsx';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { UserProfile } from '../services/authService.ts';
 import { ffmService } from '../services/ffmService.ts';
 import {
@@ -44,6 +44,35 @@ const FZ = [
   'sticky left-[560px] w-[60px] min-w-[60px] max-w-[60px]',
   'sticky left-[620px] w-[64px] min-w-[64px] max-w-[64px] border-r border-slate-300',
 ].map((c) => `${c} overflow-hidden text-ellipsis`);
+
+/** Khung cuộn của bảng 4 tuần: thu bảng cho vừa (cột cố định + trọn tuần đang chọn) rồi cuộn sẵn tới tuần đó. */
+function WeekScroller({ week, children }: { week: string; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let width = -1;
+    const fit = () => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      const table = el.querySelector('table');
+      const block = el.querySelector<HTMLElement>(`[data-week-head="${week}"]`);
+      const frozenEnd = el.querySelector<HTMLElement>('[data-frozen-end]');
+      if (!table || !block || !frozenEnd || !width) return;
+      table.style.zoom = '1';
+      el.scrollLeft = 0;
+      const need = frozenEnd.offsetLeft + frozenEnd.offsetWidth + block.offsetWidth;
+      // Không thu dưới 65%: nhỏ hơn nữa thì không đọc được.
+      table.style.zoom = String(Math.min(1, Math.max(0.65, width / (need + 4))));
+      el.scrollLeft = el.scrollWidth;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [week]);
+  return <div ref={box} className={`${card} overflow-auto max-h-[70vh]`}>{children}</div>;
+}
 
 function allWeeksOf(positions: FfmPosition[]): string[] {
   const s = new Set<string>();
@@ -331,7 +360,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
         <EditCell className={`${td} text-right`} editable={editable} display={dashNum(nv(v, 'incoming'))} initial={numText(nv(v, 'incoming'))} onCommit={weekCommit('incoming')} />
         {/* GAP/Needs là công thức trên sheet: chỉ xem */}
         <td className={`${td} text-right`}>{dashNum(nv(v, 'gap_needs'))}</td>
-        <EditCell className={`${td} max-w-[220px] truncate`} editable={editable} display={textOf(v.remark)} initial={textOf(v.remark)} onCommit={weekCommit('remark')} />
+        <EditCell className={`${td} max-w-[140px] truncate`} editable={editable} display={textOf(v.remark)} initial={textOf(v.remark)} onCommit={weekCommit('remark')} />
       </>
     );
   };
@@ -364,7 +393,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
   const pctCell = (v: number | null) => <th className={`${tdBase} text-right bg-white ${toneClass[ffmTone(v)]}`}>{pct(v)}</th>;
   const totalCell = (v: React.ReactNode) => <th className={`${tdBase} text-right font-bold bg-[#CFE2F3] text-[#0000FF]`}>{v}</th>;
   const heads = ['Request', 'Actual Begin', 'Actual End', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Chuyển đến', 'Chuyển đi', 'Status', 'Needs', 'OB', 'Incoming', 'GAP/Needs', 'Remark'];
-  const headCls = 'px-2 py-1.5 text-left text-xs font-bold whitespace-nowrap bg-[#0B5394] text-[#FFD966] border-b border-slate-200';
+  const headCls = 'px-1.5 py-1.5 text-left text-xs font-bold bg-[#0B5394] text-[#FFD966] border-b border-slate-200';
   const navBtn = 'px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed';
   return (
     <div className="space-y-1">
@@ -379,16 +408,16 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
         Hiện dòng tổng theo Dept và vùng
       </label>
     </div>
-    <div className={`${card} overflow-auto max-h-[70vh]`}>
+    <WeekScroller week={week}>
       <table className="min-w-full border-separate border-spacing-0">
         <thead className="sticky top-0 z-20">
           <tr>
             <th className="sticky left-0 z-30 bg-[#3C78D8] text-[#FFE599] text-left text-base font-bold px-2 py-1.5 whitespace-nowrap" colSpan={6}>FULFILLMENT UPDATE</th>
-            <th className={`${FZ[6]} z-30 bg-[#073763] text-[#FFD966] text-sm font-bold px-2 text-right`}>{first.ap}</th>
+            <th data-frozen-end className={`${FZ[6]} z-30 bg-[#073763] text-[#FFD966] text-sm font-bold px-2 text-right`}>{first.ap}</th>
             {shownWeeks.map((w) => {
               const range = isoWeekRange(year, Number(w));
               return (
-                <th key={w} className="bg-[#0B5394] text-[#FFD966] text-xs font-bold px-2 text-left whitespace-nowrap border-l-2 border-l-white" colSpan={heads.length}>
+                <th key={w} data-week-head={w} className="bg-[#0B5394] text-[#FFD966] text-xs font-bold px-2 text-left whitespace-nowrap border-l-2 border-l-white" colSpan={heads.length}>
                   Week {w} · From {range.from} To {range.to}
                 </th>
               );
@@ -428,7 +457,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
         </thead>
         <tbody>{out}</tbody>
       </table>
-    </div>
+    </WeekScroller>
     </div>
   );
 }
