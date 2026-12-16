@@ -50,7 +50,7 @@ export interface AlertsData {
   overdue: TaskItem[];
   due_soon: TaskItem[];
   passed_no_hr: CandidateBrief[];
-  missing_docs: (CandidateBrief & { detail: string })[];
+  missing_docs: (CandidateBrief & { detail: string; due?: string })[];
   today: string;
 }
 export interface TargetRow {

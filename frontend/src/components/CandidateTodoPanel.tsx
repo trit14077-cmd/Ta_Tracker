@@ -6,6 +6,18 @@ import { opsService as dataService, type AlertsData } from '../services/opsServi
 
 type SectionKey = 'missing_docs' | 'passed_no_hr';
 
+/** Hạn bổ sung giấy tờ (0085: ngày nhận việc + 7). Chưa có hạn thì không hiện gì. */
+function dueChip(due: string | undefined, today: string) {
+  if (!due) return null;
+  const days = Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000);
+  if (Number.isNaN(days)) return null;
+  const [text, cls] = days < 0 ? [`Quá hạn ${-days} ngày`, 'bg-red-50 text-red-700 border-red-200']
+    : days === 0 ? ['Hạn hôm nay', 'bg-red-50 text-red-700 border-red-200']
+    : days <= 7 ? [`Còn ${days} ngày`, 'bg-amber-100 text-amber-900 border-amber-300']
+    : [`Hạn ${due.slice(8, 10)}/${due.slice(5, 7)}`, 'bg-slate-50 text-slate-600 border-slate-200'];
+  return <span className={`px-2 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap ${cls}`}>{text}</span>;
+}
+
 const SECTIONS: { key: SectionKey; label: string; hint: string; icon: React.ElementType; tone: string; active: string; chip: string }[] = [
   {
     key: 'missing_docs',
@@ -116,6 +128,7 @@ export const CandidateTodoPanel: React.FC<{ onOpenCandidate: (id: number) => voi
                         {String((p as { detail?: string }).detail ?? '').split(',').map((d) => d.trim()).filter(Boolean).map((d) => (
                           <span key={d} className={`px-2 py-0.5 rounded-full border text-xs font-medium whitespace-nowrap ${sec.chip}`}>{d}</span>
                         ))}
+                        {dueChip((p as { due?: string }).due, data.today)}
                       </span>
                     ) : (
                       <span className={`px-2 py-0.5 rounded-full border text-xs font-medium whitespace-nowrap ${sec.chip}`}>Nhập thông tin nhân sự</span>

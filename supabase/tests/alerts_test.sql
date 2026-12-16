@@ -98,6 +98,18 @@ begin
   assert (j -> 'counts' ->> 'overdue')::int = 26 and jsonb_array_length(j -> 'overdue') = 20, 'tối đa 20 mục'; c := c + 1;
   execute 'reset role';
 
+  -- 0085: đã Joined mà thiếu giấy tờ vẫn nhắc, hạn = ngày nhận việc + 7; người đã nghỉ / nhận việc trước 01/12 thì không
+  insert into public.recruitment_records (candidate_code, full_name, pic, ob_status, ob_date, position, attrition_date) values
+    ('ALRH', 'Ứng viên H', 'ALR-P1', 'Joined', '2026-12-05', 'Nhân viên Lái xe nâng', null),
+    ('ALRI', 'Ứng viên I', 'ALR-P1', 'Joined', '2026-11-10', 'Nhân viên Lái xe nâng', null),
+    ('ALRJ', 'Ứng viên J', 'ALR-P1', 'Joined', '2026-12-05', 'Nhân viên Lái xe nâng', '2026-12-10');
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claim.sub', t1::text, true);
+  j := public.alerts(td);
+  assert (select string_agg((e ->> 'candidate_code') || '=' || (e ->> 'due'), ',' order by o) from jsonb_array_elements(j -> 'missing_docs') with ordinality x(e, o))
+         = 'ALRD=2026-12-08,ALRH=2026-12-12,ALRB=', 'hạn giấy tờ – ' || (j -> 'missing_docs')::text; c := c + 1;
+  execute 'reset role';
+
   assert not has_function_privilege('anon', 'public.alerts(date)', 'execute'), 'anon không gọi alerts'; c := c + 1;
   raise notice 'ALERTS_TEST_PASSED: % check đạt', c;
 end $$;
