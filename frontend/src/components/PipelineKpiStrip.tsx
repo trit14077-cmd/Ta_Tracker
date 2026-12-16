@@ -216,14 +216,10 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
             </span>
           </span>
         </button>
-        {/* Một dòng phụ, cao bằng nhau ở mọi thẻ */}
-        <div className="mt-1.5 pt-1 border-t border-white/20 flex items-center justify-between gap-0.5 min-h-[1.5rem]">
-          {subs && LINES[t.key]
-            ? LINES[t.key]!.map((k) => subButton(k))
-            : subs && t.key === 'r2'
-              ? R2_TILES.map((k) => subButton(k))
-              : <span className="min-w-0 truncate px-1 text-[11px] leading-5 text-[#E2E8F0]" title={t.hint}>{t.hint}</span>}
-        </div>
+        {/* Dòng phụ chỉ có ở thẻ có số con (R1, R2, OB); câu mô tả thẻ nằm ở title khi rê chuột */}
+        {subs && (LINES[t.key] || t.key === 'r2') && <div className="mt-1.5 pt-1 border-t border-white/20 flex items-center justify-between gap-0.5 min-h-[1.5rem]">
+          {(LINES[t.key] ?? R2_TILES).map((k) => subButton(k))}
+        </div>}
       </div>
     );
   };
