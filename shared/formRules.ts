@@ -1,0 +1,28 @@
+// Quy tắc form ứng viên (16/12/2026): R2 đạt thì mở sớm các mục sau, và ô "Phản hồi thư mời" (offer_status) kéo theo OB Status.
+
+/** Mục mở ngay khi R2 = Passed. Mục 10 (làm việc & nghỉ việc) không nằm trong nhóm này. */
+const R2_PASSED_SECTIONS = [6, 7, 8, 9, 11];
+
+export function openedByR2Pass(sectionId: number, r2Status: unknown): boolean {
+  return String(r2Status ?? '').trim() === 'Passed' && R2_PASSED_SECTIONS.includes(sectionId);
+}
+
+/** OB Status mới khi TA chọn giá trị ở ô offer_status; null = giữ nguyên. */
+export function obStatusForOffer(offer: string, currentObStatus: unknown): string | null {
+  const ob = String(currentObStatus ?? '').trim();
+  let next: string | null = null;
+  if (offer === 'Từ chối') next = 'Canceled';
+  else if (offer === 'Chờ phản hồi') next = 'Pending';
+  // Đồng ý sau khi đã lỡ chọn Từ chối (hoặc chưa có OB Status): về Pending, chờ ngày nhận việc.
+  else if (offer === 'Đã accept' && (ob === '' || ob === 'Canceled')) next = 'Pending';
+  return next === ob ? null : next;
+}
+
+/** Chữ hiển thị của các giá trị lưu. Bản tiếng Anh do lớp i18n dịch từ chữ tiếng Việt này. */
+const VALUE_LABELS: Record<string, Record<string, string>> = {
+  offer_status: { 'Đã accept': 'Đã đồng ý', 'Từ chối': 'Đã từ chối' },
+};
+
+export function valueLabel(fieldKey: string, value: string): string {
+  return VALUE_LABELS[fieldKey]?.[value] ?? value;
+}

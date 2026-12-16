@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { valueLabel } from '../../../shared/formRules.ts';
 import { X, Edit3, FileText, Download, Mail, ClipboardList } from 'lucide-react';
 import { FIELD_CATALOG, SECTIONS, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { StageBadge } from './StageBadge.tsx';
@@ -89,6 +90,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
         </a>
       );
     }
+    if (key === 'offer_status') return valueLabel(key, v);
     const fdef = FIELD_CATALOG.find((x) => x.key === key);
     if (fdef?.type === 'document') {
       if (!v.includes('|')) return <span className="text-slate-600">Đã nộp (dữ liệu cũ)</span>;

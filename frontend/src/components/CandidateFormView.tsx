@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { FIELD_CATALOG, SECTIONS, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
+import { obStatusForOffer, openedByR2Pass, valueLabel } from '../../../shared/formRules.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
 import { sortWdSteps, wdStepGroup, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { requiredDocuments, visibleDocumentKeys, docFolderName, docFileName } from '../../../shared/documentRules.ts';
@@ -315,14 +316,20 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
 
       // Status -> reason: changing a status clears a reason that does not fit it, and fills the only reason
       // of "Không liên lạc được" / Noshow (task 20).
+      // Phản hồi thư mời -> OB Status (Từ chối = Canceled, Chờ phản hồi = Pending).
+      if (key === 'offer_status') {
+        const ob = obStatusForOffer(rawVal, next.ob_status);
+        if (ob !== null) next.ob_status = ob;
+      }
       for (const round of Object.keys(REASON_FIELD) as ReasonRound[]) {
         const { status, sub } = REASON_FIELD[round];
-        if (key !== status) continue;
+        if (key !== status && next[status] === prev[status]) continue;
+        const st = String(next[status] ?? '');
         if (next[sub]) {
-          const allowed = allowedReasons(round, rawVal);
+          const allowed = allowedReasons(round, st);
           if (allowed && !allowed.includes(next[sub])) next[sub] = '';
         }
-        if (!next[sub]) next[sub] = autoReason(round, rawVal);
+        if (!next[sub]) next[sub] = autoReason(round, st);
       }
 
       return next;
@@ -519,7 +526,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   }, [values]);
   const sectionHasData = (id: number) =>
     FIELD_CATALOG.some((f) => f.sectionId === id && f.type !== 'readonly_computed' && f.type !== 'readonly_timestamp' && String(values[f.key] ?? '').trim() !== '');
-  const notReached = (id: number) => id > stageMaxSection && !sectionHasData(id);
+  const notReached = (id: number) => id > stageMaxSection && !openedByR2Pass(id, values.r2_status) && !sectionHasData(id);
   const NEXT_ROUND_HINT: Record<number, string> = {
     5: 'Chọn R1 = Passed (hoặc nhập lịch R2) để mở Vòng 2.',
     6: 'Chọn R2 = Passed (hoặc nhập ngày Onboard) để mở Onboard.',
@@ -548,7 +555,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       });
       return;
     }
-    const next = Math.min(SECTIONS.length, step + 1);
+    let next = Math.min(SECTIONS.length, step + 1);
+    // R2 đạt: mục 10 còn khóa nhưng mục 11 đã mở, nút Tiếp theo nhảy qua mục 10.
+    if (next === 10 && notReached(10) && !notReached(11)) next = 11;
     if (next !== step && notReached(next)) {
       setBannerMessage({ type: 'error', text: `Ứng viên chưa tới bước tiếp theo. ${hintFor(next)}` });
       return;
@@ -1320,6 +1329,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                         <SearchableSelect
                           value={displayValue}
                           options={getDropdownOptionsForField(field)}
+                          labelOf={(o: string) => valueLabel(field.key, o)}
                           groupOf={field.key === 'position' ? positionGroupLabel : field.key === 'wd_step' && WD_STEPS_BY_PROCESS[values.wd_process] ? (o: string) => wdStepGroup(values.wd_process, o) : undefined}
                           onChange={(val) => updateField(field.key, val)}
                           disabled={
