@@ -29,6 +29,7 @@ const FIELD_EN: Record<string, string> = {
   sub_source: 'Sub Source',
   ob_date: 'Onboard Date (OBD)',
   hire_type: 'Hire Type',
+  offer_status: 'Accept offer',
   gender: 'Gender',
   birth: 'Date / Year of Birth',
   address: 'Address (optional)',
