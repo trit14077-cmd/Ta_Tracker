@@ -448,27 +448,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
       {/* Action & Filter Header */}
       <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              data-tour="cand-new"
-              onClick={onCreateNew}
-              className="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold text-white bg-[#10205E] rounded-lg hover:bg-[#1B2F7A] transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Nhập ứng viên mới</span>
-            </button>
-            <button
-              type="button"
-              disabled={exporting}
-              onClick={handleExport}
-              className="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 transition-colors"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>{exporting ? 'Đang xuất...' : 'Xuất Excel (76 cột)'}</span>
-            </button>
-            <CandidateQuickSearch
+        <div className="flex flex-col items-center gap-3">
+          <CandidateQuickSearch
               value={localSearch}
               onChange={(v) => {
                 setLocalSearch(v);
@@ -481,34 +462,49 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   .catch((e: Error) => setErrorMsg(e.message));
               }}
             />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => setShowGroupBar((prev) => !prev)}
               aria-expanded={showGroupBar}
-              className={`inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap ${showGroupBar
+              className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap ${showGroupBar
                 ? 'bg-[#E8ECF8] text-[#10205E] border-[#10205E]'
                 : 'bg-white text-[#10205E] border-[#D5DBE6] hover:bg-slate-50'
                 }`}
             >
-              <Columns className="w-4 h-4" />
+              <Columns className="w-3.5 h-3.5" />
               <span>Nhóm cột</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowFilters((prev) => !prev)}
-              className={`inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap ${showFilters
+              className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap ${showFilters
                 ? 'bg-[#E8ECF8] text-[#10205E] border-[#10205E]'
                 : 'bg-white text-[#10205E] border-[#D5DBE6] hover:bg-slate-50'
                 }`}
             >
-              <Filter className="w-4 h-4" />
+              <Filter className="w-3.5 h-3.5" />
               <span>Bộ lọc nâng cao</span>
             </button>
-
+            <button
+              type="button"
+              data-tour="cand-new"
+              onClick={onCreateNew}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold text-white bg-[#10205E] rounded-lg hover:bg-[#1B2F7A] transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Nhập ứng viên mới</span>
+            </button>
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={handleExport}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>{exporting ? 'Đang xuất...' : 'Xuất Excel (76 cột)'}</span>
+            </button>
           </div>
         </div>
 
