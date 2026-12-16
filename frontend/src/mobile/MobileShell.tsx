@@ -3,6 +3,7 @@
 // Đơn ứng tuyển, "Mục chỉ có trên máy tính", Theo dõi WD, Admin thêm ứng viên không có trên thanh dưới: mở đè lên mục hiện tại.
 // Checklist WD của một hồ sơ mở đè lên cả hồ sơ / Theo dõi WD; Quay lại thì về màn trước đó.
 import React, { useEffect, useState } from 'react';
+import { canSeeTab } from '../lib/navTabs.ts';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowLeft, Bell, CalendarDays, ClipboardCheck, Home, Inbox, LayoutDashboard, HelpCircle, LogOut, Monitor, MonitorSmartphone, Plus, Search, X } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
@@ -43,7 +44,9 @@ const TAB_META: Record<MobileTab, { label: string; icon: LucideIcon }> = {
 };
 
 export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) => {
-  const tabs = mobileTabs(user.role);
+  // Quyền xem tab (0083): tab mobile nào ứng với tab nào trên desktop; không có trong bảng = luôn hiện.
+  const needs: Partial<Record<MobileTab, string>> = { home: 'overview', search: 'candidates', add: 'candidates', calendar: 'calendar' };
+  const tabs = mobileTabs(user.role).filter((id) => { const k = needs[id]; return !k || canSeeTab(user, k); });
   // Admin cũng có nút Thêm nổi bật ở giữa thanh dưới (không thành mục riêng)
   const navTabs: MobileTab[] = user.role === 'admin' ? [...tabs.slice(0, 2), 'add', ...tabs.slice(2)] : tabs;
   const [tab, setTab] = useState<MobileTab>(tabs[0]);

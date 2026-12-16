@@ -1,9 +1,9 @@
 // Edge Function admin-users (M3-2, API_SPEC §4.5). Admin đang hoạt động gọi được; TA quản lý nhóm chỉ trong phạm vi Intern (0032/0033).
-// POST {op:"create"|"update"|"reset_password", ...}. Dùng service role (secret có sẵn của Edge Function) để
+// POST {op:"create"|"update"|"reset_password"|"delete", ...}. Dùng service role (secret có sẵn của Edge Function) để
 // quản lý auth.users + profiles; người gọi được xác thực bằng JWT của chính họ.
 // Biến môi trường: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (Supabase cấp sẵn), ALLOWED_ORIGINS (danh sách, phân cách dấu phẩy).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import {
+import { deletedEmail, deletedUsername,
   auditChanges, BODY_MAX_JSON, BodyTooLarge, corsHeaders, finalRoleCheck, internManagerCheck, parseRequest, readJsonLimited, selfLockout,
   TOO_LARGE_MESSAGE, usernameToEmail, type ApiError,
 } from './logic.ts';
@@ -140,8 +140,8 @@ Deno.serve(async (req) => {
     return json(201, { id: uid, username: r.username, role: r.role, pic_code: r.pic_code });
   }
 
-  const { data: target } = await admin.from('profiles').select('id, role, pic_code, active, created_by').eq('id', r.id).maybeSingle();
-  if (!target) return fail({ status: 404, code: 'NOT_FOUND', message: 'Không tìm thấy tài khoản.' });
+  const { data: target } = await admin.from('profiles').select('id, username, role, pic_code, active, created_by, deleted_at').eq('id', r.id).maybeSingle();
+  if (!target || target.deleted_at) return fail({ status: 404, code: 'NOT_FOUND', message: 'Không tìm thấy tài khoản.' });
   if (internManager) {
     const denied = internManagerCheck(caller.id, r, target.created_by);
     if (denied) return fail(denied);
@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
     if (roleErr) return fail(roleErr);
     if ('pic_code' in r && !(await picExists(pic))) return fail({ status: 422, code: 'VALIDATION_FAILED', message: 'PIC không có trong danh mục.' });
     const patch: Record<string, unknown> = {};
-    for (const k of ['role', 'pic_code', 'active', 'full_name', 'can_view_all_targets'] as const) if (k in r) patch[k] = (r as Record<string, unknown>)[k];
+    for (const k of ['role', 'pic_code', 'active', 'full_name', 'can_view_all_targets', 'allowed_tabs'] as const) if (k in r) patch[k] = (r as Record<string, unknown>)[k];
     const up = await admin.from('profiles').update(patch).eq('id', r.id);
     if (up.error) return fail({ status: 422, code: 'VALIDATION_FAILED', message: up.error.message });
     if ('active' in r && r.active !== target.active) {
@@ -163,6 +163,19 @@ Deno.serve(async (req) => {
     }
     await audit('USER_UPDATE', r.id);
     return json(200, { id: r.id, ...patch });
+  }
+
+  if (r.op === 'delete') {
+    if (target.role === 'admin') return fail({ status: 409, code: 'ADMIN_PROTECTED', message: 'Không xóa được tài khoản Admin. Hạ quyền trước nếu thật sự cần.' });
+    // Xóa mềm: khóa đăng nhập, nhả tên đăng nhập (đổi email + username), giữ dòng profiles cho hồ sơ và nhật ký.
+    // auth trước, profiles sau: hỏng giữa chừng thì tài khoản vẫn còn trong danh sách để bấm Xóa lại.
+    const gone = deletedUsername(r.id, target.username);
+    const off = await admin.auth.admin.updateUserById(r.id, { ban_duration: BAN_FOREVER, email: deletedEmail(r.id), email_confirm: true });
+    if (off.error) return fail({ status: 422, code: 'DELETE_FAILED', message: 'Không xóa được tài khoản.' });
+    const up = await admin.from('profiles').update({ active: false, deleted_at: new Date().toISOString(), username: gone }).eq('id', r.id);
+    if (up.error) return fail({ status: 422, code: 'DELETE_FAILED', message: 'Không xóa được tài khoản.' });
+    await audit('USER_DELETE', r.id);
+    return json(200, { id: r.id, deleted: true });
   }
 
   // reset_password

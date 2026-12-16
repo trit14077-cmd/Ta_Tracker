@@ -1,6 +1,7 @@
 // M7-3: ứng tuyển online – trang công khai (Edge `apply`) và hộp "Ứng tuyển online" của TA/Admin (RPC 0024).
 // Cùng giao diện các hàm của dataService hệ cũ (checkApplyLink, submitApplication, listApplications, …) để chép nguyên component.
 import { supabase } from '../lib/supabase.ts';
+import { assertDownloadAllowed } from '../lib/downloadGuard.ts';
 import { ApiError, fnError } from './candidateService.ts';
 
 /** What a candidate sends through the public application form. */
@@ -120,6 +121,7 @@ export const applicationsService = {
     return rpc('application_convert', { p_id: app.id, p_record_id: candidateId }, 'Chưa đánh dấu được hồ sơ ứng tuyển.');
   },
   async downloadApplicationCv(id: number, name = 'CV'): Promise<void> {
+    assertDownloadAllowed();
     const { data, error } = await supabase.functions.invoke('files', { body: { op: 'app_cv', application_id: id } });
     if (error) throw await fnError(error, 'Không tải được CV.');
     const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data as BlobPart]));

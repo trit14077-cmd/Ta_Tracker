@@ -1,7 +1,7 @@
 // M3-2: kiểm tra yêu cầu của Edge admin-users (phần thuần, không cần Deno/DB).
 import { describe, expect, it } from 'vitest';
 import {
-  auditChanges, corsHeaders, finalRoleCheck, internManagerCheck, parseRequest, selfLockout, usernameToEmail,
+  auditChanges, corsHeaders, deletedEmail, deletedUsername, EMAIL_DOMAIN, finalRoleCheck, internManagerCheck, parseRequest, selfLockout, usernameToEmail,
 } from '../../supabase/functions/admin-users/logic.ts';
 
 const ID = '00000000-0000-4000-8000-000000000001';
@@ -58,7 +58,7 @@ describe('update / reset_password', () => {
     expect(err({ op: 'reset_password', id: ID, temp_password: '1234567' }).fields).toHaveProperty('temp_password');
   });
   it('op lạ => INVALID_OP', () => {
-    expect(err({ op: 'delete', id: ID }).code).toBe('INVALID_OP');
+    expect(err({ op: 'drop_all', id: ID }).code).toBe('INVALID_OP');
     expect(err(null).code).toBe('VALIDATION_FAILED');
   });
 });
@@ -106,6 +106,32 @@ describe('quy tắc nghiệp vụ', () => {
       expect(internManagerCheck(me, ok({ op: 'update', id: other, pic_code: 'TA1-Phat' }), me)?.status).toBe(403);
       expect(internManagerCheck(me, ok({ op: 'update', id: other, role: 'admin' }), me)?.status).toBe(403);
       expect(internManagerCheck(me, ok({ op: 'update', id: other, can_view_all_targets: true }), me)?.status).toBe(403);
+    });
+  });
+
+  describe('xóa tài khoản và quyền xem tab (0083)', () => {
+    const ME = '00000000-0000-4000-8000-0000000000aa';
+    it('delete cần id hợp lệ', () => {
+      expect(ok({ op: 'delete', id: ID })).toEqual({ op: 'delete', id: ID });
+      expect(parseRequest({ op: 'delete', id: 'abc' }).ok).toBe(false);
+    });
+    it('không tự xóa mình; Intern manager không được xóa', () => {
+      expect(selfLockout(ME, ok({ op: 'delete', id: ME }))?.code).toBe('SELF_LOCKOUT');
+      expect(selfLockout(ME, ok({ op: 'delete', id: ID }))).toBeNull();
+      expect(internManagerCheck(ME, ok({ op: 'delete', id: ID }), ME)?.status).toBe(403);
+    });
+    it('allowed_tabs: mảng tên tab, hoặc null để thấy hết', () => {
+      expect(ok({ op: 'update', id: ID, allowed_tabs: ['overview', 'candidates', 'overview'] })).toEqual({ op: 'update', id: ID, allowed_tabs: ['overview', 'candidates'] });
+      expect(ok({ op: 'update', id: ID, allowed_tabs: null })).toEqual({ op: 'update', id: ID, allowed_tabs: null });
+      expect(parseRequest({ op: 'update', id: ID, allowed_tabs: ['Overview;drop'] }).ok).toBe(false);
+      expect(parseRequest({ op: 'update', id: ID, allowed_tabs: 'overview' }).ok).toBe(false);
+    });
+    it('xóa mềm: tên và email thay thế không trùng tên cũ', () => {
+      expect(deletedUsername(ID, 'lan.ta')).toBe(`lan.ta.xoa-${ID.slice(0, 8)}`);
+      expect(deletedEmail(ID)).toBe(`deleted-${ID}@${EMAIL_DOMAIN}`);
+    });
+    it('Intern manager không đổi quyền tab', () => {
+      expect(internManagerCheck(ME, ok({ op: 'update', id: ID, allowed_tabs: ['overview'] }), ME)?.status).toBe(403);
     });
   });
 });

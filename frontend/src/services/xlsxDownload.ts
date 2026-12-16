@@ -1,6 +1,8 @@
 // Tải bảng ra file .xlsx – dùng chung cho xuất danh sách (M7-5), file mẫu và file lỗi nhập (M7-4).
 // SheetJS bản vá 0.20.3 (cdn.sheetjs.com) – bản 0.18.5 trên npm của hệ cũ có lỗ hổng khi đọc file lạ.
 
+import { assertDownloadAllowed } from '../lib/downloadGuard.ts';
+
 /** = downloadXlsx của hệ cũ. */
 export async function downloadXlsx(filename: string, rows: (string | number)[][], sheetName: string, widths?: number[]): Promise<void> {
   await downloadXlsxBook(filename, [{ name: sheetName, rows, widths }]);
@@ -8,6 +10,7 @@ export async function downloadXlsx(filename: string, rows: (string | number)[][]
 
 /** Nhiều sheet trong một file (bonus: danh sách + Summary + MoM). Tên sheet tối đa 31 ký tự (giới hạn Excel). */
 export async function downloadXlsxBook(filename: string, sheets: { name: string; rows: (string | number)[][]; widths?: number[] }[]): Promise<void> {
+  assertDownloadAllowed();
   const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
   for (const s of sheets) {

@@ -25,7 +25,8 @@ export const userAdminService = {
   async listUsers(): Promise<UserProfile[]> {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, username, full_name, role, pic_code, active, can_view_all_targets')
+      .select('id, username, full_name, role, pic_code, active, can_view_all_targets, allowed_tabs')
+      .is('deleted_at', null)
       .order('username');
     if (error) throw new Error('Không tải được danh sách tài khoản.');
     return (data ?? []) as UserProfile[];
@@ -41,7 +42,7 @@ export const userAdminService = {
     return callAdminUsers({ op: 'create', username: u.username, temp_password: u.password, role: u.role, pic_code: u.pic_code, full_name: u.full_name });
   },
 
-  updateUser(id: string, changes: { active?: boolean; pic_code?: string | null; role?: 'admin' | 'pic'; full_name?: string; can_view_all_targets?: boolean }) {
+  updateUser(id: string, changes: { active?: boolean; pic_code?: string | null; role?: 'admin' | 'pic'; full_name?: string; can_view_all_targets?: boolean; allowed_tabs?: string[] | null }) {
     return callAdminUsers({ op: 'update', id, ...changes });
   },
 
@@ -50,6 +51,11 @@ export const userAdminService = {
     const { data, error } = await supabase.functions.invoke('files', { body: { op: 'ensure_folders' } });
     if (error) throw new Error('Không tạo được thư mục Drive. Kiểm tra cấu hình Google Drive rồi thử lại.');
     return ((data as { folders?: string[] })?.folders ?? []);
+  },
+
+  /** Admin: xóa mềm tài khoản (không xóa được Admin). Hồ sơ và lịch sử giữ nguyên. */
+  deleteUser(id: string) {
+    return callAdminUsers({ op: 'delete', id });
   },
 
   resetPassword(id: string, password: string) {

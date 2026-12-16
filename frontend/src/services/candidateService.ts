@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase.ts';
+import { assertDownloadAllowed } from '../lib/downloadGuard.ts';
 import { FIELD_CATALOG } from '../../../shared/fieldCatalog.ts';
 import {
   formatIsoDateToDisplay,
@@ -278,6 +279,7 @@ async function filesUpload(recordId: number, kind: string, file: File, replaceId
   return data as { file: Record<string, unknown>; record: Record<string, unknown> };
 }
 async function filesDownload(body: Record<string, unknown>, fileName: string): Promise<void> {
+  assertDownloadAllowed();
   const data = await filesCall<Blob>({ op: 'download', ...body }, 'Không tải được file.');
   const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data as BlobPart]));
   const a = document.createElement('a');
