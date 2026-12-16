@@ -1990,6 +1990,7 @@ export const NEW_EN: Record<string, string> = {
   'Máy chủ chưa cập nhật chức năng tài khoản DC.': 'The server has not been updated for DC accounts.',
   'Yêu cầu từ DC': 'Requests from DCs',
   'Tab FFM chưa có kho tên này, trang hub sẽ không có số FFM.': 'The FFM tab has no site with this name, so the hub page will show no FFM figures.',
+  'Tài khoản DC chỉ Admin được đổi mật khẩu.': 'Only an Admin can change a DC account password.',
   'Máy chủ chưa áp migration 0082 (yêu cầu từ DC).': 'The server has not applied migration 0082 (DC requests).',
   'Đã rút': 'Withdrawn',
   'Duyệt yêu cầu này? Một dòng mới sẽ được thêm vào tab Yêu cầu tuyển dụng.': 'Approve this request? A new row will be added to the Hiring requests tab.',

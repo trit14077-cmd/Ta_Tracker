@@ -85,7 +85,15 @@ Deno.serve(async (req) => {
     const { data: acc } = await admin.from('dc_accounts').select('user_id').eq('user_id', d.id).maybeSingle();
     if (!acc) return fail({ status: 404, code: 'NOT_FOUND', message: 'Không tìm thấy tài khoản.' });
     if (d.op === 'dc_reset_password') {
+      // 0084: trigger chặn đổi mật khẩu tài khoản DC, mở trong 60 giây cho lần đặt lại này. Chưa áp 0084 thì chưa có cột.
+      const lockTo = (until: string | null) =>
+        admin.from('dc_accounts').update({ pw_unlock_until: until }).eq('user_id', d.id);
+      const open = await lockTo(new Date(Date.now() + 60_000).toISOString());
+      if (open.error && !['42703', 'PGRST204'].includes(open.error.code)) {
+        return fail({ status: 500, code: 'DC_UNLOCK_FAILED', message: 'Không đặt lại được mật khẩu.' });
+      }
       const pw = await admin.auth.admin.updateUserById(d.id, { password: d.temp_password });
+      if (!open.error) await lockTo(null);
       if (pw.error) return fail({ status: 422, code: 'VALIDATION_FAILED', message: 'Không đặt lại được mật khẩu.' });
       await log(d.id, { dc_account_reset_password: true });
       return json(200, { id: d.id });
