@@ -305,7 +305,27 @@ function toComment(c: Record<string, unknown>): CandidateComment {
   };
 }
 
+export interface CandidateSuggestion {
+  id: number; candidate_code: string; full_name: string; position: string | null; site: string | null; emp_id: string;
+}
+
 export const candidateService = {
+  /** Gợi ý cho ô tìm nhanh: tên, mã ứng viên, mã nhân viên, SĐT. RLS lọc theo PIC như danh sách. */
+  async suggestCandidates(q: string): Promise<CandidateSuggestion[]> {
+    const term = q.trim().replace(/[%_*"\\]/g, '');
+    if (!term) return [];
+    const like = `"%${term}%"`;
+    const { data, error } = await supabase
+      .from('recruitment_records')
+      .select('id, candidate_code, full_name, position, site, emp_id')
+      .eq('is_archived', false)
+      .or(['full_name', 'candidate_code', 'emp_id', 'phone'].map((c) => `${c}.ilike.${like}`).join(','))
+      .order('id', { ascending: false })
+      .limit(8);
+    if (error) throw error;
+    return (data ?? []) as CandidateSuggestion[];
+  },
+
   async listCandidates(params: CandidateListParams): Promise<CandidateListResponse> {
     const filters: Record<string, string> = {};
     const exactKeys = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'ob_month', 'region', 'location'] as const;

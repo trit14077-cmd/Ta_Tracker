@@ -3,7 +3,6 @@ import { PipelineKpiStrip, type DraggedCandidate } from './PipelineKpiStrip.tsx'
 import { BTN } from './ui.tsx';
 import { boardPosition, BOARD_SUBS } from '../../../shared/pipelineRules.ts';
 import {
-  Search,
   Filter,
   Plus,
   Edit3,
@@ -42,6 +41,7 @@ import { canEditPic, type UserProfile } from '../services/authService.ts';
 import { StatusChip } from './StatusChip.tsx';
 import { RowActionsMenu } from './RowActionsMenu.tsx';
 import { SearchableSelect } from './SearchableSelect.tsx';
+import { CandidateQuickSearch } from './CandidateQuickSearch.tsx';
 import { ConflictResolutionModal } from './ConflictResolutionModal.tsx';
 import { CandidateFormView } from './CandidateFormView.tsx';
 import { CandidateDetailModal } from './CandidateDetailModal.tsx';
@@ -468,20 +468,19 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               <FileSpreadsheet className="w-4 h-4" />
               <span>{exporting ? 'Đang xuất...' : 'Xuất Excel (76 cột)'}</span>
             </button>
-            <label className="inline-flex items-center gap-2 h-10 px-3 bg-white border border-[#D5DBE6] rounded-lg focus-within:border-[#10205E] w-full sm:w-64 min-w-0">
-              <Search className="w-4 h-4 text-slate-500 shrink-0" />
-              <input
-                type="search"
-                value={localSearch}
-                onChange={(e) => {
-                  setLocalSearch(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Tìm mã, tên, SĐT…"
-                aria-label="Tìm mã, tên, SĐT…"
-                className="w-full min-w-0 text-sm text-slate-900 outline-none bg-transparent"
-              />
-            </label>
+            <CandidateQuickSearch
+              value={localSearch}
+              onChange={(v) => {
+                setLocalSearch(v);
+                setPage(1);
+              }}
+              onPick={(id) => {
+                setDetailError('');
+                candidateService.getCandidate(id)
+                  .then(setDetailRow)
+                  .catch((e: Error) => setErrorMsg(e.message));
+              }}
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
