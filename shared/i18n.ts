@@ -141,6 +141,8 @@ const EXACT: Record<string, string> = {
   'Đã nộp': 'Submitted',
   'Đã nộp (dữ liệu cũ)': 'Submitted (legacy data)',
   'Thiếu giấy tờ': 'Missing documents',
+
+  'Đã accept': 'Offer accepted',
   'Thiếu giấy tờ bắt buộc (mục 9)': 'Required documents are missing (section 9)',
   'Nhấp đúp để xem toàn bộ thông tin': 'Double-click to see all information',
   'Mở biểu mẫu chỉnh sửa chi tiết': 'Open the detailed edit form',

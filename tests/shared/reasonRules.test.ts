@@ -2,7 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  ATTRITION_REASONS,
   CANDIDATE_REASONS,
+  ROUND_REASONS,
+  acceptedReasons,
+  allowedReasons,
+  knownReasons,
   COMPANY_REASONS,
   CONTACT_REASONS,
   REASON_RENAMES,
@@ -17,27 +22,39 @@ import { applyLegacyImportTransformations } from '../../shared/validation.ts';
 
 const ALL = [...COMPANY_REASONS, ...CANDIDATE_REASONS, ...CONTACT_REASONS];
 
-describe('bộ lý do chung', () => {
-  it('mỗi lý do thuộc đúng một nhóm, không trùng tên', () => {
+describe('bộ lý do theo Drop-list 16/12', () => {
+  it('đủ số lý do như file, lý do nào cũng gắn với ít nhất một trạng thái', () => {
+    for (const [round, n] of [['r1', 32], ['r2', 43], ['ob', 30]] as const) {
+      expect(ROUND_REASONS[round]).toHaveLength(n);
+      expect([...reasonUniverse(round)].sort()).toEqual([...ROUND_REASONS[round]].sort());
+    }
+    expect(ATTRITION_REASONS).toHaveLength(25);
+  });
+  it('mỗi lý do (mới và cũ) thuộc đúng một nhóm', () => {
     expect(new Set(ALL).size).toBe(ALL.length);
-    expect(ALL.length).toBe(17);
-    expect(reasonGroup('Thái độ')).toBe('company');
+    for (const round of ['r1', 'r2', 'ob'] as const) for (const r of knownReasons(round)) expect(ALL).toContain(r);
+    expect(reasonGroup('Đã đủ định biên')).toBe('company');
+    expect(reasonGroup('Khoảng cách quá xa nơi ở')).toBe('candidate');
+    expect(reasonGroup('Không đến PV / Hủy lịch (Không lý do chính đáng)')).toBe('contact');
     expect(reasonGroup('Nhận việc nơi khác')).toBe('candidate');
-    expect(reasonGroup('Không đến')).toBe('contact');
     expect(reasonGroup('Xa nhà')).toBeNull();
   });
-  it('mọi lý do trong quy tắc đều thuộc bộ chung', () => {
-    for (const round of ['r1', 'r2', 'ob'] as const) for (const r of reasonUniverse(round)) expect(ALL).toContain(r);
+  it('trạng thái được chọn đúng như file', () => {
+    expect(Object.keys(REASON_RULES.r1)).toEqual(['Passed', 'Failed', 'Pending', 'KIV']);
+    expect(Object.keys(REASON_RULES.r2)).toEqual(['Passed', 'Failed', 'Canceled', 'Pending', 'Noshow']);
+    expect(Object.keys(REASON_RULES.ob)).toEqual(['Joined', 'Canceled', 'Noshow', 'Pending']);
   });
-  it('KIV / Pending / Passed không nhận lý do', () => {
-    expect(REASON_RULES.r1.KIV).toEqual([]);
-    expect(REASON_RULES.r2.Pending).toEqual([]);
-    expect(REASON_RULES.ob.Joined).toEqual([]);
+  it('R2 Failed là lý do phía công ty, Canceled là phần còn lại', () => {
+    expect(REASON_RULES.r2.Failed).toContain('Đã đủ định biên');
+    expect(REASON_RULES.r2.Failed).not.toContain('Mức lương thấp hơn kỳ vọng');
+    expect(REASON_RULES.r2.Canceled).toContain('Mức lương thấp hơn kỳ vọng');
+    expect(REASON_RULES.r2.Canceled).not.toContain('Đã đủ định biên');
   });
-  it('R2 Failed chỉ lý do phía công ty, Canceled chỉ phía ứng viên', () => {
-    expect(REASON_RULES.r2.Failed).toEqual(COMPANY_REASONS);
-    expect(REASON_RULES.r2.Canceled).toEqual(CANDIDATE_REASONS);
-    expect(REASON_RULES.ob.Canceled).toEqual(CANDIDATE_REASONS);
+  it('hồ sơ cũ: trạng thái và lý do cũ vẫn hợp lệ, nhưng không còn được mời chọn', () => {
+    expect(acceptedReasons('r2', 'Canceled')).toContain('Lương');
+    expect(allowedReasons('r2', 'Canceled')).not.toContain('Lương');
+    expect(allowedReasons('r2', 'KIV')).toEqual([]);
+    expect(allowedReasons('ob', 'Accepted')).toEqual([]);
   });
 });
 
@@ -65,14 +82,13 @@ describe('đổi tên lý do cũ', () => {
     const block = sql.slice(sql.indexOf('insert into _reason_ren values'), sql.indexOf('-- ---------- sao lưu'));
     const pairs = [...block.matchAll(/\('([^']+)', '([^']+)'\)/g)].map((m) => [m[1], m[2]]);
     expect(Object.fromEntries(pairs)).toEqual(REASON_RENAMES);
-    for (const r of ALL) expect(sql).toContain(`('${r}', `);
   });
 });
 
 describe('tự điền và ô bắt buộc', () => {
   it('autoReason', () => {
     expect(autoReason('r1', 'Không liên lạc được')).toBe('Không liên lạc được');
-    expect(autoReason('ob', 'Noshow')).toBe('Không đến');
+    expect(autoReason('ob', 'Noshow')).toBe('');
     expect(autoReason('r2', 'Failed')).toBe('');
     expect(autoReason('r2', 'Lạ')).toBe('');
   });

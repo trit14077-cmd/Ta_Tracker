@@ -1123,7 +1123,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                           <span className="text-slate-300">—</span>
                         )}
                         {field.key === 'full_name' &&
-                          /^(Accepted|Joined)$/.test(String(row.ob_status || '')) &&
+                          (/^(Accepted|Joined)$/.test(String(row.ob_status || '')) || row.offer_status === 'Đã accept') &&
                           requiredDocuments(String(row.position || ''), String(row.rank || '')).some((k) => !String(row[k] || '')) && (
                             <span
                               className="ml-2 px-1.5 py-0.5 text-xs font-bold text-red-700 bg-red-100 rounded"

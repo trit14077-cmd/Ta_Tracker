@@ -9,7 +9,7 @@
  *   OB     Onboard has a status or a date
  * A candidate that FAILED stays in the box where it failed, marked as failed, and every step after it is locked.
  *
- * Failed: R1 = Failed; R2 = Failed or Canceled; Onboard = Canceled or Noshow. Default rule, to be confirmed by the business.
+ * Failed: R1 = Failed; R2 = Failed, Canceled or Noshow; Onboard = Canceled or Noshow. Default rule, to be confirmed by the business.
  */
 import { FIELD_CATALOG } from './fieldCatalog.ts';
 import { REASON_FIELD, ReasonRound, allowedReasons } from './reasonRules.ts';
@@ -28,7 +28,7 @@ const ORDER: Record<BoardCol, number> = { lead: 0, r1: 1, lusu: 2, r2: 3, ob: 4 
 
 const FAILED_STATUSES: Record<FailStage, string[]> = {
   r1: ['Failed'],
-  r2: ['Failed', 'Canceled'],
+  r2: ['Failed', 'Canceled', 'Noshow'],
   ob: ['Canceled', 'Noshow'],
 };
 /** Section that holds the round's own fields; everything in a later section is locked once the round failed. */
@@ -77,7 +77,7 @@ export const BOARD_SUBS: { key: BoardSub; col: BoardCol; label: string; hint: st
   { key: 'lu', col: 'r2', label: 'LU: đã lên lịch, chưa có KQ', hint: 'Đã có lịch R2, R2_STT Pending, KIV hoặc Không liên lạc được' },
   { key: 'r2_passed', col: 'r2', label: 'Passed', hint: 'R2_STT = Passed (chưa sang Onboard)' },
   { key: 'r2_failed', col: 'r2', label: 'Failed', hint: 'R2_STT = Failed' },
-  { key: 'r2_canceled', col: 'r2', label: 'Canceled', hint: 'R2_STT = Canceled' },
+  { key: 'r2_canceled', col: 'r2', label: 'Canceled', hint: 'R2_STT = Canceled hoặc Noshow' },
   { key: 'ob_wait', col: 'ob', label: 'Chưa có kết quả', hint: 'OB Status trống, Pending hoặc Không liên lạc được' },
 ];
 const OB_NO_RESULT = ['', 'Pending', 'Không liên lạc được'];
@@ -95,7 +95,7 @@ export function boardSub(c: Record<string, unknown>): BoardSub | null {
       return g(c, 'r2_date') ? 'lu' : 'su';
     case 'r2': {
       const s = g(c, 'r2_status');
-      return s === 'Passed' ? 'r2_passed' : s === 'Failed' ? 'r2_failed' : s === 'Canceled' ? 'r2_canceled' : 'lu';
+      return s === 'Passed' ? 'r2_passed' : s === 'Failed' ? 'r2_failed' : s === 'Canceled' || s === 'Noshow' ? 'r2_canceled' : 'lu';
     }
     case 'ob':
       return !pos.failedAt && OB_NO_RESULT.includes(g(c, 'ob_status')) ? 'ob_wait' : null;

@@ -641,6 +641,7 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     sectionId: 10,
     type: 'dropdown',
     dropdownListKey: 'attrition_sub_reason',
+    hidden: true,
     width: 160,
   },
   {

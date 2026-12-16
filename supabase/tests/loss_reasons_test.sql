@@ -10,17 +10,26 @@ declare
   t2 uuid := '00000000-0000-4000-8000-0000000063b2';
 begin
   -- ---------- danh mục ----------
-  if (select count(*) from public.dropdown_options where list_key = 'r1_sub_status' and active) <> 16 then
-    raise exception 'r1_sub_status phải có 16 lý do đang dùng, có %', (select count(*) from public.dropdown_options where list_key = 'r1_sub_status' and active);
+  if (select count(*) from public.dropdown_options where list_key = 'r1_sub_status' and active) <> 32 then
+    raise exception 'r1_sub_status phải có 32 lý do đang dùng, có %', (select count(*) from public.dropdown_options where list_key = 'r1_sub_status' and active);
   end if;
-  if (select count(*) from public.dropdown_options where list_key = 'ob_sub_status' and active) <> 12 then
-    raise exception 'ob_sub_status phải có 12 lý do đang dùng';
+  if (select count(*) from public.dropdown_options where list_key = 'ob_sub_status' and active) <> 30 then
+    raise exception 'ob_sub_status phải có 30 lý do đang dùng';
   end if;
   if exists (select 1 from public.dropdown_options where list_key = 'r2_sub_status' and value = 'Xa nhà' and active) then
     raise exception 'tên cũ "Xa nhà" phải tắt';
   end if;
-  if not exists (select 1 from public.dropdown_options where list_key = 'ob_sub_status' and value = 'Không đến' and active) then
-    raise exception 'thiếu "Không đến" ở ob_sub_status';
+  if not exists (select 1 from public.dropdown_options where list_key = 'r2_status' and value = 'Noshow' and active)
+     or exists (select 1 from public.dropdown_options where list_key = 'r2_status' and value = 'KIV' and active)
+     or exists (select 1 from public.dropdown_options where list_key = 'ob_status' and value = 'Accepted' and active) then
+    raise exception '0087: trạng thái R2 / OB chưa theo file';
+  end if;
+  if (select count(*) from public.dropdown_options where list_key = 'attrition_reason' and active) <> 25 then
+    raise exception '0087: attrition_reason phải có 25 lý do';
+  end if;
+  if public.rr_loss_group('Đã đủ định biên') <> 'company' or public.rr_loss_group('Khoảng cách quá xa nơi ở') <> 'candidate'
+     or public.rr_loss_group('Không đến PV / Hủy lịch (Không lý do chính đáng)') <> 'contact' or public.rr_loss_group('Lương') <> 'candidate' then
+    raise exception '0087: rr_loss_group sai';
   end if;
 
   -- ---------- dữ liệu ----------
@@ -38,11 +47,18 @@ begin
     ('LR05', 'LR-P2', 'E', 'K1', '2026-10-04', 'KIV', 'Lương', null, '', '', '', null, '', ''),            -- KIV: không tính
     ('LR06', 'LR-P2', 'F', 'K1', '2026-10-04', 'Không liên lạc được', '', null, '', '', '', null, '', ''),
     ('LR07', 'LR-P1', 'G', 'K1', '2026-08-01', 'Failed', 'Thái độ', null, '', '', '', null, '', ''),      -- ngoài kỳ
-    ('LR08', 'LR-P1', 'H', 'K1', '2026-10-02', 'Passed', '', '2026-10-07', 'Failed', 'Không đạt chuyên môn', '', null, '', '');
+    ('LR08', 'LR-P1', 'H', 'K1', '2026-10-02', 'Passed', '', '2026-10-07', 'Failed', 'Không đạt chuyên môn', '', null, '', ''),
+    ('LR09', 'LR-P1', 'I', 'K3', '2026-11-02', 'Passed', '', '2026-11-07', 'Noshow', 'Hủy lịch PV do sự cố bất khả kháng', '', null, '', '');
 
   res := public.report_loss_reasons('2026-10-01', '2026-10-31', '{}'::jsonb);
   if not (res @> '[["r1", "(Chưa ghi lý do)", 1], ["r1", "Không đạt chuyên môn", 1], ["r2", "Không đạt chuyên môn", 1], ["ob", "Không đến", 1], ["r1", "Không liên lạc được", 1], ["r2", "Lương", 1]]'::jsonb and '[["r1", "(Chưa ghi lý do)", 1], ["r1", "Không đạt chuyên môn", 1], ["r2", "Không đạt chuyên môn", 1], ["ob", "Không đến", 1], ["r1", "Không liên lạc được", 1], ["r2", "Lương", 1]]'::jsonb @> res and jsonb_array_length(res) = jsonb_array_length('[["r1", "(Chưa ghi lý do)", 1], ["r1", "Không đạt chuyên môn", 1], ["r2", "Không đạt chuyên môn", 1], ["ob", "Không đến", 1], ["r1", "Không liên lạc được", 1], ["r2", "Lương", 1]]'::jsonb)) then
     raise exception 'report_loss_reasons sai: %', res;
+  end if;
+
+  res := public.report_loss_reasons('2026-11-01', '2026-11-30', '{}'::jsonb);
+  if res <> '[["r2", "Hủy lịch PV do sự cố bất khả kháng", 1]]'::jsonb then raise exception 'R2 Noshow phải tính là mất ứng viên: %', res; end if;
+  if (select board_col || '/' || coalesce(board_sub, '') from public.v_records where candidate_code = 'LR09') <> 'r2/r2_canceled' then
+    raise exception 'R2 Noshow phải nằm ở ô R2 (Canceled / Noshow)';
   end if;
 
   res := public.report_loss_reasons('2026-10-01', '2026-10-31', '{"site":"K2"}'::jsonb);

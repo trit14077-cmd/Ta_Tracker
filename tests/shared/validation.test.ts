@@ -115,29 +115,29 @@ describe('validateAndComputeCandidate – hồ sơ mẫu', () => {
     expect(v(extra as Record<string, string>).errors).toEqual({});
   });
   it('ob_sub_status và hire_type tách riêng (run.mjs:130,131)', () => {
-    const r = v({ ob_status: 'Canceled', ob_sub_status: 'Lương', hire_type: 'Tuyển mới' });
+    const r = v({ ob_status: 'Canceled', ob_sub_status: 'Khoảng cách quá xa nơi ở', hire_type: 'Tuyển mới' });
     expect(r.valid).toBe(true);
     expect(r.sanitized.hire_type).toBe('Tuyển mới');
-    expect(r.sanitized.ob_sub_status).toBe('Lương');
+    expect(r.sanitized.ob_sub_status).toBe('Khoảng cách quá xa nơi ở');
   });
 });
 
 describe('trạng thái → lý do (run.mjs:289-296)', () => {
   it.each([
     ['R1 không có Canceled', { r1_status: 'Canceled' }, false],
-    ['R1 Failed + lý do hợp lệ', { r1_status: 'Failed', r1_sub_status: 'Độ tuổi' }, true],
-    ['R1 Passed kèm lý do', { r1_status: 'Passed', r1_sub_status: 'Lương' }, false],
-    ['R1 Failed + lý do chỉ của Onboard', { r1_status: 'Failed', r1_sub_status: 'Không đến' }, false],
+    ['R1 Failed + lý do hợp lệ', { r1_status: 'Failed', r1_sub_status: 'Độ tuổi không phù hợp' }, true],
+    ['R1 Passed kèm lý do', { r1_status: 'Passed', r1_sub_status: 'Mức lương thấp hơn kỳ vọng' }, false],
+    ['R1 Failed + lý do chỉ của Onboard', { r1_status: 'Failed', r1_sub_status: 'Tự ý hủy nhận việc — Không chia sẻ lý do' }, false],
     // task 20: R1 không có Canceled nên Failed nhận cả lý do phía ứng viên
-    ['R1 Failed + lý do phía ứng viên', { r1_status: 'Failed', r1_sub_status: 'Xa nơi ở' }, true],
-    ['R2 Failed + Thái độ', { r2_status: 'Failed', r2_sub_status: 'Thái độ' }, true],
-    ['R2 Failed + lý do phía ứng viên', { r2_status: 'Failed', r2_sub_status: 'Lương' }, false],
-    ['R2 Canceled + Nhận việc nơi khác', { r2_status: 'Canceled', r2_sub_status: 'Nhận việc nơi khác' }, true],
-    ['R2 Canceled + lý do phía công ty', { r2_status: 'Canceled', r2_sub_status: 'Thái độ' }, false],
-    ['R2 KIV kèm lý do', { r2_status: 'KIV', r2_sub_status: 'Lương' }, false],
-    ['R2 KIV không lý do', { r2_status: 'KIV' }, true],
-    ['OB Joined kèm lý do', { ob_status: 'Joined', ob_sub_status: 'Lương' }, false],
-    ['OB Canceled + Phụ cấp, chế độ', { ob_status: 'Canceled', ob_sub_status: 'Phụ cấp, chế độ' }, true],
+    ['R1 Failed + lý do phía ứng viên', { r1_status: 'Failed', r1_sub_status: 'Khoảng cách quá xa nơi ở' }, true],
+    ['R2 Failed + Thái độ', { r2_status: 'Failed', r2_sub_status: 'Thái độ / Không phù hợp văn hóa' }, true],
+    ['R2 Failed + lý do phía ứng viên', { r2_status: 'Failed', r2_sub_status: 'Mức lương thấp hơn kỳ vọng' }, false],
+    ['R2 Canceled + Nhận việc nơi khác', { r2_status: 'Canceled', r2_sub_status: 'Đã nhận việc / Offer khác' }, true],
+    ['R2 Canceled + lý do phía công ty', { r2_status: 'Canceled', r2_sub_status: 'Thái độ / Không phù hợp văn hóa' }, false],
+    ['R2 Pending kèm lý do', { r2_status: 'Pending', r2_sub_status: 'Mức lương thấp hơn kỳ vọng' }, false],
+    ['R2 Pending không lý do', { r2_status: 'Pending' }, true],
+    ['OB Joined kèm lý do', { ob_status: 'Joined', ob_sub_status: 'Khoảng cách quá xa nơi ở' }, false],
+    ['OB Canceled + Phụ cấp, chế độ', { ob_status: 'Canceled', ob_sub_status: 'Phúc lợi / Phụ cấp / BHXH chưa đáp ứng' }, true],
   ])('%s', (_name, extra, ok) => {
     expect(v(extra as Record<string, string>).valid).toBe(ok);
   });
@@ -164,23 +164,14 @@ describe('task 20: bắt buộc lý do khi mất ứng viên', () => {
     const r = validateAndComputeCandidate({ phone: '912345678' }, cfg, { existingValues: existing, isPartialPatch: true });
     expect(r.errors.r2_sub_status).toBeTruthy();
   });
-  it.each([
-    ['r1', { r1_status: 'Không liên lạc được' }, 'r1_sub_status', 'Không liên lạc được'],
-    ['r2', { r2_status: 'Không liên lạc được' }, 'r2_sub_status', 'Không liên lạc được'],
-    ['ob Noshow', { ob_status: 'Noshow' }, 'ob_sub_status', 'Không đến'],
-    ['ob', { ob_status: 'Không liên lạc được' }, 'ob_sub_status', 'Không liên lạc được'],
-  ])('tự điền lý do (%s)', (_n, extra, key, reason) => {
-    const r = v(extra as Record<string, string>);
-    expect(r.errors[key]).toBeUndefined();
-    expect(r.sanitized[key]).toBe(reason);
+  it('trạng thái cũ "Không liên lạc được" trên hồ sơ có sẵn: tự điền lý do', () => {
+    const existing = { ...v({}).sanitized, r1_status: 'Không liên lạc được', r1_sub_status: '' };
+    const old = { ...cfg, lists: { ...cfg.lists, r1_status: [...(cfg.lists.r1_status || []), { value: 'Không liên lạc được', active: false }] } };
+    const r = validateAndComputeCandidate({ phone: '912345678' }, old, { existingValues: existing, isPartialPatch: true });
+    expect(r.sanitized.r1_sub_status).toBe('Không liên lạc được');
   });
   it('Pending không bắt buộc lý do', () => {
     expect(v({ r1_status: 'Pending' }).valid).toBe(true);
-  });
-  it('"Lý do cá nhân khác" bắt buộc ghi chú', () => {
-    const r = v({ r2_status: 'Canceled', r2_sub_status: 'Lý do cá nhân khác' });
-    expect(r.errors.r2_note).toMatch(/cần ghi chú/);
-    expect(v({ r2_status: 'Canceled', r2_sub_status: 'Lý do cá nhân khác', r2_note: 'Chuyển nhà' }).valid).toBe(true);
   });
   it('"Lý do cá nhân khác" có sẵn từ trước, chưa ghi chú: chỉ cảnh báo', () => {
     const existing = { ...v({}).sanitized, ob_status: 'Canceled', ob_sub_status: 'Lý do cá nhân khác', ob_note: '' };

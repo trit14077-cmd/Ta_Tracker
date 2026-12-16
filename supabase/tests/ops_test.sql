@@ -187,13 +187,13 @@ begin
     assert sqlstate = 'PT404', 'TA PIC khác: ' || sqlstate; c := c + 1;
   end;
   j := public.hire_confirm(t1, r5, true, array['offer_sent','salary_agreed','offer_accepted']);
-  assert (j ->> 'ob_updated')::boolean and j -> 'record' ->> 'ob_status' = 'Accepted' and (j -> 'record' ->> 'row_version')::int = v + 1,
-    'xác nhận: OB Status Pending -> Accepted qua save_record – ' || j::text; c := c + 1;
+  assert (j ->> 'ob_updated')::boolean and j -> 'record' ->> 'ob_status' = 'Pending' and j -> 'record' ->> 'offer_status' = 'Đã accept' and (j -> 'record' ->> 'row_version')::int = v + 1,
+    'xác nhận: Accept offer -> Đã accept qua save_record – ' || j::text; c := c + 1;
   assert (select confirmed and confirmed_by = t1 and confirmed_at is not null from public.hiring_checklists where record_id = r5), 'checklist đã khóa'; c := c + 1;
   assert exists (select 1 from public.status_history where record_id = r5 and kind = 'CONFIRM_HIRE'), 'lịch sử CONFIRM_HIRE'; c := c + 1;
   assert exists (select 1 from public.audit_logs where record_id = r5 and action = 'HIRING' and changes -> 'confirmed' ->> 'new' = 'Xác nhận tuyển'), 'nhật ký HIRING'; c := c + 1;
-  assert exists (select 1 from public.status_history where record_id = r5 and kind = 'STATUS' and field_key = 'ob_status' and to_value = 'Accepted'),
-    'đổi OB Status có lịch sử như sửa thường'; c := c + 1;
+  assert (select offer_status = 'Đã accept' from public.recruitment_records where id = r5),
+    'Accept offer được lưu vào hồ sơ'; c := c + 1;
   begin
     perform public.hire_confirm(t1, r5, true, '{}');
     assert false, 'xác nhận lần 2 phải bị từ chối';
@@ -218,7 +218,7 @@ begin
     assert sqlstate = 'PT403', 'TA mở lại: ' || sqlstate; c := c + 1;
   end;
   j := public.hire_confirm(a, r5, false, '{}');
-  assert not (j ->> 'ob_updated')::boolean and j -> 'record' ->> 'ob_status' = 'Accepted', 'mở lại không đổi OB Status'; c := c + 1;
+  assert not (j ->> 'ob_updated')::boolean and j -> 'record' ->> 'ob_status' = 'Pending', 'mở lại không đổi OB Status'; c := c + 1;
   assert (select not confirmed and confirmed_by is null from public.hiring_checklists where record_id = r5), 'Admin mở lại'; c := c + 1;
   assert exists (select 1 from public.status_history where record_id = r5 and kind = 'REOPEN_HIRE'), 'lịch sử REOPEN_HIRE'; c := c + 1;
   -- OB Status đã có giá trị khác trống/Pending: xác nhận không đổi
