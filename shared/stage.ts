@@ -54,7 +54,7 @@ export function currentStage(c: Record<string, unknown>): Stage {
   if (ob === 'Noshow' || ob === 'Canceled') return 'Rejected';
   if (ob || g('ob_date')) return 'Offer';
   if (r2 === 'Passed') return 'Passed';
-  if (r2 === 'Failed' || r2 === 'Canceled') return 'Rejected';
+  if (r2 === 'Failed' || r2 === 'Canceled' || r2 === 'Noshow') return 'Rejected';
   if (HOLD.test(r2)) return 'On Hold';
   if (r2 === 'Pending') return 'Evaluation';
   if (g('r2_date')) return 'Interview';

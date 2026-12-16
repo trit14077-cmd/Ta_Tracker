@@ -9,7 +9,7 @@
  */
 
 import { OPERATION_EXTRA_POSITIONS } from './positionMap.ts';
-import { REASON_RULES, reasonUniverse } from './reasonRules.ts';
+import { ATTRITION_REASONS, REASON_RULES, reasonUniverse } from './reasonRules.ts';
 
 export const INTERVIEW_TIME_SLOTS: string[] = [
   '09:00',
@@ -572,11 +572,7 @@ export const INITIAL_DROPDOWN_LISTS: DropdownListMeta[] = [
   {
     listKey: 'attrition_reason',
     label: 'Attrition_Reason',
-    options: [
-      'Công việc',
-      'Chế độ',
-      'Cá nhân',
-    ],
+    options: ATTRITION_REASONS,
   },
   {
     listKey: 'attrition_sub_reason',

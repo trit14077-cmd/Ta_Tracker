@@ -59,11 +59,11 @@ describe('cập nhật kết quả vòng', () => {
     expect(roundStatuses('ob')).toContain('Noshow');
   });
   it('đổi kết quả: bỏ lý do không hợp lệ, tự điền khi chỉ có 1', () => {
-    const d = { status: 'Failed', reason: 'Không đạt chuyên môn', note: '' };
+    const d = { status: 'Failed', reason: 'Thiếu kỹ năng / Công cụ bắt buộc', note: '' };
     expect(changeStatus('r2', d, 'Canceled').reason).toBe('');
-    expect(changeStatus('r2', d, 'Failed').reason).toBe('Không đạt chuyên môn');
+    expect(changeStatus('r2', d, 'Failed').reason).toBe('Thiếu kỹ năng / Công cụ bắt buộc');
     expect(changeStatus('r2', d, 'Không liên lạc được').reason).toBe('Không liên lạc được');
-    expect(changeStatus('ob', d, 'Noshow').reason).toBe('Không đến');
+    expect(changeStatus('ob', d, 'Noshow').reason).toBe('');
     expect(changeStatus('r2', d, 'Passed').reason).toBe('');
   });
   it('kiểm tra trước khi lưu', () => {

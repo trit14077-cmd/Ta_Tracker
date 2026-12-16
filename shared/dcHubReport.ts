@@ -67,7 +67,7 @@ export function interviewOf(c: DcCandidate, today: string): DcInterview {
   const result = (() => {
     if (c.ob_status === 'Joined') return 'Đã nhận việc';
     if (c.ob_status === 'Canceled' || c.ob_status === 'Noshow') return 'Không nhận việc';
-    if (status === 'Failed' || status === 'Canceled') return 'Không đạt';
+    if (status === 'Failed' || status === 'Canceled' || status === 'Noshow') return 'Không đạt';
     if (HOLD.test(status) || HOLD.test(c.ob_status)) return 'Tạm giữ';
     if (c.r2_status === 'Passed') return 'Chờ nhận việc';
     if (status === 'Passed') return 'Đạt vòng 1';

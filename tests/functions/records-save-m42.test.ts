@@ -25,7 +25,7 @@ const base = {
   region: 'Miền Nam', location: 'Bình Dương', unit: 'Chuỗi Cung ứng', dept: 'Ambient Retail', rank: '6A', sub_source: 'Zalo',
 };
 const dbRow = { id: 7, row_version: 3, candidate_code: 'TA10007', pic: 'TA1-Phat', ...base, r1_status: '', r2_status: '', ob_status: '' };
-const failedR1 = rowToStrings({ ...dbRow, r1_status: 'Failed', r1_sub_status: 'Độ tuổi', r1_date: '2026-11-03' });
+const failedR1 = rowToStrings({ ...dbRow, r1_status: 'Failed', r1_sub_status: 'Độ tuổi không phù hợp', r1_date: '2026-11-03' });
 const fresh = rowToStrings(dbRow);
 
 describe('M4-2 (1) – 409 khi lệch version', () => {

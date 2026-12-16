@@ -22,7 +22,7 @@ const values = {
 // Hồ sơ đã lưu, dạng chuỗi như rowToStrings trả về
 const existing = rowToStrings({
   id: 7, row_version: 3, candidate_code: 'TA10007', pic: 'TA1-Phat', ...values, phone: '854498989',
-  r1_status: 'Failed', r1_sub_status: 'Độ tuổi', r1_date: '2026-11-03', r2_status: '', ob_status: '', basic_salary: null, ob_date: null,
+  r1_status: 'Failed', r1_sub_status: 'Độ tuổi không phù hợp', r1_date: '2026-11-03', r2_status: '', ob_status: '', basic_salary: null, ob_date: null,
 });
 
 describe('parseRequest', () => {

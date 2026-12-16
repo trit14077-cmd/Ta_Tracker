@@ -9,7 +9,8 @@ import {
   ReasonRound,
   allowedReasons,
   autoReason,
-  reasonUniverse,
+  acceptedReasons,
+  knownReasons,
   renameReason,
 } from './reasonRules.ts';
 import { INTERVIEW_TIME_SLOTS, LEGACY_HIRE_TYPE_VALUES } from './seedData.ts';
@@ -349,6 +350,8 @@ export function validateAndComputeCandidate(
     const prevVal = String(options?.existingValues?.[fieldKey] ?? '');
     const allSet = new Set(items.map((i) => i.value));
     if (prevVal === val && allSet.has(val)) return true;
+    // Excel import: old files still carry the retired statuses and reasons.
+    if (options?.lenient && allSet.has(val) && /^(r1|r2|ob)_(sub_)?status$|^attrition_reason$/.test(fieldKey)) return true;
     return false;
   };
 
@@ -570,7 +573,7 @@ export function validateAndComputeCandidate(
     if (allowed === null) continue; // status without a rule: leave to the dropdown check
     const unchanged =
       String(options?.existingValues?.[stKey] ?? '') === st && String(options?.existingValues?.[subKey] ?? '') === sub;
-    if (sub && !errors[subKey] && reasonUniverse(round).includes(sub) && !allowed.includes(sub)) {
+    if (sub && !errors[subKey] && knownReasons(round).includes(sub) && !acceptedReasons(round, st)!.includes(sub)) {
       const msg = allowed.length
         ? `Lý do "${sub}" không dùng cho trạng thái "${st}" (${label}). Cách sửa: Chọn một trong: ${allowed.join('; ')}.`
         : `Trạng thái "${st}" (${label}) không có lý do. Cách sửa: Để trống lý do hoặc đổi trạng thái.`;
@@ -589,7 +592,7 @@ export function validateAndComputeCandidate(
   }
 
   // Missing required documents (a warning only: the file may arrive after the record is created).
-  if (!options?.lenient && /^(Accepted|Joined)$/.test(sanitized.ob_status || '')) {
+  if (!options?.lenient && (/^(Accepted|Joined)$/.test(sanitized.ob_status || '') || sanitized.offer_status === 'Đã accept')) {
     for (const k of requiredDocuments(sanitized.position, sanitized.rank)) {
       if (!sanitized[k]) notices[k] = 'Thiếu giấy tờ bắt buộc cho vị trí này. Cách sửa: Tải file lên.';
     }

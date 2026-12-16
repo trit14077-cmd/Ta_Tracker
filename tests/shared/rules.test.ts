@@ -138,7 +138,7 @@ describe('tra vị trí theo kho (run.mjs:298-310)', () => {
 describe('lý do hợp lệ theo trạng thái', () => {
   it('Passed không có lý do; trạng thái lạ trả null', () => {
     expect(allowedReasons('r1', 'Passed')).toEqual([]);
-    expect(allowedReasons('r2', 'Failed')).toContain('Thái độ');
+    expect(allowedReasons('r2', 'Failed')).toContain('Thái độ / Không phù hợp văn hóa');
     expect(allowedReasons('r1', 'Không có')).toBeNull();
   });
 });
