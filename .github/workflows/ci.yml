@@ -237,6 +237,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/dc_hub_test.sql 2>&1 | tee dc_hub.log
           grep -q "DC_HUB_TEST_PASSED" dc_hub.log
+      - name: DC Hub (0084) – tài khoản DC không tự đổi mật khẩu / email, Admin đặt lại được (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/dc_lock_credentials_test.sql 2>&1 | tee dc_lock.log
+          grep -q "DC_LOCK_CREDENTIALS_TEST_PASSED" dc_lock.log
       - name: Tài khoản (0083) – tab được xem, xóa tài khoản có dữ liệu người tạo (tự rollback)
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/user_tabs_delete_test.sql 2>&1 | tee user_tabs.log
