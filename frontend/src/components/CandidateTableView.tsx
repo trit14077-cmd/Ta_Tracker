@@ -204,7 +204,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       ob_month: filters.ob_month.trim(),
       region: filters.region,
       location: filters.location,
-      archived: filters.archived,
+      archived: false,
       dup: filters.dup,
       stuck: filters.stuck,
       loss: filters.loss,
@@ -412,6 +412,11 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     }
   };
 
+  // Bộ lọc nằm trong nút "Bộ lọc" nên nút phải cho biết đang có mấy điều kiện bật.
+  const activeFilterCount = Object.entries(filters).filter(
+    ([k, v]) => !['archived', 'search', 'date_from_display', 'date_to_display'].includes(k) && Boolean(v),
+  ).length + (filters.date_from_display || filters.date_to_display ? 1 : 0);
+
   return (
     <div className="space-y-4">
       {kpiEnabled && (
@@ -446,69 +451,74 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         />
       )}
 
-      {/* Action & Filter Header */}
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 space-y-4">
-        <div className="flex flex-col items-center gap-3">
-          <CandidateQuickSearch
-              value={localSearch}
-              onChange={(v) => {
-                setLocalSearch(v);
-                setPage(1);
-              }}
-              onPick={(id) => {
-                setDetailError('');
-                candidateService.getCandidate(id)
-                  .then(setDetailRow)
-                  .catch((e: Error) => setErrorMsg(e.message));
-              }}
-            />
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowGroupBar((prev) => !prev)}
-              aria-expanded={showGroupBar}
-              className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap ${showGroupBar
-                ? 'bg-[#E8ECF8] text-[#10205E] border-[#10205E]'
-                : 'bg-white text-[#10205E] border-[#D5DBE6] hover:bg-slate-50'
-                }`}
-            >
-              <Columns className="w-3.5 h-3.5" />
-              <span>Nhóm cột</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowFilters((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap ${showFilters
-                ? 'bg-[#E8ECF8] text-[#10205E] border-[#10205E]'
-                : 'bg-white text-[#10205E] border-[#D5DBE6] hover:bg-slate-50'
-                }`}
-            >
-              <Filter className="w-3.5 h-3.5" />
-              <span>Bộ lọc nâng cao</span>
-            </button>
-            <button
-              type="button"
-              data-tour="cand-new"
-              onClick={onCreateNew}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold text-white bg-[#10205E] rounded-lg hover:bg-[#1B2F7A] transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Nhập ứng viên mới</span>
-            </button>
-            <button
-              type="button"
-              disabled={exporting}
-              onClick={handleExport}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 transition-colors"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>{exporting ? 'Đang xuất...' : 'Xuất Excel (76 cột)'}</span>
-            </button>
+      {/* Một hàng công cụ dính liền với bảng: bộ lọc + cột | ô tìm | xuất + thêm mới */}
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm">
+        <div className="p-2.5">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-[1fr_minmax(0,28rem)_1fr] lg:items-center">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => { setShowFilters((prev) => !prev); setShowGroupBar(false); }}
+                aria-expanded={showFilters}
+                className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-lg text-[#10205E] transition-colors whitespace-nowrap ${showFilters ? 'bg-[#E8ECF8] ring-1 ring-[#10205E]' : 'bg-[#F1F4FA] hover:bg-[#E8ECF8]'}`}
+              >
+                <Filter className="w-3.5 h-3.5" />
+                <span>Bộ lọc</span>
+                {activeFilterCount > 0 && (
+                  <span className="min-w-[1.25rem] h-5 px-1 inline-flex items-center justify-center rounded-full bg-[#10205E] text-white text-[11px]" data-no-i18n>
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShowGroupBar((prev) => !prev); setShowFilters(false); }}
+                aria-expanded={showGroupBar}
+                className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-lg text-[#10205E] transition-colors whitespace-nowrap ${showGroupBar ? 'bg-[#E8ECF8] ring-1 ring-[#10205E]' : 'bg-[#F1F4FA] hover:bg-[#E8ECF8]'}`}
+              >
+                <Columns className="w-3.5 h-3.5" />
+                <span>Cột</span>
+              </button>
+            </div>
+            <div className="col-span-2 order-first lg:col-span-1 lg:order-none min-w-0">
+              <CandidateQuickSearch
+                value={localSearch}
+                onChange={(v) => {
+                  setLocalSearch(v);
+                  setPage(1);
+                }}
+                onPick={(id) => {
+                  setDetailError('');
+                  candidateService.getCandidate(id)
+                    .then(setDetailRow)
+                    .catch((e: Error) => setErrorMsg(e.message));
+                }}
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={handleExport}
+                className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold text-emerald-700 bg-white border border-[#D5DBE6] rounded-lg hover:bg-emerald-50 disabled:opacity-50 transition-colors whitespace-nowrap"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>{exporting ? 'Đang xuất...' : 'Xuất Excel'}</span>
+              </button>
+              <button
+                type="button"
+                data-tour="cand-new"
+                onClick={onCreateNew}
+                className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold text-white bg-[#10205E] rounded-lg hover:bg-[#1B2F7A] transition-colors whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Ứng viên mới</span>
+              </button>
+            </div>
           </div>
-        </div>
 
-        {/* Task 29: bộ lọc đã lưu (nút nhanh) */}
+        {/* Task 29: bộ lọc đã lưu. Ẩn bằng CSS, không gỡ ra: lúc mount nó tự áp bộ lọc mặc định. */}
+        <div className={showFilters ? 'mt-2.5' : 'hidden'}>
         <SavedFiltersBar
           isAdmin={user.role === 'admin'}
           filters={filters}
@@ -524,10 +534,11 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             setPage(1);
           }}
         />
+        </div>
 
         {/* Multi-criteria Filter Bar */}
         {showFilters && (
-          <div className="pt-5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-3 gap-y-5">
+          <div className="mt-3 pt-5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-3 gap-y-5">
             <div className="fl">
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 PIC phụ trách
@@ -795,46 +806,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           </div>
         )}
 
-        {/* Collapsible Column Groups Bar (10 sections) */}
-        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShowCols(true)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded border mr-1 ${customCols ? 'bg-[#10205E] text-white border-[#10205E]' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'
-              }`}
-            title={customCols ? 'Đang dùng cột tùy chỉnh' : 'Tùy chỉnh cột'}
-          >
-            <Columns className="w-4 h-4" /> Tùy chỉnh cột
-          </button>
-          {showGroupBar && (<>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 mr-1">
-            <Columns className="w-4 h-4" />
-            <span>Nhóm cột (Click để ẩn/hiện):</span>
-          </span>
-          {SECTIONS.map((sec) => {
-            const isHidden = Boolean(collapsedGroups[sec.id]);
-            return (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() =>
-                  setCollapsedGroups((prev) => ({
-                    ...prev,
-                    [sec.id]: !prev[sec.id],
-                  }))
-                }
-                className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors whitespace-nowrap ${isHidden
-                  ? 'bg-slate-100 text-slate-500 border-slate-200 line-through'
-                  : 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
-                  }`}
-              >
-                {sec.shortTitle}
-              </button>
-            );
-          })}
-          </>)}
-
-          <label className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800">
+        {showFilters && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800">
             <Hourglass className="w-3.5 h-3.5" />
             <select
               value={filters.stuck}
@@ -871,30 +845,55 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             <span>Chỉ hiện hồ sơ trùng SĐT</span>
           </label>
 
-          <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={filters.archived}
-              onChange={(e) => {
-                setFilters((f) => ({ ...f, archived: e.target.checked }));
-                setPage(1);
-              }}
-              className="rounded border-slate-300 text-blue-600"
-            />
-            <span>Hiện cả hồ sơ đã lưu trữ</span>
-          </label>
         </div>
-      </div>
+        )}
+
+        {showGroupBar && (
+        <div className="mt-2.5 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowCols(true)}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded border mr-1 ${customCols ? 'bg-[#10205E] text-white border-[#10205E]' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'
+              }`}
+            title={customCols ? 'Đang dùng cột tùy chỉnh' : 'Tùy chỉnh cột'}
+          >
+            <Columns className="w-4 h-4" /> Tùy chỉnh cột
+          </button>
+          <span className="text-xs font-semibold text-slate-600 mr-1">Nhóm cột (Click để ẩn/hiện):</span>
+          {SECTIONS.map((sec) => {
+            const isHidden = Boolean(collapsedGroups[sec.id]);
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() =>
+                  setCollapsedGroups((prev) => ({
+                    ...prev,
+                    [sec.id]: !prev[sec.id],
+                  }))
+                }
+                className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors whitespace-nowrap ${isHidden
+                  ? 'bg-slate-100 text-slate-500 border-slate-200 line-through'
+                  : 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
+                  }`}
+              >
+                {sec.shortTitle}
+              </button>
+            );
+          })}
+        </div>
+        )}
+        </div>
 
       {errorMsg && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2">
+        <div className="m-2.5 mt-0 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {/* High-Density 61-Column Data Grid with Pinned Code & Name */}
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
+      <div className="border-t border-[#E6EAF1] rounded-b-xl overflow-hidden">
         <div className="overflow-x-auto relative">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
@@ -1286,6 +1285,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         </div>
       </div>
 
+      </div>
       {showCols && (
         <ColumnCustomizer
           fields={VISIBLE_FIELDS.filter((f) => !f.pinned)}

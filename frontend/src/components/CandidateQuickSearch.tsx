@@ -35,9 +35,9 @@ export const CandidateQuickSearch: React.FC<{
   };
 
   return (
-    <div className="relative w-full max-w-2xl min-w-0">
-      <div className="flex items-center gap-3 h-12 px-5 bg-white border border-[#D5DBE6] shadow-sm rounded-full focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
-        <Search className="w-5 h-5 text-slate-500 shrink-0" />
+    <div className="relative w-full min-w-0">
+      <div className="flex items-center gap-2.5 h-10 px-4 bg-[#F4F6FA] border border-[#DCE2EE] focus-within:bg-white rounded-full focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+        <Search className="w-4 h-4 text-slate-500 shrink-0" />
         <input
           ref={input}
           value={value}
@@ -47,7 +47,7 @@ export const CandidateQuickSearch: React.FC<{
           onKeyDown={onKey}
           placeholder="Tìm tên, mã, mã NV, SĐT…"
           aria-label="Tìm tên, mã, mã NV, SĐT…"
-          className="w-full min-w-0 text-base text-slate-900 outline-none bg-transparent"
+          className="w-full min-w-0 text-sm text-slate-900 outline-none bg-transparent"
         />
         {value && (
           <button type="button" aria-label="Xóa chữ đang tìm" className="shrink-0 text-slate-400 hover:text-slate-700"
