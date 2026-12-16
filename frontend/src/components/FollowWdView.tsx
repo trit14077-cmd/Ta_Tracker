@@ -1,11 +1,12 @@
 // Chuyển từ OLD/src/components/FollowWdView.tsx (M5-3). Chỉ đổi import: danh sách = RPC list_candidates (lọc OB Joined),
 // lưu ô = Edge records-save (patch, kiểm row_version). Giao diện giữ nguyên.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Copy, Check, AlertTriangle, Search, Calendar, User, GitBranch, MapPin, Users, Ban, ListChecks, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from 'react';
+import { Filter, RefreshCw, Copy, Check, AlertTriangle, Search, Calendar, User, GitBranch, MapPin, Users, Ban, ListChecks, X } from 'lucide-react';
 import { WD_STEP_GROUP_MATCH, WD_STEP_GROUP_OTHER, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, type WdSummary } from '../../../shared/wdFlow.ts';
 import { canonicalAssignee, stageBreakdown, stepStats, waitDays } from '../../../shared/wdTracking.ts';
 import { wdService, type WdOpenStep, type WdProgress } from '../services/wdService.ts';
+import { FollowWdDashboard } from './FollowWdDashboard.tsx';
 import { WdStepsPanel } from './WdStepsPanel.tsx';
 import { ToneChip, type Tone } from './StatusChip.tsx';
 import {
@@ -97,6 +98,11 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [sub, setSub] = useState<SubTab>('overview');
+  const [showFilters, setShowFilters] = useState(false);
+  const [showMore, setShowMore] = useState(false);
+  // Tab Tổng quan vừa một màn hình (từ xl): cao bằng phần còn lại của cửa sổ.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [fitHeight, setFitHeight] = useState(0);
   const [updatedAt, setUpdatedAt] = useState('');
 
   const [fSite, setFSite] = useState('');
@@ -168,6 +174,21 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   useEffect(() => {
     load();
   }, [load]);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = rootRef.current;
+      if (!el) return;
+      const main = el.closest('main');
+      const pad = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+      const top = el.getBoundingClientRect().top + window.scrollY + (main?.scrollTop ?? 0);
+      // Sàn 540px: cửa sổ thấp hơn thì cho cuộn còn hơn ép biểu đồ đè lên nhau.
+      setFitHeight(Math.max(540, Math.floor(window.innerHeight - top - pad)));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
 
   const distinct = (k: string): string[] => [...new Set(rows.map((r) => s(r, k)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
 
@@ -300,18 +321,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const card = 'bg-white rounded-2xl border border-[#ECEEF2] shadow-[0_1px_2px_rgba(17,24,39,0.04),0_6px_20px_rgba(17,24,39,0.05)]';
 
   const Filters = (
-    <div data-tour="wd-filters" className={`${card} p-3 flex flex-wrap items-center gap-3`}>
-      {sub !== 'overview' && (
-        <div className="relative flex-1 min-w-[260px]">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Tìm Emp ID, họ tên, vị trí, site, ghi chú..."
-            className="w-full h-10 pl-9 pr-3 text-[13px] border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500"
-          />
-        </div>
-      )}
+    <div className={`${card} p-3 flex flex-wrap items-center gap-3`}>
       <select className={selectCls} value={fSite} onChange={(e) => setFSite(e.target.value)}>
         <option value="">Tất cả Site</option>
         {distinct('site').map((v) => <option key={v}>{v}</option>)}
@@ -339,12 +349,10 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
           </optgroup>
         ))}
       </select>
-      {sub !== 'overview' && (
-        <select className={selectCls} value={fPending} onChange={(e) => setFPending(e.target.value)}>
-          <option value="">Tất cả người chờ xử lý</option>
-          {distinct('pending_at').map((v) => <option key={v}>{v}</option>)}
-        </select>
-      )}
+      <select className={selectCls} value={fPending} onChange={(e) => setFPending(e.target.value)}>
+        <option value="">Tất cả người chờ xử lý</option>
+        {distinct('pending_at').map((v) => <option key={v}>{v}</option>)}
+      </select>
       <span className="text-[13px] text-slate-500 ml-auto whitespace-nowrap">{filtered.length} / {rows.length} người</span>
     </div>
   );
@@ -434,7 +442,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     { label: 'Chưa cập nhật', n: counts[NONE], top: 'border-t-amber-400', num: 'text-amber-600', sub: 'chưa có WD Status' },
   ];
 
-  const Overview = (
+  const Details = (
     <div className="space-y-6">
       <section className="space-y-3">
         <div>
@@ -861,48 +869,84 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     { id: 'list', label: 'Danh sách' },
   ];
 
+  const activeFilters = [fSite, fTa, fMonth, fEmp, fPending, fStep].filter(Boolean).length;
+  const fit = sub === 'overview';
+  const btn = 'inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-[10px] whitespace-nowrap transition-colors';
+
   return (
-    <div className="overflow-x-auto">
-      <div className="space-y-4">
+    <div ref={rootRef} className={fit ? 'xl:h-[var(--wd-fit)]' : 'overflow-x-auto'} style={{ '--wd-fit': fitHeight ? `${fitHeight}px` : 'auto' } as React.CSSProperties}>
+      <div className={fit ? 'flex flex-col gap-3 xl:h-full' : 'space-y-4'}>
         <datalist id="wd-pending-suggest">
           {pendingSuggestions.map((n) => <option key={n} value={n} />)}
         </datalist>
 
-        <div className={`${card} px-3 py-2.5 flex items-center gap-4 flex-wrap`}>
-          <div data-tour="wd-tabs" className="inline-flex bg-slate-100 rounded-full p-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="mr-2 text-[19px] font-bold text-[#10205E]">Theo dõi WD</h2>
+          <div data-tour="wd-tabs" className="inline-flex gap-0.5 rounded-[10px] bg-[#E8ECF8] p-[3px]">
             {tabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setSub(t.id)}
-                className={`px-5 h-9 text-[13px] font-extrabold rounded-full transition-colors ${sub === t.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                className={`px-3.5 h-[30px] text-xs font-semibold rounded-lg transition-colors ${sub === t.id ? 'bg-[#10205E] text-white' : 'text-[#5A6788] hover:text-[#10205E]'}`}
               >
                 {t.label}
               </button>
             ))}
           </div>
-          <span className="text-[13px] text-slate-500">Nhân sự có OB Status = Joined. Mỗi TA tự điền Follow WD cho người của mình.</span>
-          <span className="ml-auto text-[13px] text-slate-500 whitespace-nowrap">
-            {updatedAt && `Cập nhật ${updatedAt} · `}
-            {rows.length} dòng
-          </span>
+          {user.role === 'admin' && (
+            <span className="rounded-full bg-[#E8ECF8] px-2.5 py-1 text-[11px] text-slate-600" title="Follow WD do từng TA tự điền cho người của mình; màn hình này tổng hợp từ tất cả TA, bạn không sửa được ở đây.">Chỉ xem</span>
+          )}
+          <label className="ml-auto flex h-9 w-full items-center gap-2 rounded-full border border-[#DCE2EE] bg-white px-3.5 focus-within:border-[#10205E] sm:w-64">
+            <Search className="w-4 h-4 shrink-0 text-slate-400" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Tìm Emp ID, họ tên, vị trí, site, ghi chú..."
+              className="w-full min-w-0 bg-transparent text-xs outline-none"
+            />
+          </label>
+          <button
+            type="button"
+            data-tour="wd-filters"
+            aria-expanded={showFilters}
+            onClick={() => setShowFilters((v) => !v)}
+            className={`${btn} text-[#10205E] ${showFilters ? 'bg-[#E8ECF8] ring-1 ring-[#10205E]' : 'bg-[#F1F4FA] hover:bg-[#E8ECF8]'}`}
+          >
+            <Filter className="w-3.5 h-3.5" /> Bộ lọc
+            {activeFilters > 0 && (
+              <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#10205E] px-1 text-[11px] text-white" data-no-i18n>{activeFilters}</span>
+            )}
+          </button>
+          {sub === 'overview' && (
+            <button type="button" onClick={() => setShowMore(true)} className={`${btn} text-[#10205E] bg-[#F1F4FA] hover:bg-[#E8ECF8]`}>Xem thêm</button>
+          )}
           <button
             type="button"
             onClick={load}
             disabled={loading}
-            className="inline-flex items-center gap-2 h-10 px-4 text-[13px] font-bold text-blue-700 border border-blue-200 rounded-full hover:bg-blue-50 disabled:opacity-50"
+            title={updatedAt ? `Cập nhật ${updatedAt} · ${rows.length} dòng` : undefined}
+            className={`${btn} bg-[#10205E] text-white hover:bg-[#1B2F7A] disabled:opacity-50`}
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Tải lại
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Tải lại
           </button>
         </div>
 
-        {user.role === 'admin' && (
-          <div className="px-4 py-3 bg-blue-50 border border-blue-200 rounded-2xl text-[13px] text-blue-900">
-            <strong>Admin chỉ xem.</strong> Follow WD do từng TA tự điền cho người của mình; màn hình này tổng hợp từ tất cả TA, bạn không sửa được ở đây.
+        {error && <div className="p-3 bg-red-50 border border-red-200 rounded-2xl text-[13px] text-red-800">{error}</div>}
+        {showFilters && Filters}
+        {showMore && (
+          <div className="fixed inset-0 z-40 flex items-start justify-center bg-slate-900/40 p-4 overflow-y-auto" onClick={() => setShowMore(false)}>
+            <div className="w-full max-w-6xl bg-[#F5F8FA] rounded-2xl shadow-xl my-6" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-3 px-5 py-3 border-b border-slate-200">
+                <div className="text-sm font-extrabold text-[#10205E]">Chi tiết Follow WD</div>
+                <button type="button" onClick={() => setShowMore(false)} className="ml-auto p-1.5 rounded-full hover:bg-slate-200" aria-label="Close">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-4">{Details}</div>
+            </div>
           </div>
         )}
-        {error && <div className="p-3 bg-red-50 border border-red-200 rounded-2xl text-[13px] text-red-800">{error}</div>}
-        {Filters}
         {remindPopup && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={() => setRemindPopup(null)}>
             <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl" onClick={(e) => e.stopPropagation()}>
@@ -959,7 +1003,9 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         {loading && rows.length === 0 ? (
           <div className="py-10 text-center text-sm text-slate-500">Đang tải dữ liệu Follow WD...</div>
         ) : sub === 'overview' ? (
-          Overview
+          <div className="xl:min-h-0 xl:flex-1">
+            <FollowWdDashboard rows={filtered} openSteps={openFiltered} stageN={stageN} stepRows={stepRows} onShowAll={() => setShowMore(true)} />
+          </div>
         ) : sub === 'remind' ? (
           Remind
         ) : (
