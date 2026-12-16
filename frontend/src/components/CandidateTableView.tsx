@@ -448,7 +448,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
       {/* Action & Filter Header */}
       <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col items-center gap-3">
           <CandidateQuickSearch
               value={localSearch}
               onChange={(v) => {
@@ -462,7 +462,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   .catch((e: Error) => setErrorMsg(e.message));
               }}
             />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => setShowGroupBar((prev) => !prev)}
