@@ -1,4 +1,5 @@
 // Quản lý tài khoản (M3-3). Đọc profiles qua PostgREST (RLS: Admin thấy tất cả); ghi qua Edge admin-users.
+import { staffKind } from '../lib/navTabs.ts';
 import { supabase } from '../lib/supabase.ts';
 import type { UserProfile } from './authService.ts';
 
@@ -29,7 +30,9 @@ export const userAdminService = {
       .is('deleted_at', null)
       .order('username');
     if (error) throw new Error('Không tải được danh sách tài khoản.');
-    return (data ?? []) as UserProfile[];
+    // Admin trước, rồi TA, rồi Intern; trong mỗi nhóm giữ thứ tự theo tên đăng nhập (sort ổn định).
+    const rank = { admin: 0, ta: 1, intern: 2 };
+    return ((data ?? []) as UserProfile[]).sort((a, b) => rank[staffKind(a)] - rank[staffKind(b)]);
   },
 
   async listPicCodes(): Promise<string[]> {
