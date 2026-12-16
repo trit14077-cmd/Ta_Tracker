@@ -35,8 +35,8 @@ export const CandidateQuickSearch: React.FC<{
   };
 
   return (
-    <div className="relative w-full sm:w-96 min-w-0">
-      <div className="flex items-center gap-2 h-10 px-3 bg-white border border-[#D5DBE6] rounded-full focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+    <div className="relative w-full sm:w-80 min-w-0">
+      <div className="flex items-center gap-2 h-9 px-3 bg-white border border-[#D5DBE6] rounded-full focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
         <Search className="w-4 h-4 text-slate-500 shrink-0" />
         <input
           ref={input}
