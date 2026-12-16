@@ -412,11 +412,6 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     }
   };
 
-  // Bộ lọc nằm trong nút "Bộ lọc" nên nút phải cho biết đang có mấy điều kiện bật.
-  const activeFilterCount = Object.entries(filters).filter(
-    ([k, v]) => !['archived', 'search', 'date_from_display', 'date_to_display'].includes(k) && Boolean(v),
-  ).length + (filters.date_from_display || filters.date_to_display ? 1 : 0);
-
   return (
     <div className="space-y-4">
       {kpiEnabled && (
