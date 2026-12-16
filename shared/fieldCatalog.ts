@@ -439,6 +439,7 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     sectionId: 7,
     type: 'money',
     width: 130,
+    hidden: true,
   },
   {
     index: 38,
@@ -448,6 +449,7 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     sectionId: 7,
     type: 'money',
     width: 130,
+    hidden: true,
   },
   {
     index: 39,
