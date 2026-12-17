@@ -1,0 +1,250 @@
+name: ci-db
+# Migrations + test RLS + hiệu năng. Chỉ chạy khi PR đụng database, để tiết kiệm phút Actions.
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/ci-db.yml"
+permissions:
+  contents: read
+concurrency:
+  group: ci-db-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  db:
+    name: Migrations + test RLS (Postgres 17 trống)
+    runs-on: ubuntu-24.04
+    services:
+      pg:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: citest
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      # DB tạm của CI, mật khẩu không bí mật
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: citest
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v6
+      - name: Nền Supabase tối thiểu (role, auth.uid, extensions)
+        run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/ci_stubs.sql
+      - name: Áp toàn bộ migrations theo thứ tự
+        run: |
+          for f in supabase/migrations/*.sql; do
+            echo "== $f"; psql -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+      - name: Test RLS (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql 2>&1 | tee rls.log
+          grep -q "RLS_TEST_PASSED" rls.log
+      - name: Quét catalog bảo mật (M9-4) – RLS, security_invoker, search_path, quyền anon/authenticated
+        run: |
+          psql -v ON_ERROR_STOP=1 -AtF ' | ' -f supabase/tests/security_audit.sql > secaudit.txt
+          if [ -s secaudit.txt ]; then echo "::error::Vi phạm checklist bảo mật:"; cat secaudit.txt; exit 1; fi
+          echo "SECURITY_AUDIT_PASSED"
+      - name: Test RPC ghi hồ sơ (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/rpc_test.sql 2>&1 | tee rpc.log
+          grep -q "RPC_TEST_PASSED" rpc.log
+      - name: Test phân trang & lọc ứng viên (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/candidate_list_test.sql 2>&1 | tee clist.log
+          grep -q "CANDIDATE_LIST_TEST_PASSED" clist.log
+      - name: SQL khớp logic hệ cũ trên golden fixture (rr_board_col/sub, rr_tenor)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/sql_parity_test.sql 2>&1 | tee parity.log
+          grep -q "SQL_PARITY_TEST_PASSED" parity.log
+      - name: RPC báo cáo khớp dashboardCalc trên golden fixture (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/report_parity_test.sql 2>&1 | tee report.log
+          grep -q "REPORT_PARITY_TEST_PASSED" report.log
+      - name: Kanban (board_page/board_cards/stage_history) khớp boardPosition trên golden (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/board_test.sql 2>&1 | tee board.log
+          grep -q "BOARD_TEST_PASSED" board.log
+      - name: Công việc, phỏng vấn, lịch, target (0015) như Ops.gs (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/ops_test.sql 2>&1 | tee ops.log
+          grep -q "OPS_TEST_PASSED" ops.log
+      - name: Chuông nhắc việc (0017) – giai đoạn khớp currentStage trên golden (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/alerts_test.sql 2>&1 | tee alerts.log
+          grep -q "ALERTS_TEST_PASSED" alerts.log
+      - name: HR Info (0018) – ghi qua Edge, trùng CCCD che PIC khác (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/hr_test.sql 2>&1 | tee hr.log
+          grep -q "HR_TEST_PASSED" hr.log
+      - name: Nhật ký (0019) – mỗi trường một dòng như hệ cũ, quyền xem (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/audit_test.sql 2>&1 | tee audit.log
+          grep -q "AUDIT_TEST_PASSED" audit.log
+      - name: Quản trị Drop-list / đề xuất / View (0020) – chỉ Admin, đổi tên lan sang hồ sơ (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/admin_test.sql 2>&1 | tee admin.log
+          grep -q "ADMIN_TEST_PASSED" admin.log
+      - name: Nhập Excel (0021) – không ghi đè, chỉ Admin, nhật ký từng dòng (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/import_test.sql 2>&1 | tee import.log
+          grep -q "IMPORT_TEST_PASSED" import.log
+      - name: File trên Drive (0022) – quyền hồ sơ, 1 file/giấy tờ, ≤20 đính kèm, nhật ký (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/files_test.sql 2>&1 | tee files.log
+          grep -q "FILES_TEST_PASSED" files.log
+      - name: Bản tiếng Anh (0023) – quyền hồ sơ, cần bản gốc, nhật ký TRANSLATION (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/translations_test.sql 2>&1 | tee trans.log
+          grep -q "TRANSLATIONS_TEST_PASSED" trans.log
+      - name: Ứng tuyển online (0024) – link theo TA, chống spam, hộp thư theo quyền, tạo hồ sơ + gắn CV (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/applications_test.sql 2>&1 | tee apps.log
+          grep -q "APPLICATIONS_TEST_PASSED" apps.log
+      - name: Nhật ký 12 tháng (0026) – chỉ xóa dòng đã xuất, chỉ Admin (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/audit_purge_test.sql 2>&1 | tee purge.log
+          grep -q "AUDIT_PURGE_TEST_PASSED" purge.log
+      - name: Mã ghế (0038, 0039) – RLS theo TA, luồng trạng thái, cấp mã liên tiếp, nhật ký (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/seat_test.sql 2>&1 | tee seat.log
+          grep -q "SEAT_TEST_PASSED" seat.log
+      - name: Chốt OB CnB (0040) – kỳ 25→24, điều kiện, chốt / mở lại / bổ sung / kiểm hồ sơ (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/cnb_test.sql 2>&1 | tee cnb.log
+          grep -q "CNB_TEST_PASSED" cnb.log
+      - name: Bonus hàng tháng (0045+) – RLS, chốt / mở lại, chống trả hai lần (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_test.sql 2>&1 | tee bonus.log
+          grep -q "BONUS_TEST_PASSED" bonus.log
+      - name: Bonus Sign-on (0046) – scheme, cờ từng mốc, khóa mốc đã chốt (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_signon_test.sql 2>&1 | tee bonus_signon.log
+          grep -q "BONUS_SIGNON_TEST_PASSED" bonus_signon.log
+      - name: Bonus TA Credit (0047) – hồ sơ bonus TA, cấu hình, TA xem khoản của mình (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_ta_credit_test.sql 2>&1 | tee bonus_ta_credit.log
+          grep -q "BONUS_TA_CREDIT_TEST_PASSED" bonus_ta_credit.log
+      - name: Bonus Onsite (0048) – ngày onsite × TA, khóa khi kỳ đã chốt, TA xem ngày của mình (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_onsite_test.sql 2>&1 | tee bonus_onsite.log
+          grep -q "BONUS_ONSITE_TEST_PASSED" bonus_onsite.log
+      - name: Bonus Freelancer (0049) – danh sách CTV, gán CTV cho hồ sơ, khóa khi đã chốt, chỉ admin đọc (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_freelancer_test.sql 2>&1 | tee bonus_freelancer.log
+          grep -q "BONUS_FREELANCER_TEST_PASSED" bonus_freelancer.log
+      - name: Tab CTV (0058) – TA chỉ thấy/sửa CTV của mình, trả tiền chỉ admin, file hồ sơ theo quyền (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/ctv_test.sql 2>&1 | tee ctv.log
+          grep -q "CTV_TEST_PASSED" ctv.log
+      - name: Gán CTV cho hồ sơ từ form (0059) – TA chỉ hồ sơ + CTV của mình, giữ cờ, khóa khi đã chốt (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/ctv_link_test.sql 2>&1 | tee ctv_link.log
+          grep -q "CTV_LINK_TEST_PASSED" ctv_link.log
+      - name: Lý do mất ứng viên (0063) – danh mục mới, report_loss_reasons, danh sách hồ sơ, RLS (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/loss_reasons_test.sql 2>&1 | tee loss_reasons.log
+          grep -q "LOSS_REASONS_TEST_PASSED" loss_reasons.log
+      - name: Không tuyển lại (0064) – đề xuất / duyệt / gỡ, khớp SĐT / email / CCCD, quyền, nhật ký (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/do_not_rehire_test.sql 2>&1 | tee do_not_rehire.log
+          grep -q "DO_NOT_REHIRE_TEST_PASSED" do_not_rehire.log
+      - name: Hồ sơ kẹt bước (0065) – 5 trạng thái chờ, ngưỡng, treo, lọc / sắp xếp list_candidates, RLS (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/stuck_alerts_test.sql 2>&1 | tee stuck_alerts.log
+          grep -q "STUCK_ALERTS_TEST_PASSED" stuck_alerts.log
+      - name: Kanban kẹt bước (0066) – số ngày / cờ kẹt trên thẻ, lọc kẹt / treo / Nguồn, thứ tự trang (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/board_stuck_test.sql 2>&1 | tee board_stuck.log
+          grep -q "BOARD_STUCK_TEST_PASSED" board_stuck.log
+      - name: Lưu bộ lọc (0067) – bộ lọc riêng / dùng chung, lọc lý do mất ứng viên, không tuyển lại (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/saved_filters_test.sql 2>&1 | tee saved_filters.log
+          grep -q "SAVED_FILTERS_TEST_PASSED" saved_filters.log
+      - name: Yêu cầu tuyển dụng (0069) – quyền admin / TA, gắn hồ sơ, số đếm phễu, dán từ Sheets (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/hiring_requests_test.sql 2>&1 | tee hiring_requests.log
+          grep -q "HIRING_REQUESTS_TEST_PASSED" hiring_requests.log
+      - name: Lịch sử mở hồ sơ (0071) – ghi lượt xem, chống ghi lặp, chỉ admin đọc (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/record_views_test.sql 2>&1 | tee record_views.log
+          grep -q "RECORD_VIEWS_TEST_PASSED" record_views.log
+      - name: Hồ sơ nhân sự (0072) – chỉ người Joined, quyền theo TA, liệt kê trường còn thiếu (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/hr_profiles_test.sql 2>&1 | tee hr_profiles.log
+          grep -q "HR_PROFILES_TEST_PASSED" hr_profiles.log
+      - name: Tự chọn chỉ số báo cáo (0073) – lưu mục ẩn, chặn sai kiểu, chỉ thấy / sửa của mình (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/report_prefs_test.sql 2>&1 | tee report_prefs.log
+          grep -q "REPORT_PREFS_TEST_PASSED" report_prefs.log
+      - name: Help / Góp ý (0074) – gửi phản hồi, giới hạn 20/ngày, chỉ thấy của mình, admin xử lý (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/feedback_test.sql 2>&1 | tee feedback.log
+          grep -q "FEEDBACK_TEST_PASSED" feedback.log
+      - name: DC Hub (0081) – tài khoản DC chỉ xem hub của mình (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/dc_hub_test.sql 2>&1 | tee dc_hub.log
+          grep -q "DC_HUB_TEST_PASSED" dc_hub.log
+      - name: DC Hub (0084) – tài khoản DC không tự đổi mật khẩu / email, Admin đặt lại được (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/dc_lock_credentials_test.sql 2>&1 | tee dc_lock.log
+          grep -q "DC_LOCK_CREDENTIALS_TEST_PASSED" dc_lock.log
+      - name: Tài khoản (0083) – tab được xem, xóa tài khoản có dữ liệu người tạo (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/user_tabs_delete_test.sql 2>&1 | tee user_tabs.log
+          grep -q "USER_TABS_DELETE_TEST_PASSED" user_tabs.log
+      - name: DC Hub (0082) – DC gửi yêu cầu, TA duyệt, FFM / phỏng vấn chỉ của kho mình (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/dc_requests_test.sql 2>&1 | tee dc_requests.log
+          grep -q "DC_REQUESTS_TEST_PASSED" dc_requests.log
+      - name: DC Hub (0088) – mục đã tắt thì DC không nhận dữ liệu của mục đó (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/dc_hub_tabs_test.sql 2>&1 | tee dc_hub_tabs.log
+          grep -q "DC_HUB_TABS_TEST_PASSED" dc_hub_tabs.log
+      - name: Tab FFM (0078) – thuyên chuyển chỉ admin ghi, đổi tên vị trí thì đi theo (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/ffm_transfer_test.sql 2>&1 | tee ffm_transfer.log
+          grep -q "FFM_TRANSFER_TEST_PASSED" ffm_transfer.log
+      - name: Tab FFM (0079) – số Attrition chỉ admin nhập, nhập lại thì thay (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/ffm_churn_test.sql 2>&1 | tee ffm_churn.log
+          grep -q "FFM_CHURN_TEST_PASSED" ffm_churn.log
+      - name: 20 phiên đồng thời tạo mã cùng PIC không trùng
+        run: bash supabase/tests/concurrency_codes.sh
+
+  perf:
+    name: Hiệu năng truy vấn (20.000 hồ sơ giả)
+    runs-on: ubuntu-24.04
+    services:
+      pg:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: citest
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: citest
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v6
+      - name: Nền Supabase + migrations
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f supabase/tests/ci_stubs.sql
+          for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -q -f "$f"; done
+      - name: Sinh 20.000 hồ sơ giả
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/perf_seed.sql
+      - name: Đo truy vấn (ngưỡng 200 ms)
+        run: |
+          set +e
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/perf_test.sql 2>&1 | tee perf.log
+          code=${PIPESTATUS[0]}
+          { echo "### Hiệu năng truy vấn – 20.000 hồ sơ giả (ms, 5 lần đo)"; echo;
+            echo "A = policy hiện hành, B = rr_read viết lại (chỉ để so sánh)"; echo;
+            cat perf_summary.md 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
