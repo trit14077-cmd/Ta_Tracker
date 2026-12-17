@@ -7,6 +7,7 @@ import process from 'node:process';
 import { parseSheet } from '../migrate/masterEtl.ts';
 import { buildItems, indexRows, rowHash, type Item } from './core.ts';
 import { collectCv, readCvSheets } from './cv.ts';
+import { parseWd, readWd } from './wd.ts';
 
 const env = (k: string) => { const v = process.env[k]; if (!v) throw new Error(`Thiếu biến ${k}`); return v; };
 const mode = process.argv[2];
@@ -88,6 +89,29 @@ async function syncCv() {
   }
 }
 
+// Lỗi ở bước Follow WD cũng không được làm hỏng đồng bộ chính.
+async function syncWd() {
+  try {
+    const { items, unknownSteps } = parseWd(await readWd(SHEET_ID, await googleToken()));
+    const r = await fetch(`${api}/rpc/sheet_sync_wd`, { method: 'POST', headers, body: JSON.stringify({ p_items: items, p_dry: mode === 'thu' }) });
+    if (!r.ok) throw new Error(`sheet_sync_wd lỗi: HTTP ${r.status} ${(await r.text()).slice(0, 300)}`);
+    const x: any = await r.json();
+    const will = mode === 'thu' ? 'se' : 'da';
+    console.log(`Follow WD: ${items.length} nguoi ben Sheet, khop web ${x.matched}`);
+    console.log(`  ${will} tick checklist: ${x.ticks} nguoi | ${will} dien: ${x.cells} o`);
+    const list = (label: string, a: string[]) => { if (a.length) console.log(`  ${label}: ${a.length} (MNV ${a.slice(0, 12).join(', ')}${a.length > 12 ? '...' : ''})`); };
+    list('giu nguyen theo web', x.kept);
+    list('khong thay tren web (MNV hoac ten khong khop)', x.missing);
+    list('NGHI LECH DONG, bo qua', x.shifted);
+    if (unknownSteps.length) console.log('  buoc la, khong tick rieng: ' + unknownSteps.join(' ; '));
+    if (mode === 'thu') for (const it of items.filter((i) => i.steps.some((s) => s.status === 'In-Progress')).slice(0, 5)) {
+      console.log(`  vi du: MNV ${it.emp} (dong ${it.row}) -> ${it.steps.map((s) => `${s.key} ${s.status}${s.pending ? ', cho ' + s.pending : ''}`).join('; ')}`);
+    }
+  } catch (e) {
+    console.log('  LOI Follow WD (dong bo chinh khong bi anh huong): ' + (e as Error).message);
+  }
+}
+
 const parsed = parseSheet(TAB, await readMaster());
 if (!parsed.info) throw new Error('Không nhận ra dòng tiêu đề của tab Master.');
 const hashes = await loadHashes();
@@ -114,3 +138,4 @@ else if (mode === 'that' && (plan.new > MAX_NEW || plan.cells > MAX_CELLS)) {
   process.exit(2);
 } else show('DA DONG BO', await apply(items, false));
 await syncCv();
+await syncWd();
