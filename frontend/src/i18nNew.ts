@@ -415,6 +415,7 @@ export const NEW_EN: Record<string, string> = {
   'Không ghi được dữ liệu nhập.': 'Could not write the imported data.',
   'Không ghi được kết quả nhập.': 'Could not write the import result.',
   'Không tìm thấy lô nhập.': 'Import batch not found.',
+  'Không thấy tài khoản admin.': 'No admin account found.',
   'Lỗi máy chủ khi nhập dữ liệu. Vui lòng thử lại.': 'Server error while importing. Please try again.',
   'Dòng dữ liệu không hợp lệ.': 'Invalid data row.',
 
