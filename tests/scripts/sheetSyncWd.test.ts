@@ -18,8 +18,10 @@ describe('parseWd', () => {
     const keys = one({ status: 'In-Progress', step: 'Chỉ định lịch trình làm việc' }).steps.map((s) => s.key);
     expect(keys.slice(-5)).toEqual(['comp_hrd', 'contract', 'probation', 'pay_group', 'schedule']);
   });
-  it('Done / Cut-off: tick 5 bước chính, thêm bước ghi trong Sheet', () => {
-    expect(one({ status: 'Done' }).steps.map((s) => s.key)).toEqual(['hire', 'org_assignment', 'contract', 'probation', 'pay_group']);
+  it('Done: mọi bước tới bước Done cuối; Cut-off: chỉ bước chính và bước ghi trong Sheet', () => {
+    const done = one({ status: 'Done' }).steps;
+    expect(done.map((s) => s.key)).toEqual(['hire', 'wd_account', 'personal_info', 'personal_info_review', 'id_doc', 'id_doc_review', 'questionnaire', 'org_assignment', 'comp_propose', 'comp_review', 'comp_head', 'comp_hrbp', 'comp_hrd', 'contract', 'probation', 'pay_group']);
+    expect(done.every((s) => s.status === 'Done')).toBe(true);
     expect(one({ status: 'Done', step: 'Nhiệm vụ cần làm: Bộ phận Đào tạo: QA, SHE' }).steps.map((s) => s.key)).toContain('training_qa');
     expect(one({ status: 'Cut-off', step: 'Thay đổi chỉ định tổ chức' }).steps.filter((s) => s.status === 'Cut-off').map((s) => s.key)).toContain('org_assignment');
     expect(one({ status: 'Cut-off', pending: 'B' }).steps.every((s) => s.status === 'Cut-off' && s.pending === '')).toBe(true);
