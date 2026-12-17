@@ -6,6 +6,15 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  // Phân quyền chia target theo miền (0096)
+  'Phân quyền chia': 'Split permissions',
+  'Ai được chia target miền nào': 'Who may split targets for which region',
+  'Tick miền để cho chia tay, bỏ tick để thu lại. Một người có thể chia nhiều miền. Admin luôn chia được mọi miền.': 'Tick a region to allow manual splitting, untick to revoke. One person can split several regions. Admins can always split every region.',
+  'Chưa giao cho ai': 'Not granted to anyone',
+  'Người': 'Person',
+  'Thêm người...': 'Add a person...',
+  'Lưu phân quyền': 'Save permissions',
+  'Đã lưu phân quyền chia.': 'Split permissions saved.',
   // Chia target theo kho · vị trí (0095)
   'Bạn không có quyền chia target cho kho, vị trí hoặc người này.': 'You may not split targets for this site, position or person.',
   'Chọn kho': 'Choose a site',
