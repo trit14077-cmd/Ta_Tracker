@@ -3,37 +3,18 @@
 import { BTN, FIELD, FilterField } from './ui.tsx';
 import { useHeroKpis } from './PageHero.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Armchair, BarChart3, Briefcase, CheckCircle2, Download, Hash, Network, Pencil, Plus, RotateCcw, Send, Trash2 } from 'lucide-react';
-import { EmptyRow } from './EmptyState.tsx';
-import { ToneChip, type Tone } from './StatusChip.tsx';
-import { seatService, SeatValidationError, type SeatRequest, type SeatSummaryRow } from '../services/seatService.ts';
+import { BarChart3, Briefcase, CheckCircle2, Download, Hash, Network, Plus, RotateCcw, Send, Trash2 } from 'lucide-react';
+import { seatService, type SeatRequest, type SeatSummaryRow } from '../services/seatService.ts';
 import { SeatOrgTreeAdmin } from './SeatOrgTreeAdmin.tsx';
 import { SeatPositionAdmin } from './SeatPositionAdmin.tsx';
-import { SearchableSelect } from './SearchableSelect.tsx';
+import { SeatSheetGrid } from './SeatSheetGrid.tsx';
 import type { UserProfile } from '../services/authService.ts';
 import {
-  SEAT_MAX_QTY,
-  SEAT_RANKING_CODES,
-  SEAT_RANKS,
   SEAT_REGIONS,
   SEAT_STATUS_LABEL,
   SEAT_STATUSES,
-  formatSheetDate,
-  normText,
-  validateSeatRequest,
-  type SeatInputKey,
   type SeatStatus,
 } from '../../../shared/seatCodeRules.ts';
-import { SEAT_ORG_LEVELS, seatOrgOptions, seatOrgSet, seatVungRequired, type SeatOrgLevel, type SeatOrgPath } from '../../../shared/seatOrgTree.ts';
-import { seatPositionOptions, seatRankGroup, seatRankingOptions, type SeatPositionPair } from '../../../shared/seatPositions.ts';
-
-// Chip trạng thái dùng chung (chấm + chữ), giữ màu cũ theo ý nghĩa.
-const STATUS_TONE: Record<SeatStatus, Tone> = {
-  nhap: 'other',
-  gui: 'info',
-  xac_nhan: 'wait',
-  da_cap_ma: 'ok',
-};
 
 /** Tab "Tổng hợp" (bước 1, TongHop): số ghế theo tháng gửi × TA, tách theo trạng thái. Dữ liệu từ RPC seat_summary (0039). */
 const SeatSummaryPanel: React.FC<{ rows: SeatSummaryRow[] }> = ({ rows }) => {
@@ -86,202 +67,13 @@ const SeatSummaryPanel: React.FC<{ rows: SeatSummaryRow[] }> = ({ rows }) => {
   );
 };
 
-type FormValues = Record<SeatInputKey, string>;
-const EMPTY_FORM: FormValues = {
-  ban: '', don_vi: '', phong: '', doi: '', to_nhom: '', nhom_site: '', vung: '', nhom_chuc_danh: '',
-  ranking_ap: '', ranking_offer: '', vi_tri_ap: '', vi_tri_offer_vi: '', vi_tri_offer_en: '', so_luong: '1',
-  quan_ly_truc_tiep: '', note: '',
-};
-
-const FIELDS: { key: SeatInputKey; label: string; required?: boolean; select?: readonly string[]; number?: boolean; wide?: boolean; optionalSelect?: boolean }[] = [
-  { key: 'ban', label: 'Ban/ Chuỗi/ Khối', required: true },
-  { key: 'don_vi', label: 'Các đơn vị thành viên' },
-  { key: 'phong', label: 'Phòng/ Bộ Phận/ Nhóm' },
-  { key: 'doi', label: 'Đội' },
-  { key: 'to_nhom', label: 'Tổ (PP/IB/OB/IN/GV)' },
-  { key: 'nhom_site', label: 'Nhóm (Site)' },
-  { key: 'vung', label: 'Phòng/Vùng/Miền', required: true, select: SEAT_REGIONS },
-  { key: 'nhom_chuc_danh', label: 'Nhóm Chức Danh', required: true, select: SEAT_RANKS },
-  { key: 'ranking_ap', label: 'Ranking theo AP', required: true, select: SEAT_RANKING_CODES },
-  { key: 'ranking_offer', label: 'Ranking Offer', select: SEAT_RANKING_CODES, optionalSelect: true },
-  { key: 'vi_tri_ap', label: 'Vị trí theo AP (JOB)', required: true, wide: true },
-  { key: 'vi_tri_offer_vi', label: 'Vị trí theo Offer (Tiếng Việt)', wide: true },
-  { key: 'vi_tri_offer_en', label: 'Vị trí theo Offer (Tiếng Anh)', wide: true },
-  { key: 'so_luong', label: `Số lượng ghế (1–${SEAT_MAX_QTY})`, required: true, number: true },
-  { key: 'quan_ly_truc_tiep', label: 'Quản lý trực tiếp', required: true },
-  { key: 'note', label: 'Note', wide: true },
-];
-
-const isOrgLevel = (k: SeatInputKey): k is SeatOrgLevel => (SEAT_ORG_LEVELS as readonly string[]).includes(k);
-
-const inputCls = 'w-full border border-slate-300 rounded-md px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-200';
-
-// Dropdown phụ thuộc: chỉ hiện giá trị thuộc nhánh của các cấp trên (như sheet NhapLieu).
-const OrgSelect: React.FC<{ level: SeatOrgLevel; paths: SeatOrgPath[]; values: FormValues; onChange: (v: string) => void }> = ({ level, paths, values, onChange }) => {
-  const options = seatOrgOptions(paths, level, values);
-  const cur = values[level];
-  const stale = Boolean(cur) && !options.includes(cur);
-  const disabled = !cur && options.length === 0;
-  return (
-    <select className={`${inputCls} disabled:bg-slate-50 disabled:text-slate-500`} value={cur} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{disabled ? '— Không có —' : level === 'ban' ? '— Chọn —' : '— Để trống —'}</option>
-      {stale && <option value={cur}>{cur} (không có trong danh mục)</option>}
-      {options.map((o) => <option key={o} value={o}>{o}</option>)}
-    </select>
-  );
-};
-
-const SeatForm: React.FC<{ initial: SeatRequest | null; onClose: () => void; onSaved: (msg: string) => void }> = ({ initial, onClose, onSaved }) => {
-  const [values, setValues] = useState<FormValues>(() => {
-    if (!initial) return EMPTY_FORM;
-    const v = { ...EMPTY_FORM };
-    (Object.keys(v) as SeatInputKey[]).forEach((k) => { v[k] = String(initial[k] ?? ''); });
-    return v;
-  });
-  const [errors, setErrors] = useState<Partial<Record<SeatInputKey, string>>>({});
-  const [formError, setFormError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const warnings = useMemo(() => validateSeatRequest(values).warnings, [values]);
-  // 0041: danh mục Ban → Đơn vị → Phòng → Đội → Tổ. null = chưa tải / lỗi → nhập tay như cũ (DB vẫn kiểm).
-  const [orgPaths, setOrgPaths] = useState<SeatOrgPath[] | null>(null);
-  useEffect(() => {
-    let alive = true;
-    seatService.orgPaths().then((p) => { if (alive && p.length) setOrgPaths(p); }).catch(() => undefined);
-    return () => { alive = false; };
-  }, []);
-  // 0043: danh mục Vị trí AP → Ranking. null = chưa tải / lỗi → nhập tay như cũ (DB vẫn kiểm).
-  const [positions, setPositions] = useState<SeatPositionPair[] | null>(null);
-  useEffect(() => {
-    let alive = true;
-    seatService.positions().then((p) => { if (alive && p.length) setPositions(p); }).catch(() => undefined);
-    return () => { alive = false; };
-  }, []);
-  const positionList = useMemo(() => (positions ? seatPositionOptions(positions) : []), [positions]);
-  const rankingList = positions ? seatRankingOptions(positions, values.vi_tri_ap) : null;
-
-  // Đổi 1 cấp tổ chức: xóa cấp dưới; nếu nhánh mới khóa vùng (0042) thì điền luôn Vùng.
-  const set = (k: SeatInputKey, v: string) => setValues((s) => {
-    // Chọn vị trí: ranking cũ không thuộc vị trí mới thì bỏ; vị trí chỉ có 1 ranking thì điền luôn.
-    if (k === 'vi_tri_ap' && positions) {
-      const ranks = seatRankingOptions(positions, v);
-      const ranking = ranks.length === 1 ? ranks[0] : ranks.includes(s.ranking_ap) ? s.ranking_ap : '';
-      return { ...s, vi_tri_ap: v, ranking_ap: ranking, nhom_chuc_danh: seatRankGroup(ranking) || s.nhom_chuc_danh };
-    }
-    // Nhóm chức danh theo chữ số của Ranking AP (6B → Rank 6).
-    if (k === 'ranking_ap') return { ...s, ranking_ap: v, nhom_chuc_danh: seatRankGroup(v) || s.nhom_chuc_danh };
-    if (!isOrgLevel(k)) return { ...s, [k]: v };
-    const next = seatOrgSet(s, k, v);
-    const locked = orgPaths ? seatVungRequired(orgPaths, next) : null;
-    return locked ? { ...next, vung: locked } : next;
-  });
-  const vungLocked = orgPaths ? seatVungRequired(orgPaths, values) : null;
-  // Như DB: chỉ kiểm nhánh/vùng khi thêm mới hoặc khi đổi 1 trong 5 cột hoặc Vùng (dòng cũ không bị khóa nếu danh mục đổi sau).
-  const orgChanged = !initial || [...SEAT_ORG_LEVELS, 'vung' as const].some((k) => normText(values[k]) !== normText(initial[k]));
-  const posChanged = !initial || (['vi_tri_ap', 'ranking_ap'] as const).some((k) => normText(values[k]) !== normText(initial[k]));
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setFormError('');
-    setErrors({});
-    try {
-      await seatService.save(
-        initial ? initial.id : null,
-        values,
-        orgChanged ? orgPaths ?? undefined : undefined,
-        posChanged ? positions ?? undefined : undefined,
-      );
-      onSaved(initial ? 'Đã lưu dòng mã ghế.' : 'Đã thêm dòng mã ghế (nháp). Gửi HRBP khi đã đủ.');
-    } catch (err) {
-      if (err instanceof SeatValidationError) {
-        setErrors(err.errors);
-        setFormError('Kiểm lại các trường được đánh dấu.');
-      } else {
-        setFormError((err as Error).message);
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <form onSubmit={submit} className="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
-        <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
-          <div className="text-sm font-semibold text-slate-800">{initial ? 'Sửa dòng mã ghế' : 'Thêm dòng mã ghế'}</div>
-          <button type="button" onClick={onClose} className="text-xs text-slate-500 hover:text-slate-800">Đóng</button>
-        </div>
-        <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
-          {FIELDS.map((f) => (
-            <label key={f.key} className={`block text-xs text-slate-700 ${f.wide ? 'md:col-span-2' : ''}`}>
-              <span className="font-medium">{f.label}{f.required && <span className="text-red-600"> *</span>}</span>
-              {orgPaths && isOrgLevel(f.key) ? (
-                <OrgSelect level={f.key} paths={orgPaths} values={values} onChange={(v) => set(f.key, v)} />
-              ) : f.key === 'vung' && vungLocked ? (
-                <>
-                  <select className={inputCls} value={values.vung} onChange={(e) => set('vung', e.target.value)}>
-                    <option value={vungLocked}>{vungLocked}</option>
-                    {values.vung && values.vung !== vungLocked && <option value={values.vung}>{values.vung} (sai vùng)</option>}
-                  </select>
-                  <span className="block text-xs text-slate-500 mt-0.5">Theo Đội đã chọn.</span>
-                </>
-              ) : f.key === 'vi_tri_ap' && positions ? (
-                <SearchableSelect
-                  value={values.vi_tri_ap}
-                  options={values.vi_tri_ap && !positionList.includes(values.vi_tri_ap) ? [values.vi_tri_ap, ...positionList] : positionList}
-                  onChange={(v) => set('vi_tri_ap', v)}
-                  placeholder="— Chọn vị trí —"
-                  error={Boolean(errors.vi_tri_ap)}
-                />
-              ) : f.key === 'ranking_ap' && rankingList ? (
-                <select className={`${inputCls} disabled:bg-slate-50 disabled:text-slate-500`} value={values.ranking_ap} disabled={!values.vi_tri_ap} onChange={(e) => set('ranking_ap', e.target.value)}>
-                  <option value="">{values.vi_tri_ap ? '— Chọn —' : '— Chọn vị trí trước —'}</option>
-                  {values.ranking_ap && !rankingList.includes(values.ranking_ap) && <option value={values.ranking_ap}>{values.ranking_ap} (không thuộc vị trí)</option>}
-                  {rankingList.map((o) => <option key={o} value={o}>{o}</option>)}
-                </select>
-              ) : f.select ? (
-                <select className={inputCls} value={values[f.key]} onChange={(e) => set(f.key, e.target.value)}>
-                  <option value="">{f.optionalSelect ? '— Không —' : '— Chọn —'}</option>
-                  {f.select.map((o) => <option key={o} value={o}>{o}</option>)}
-                </select>
-              ) : (
-                <input
-                  className={inputCls}
-                  type={f.number ? 'number' : 'text'}
-                  min={f.number ? 1 : undefined}
-                  max={f.number ? SEAT_MAX_QTY : undefined}
-                  value={values[f.key]}
-                  onChange={(e) => set(f.key, e.target.value)}
-                />
-              )}
-              {errors[f.key] && <span className="block text-red-600 mt-0.5">{errors[f.key]}</span>}
-            </label>
-          ))}
-        </div>
-        {warnings.length > 0 && (
-          <div className="mx-5 mb-3 rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800 space-y-0.5">
-            {warnings.map((w) => <div key={w}>⚠ {w}</div>)}
-          </div>
-        )}
-        {formError && <div className="mx-5 mb-3 text-xs text-red-700">{formError}</div>}
-        <div className="px-5 py-3 border-t border-slate-200 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={BTN.outlineSm}>Hủy</button>
-          <button type="submit" disabled={busy} className={BTN.primarySm}>
-            {busy ? 'Đang lưu...' : 'Lưu'}
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-};
-
 export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const isAdmin = user.role === 'admin';
   const [rows, setRows] = useState<SeatRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | SeatStatus>('all');
   const [picked, setPicked] = useState<Set<number>>(new Set());
-  const [editing, setEditing] = useState<SeatRequest | 'new' | null>(null);
+  const [addSignal, setAddSignal] = useState(0);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [counter, setCounter] = useState<number | null>(null);
@@ -438,7 +230,7 @@ export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
           <button type="button" data-tour="seat-export" onClick={exportFile} disabled={busy || loading} className={BTN.excel}>
             <Download className="w-4 h-4" /> Xuất Excel{selected.length ? ` (${selected.length})` : ''}
           </button>
-          <button type="button" data-tour="seat-add" onClick={() => setEditing('new')} className={BTN.primary}>
+          <button type="button" data-tour="seat-add" onClick={() => setAddSignal((n) => n + 1)} className={BTN.primary}>
             <Plus className="w-4 h-4" /> Thêm dòng
           </button>
         </div>
@@ -513,70 +305,25 @@ export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
 
       {summary && <SeatSummaryPanel rows={summary} />}
 
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
-        <table className="min-w-full text-xs">
-          <thead className="bg-slate-50 text-slate-600">
-            <tr>
-              <th className="px-2 py-2 w-8"><input type="checkbox" aria-label="Chọn tất cả" checked={allVisiblePicked} onChange={toggleAll} /></th>
-              <th className="px-2 py-2 text-left">Trạng thái</th>
-              <th className="px-2 py-2 text-left">Ngày gửi</th>
-              {isAdmin && <th className="px-2 py-2 text-left">Người nhập</th>}
-              <th className="px-2 py-2 text-left">Ban/ Chuỗi/ Khối</th>
-              <th className="px-2 py-2 text-left">Đơn vị</th>
-              <th className="px-2 py-2 text-left">Miền</th>
-              <th className="px-2 py-2 text-left">Rank</th>
-              <th className="px-2 py-2 text-left">Ranking AP</th>
-              <th className="px-2 py-2 text-left">Vị trí AP</th>
-              <th className="px-2 py-2 text-right">SL</th>
-              <th className="px-2 py-2 text-left">Quản lý</th>
-              <th className="px-2 py-2 text-left">Mã ghế</th>
-              <th className="px-2 py-2 w-8" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {loading && <tr><td colSpan={14} className="px-3 py-6 text-center text-slate-500">Đang tải...</td></tr>}
-            {!loading && visible.length === 0 && (rows.length > 0 ? (
-              <EmptyRow colSpan={14} kind="filtered" title="Không có yêu cầu khớp bộ lọc."
-                actions={[{ label: 'Xóa bộ lọc', onClick: () => { setFilter('all'); setTaFilter(''); setVungFilter(''); setMonthFilter(''); setQ(''); } }]} />
-            ) : (
-              <EmptyRow colSpan={14} icon={Armchair} title="Chưa có yêu cầu mã ghế nào."
-                actions={[{ label: 'Tạo yêu cầu', icon: Plus, onClick: () => setEditing('new') }]} />
-            ))}
-            {!loading && visible.map((r) => (
-              <tr key={r.id} className="hover:bg-slate-50">
-                <td className="px-2 py-1.5"><input type="checkbox" aria-label={`Chọn dòng ${r.id}`} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>
-                <td className="px-2 py-1.5"><ToneChip tone={STATUS_TONE[r.status]}>{SEAT_STATUS_LABEL[r.status]}</ToneChip></td>
-                <td className="px-2 py-1.5 whitespace-nowrap">{formatSheetDate(r.ngay_gui)}</td>
-                {isAdmin && <td className="px-2 py-1.5 whitespace-nowrap">{r.owner?.username ?? ''}</td>}
-                <td className="px-2 py-1.5">{r.ban}</td>
-                <td className="px-2 py-1.5">{r.don_vi}</td>
-                <td className="px-2 py-1.5 whitespace-nowrap">{r.vung}</td>
-                <td className="px-2 py-1.5 whitespace-nowrap">{r.nhom_chuc_danh}</td>
-                <td className="px-2 py-1.5">{r.ranking_ap}</td>
-                <td className="px-2 py-1.5">{r.vi_tri_ap}</td>
-                <td className="px-2 py-1.5 text-right">{r.so_luong}</td>
-                <td className="px-2 py-1.5 whitespace-nowrap">{r.quan_ly_truc_tiep}</td>
-                <td className="px-2 py-1.5 font-mono" title={r.ma_ghe.join(', ')}>{r.ma_ghe.join(', ')}</td>
-                <td className="px-2 py-1.5">
-                  {canEdit(r) && (
-                    <button type="button" onClick={() => setEditing(r)} className="text-slate-500 hover:text-blue-700" aria-label={`Sửa dòng ${r.id}`}>
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {editing && (
-        <SeatForm
-          initial={editing === 'new' ? null : editing}
-          onClose={() => setEditing(null)}
-          onSaved={(msg) => { setEditing(null); setNotice({ ok: true, text: msg }); void reload(); }}
-        />
+      {!loading && rows.length > 0 && visible.length === 0 && (
+        <div className="flex items-center gap-3 text-xs text-slate-500">
+          Không có yêu cầu khớp bộ lọc.
+          <button type="button" className={BTN.outline} onClick={() => { setFilter('all'); setTaFilter(''); setVungFilter(''); setMonthFilter(''); setQ(''); }}>Xóa bộ lọc</button>
+        </div>
       )}
+
+      <SeatSheetGrid
+        rows={visible}
+        loading={loading && rows.length === 0}
+        isAdmin={isAdmin}
+        canEdit={canEdit}
+        picked={picked}
+        onToggle={toggle}
+        allPicked={allVisiblePicked}
+        onToggleAll={toggleAll}
+        addSignal={addSignal}
+        onSaved={(msg) => { setNotice({ ok: true, text: msg }); void reload(); }}
+      />
       {orgAdmin && <SeatOrgTreeAdmin onClose={() => setOrgAdmin(false)} />}
       {posAdmin && <SeatPositionAdmin onClose={() => setPosAdmin(false)} />}
       {busy && <div className="fixed bottom-4 right-4 bg-slate-800 text-white text-xs px-3 py-2 rounded-md shadow">Đang xử lý...</div>}
