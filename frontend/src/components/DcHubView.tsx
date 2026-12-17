@@ -1,8 +1,8 @@
 // Tab DC Hub (giai đoạn 1): khai báo hub từng DC, sổ nhân sự theo DC, ghi nghỉ việc / thuyên chuyển / thăng tiến. Chỉ admin.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  DC_MOVE_LABELS, dcHubUrl, DC_RESIGN_REASONS, DC_STATUS_LABELS, emptyHubInput, isHigherRank, movementsOfHub, parseStaffPaste, staffOfHub, statusOf,
-  validateHub, type DcAccount, type DcHub, type DcHubInput, type DcMoveKind, type DcStaff, type DcStatus,
+  DC_HUB_TABS, DC_MOVE_LABELS, dcHubUrl, DC_RESIGN_REASONS, DC_STATUS_LABELS, emptyHubInput, isHigherRank, movementsOfHub, parseStaffPaste, staffOfHub, statusOf,
+  validateHub, type DcAccount, type DcHub, type DcHubInput, type DcHubTab, type DcMoveKind, type DcStaff, type DcStatus,
 } from '../../../shared/dcHub.ts';
 import { dcRequestCode } from '../../../shared/dcHubReport.ts';
 import { dcHubService, type DcAdminRequest } from '../services/dcHubService.ts';
@@ -163,7 +163,29 @@ function HubsPanel({ hubs, staff, busy, run, accounts, sites }: PanelProps & { a
         )}
         <div className="text-xs text-slate-500">DC chỉ xem được trang của mình khi hub đang bật và có tài khoản.</div>
       </div>
+      {form.id && <TabsPanel key={`tabs-${form.id}`} hub={hubs.find((h) => h.id === form.id)} busy={busy} run={run} />}
       {form.id && <AccountsPanel key={form.id} hubId={form.id} accounts={accounts} busy={busy} run={run} />}
+    </div>
+  );
+}
+
+function TabsPanel({ hub, busy, run }: { hub: DcHub | undefined; busy: boolean; run: PanelProps['run'] }) {
+  const [hidden, setHidden] = useState<DcHubTab[]>(hub?.hidden_tabs ?? []);
+  if (!hub) return null;
+  if (!hub.hidden_tabs) return <div className={`${card} p-4 text-xs text-slate-600`}>Máy chủ chưa áp migration 0088 (chọn mục DC được xem).</div>;
+  const toggle = (t: DcHubTab) => setHidden((h) => (h.includes(t) ? h.filter((x) => x !== t) : [...h, t]));
+  return (
+    <div className={`${card} p-4 space-y-3`}>
+      <div className="text-sm font-bold">DC được thấy mục nào</div>
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        {DC_HUB_TABS.map(([key, label]) => (
+          <label key={key} className="inline-flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={!hidden.includes(key)} onChange={() => toggle(key)} /> <span>{label}</span>
+          </label>
+        ))}
+      </div>
+      <div className="text-xs text-slate-500">Bỏ tick là mục đó biến mất trên trang hub của DC. Trang Tổng quan cũng chỉ hiện phần được tick.</div>
+      <button type="button" className={BTN.primary} disabled={busy} onClick={() => void run(() => dcHubService.setHubTabs(hub.id, hidden), 'Đã lưu mục DC được xem.')}>Lưu mục được xem</button>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { defaultWeek, ffmTone, isoWeek, totalsForWeek, weeksWithActuals, type FfmWeekField } from '../../../shared/ffm.ts';
 import { applyTransfers } from '../../../shared/ffmTransfer.ts';
 import type { DcHubViewData } from '../../../shared/dcHub.ts';
+import { FfmChart } from './HubFfmChart.tsx';
 import { Boxes, card, num, Table, td } from './HubTable.tsx';
 import { FIELD, FilterField } from './ui.tsx';
 
@@ -29,6 +30,7 @@ export const HubFfm: React.FC<{ data: DcHubViewData }> = ({ data }) => {
         </select>
       </FilterField>
       <Boxes items={[['Định biên', total.ap], ['Request', total.request], ['Actual End', total.actual], ['GAP', total.gap], ['FFM/AP', pct(total.ffmAp)]]} />
+      <FfmChart positions={positions} />
       <Table head={['Vị trí', 'Rank', 'AP', 'Request', 'Actual Begin', 'Actual End', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Chuyển đến', 'Chuyển đi', 'Status', 'Needs', 'OB', 'Incoming', 'GAP/Needs']}
         empty="Chưa có vị trí nào.">
         {positions.map((p, i) => {

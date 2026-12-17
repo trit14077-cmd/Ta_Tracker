@@ -18,7 +18,15 @@ export function hubSlugFromHost(hostname: string): string | null {
   return /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(sub) && !RESERVED_SUBDOMAINS.includes(sub) ? sub : null;
 }
 
-export interface DcHub { id: number; code: string; name: string; subdomain: string; ffm_site: string; enabled: boolean }
+/** Các mục Admin bật / tắt được cho từng DC (0088). Giữ giống danh sách trong migration 0088. */
+export const DC_HUB_TABS = [
+  ['staff', 'Nhân sự'], ['inout', 'Ra / Vào'], ['transfers', 'Thuyên chuyển'], ['promotions', 'Thăng tiến'],
+  ['ffm', 'FFM'], ['requests', 'Yêu cầu tuyển'], ['interviews', 'Phỏng vấn'],
+] as const;
+export type DcHubTab = (typeof DC_HUB_TABS)[number][0];
+
+/** hidden_tabs không có khi máy chủ chưa áp 0088. */
+export interface DcHub { id: number; code: string; name: string; subdomain: string; ffm_site: string; enabled: boolean; hidden_tabs?: DcHubTab[] }
 export type DcHubInput = Omit<DcHub, 'id'> & { id?: number };
 
 export type DcMoveKind = 'resign' | 'transfer' | 'promotion';
@@ -162,7 +170,7 @@ export interface DcCandidate {
 }
 /** Kết quả RPC dc_hub_view: hub của người đăng nhập. ffm / requests / candidates chỉ có khi máy chủ đã áp 0082. */
 export interface DcHubViewData {
-  hub: { id: number; code: string; name: string; ffm_site?: string };
+  hub: { id: number; code: string; name: string; ffm_site?: string; hidden_tabs?: DcHubTab[] };
   hubs: { id: number; name: string }[];
   staff: DcStaff[];
   ffm?: { year: number | null; positions: FfmPosition[]; transfers: FfmTransfer[] };
@@ -194,4 +202,14 @@ export function hubStats(all: DcStaff[], hubId: number, today: string) {
     inMonth: count(['hire', 'transfer_in'], month),
     outMonth: count(['resign', 'transfer_out'], month),
   };
+}
+
+/** Tổng Request và Actual End của các vị trí theo từng tuần (cho biểu đồ trên trang hub). */
+export function weekSeries(positions: FfmPosition[], weeks: string[]): { week: string; request: number; actual: number }[] {
+  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
+  return weeks.map((week) => ({
+    week,
+    request: positions.reduce((n, p) => n + num(p.weeks[week]?.request), 0),
+    actual: positions.reduce((n, p) => n + num(p.weeks[week]?.actual_end), 0),
+  }));
 }
