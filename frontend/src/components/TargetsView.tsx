@@ -35,8 +35,8 @@ const fmt = (iso: string) => iso.split('-').reverse().join('/');
  */
 export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataResponse }> = ({ user, dropdowns }) => {
   const [mode, setMode] = useState<'person' | 'split' | 'roles'>('person');
-  const [type, setType] = useState('month');
-  const [key, setKey] = useState(currentKey('month'));
+  const [type, setType] = useState('week');
+  const [key, setKey] = useState(currentKey('week'));
   const [rows, setRows] = useState<TargetRow[]>([]);
   const [range, setRange] = useState<[string, string] | null>(null);
   const [error, setError] = useState('');
