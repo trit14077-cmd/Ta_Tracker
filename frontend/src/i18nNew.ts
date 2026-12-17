@@ -442,6 +442,9 @@ export const NEW_EN: Record<string, string> = {
   'p_periods phải là mảng [[from, to], ...]': 'p_periods must be an array [[from, to], ...]',
   'candidate_code: bắt buộc khi hồ sơ chưa có PIC': 'candidate_code: required when the profile has no PIC',
   'candidate_code: không được để trống': 'candidate_code: must not be empty',
+  // 0091 đổi mã ứng viên từ Sheet
+  '0091: không thấy điều kiện tìm kiếm trong %': '0091: search condition not found in %',
+  'Mã ứng viên "%" là mã cũ của một hồ sơ đã được đổi mã.': 'Candidate code "%" is the old code of a profile that has been recoded.',
   // M7-4 hoàn tác theo lô (0028)
   'IMPORT_ROLLBACK (Hoàn tác lô nhập)': 'IMPORT_ROLLBACK (Undo import batch)',
   'đã được sửa sau khi nhập': 'edited after the import',

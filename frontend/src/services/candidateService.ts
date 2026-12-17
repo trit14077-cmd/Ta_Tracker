@@ -319,7 +319,7 @@ export const candidateService = {
       .from('recruitment_records')
       .select('id, candidate_code, full_name, position, site, emp_id')
       .eq('is_archived', false)
-      .or(['full_name', 'candidate_code', 'emp_id', 'phone'].map((c) => `${c}.imatch."${pattern}"`).join(','))
+      .or(['full_name', 'candidate_code', 'legacy_code', 'emp_id', 'phone'].map((c) => `${c}.imatch."${pattern}"`).join(','))
       .order('id', { ascending: false })
       .limit(8);
     if (error) throw error;
