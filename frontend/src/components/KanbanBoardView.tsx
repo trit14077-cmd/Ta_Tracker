@@ -348,7 +348,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
             <label className="block text-xs font-semibold text-slate-600 mb-1">PIC phụ trách</label>
             <select value={pic} onChange={(e) => setPic(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
               <option value="">Tất cả PIC</option>
-              {(dropdowns.lists.pic || []).map((o) => (
+              {(dropdowns.lists.pic || []).filter((o) => o.active).map((o) => (
                 <option key={o.value} value={o.value}>{o.value}</option>
               ))}
             </select>

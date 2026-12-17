@@ -558,7 +558,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white"
               >
                 <option value="">Tất cả PIC</option>
-                {(dropdowns.lists.pic || []).map((o) => (
+                {(dropdowns.lists.pic || []).filter((o) => o.active).map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.value}
                   </option>

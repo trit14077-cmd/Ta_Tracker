@@ -82,7 +82,7 @@ function allWeeksOf(positions: FfmPosition[]): string[] {
   return [...s].sort((a, b) => Number(a) - Number(b));
 }
 
-export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
+export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../services/candidateService').DropdownDataResponse }> = ({ user, dropdowns }) => {
   const isAdmin = user.role === 'admin';
   const [years, setYears] = useState<number[]>([]);
   const [year, setYear] = useState<number>(new Date().getFullYear());
@@ -206,7 +206,7 @@ export const FfmView: React.FC<{ user: UserProfile }> = ({ user }) => {
           <FilterField label="PIC">
             <select className={FIELD} value={filter.pic ?? ''} onChange={(e) => setFilter({ ...filter, pic: e.target.value || undefined })}>
               <option value="">Tất cả PIC</option>
-              {pics.map((p) => <option key={p} value={p}>{p}</option>)}
+              {pics.filter((p) => !dropdowns?.lists.pic?.some((o) => o.value === p && !o.active)).map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
           </FilterField>
         )}

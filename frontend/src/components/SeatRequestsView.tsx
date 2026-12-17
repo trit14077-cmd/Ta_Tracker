@@ -67,7 +67,7 @@ const SeatSummaryPanel: React.FC<{ rows: SeatSummaryRow[] }> = ({ rows }) => {
   );
 };
 
-export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
+export const SeatRequestsView: React.FC<{ user: UserProfile; dropdowns?: import('../services/candidateService').DropdownDataResponse }> = ({ user, dropdowns }) => {
   const isAdmin = user.role === 'admin';
   const [rows, setRows] = useState<SeatRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -253,7 +253,7 @@ export const SeatRequestsView: React.FC<{ user: UserProfile }> = ({ user }) => {
           <FilterField label="TA" className="w-40">
             <select className={FIELD} value={taFilter} onChange={(e) => setTaFilter(e.target.value)}>
               <option value="">Tất cả TA</option>
-              {taList.map((t) => <option key={t} value={t}>{t}</option>)}
+              {taList.filter((t) => !dropdowns?.lists.pic?.some((o) => o.value === t && !o.active)).map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </FilterField>
         )}

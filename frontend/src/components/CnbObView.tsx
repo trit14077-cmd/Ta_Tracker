@@ -72,7 +72,7 @@ const HrCell: React.FC<{ status?: string | null; data?: Record<string, unknown> 
   );
 };
 
-export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: number) => void }> = ({ user, onOpenCandidate }) => {
+export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../services/candidateService').DropdownDataResponse; onOpenCandidate?: (id: number) => void }> = ({ user, dropdowns, onOpenCandidate }) => {
   const isAdmin = user.role === 'admin';
   const cycles = useMemo(() => recentCycleKeys(12), []);
   const [cycle, setCycle] = useState(currentCycleKey());
@@ -296,7 +296,7 @@ export const CnbObView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
           <FilterField label="TA" className="w-40">
             <select className={FIELD} value={taFilter} onChange={(e) => setTaFilter(e.target.value)}>
               <option value="">Tất cả TA</option>
-              {taList.map((t) => <option key={t} value={t}>{t}</option>)}
+              {taList.filter((t) => !dropdowns?.lists.pic?.some((o) => o.value === t && !o.active)).map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </FilterField>
         )}
