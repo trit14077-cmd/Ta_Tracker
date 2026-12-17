@@ -85,6 +85,12 @@ describe('kỳ lương', () => {
     expect(payPeriodStart('2027-01')).toBe('2026-12-26');
     expect(payPeriodLabel('2027-01')).toBe('T1/2027 (26/12 – 25/01)');
   });
+  it('ngày hiển thị DD/MM/YYYY vẫn tính được, chuỗi lạ không làm trắng màn', () => {
+    expect(payPeriodOf('26/11/2026')).toBe('2026-12');
+    expect(inPayPeriod('15/12/2026', '2026-12', '2026-12')).toBe(true);
+    expect(inPayPeriod('15/10/2026', '2026-12', '2026-12')).toBe(false);
+    expect(inPayPeriod('chưa rõ', '2026-12', '2026-12')).toBe(true);
+  });
   it('kỳ hiện tại tính theo giờ Việt Nam', () => {
     expect(currentPayPeriod(new Date('2026-12-25T17:30:00Z'))).toBe('2027-01');
   });

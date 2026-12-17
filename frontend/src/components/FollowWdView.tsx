@@ -228,7 +228,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     const needle = q.trim().toLowerCase();
     return rows.filter(
       (r) =>
-        inPayPeriod(s(r, 'ob_date'), fPeriod, thisPeriod) &&
+        inPayPeriod(s(r, 'ob_date_iso'), fPeriod, thisPeriod) &&
         (!fStep || idsWithStep.has(Number(r.id))) &&
         (!fSite || s(r, 'site') === fSite) &&
         (!fTa || s(r, 'pic') === fTa) &&
