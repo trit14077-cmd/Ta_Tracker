@@ -4,6 +4,7 @@ import { ApiError } from './candidateService.ts';
 import { ffmService } from './ffmService.ts';
 import { DEFAULT_SETTINGS, type ActualCount, type ManualAssign, type SplitSettings } from '../../../shared/taSplit.ts';
 import type { FfmPosition } from '../../../shared/ffm.ts';
+import type { ObExtra } from '../../../shared/taTargetReport.ts';
 
 function fail(error: { code?: string; message: string }, fallback: string): never {
   if (error.code === '42501') throw new ApiError('Bạn không có quyền chia target cho kho, vị trí hoặc người này.', 403, 'FORBIDDEN');
@@ -36,6 +37,23 @@ export const taSplitService = {
       manual: (man.data ?? []) as ManualAssign[],
       actuals: ((act.data ?? []) as ActualRow[]).map((r) => ({ pic: r.pic, site: r.site, position: r.position, counts: [r.leads, r.r1, r.lu, r.su, r.r2, r.ob] })),
     };
+  },
+
+  /** INC / ER / ATT của báo cáo TA: hồ sơ có ngày OB trong khoảng, chỉ những hồ sơ người gọi xem được (RLS). */
+  async obExtras(from: string, to: string): Promise<ObExtra[]> {
+    const out: ObExtra[] = [];
+    for (let at = 0; ; at += 1000) {
+      const { data, error } = await supabase.from('recruitment_records')
+        .select('id,pic,site,position,ob_status,emp_status')
+        .eq('is_archived', false).gte('ob_date', from).lte('ob_date', to).in('ob_status', ['Accepted', 'Joined'])
+        .order('id').range(at, at + 999);
+      if (error) fail(error, 'Không tải được số OB của tuần.');
+      for (const r of (data ?? []) as Record<string, string | null>[]) {
+        const counts = r.ob_status === 'Accepted' ? [1, 0, 0] : r.emp_status === 'Active' ? [0, 1, 0] : r.emp_status === 'Resigned' ? [0, 0, 1] : null;
+        if (counts) out.push({ pic: r.pic ?? '', site: r.site ?? '', position: r.position ?? '', counts });
+      }
+      if ((data ?? []).length < 1000) return out;
+    }
   },
 
   /** Thay phần chia tay của một kho · vị trí trong tuần. rows rỗng = về chia tự động. */

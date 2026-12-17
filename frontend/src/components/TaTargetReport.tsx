@@ -1,0 +1,178 @@
+// Báo cáo target tuần theo TA & vị trí: bố cục và màu theo tab TA_Target của Sheet tuyển dụng.
+import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { isoWeekKey } from '../../../shared/opsRules.ts';
+import { weekNumberOf } from '../../../shared/targetSplit.ts';
+import { STAGES, needsOfWeek, splitWeek, withActuals } from '../../../shared/taSplit.ts';
+import { buildTaReport, type ObExtra, type ReportLine, type TaReport } from '../../../shared/taTargetReport.ts';
+import { taSplitService, type TaSplitData } from '../services/taSplitService.ts';
+import type { UserProfile } from '../services/authService.ts';
+
+const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
+const num = 'px-2 py-1.5 text-right tabular-nums whitespace-nowrap';
+const EXTRA = ['INC', 'ER', 'ATT'];
+
+function weekRange(year: number, week: number): [string, string] {
+  const jan4 = new Date(Date.UTC(year, 0, 4));
+  const monday = new Date(jan4.getTime() - ((jan4.getUTCDay() + 6) % 7) * 864e5 + (week - 1) * 7 * 864e5);
+  return [monday.toISOString().slice(0, 10), new Date(monday.getTime() + 6 * 864e5).toISOString().slice(0, 10)];
+}
+const dm = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
+const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '');
+
+const Cells: React.FC<{ line: ReportLine; extra: boolean; bold?: boolean }> = ({ line, extra, bold }) => (
+  <>
+    <td className={`${num} ${bold ? '' : 'font-medium'}`} data-no-i18n>{line.target}</td>
+    <td className={num} data-no-i18n>{line.gap}</td>
+    {line.plan.map((v, i) => <td key={`p${i}`} className={`${num} ${bold ? '' : 'text-[#63748A]'} ${i === 0 ? 'border-l border-slate-200' : ''}`} data-no-i18n>{Math.round(v)}</td>)}
+    {line.actual.map((v, i) => <td key={`a${i}`} className={`${num} font-semibold ${i === 0 ? 'border-l border-slate-200' : ''}`} data-no-i18n>{v}</td>)}
+    {extra && line.extra.map((v, i) => <td key={`e${i}`} className={num} data-no-i18n>{v}</td>)}
+  </>
+);
+
+export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ report, extra }) => {
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (name: string) => setClosed((cur) => {
+    const next = new Set(cur);
+    if (!next.delete(name)) next.add(name);
+    return next;
+  });
+  const { total } = report;
+  const actualCols = STAGES.length + (extra ? EXTRA.length : 0);
+  const conversion = (values: number[]) => values.map((v, i) => (i === 0 ? '' : pct(v, values[i - 1])));
+  return (
+    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto max-h-[max(420px,calc(100dvh-220px))]">
+      <table className="w-full border-collapse text-xs text-[#0F162A]">
+        <thead>
+          <tr className="text-white font-semibold">
+            <th colSpan={7} className="bg-[#1E395F] px-3 py-2 text-left">VỊ TRÍ ĐANG TUYỂN</th>
+            <th colSpan={STAGES.length} className="bg-[#465469] px-3 py-2 text-center" data-no-i18n>PLAN</th>
+            <th colSpan={actualCols} className="bg-[#0E7490] px-3 py-2 text-center" data-no-i18n>ACTUAL</th>
+          </tr>
+          <tr className="bg-[#FDF8C3] font-bold">
+            <td colSpan={3} className="px-3 py-1.5" data-no-i18n>TOTAL</td>
+            <td colSpan={2} className="px-2 py-1.5">{total.positions} vị trí</td>
+            <Cells line={total} extra={extra} bold />
+          </tr>
+          <tr className="bg-white text-[#63748A]">
+            <td colSpan={7} className="px-3 py-1" data-no-i18n>% Conversion</td>
+            {conversion(total.plan).map((v, i) => <td key={`p${i}`} className={num} data-no-i18n>{v}</td>)}
+            {conversion(total.actual).map((v, i) => <td key={`a${i}`} className={num} data-no-i18n>{v}</td>)}
+            {extra && <td colSpan={EXTRA.length} />}
+          </tr>
+          <tr className="bg-white text-[#63748A]">
+            <td colSpan={5} className="px-3 py-1">% Đạt plan</td>
+            <td className={`${num} font-bold text-[#0F162A]`} data-no-i18n>{pct(total.actual[5], total.target)}</td>
+            <td colSpan={1 + STAGES.length} />
+            {total.actual.map((v, i) => <td key={i} className={`${num} font-bold text-[#0F162A]`} data-no-i18n>{pct(v, total.plan[i])}</td>)}
+            {extra && <td colSpan={EXTRA.length} />}
+          </tr>
+          <tr className="font-semibold">
+            {['TA', 'Miền', 'Site', 'Vị trí', 'Status', 'Target', 'GAP'].map((h, i) => (
+              <th key={h} className={`bg-[#E1E8EF] text-[#1E395F] px-2 py-1.5 ${i > 4 ? 'text-right' : 'text-left'}`}>{h}</th>
+            ))}
+            {STAGES.map((s) => <th key={`p${s}`} className="bg-[#F0F5F8] text-[#465469] px-2 py-1.5 text-right" data-no-i18n>{s}</th>)}
+            {[...STAGES, ...(extra ? EXTRA : [])].map((s) => <th key={`a${s}`} className="bg-[#CCFAF0] text-[#0E7490] px-2 py-1.5 text-right" data-no-i18n>{s}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {report.groups.map((g) => (
+            <React.Fragment key={g.name}>
+              <tr className="border-t border-slate-200 bg-slate-50 cursor-pointer" onClick={() => toggle(g.name)}>
+                <td className="px-2 py-1.5 font-semibold whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1" data-no-i18n>
+                    {closed.has(g.name) ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}{g.name}
+                  </span>
+                </td>
+                <td className="px-2 py-1.5" data-no-i18n>{g.regions.join(', ')}</td>
+                <td />
+                <td className="px-2 py-1.5">{g.rows.length} vị trí</td>
+                <td />
+                <Cells line={g} extra={extra} />
+              </tr>
+              {!closed.has(g.name) && g.rows.map((r) => (
+                <tr key={`${r.pic}|${r.site}|${r.position}`} className="border-t border-slate-100">
+                  <td />
+                  <td className="px-2 py-1.5 whitespace-nowrap" data-no-i18n>{r.region}</td>
+                  <td className="px-2 py-1.5 whitespace-nowrap" data-no-i18n>{r.site}</td>
+                  <td className="px-2 py-1.5 min-w-[180px]">{r.position}</td>
+                  <td className="px-2 py-1.5">
+                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${/critical/i.test(r.status) ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}`} data-no-i18n>{r.status}</span>
+                  </td>
+                  <Cells line={r} extra={extra} />
+                </tr>
+              ))}
+            </React.Fragment>
+          ))}
+          {!report.groups.length && (
+            <tr><td colSpan={7 + STAGES.length + actualCols} className="px-3 py-8 text-center text-slate-500">Không có dòng nào cho bộ lọc này.</td></tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+export const TaTargetReport: React.FC<{ user: UserProfile }> = ({ user }) => {
+  const [key, setKey] = useState(() => isoWeekKey(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)));
+  const [data, setData] = useState<TaSplitData | null>(null);
+  const [extras, setExtras] = useState<ObExtra[]>([]);
+  const [error, setError] = useState('');
+  const [region, setRegion] = useState('');
+  const [pic, setPic] = useState('');
+  const [site, setSite] = useState('');
+  const [status, setStatus] = useState('');
+  // INC / ER / ATT đếm từ hồ sơ mà người xem được phép đọc, nên chỉ Admin mới ra đủ số của cả team.
+  const showExtra = user.role === 'admin';
+
+  const wk = weekNumberOf(key);
+  const year = wk?.year ?? 0, week = wk?.week ?? 0;
+  const [from, to] = useMemo(() => weekRange(year, week), [year, week]);
+
+  useEffect(() => {
+    let live = true;
+    setError('');
+    setData(null);
+    Promise.all([taSplitService.load(year, week, from, to), showExtra ? taSplitService.obExtras(from, to) : Promise.resolve([])])
+      .then(([d, e]) => { if (live) { setData(d); setExtras(e); } })
+      .catch((e) => { if (live) setError(e instanceof Error ? e.message : String(e)); });
+    return () => { live = false; };
+  }, [year, week, from, to, showExtra]);
+
+  const rows = useMemo(() => (data ? withActuals(splitWeek(needsOfWeek(data.positions, week), data.manual, data.settings), data.actuals) : []), [data, week]);
+  const shown = rows.filter((r) => (!region || r.region === region) && (!pic || r.pic === pic) && (!site || r.site === site) && (!status || r.status === status));
+  const report = useMemo(() => buildTaReport(shown, data?.settings.funnel ?? [], extras), [shown, data, extras]);
+  const options = (pick: (r: (typeof rows)[number]) => string) => [...new Set(rows.map(pick).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+  const select = (value: string, set: (v: string) => void, all: string, list: string[]) => (
+    <select value={value} onChange={(e) => set(e.target.value)} className={`${input} max-w-[210px]`}>
+      <option value="">{all}</option>
+      {list.map((o) => <option key={o} value={o} data-no-i18n>{o}</option>)}
+    </select>
+  );
+
+  return (
+    <div className="space-y-3">
+      <div className="rounded-xl bg-[#1E395F] px-4 py-3 flex flex-wrap items-baseline justify-between gap-1">
+        <h2 className="text-sm font-bold text-white" data-no-i18n>TA TARGET REPORT · BY TA &amp; POSITION</h2>
+        <span className="text-xs text-[#CAD4E0]" data-no-i18n>Tuần {week} · {dm(from)} – {dm(to)}/{to.slice(0, 4)}</span>
+      </div>
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
+        <input type="week" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={`${input} bg-[#FDF3C6] text-[#92400E] font-semibold`} />
+        {select(region, setRegion, 'Tất cả miền', options((r) => r.region))}
+        {select(pic, setPic, 'Tất cả TA', options((r) => r.pic))}
+        {select(site, setSite, 'Tất cả kho', options((r) => r.site))}
+        {select(status, setStatus, 'Tất cả Status', options((r) => r.status))}
+        {data && <span className="ml-auto text-xs text-[#465469]">📌 {report.total.positions} vị trí đang tuyển · Target {report.total.target}</span>}
+      </div>
+      {error && <p className="text-xs text-red-700">{error}</p>}
+      {!data && !error && <p className="text-xs text-slate-500">Đang tải…</p>}
+      {data && <TaTargetTable report={report} extra={showExtra} />}
+      {data && (
+        <p className="text-[11px] text-slate-500">
+          PLAN = Target × tỷ lệ phễu. ACTUAL: Leads theo ngày tạo hồ sơ, R1 là số Passed, LU là số hẹn R2, SU là số đã phỏng vấn R2, R2 là số Passed R2, OB là số Joined.
+          {showExtra && ' INC là đã accept, ER là đã join và còn làm, ATT là đã join rồi nghỉ (theo ngày OB trong tuần).'}
+        </p>
+      )}
+    </div>
+  );
+};

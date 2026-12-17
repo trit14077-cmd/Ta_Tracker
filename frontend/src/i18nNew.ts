@@ -6,6 +6,13 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  'Báo cáo TA': 'TA report',
+  'VỊ TRÍ ĐANG TUYỂN': 'OPEN POSITIONS',
+  '% Đạt plan': '% of plan',
+  'Không có dòng nào cho bộ lọc này.': 'No rows match this filter.',
+  'Tất cả kho': 'All sites',
+  'Tất cả Status': 'All statuses',
+  'INC là đã accept, ER là đã join và còn làm, ATT là đã join rồi nghỉ (theo ngày OB trong tuần).': 'INC = accepted, ER = joined and still working, ATT = joined then resigned (by OB date in the week).',
   'Tất cả kỳ lương': 'All pay periods',
   // Phân quyền chia target theo miền (0096)
   'Phân quyền chia': 'Split permissions',
