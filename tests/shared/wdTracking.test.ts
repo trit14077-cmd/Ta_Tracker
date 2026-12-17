@@ -45,7 +45,7 @@ describe('stepStats', () => {
 
 describe('stageCounts', () => {
   it('đếm hồ sơ khác nhau theo giai đoạn của bước đang mở', () => {
-    const c = stageCounts([o(1, 'hire', null), o(1, 'contract', null), o(2, 'hire', null), o(2, 'comp_head', null), o(3, 'photo', null), o(4, 'badge', null), o(5, 'khong_co', null)]);
+    const c = stageCounts([o(1, 'hire', null), o(1, 'org_assignment', null), o(2, 'hire', null), o(2, 'comp_head', null), o(3, 'photo', null), o(4, 'badge', null), o(5, 'khong_co', null)]);
     expect(c).toEqual({ 1: 2, 2: 1, 3: 1, 4: 1 });
   });
 });
@@ -57,7 +57,7 @@ describe('stageBreakdown', () => {
     const rows = [
       ...all(1, stage1, 'Done'), // xong cả giai đoạn 1
       ...all(2, stage1, 'Cut-off'), // cắt cả giai đoạn 1
-      ...all(3, stage1.slice(0, 3), 'Done'), { record_id: 3, step_key: 'contract', status: 'In-Progress' }, // còn bước mở
+      ...all(3, stage1.slice(0, 3), 'Done'), { record_id: 3, step_key: 'org_assignment', status: 'In-Progress' }, // còn bước mở
       ...all(4, stage1.slice(0, 2), 'Done'), // mới làm một phần, không còn bước mở: chưa tính
       { record_id: 5, step_key: 'comp_head', status: 'In-Progress' },
       { record_id: 5, step_key: 'khong_co', status: 'Done' },

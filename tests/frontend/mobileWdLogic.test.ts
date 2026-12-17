@@ -35,7 +35,7 @@ describe('stageViews', () => {
     expect(v[0].todo).not.toContain(s1[0].key);
     expect(v[0].todo).toContain(s1[2].key);
     expect(v[0].todo).toHaveLength(s1.length - 2);
-    expect(v[1]).toMatchObject({ finished: 0, total: 5, complete: false });
+    expect(v[1]).toMatchObject({ finished: 0, total: 8, complete: false });
   });
   it('giai đoạn mở sẵn: còn bước đang làm, không thì giai đoạn đầu chưa xong', () => {
     const all1 = stage(1).map((d) => row(d.key, 'Done'));

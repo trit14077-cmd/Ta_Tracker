@@ -59,9 +59,13 @@ export function parseWd(values: unknown[][]) {
     if (step && !key) unknownSteps.add(step);
     const steps: WdItem['steps'] = [];
     if (STATUS.includes(status)) {
-      const keys = new Set(status === 'In-Progress' ? [] : WD_STEPS.filter((s) => s.core).map((s) => s.key));
-      if (key) keys.add(key);
-      for (const k of keys) steps.push({ key: k, status, pending: status === 'In-Progress' ? pending : '', note: '' });
+      // Quy trình đi từ trên xuống: Sheet ghi tới bước nào thì mọi bước phía trên coi như Done.
+      const at = WD_STEPS.find((s) => s.key === key);
+      for (const s of WD_STEPS) {
+        const before = !!at && s.ord < at.ord;
+        if (!before && s.key !== key && (status === 'In-Progress' || !s.core)) continue;
+        steps.push({ key: s.key, status: before ? 'Done' : status, pending: status === 'In-Progress' && s.key === key ? pending : '', note: '' });
+      }
       // Đang làm mà không biết bước nào: chỉ điền ô tổng, không tick.
       if (!steps.length) { put('wd_status', status); put('pending_at', pending); }
     }
