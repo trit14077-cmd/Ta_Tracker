@@ -7,6 +7,7 @@ import { Building2, ClipboardPaste, ExternalLink, Pencil, Plus, Trash2, X } from
 import { EmptyState } from './EmptyState.tsx';
 import { HiringLookup } from './HiringLookup.tsx';
 import type { UserProfile } from '../services/authService.ts';
+import type { DropdownDataResponse } from '../services/candidateService.ts';
 import { hiringOperationService } from '../services/hiringOperationService.ts';
 import {
   HO_COLUMNS,
@@ -17,7 +18,7 @@ import {
   filterHoLookup,
   siteLabel,
   type HoLookupFilter,
-  parseHoPaste,
+  parseHoPaste, withDropListPosition,
   safeHref,
   type HoInput,
   type HoKey,
@@ -61,7 +62,7 @@ const Detail: React.FC<{ row: HoRow; onClose: () => void }> = ({ row, onClose })
   </div>
 );
 
-const RowForm: React.FC<{ init: HoInput; title: string; busy: boolean; onCancel: () => void; onSave: (v: HoInput) => void }> = ({ init, title, busy, onCancel, onSave }) => {
+const RowForm: React.FC<{ positions: string[]; init: HoInput; title: string; busy: boolean; onCancel: () => void; onSave: (v: HoInput) => void }> = ({ positions, init, title, busy, onCancel, onSave }) => {
   const [v, setV] = useState<HoInput>(init);
   const set = (k: HoKey) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
   return (
@@ -75,7 +76,15 @@ const RowForm: React.FC<{ init: HoInput; title: string; busy: boolean; onCancel:
           {HO_COLUMNS.filter((k) => !HO_LONG.includes(k)).map((k) => (
             <label key={k} className={`block ${k === 'address' || k === 'work_time' ? 'col-span-2' : ''}`}>
               <span className="block text-xs text-slate-600 mb-0.5">{HO_LABELS[k]}{k === 'position' ? ' *' : ''}</span>
-              <input className={input} value={v[k]} onChange={set(k)} />
+              {k === 'position' && positions.length > 0 ? (
+                <select className={input} value={v.position} onChange={(e) => setV((s) => ({ ...s, position: e.target.value }))}>
+                  <option value="">Chọn vị trí</option>
+                  {v.position && !positions.includes(v.position) && <option value={v.position}>{v.position} (chưa có trong Drop-list)</option>}
+                  {positions.map((p) => <option key={p} value={p} data-no-i18n>{p}</option>)}
+                </select>
+              ) : (
+                <input className={input} value={v[k]} onChange={set(k)} />
+              )}
             </label>
           ))}
         </div>
@@ -94,7 +103,7 @@ const RowForm: React.FC<{ init: HoInput; title: string; busy: boolean; onCancel:
   );
 };
 
-const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; onCancel: () => void }> = ({ hasData, onDone, onCancel }) => {
+const ImportPanel: React.FC<{ positions: string[]; hasData: boolean; onDone: (msg: string) => void; onCancel: () => void }> = ({ positions, hasData, onDone, onCancel }) => {
   const [text, setText] = useState('');
   const [replace, setReplace] = useState(hasData);
   const [busy, setBusy] = useState(false);
@@ -106,7 +115,7 @@ const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; o
     setBusy(true);
     setErr('');
     try {
-      const n = await hiringOperationService.importRows(parsed.rows, replace);
+      const n = await hiringOperationService.importRows(parsed.rows.map((r) => withDropListPosition(r, positions)), replace);
       onDone(`Đã nạp ${n} dòng${replace ? ' (thay toàn bộ)' : ''}.`);
     } catch (e) {
       setErr((e as Error).message);
@@ -144,9 +153,11 @@ const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; o
   );
 };
 
-export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) => {
+export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: DropdownDataResponse }> = ({ user, dropdowns }) => {
+  const positions = useMemo(() => (dropdowns.lists.position || []).filter((o) => o.active).map((o) => o.value), [dropdowns]);
   const isAdmin = user.role === 'admin';
-  const [rows, setRows] = useState<HoRow[]>([]);
+  const [rawRows, setRows] = useState<HoRow[]>([]);
+  const rows = useMemo(() => rawRows.map((r) => withDropListPosition(r, positions)), [rawRows, positions]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
@@ -242,7 +253,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
       </div>
       {notice && <div className={`text-xs rounded-md px-3 py-2 ${notice.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{notice.text}</div>}
       {importing && isAdmin && (
-        <ImportPanel hasData={rows.length > 0} onCancel={() => setImporting(false)}
+        <ImportPanel positions={positions} hasData={rows.length > 0} onCancel={() => setImporting(false)}
           onDone={(msg) => { setImporting(false); setNotice({ ok: true, text: msg }); void reload(); }} />
       )}
       {loading ? (
@@ -302,7 +313,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile }> = ({ user }) =
       )}
       {detail && <Detail row={detail} onClose={() => setDetail(null)} />}
       {form && (
-        <RowForm init={form.init} busy={busy} title={form.id === null ? 'Thêm dòng Hiring Operation' : 'Sửa dòng Hiring Operation'}
+        <RowForm positions={positions} init={form.init} busy={busy} title={form.id === null ? 'Thêm dòng Hiring Operation' : 'Sửa dòng Hiring Operation'}
           onCancel={() => setForm(null)}
           onSave={(v) => void run(async () => {
             if (form.id === null) await hiringOperationService.add(v);
