@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffe
 import { Filter, RefreshCw, Copy, Check, AlertTriangle, Search, Calendar, User, GitBranch, MapPin, Users, Ban, ListChecks, X } from 'lucide-react';
 import { WD_STEP_GROUP_MATCH, WD_STEP_GROUP_OTHER, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, type WdSummary } from '../../../shared/wdFlow.ts';
-import { canonicalAssignee, currentPayPeriod, inPayPeriod, payPeriodLabel, payPeriodOf, stageBreakdown, stepStats, waitDays } from '../../../shared/wdTracking.ts';
+import { canonicalAssignee, currentPayPeriod, inPayPeriod, payPeriodLabel, payPeriodStart, stageBreakdown, stepStats, waitDays } from '../../../shared/wdTracking.ts';
 import { wdService, type WdOpenStep, type WdProgress } from '../services/wdService.ts';
 import { FollowWdDashboard } from './FollowWdDashboard.tsx';
 import { WdStepsPanel } from './WdStepsPanel.tsx';
@@ -111,7 +111,15 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   // Mặc định chỉ xem người OB trong kỳ lương hiện tại (26 → 25); kỳ trước coi như đã xong.
   const thisPeriod = currentPayPeriod();
   const [fPeriod, setFPeriod] = useState(thisPeriod);
-  const periods = useMemo(() => [...new Set([thisPeriod, ...rows.map((r) => s(r, 'ob_date')).filter(Boolean).map(payPeriodOf)])].filter((k) => k <= thisPeriod).sort().reverse(), [rows, thisPeriod]);
+  // 12 kỳ gần nhất; xa hơn thì chọn "Tất cả kỳ lương".
+  const periods = useMemo(() => Array.from({ length: 12 }, (_, i) => {
+    const [y, m] = thisPeriod.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7);
+  }), [thisPeriod]);
+  // Kỳ hiện tại chỉ tải người trong kỳ; chọn kỳ cũ lần đầu mới tải toàn bộ.
+  const [needAll, setNeedAll] = useState(false);
+  if (fPeriod !== thisPeriod && !needAll) setNeedAll(true);
+  const loadSeq = useRef(0);
   const [fEmp, setFEmp] = useState('');
   const [fPending, setFPending] = useState('');
   const [fStatus, setFStatus] = useState<string>('');
@@ -134,46 +142,58 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const [openSteps, setOpenSteps] = useState<WdOpenStep[]>([]);
   // Mọi dòng bước (mọi trạng thái): để thẻ giai đoạn tách In-Progress / Done / Cut-off.
   const [allSteps, setAllSteps] = useState<{ record_id: number; step_key: string; status: string }[]>([]);
+  const loadedIds = useRef<number[] | undefined>(undefined);
   const refreshOpenSteps = useCallback(async () => {
-    try {
-      setOpenSteps(await wdService.openSteps());
-    } catch {
-      setOpenSteps([]);
-    }
-    try {
-      setAllSteps(await wdService.allSteps());
-    } catch {
-      setAllSteps([]);
-    }
+    const seq = loadSeq.current;
+    const [open, all] = await Promise.all([
+      wdService.openSteps({ currentPeriodOnly: !!loadedIds.current }).catch(() => []),
+      wdService.allSteps(loadedIds.current).catch(() => []),
+    ]);
+    if (seq !== loadSeq.current) return;
+    setOpenSteps(open);
+    setAllSteps(all);
   }, []);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setError('');
     try {
       const all: CandidateRecord[] = [];
+      const from = needAll ? '' : payPeriodStart(thisPeriod);
       let page = 1;
       for (;;) {
-        const res = await dataService.listCandidates({ ob_status: 'Joined', pageSize: 200, page, sortBy: 'ob_date', sortDir: 'desc' });
+        const res = await dataService.listCandidates({ ob_status: 'Joined', pageSize: 200, page, sortBy: 'ob_date', sortDir: 'desc', date_from: from });
         all.push(...res.items);
         if (page >= res.totalPages || all.length >= 10000) break;
         page += 1;
       }
-      setRows(all);
-      try {
-        setProgress(await wdService.progress(all.map((r) => Number(r.id))));
-      } catch {
-        setProgress(new Map()); // chưa có migration 0051 hoặc lỗi mạng: vẫn dùng được các ô WD cũ
+      if (from) {
+        // Hồ sơ chưa có ngày OB không qua được bộ lọc ngày: sắp tăng dần thì chúng đứng đầu.
+        const seen = new Set(all.map((r) => Number(r.id)));
+        for (let p = 1; ; p += 1) {
+          const res = await dataService.listCandidates({ ob_status: 'Joined', pageSize: 10, page: p, sortBy: 'ob_date', sortDir: 'asc' });
+          const empty = res.items.filter((r) => !s(r, 'ob_date'));
+          all.push(...empty.filter((r) => !seen.has(Number(r.id))));
+          if (empty.length < res.items.length || p >= res.totalPages || p >= 50) break;
+        }
       }
-      await refreshOpenSteps();
+      if (seq !== loadSeq.current) return;
+      const ids = all.map((r) => Number(r.id));
+      loadedIds.current = from ? ids : undefined;
+      setRows(all);
+      // chưa có migration 0051 hoặc lỗi mạng: vẫn dùng được các ô WD cũ
+      const [prog] = await Promise.all([wdService.progress(ids).catch(() => new Map<number, WdProgress>()), refreshOpenSteps()]);
+      if (seq !== loadSeq.current) return;
+      setProgress(prog);
       const d = new Date();
       setUpdatedAt(`${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không tải được dữ liệu Follow WD.');
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
-  }, [refreshOpenSteps]);
+  }, [refreshOpenSteps, needAll, thisPeriod]);
 
   useEffect(() => {
     load();
