@@ -775,7 +775,7 @@ export default function App() {
           ) : activeTab === 'interview_flow' ? (
             <InterviewFlowView user={user} />
           ) : activeTab === 'hiring_operation' ? (
-            <HiringOperationView user={user} />
+            <HiringOperationView user={user} dropdowns={dropdowns} />
           ) : activeTab === 'hiring_requests' ? (
             <HiringRequestsView user={user} />
           ) : activeTab === 'hr_profiles' ? (

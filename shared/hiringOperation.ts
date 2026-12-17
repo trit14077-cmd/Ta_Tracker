@@ -66,6 +66,15 @@ export function parseHoPaste(text: string): HoParseResult {
   return { rows, skipped };
 }
 
+const posKey = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim().toLocaleLowerCase('vi');
+
+/** Viết tên vị trí đúng như trong Drop-list khi chỉ lệch hoa/thường hoặc khoảng trắng (giữ dấu). Không khớp: giữ nguyên. */
+export function withDropListPosition<T extends { position: string }>(row: T, options: string[]): T {
+  if (options.includes(row.position)) return row;
+  const hit = options.find((o) => posKey(o) === posKey(row.position));
+  return hit ? { ...row, position: hit } : row;
+}
+
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
 export function filterHo(rows: HoRow[], f: { region: string; dept: string; site: string; q: string }): HoRow[] {

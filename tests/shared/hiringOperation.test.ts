@@ -1,7 +1,7 @@
 // Tab Hiring Operation (0053): đọc dữ liệu dán từ sheet (A:W, có cột trống N, ô gộp), lọc, link, migration.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { HO_COLUMNS, filterHo, parseHoPaste, safeHref, type HoRow } from '../../shared/hiringOperation.ts';
+import { HO_COLUMNS, filterHo, parseHoPaste, safeHref, withDropListPosition, type HoRow } from '../../shared/hiringOperation.ts';
 
 const SQL = readFileSync(new URL('../../supabase/migrations/0053_hiring_operation.sql', import.meta.url), 'utf8');
 const t = (...c: string[]) => c.join('\t');
@@ -76,5 +76,18 @@ describe('migration 0053', () => {
   it('hàm nhập chèn đủ các cột', () => {
     const fn = SQL.slice(SQL.indexOf('create or replace function public.hiring_operation_import'));
     for (const k of HO_COLUMNS) expect(fn).toContain(`x->>'${k}'`);
+  });
+});
+
+describe('withDropListPosition', () => {
+  const list = ['Trưởng Kho', 'Giám sát kho', 'Thủ Kho'];
+  it.each([
+    ['Trưởng kho', 'Trưởng Kho'],
+    ['Giám Sát  Kho ', 'Giám sát kho'],
+    ['Thủ Kho', 'Thủ Kho'],
+    ['Thu kho', 'Thu kho'],
+    ['Rank 6', 'Rank 6'],
+  ])('%s -> %s', (input, expected) => {
+    expect(withDropListPosition({ position: input }, list).position).toBe(expected);
   });
 });
