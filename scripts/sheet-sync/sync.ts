@@ -1,0 +1,91 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- dữ liệu Sheet/seed không có kiểu, giống script bơm 17/12 */
+// Chạy trên VM (Deno, đã bundle): đọc tab Master của Google Sheet -> RPC sheet_sync_apply.
+//   sync.mjs thu   : xem trước, không ghi gì
+//   sync.mjs that  : ghi thật (tự dừng nếu số thay đổi lớn bất thường)
+//   sync.mjs force : ghi thật, bỏ qua ngưỡng bất thường
+import process from 'node:process';
+import { parseSheet } from '../migrate/masterEtl.ts';
+import { buildItems, indexRows, rowHash, type Item } from './core.ts';
+
+const env = (k: string) => { const v = process.env[k]; if (!v) throw new Error(`Thiếu biến ${k}`); return v; };
+const mode = process.argv[2];
+if (!['thu', 'that', 'force'].includes(mode)) throw new Error('Dùng: thu | that | force');
+const SHEET_ID = process.env.SYNC_SHEET_ID || '13SBX6UAwrlxkTim05lyDBFMafHB_IUi7Br0D4JHbfAo';
+const TAB = 'Master';
+const MAX_NEW = 300, MAX_CELLS = 3000, CHUNK = 300;
+
+const api = env('SUPABASE_URL') + '/rest/v1';
+const key = env('SUPABASE_SERVICE_ROLE_KEY');
+const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
+const now = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+
+async function readMaster(): Promise<unknown[][]> {
+  const tr = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    body: new URLSearchParams({ client_id: env('GOOGLE_OAUTH_CLIENT_ID'), client_secret: env('GOOGLE_OAUTH_CLIENT_SECRET'), refresh_token: env('GOOGLE_OAUTH_REFRESH_TOKEN'), grant_type: 'refresh_token' }),
+  });
+  const t: any = await tr.json();
+  if (!t.access_token) throw new Error(`Google từ chối token: ${t.error}`);
+  const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${TAB}?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`,
+    { headers: { Authorization: `Bearer ${t.access_token}` } });
+  if (!r.ok) throw new Error(`Không đọc được Sheet: HTTP ${r.status}`);
+  return ((await r.json()) as any).values ?? [];
+}
+
+async function loadHashes(): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  let last = '';
+  for (;;) {
+    const q = new URLSearchParams({ select: 'code,hash', order: 'code.asc', limit: '1000' });
+    if (last) q.set('code', `gt.${last}`);
+    const r = await fetch(`${api}/sheet_sync_state?${q}`, { headers });
+    if (!r.ok) throw new Error(`Không đọc được sheet_sync_state: HTTP ${r.status} ${await r.text()}`);
+    const rows: { code: string; hash: string }[] = await r.json();
+    if (!rows.length) return out;
+    for (const x of rows) out.set(x.code, x.hash);
+    last = rows[rows.length - 1].code;
+  }
+}
+
+async function apply(items: Item[], dry: boolean) {
+  const sum = { new: 0, cells: 0, kept: 0, fields: {} as Record<string, number>, issues: {} as Record<string, number> };
+  for (let i = 0; i < items.length; i += CHUNK) {
+    const r = await fetch(`${api}/rpc/sheet_sync_apply`, { method: 'POST', headers, body: JSON.stringify({ p_items: items.slice(i, i + CHUNK), p_dry: dry }) });
+    if (!r.ok) throw new Error(`sheet_sync_apply lỗi: HTTP ${r.status} ${(await r.text()).slice(0, 500)}`);
+    const x: any = await r.json();
+    sum.new += x.new; sum.cells += x.cells; sum.kept += x.kept;
+    for (const g of ['fields', 'issues'] as const) for (const [k, n] of Object.entries(x[g])) sum[g][k] = (sum[g][k] ?? 0) + (n as number);
+  }
+  return sum;
+}
+
+const ISSUE: Record<string, string> = {
+  loi: 'dong loi, cho TA sua', lech: 'o web va Sheet cung sua (giu web)', trung_ma: 'ma trung voi ho so tao tren web',
+  doi_nguoi: 'ma doi sang nguoi khac (khong dung)', mat_tren_web: 'da xoa tren web',
+};
+
+const parsed = parseSheet(TAB, await readMaster());
+if (!parsed.info) throw new Error('Không nhận ra dòng tiêu đề của tab Master.');
+const hashes = await loadHashes();
+if (!hashes.size) throw new Error('sheet_sync_state đang rỗng: chưa nạp mốc 17/12, không chạy.');
+const byCode = indexRows(parsed.rows);
+if (byCode.size < hashes.size * 0.9) throw new Error(`Master chỉ có ${byCode.size} mã, mốc có ${hashes.size}. Nghi Sheet bị xóa/lọc, không chạy.`);
+
+const picked = [...byCode].filter(([c, r]) => hashes.get(c) !== rowHash(r)).map(([, r]) => r);
+const items = picked.length ? buildItems(parsed.rows, picked) : [];
+const plan = await apply(items, true);
+
+const show = (title: string, s: typeof plan) => {
+  console.log(`===== ${now()}  ${title} =====`);
+  console.log(`ma trong Master: ${byCode.size} | dong can xem: ${items.length}`);
+  console.log(`ung vien moi: ${s.new} | o cap nhat: ${s.cells}`);
+  for (const [k, n] of Object.entries(s.issues)) console.log(`  ${ISSUE[k] ?? k}: ${n}`);
+  const top = Object.entries(s.fields).sort((a, b) => b[1] - a[1]).slice(0, 15);
+  if (top.length) console.log('  cot doi nhieu nhat: ' + top.map(([k, n]) => `${k} ${n}`).join(', '));
+};
+
+if (mode === 'thu') { show('XEM TRUOC (chua ghi gi)', plan); }
+else if (mode === 'that' && (plan.new > MAX_NEW || plan.cells > MAX_CELLS)) {
+  show('DUNG: thay doi lon bat thuong, chua ghi gi', plan);
+  process.exit(2);
+} else show('DA DONG BO', await apply(items, false));
