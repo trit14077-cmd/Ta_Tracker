@@ -12,6 +12,7 @@ import { INTERN_WEIGHT, TA_WEIGHT, previousWeek, splitTargets, totalNeeds } from
 import { BTN, SEG, segBtn } from './ui.tsx';
 import { TaSplitPanel } from './TaSplitPanel.tsx';
 import { TaSplitRoles } from './TaSplitRoles.tsx';
+import { TaTargetReport } from './TaTargetReport.tsx';
 const TYPES: { key: string; label: string }[] = [
   { key: 'day', label: 'Ngày' },
   { key: 'week', label: 'Tuần' },
@@ -34,7 +35,7 @@ const fmt = (iso: string) => iso.split('-').reverse().join('/');
  * in the period. Admin sets the targets; a TA sees the overall ones and their own.
  */
 export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataResponse }> = ({ user, dropdowns }) => {
-  const [mode, setMode] = useState<'person' | 'split' | 'roles'>('person');
+  const [mode, setMode] = useState<'report' | 'person' | 'split' | 'roles'>('report');
   const [type, setType] = useState('week');
   const [key, setKey] = useState(currentKey('week'));
   const [rows, setRows] = useState<TargetRow[]>([]);
@@ -120,12 +121,14 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
 
   const modeSwitch = (
     <div className={`${SEG} w-fit`}>
+      <button type="button" onClick={() => setMode('report')} className={segBtn(mode === 'report')}>Báo cáo TA</button>
       <button type="button" onClick={() => setMode('person')} className={segBtn(mode === 'person')}>Theo người</button>
       <button type="button" onClick={() => setMode('split')} className={segBtn(mode === 'split')}>Theo kho, vị trí</button>
       {isAdmin && <button type="button" onClick={() => setMode('roles')} className={segBtn(mode === 'roles')}>Phân quyền chia</button>}
     </div>
   );
   if (mode === 'roles' && isAdmin) return <div className="space-y-4">{modeSwitch}<TaSplitRoles /></div>;
+  if (mode === 'report') return <div className="space-y-4">{modeSwitch}<TaTargetReport user={user} /></div>;
   if (mode === 'split') return <div className="space-y-4">{modeSwitch}<TaSplitPanel user={user} dropdowns={dropdowns} /></div>;
 
   return (
