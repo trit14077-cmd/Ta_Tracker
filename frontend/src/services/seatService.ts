@@ -237,6 +237,8 @@ export const seatService = {
     input: Record<string, unknown>,
     paths?: readonly SeatOrgPath[],
     positions?: readonly SeatPositionPair[],
+    /** Cột R, HRBP điền: chỉ gửi khi người lưu là admin. */
+    costCenter?: string,
   ): Promise<void> {
     const v = validateSeatRequest(input as Partial<Record<SeatInputKey, unknown>>);
     const org = paths?.length ? seatOrgError(paths, v.clean) ?? seatVungError(paths, v.clean) : null;
@@ -244,7 +246,7 @@ export const seatService = {
     const pos = positions?.length ? seatPositionError(positions, v.clean) : null;
     if (pos && !v.errors[pos.key]) v.errors[pos.key] = pos.msg;
     if (Object.keys(v.errors).length) throw new SeatValidationError(v.errors);
-    const row = { ...v.clean, so_luong: Number(v.clean.so_luong) };
+    const row = { ...v.clean, so_luong: Number(v.clean.so_luong), ...(costCenter === undefined ? {} : { cost_center: costCenter }) };
     if (id === null) {
       const { error } = await supabase.from('seat_requests').insert({ ...row, status: 'nhap' });
       if (error) throw seatError(error, 'Không lưu được dòng mã ghế.');

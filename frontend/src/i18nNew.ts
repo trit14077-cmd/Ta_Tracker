@@ -465,6 +465,17 @@ export const NEW_EN: Record<string, string> = {
   'Chỉ Admin được hoàn tác lô nhập.': 'Only an Admin can undo an import batch.',
   'Chỉ hoàn tác được lô nhập Excel (không phải lô chuyển dữ liệu).': 'Only Excel import batches can be undone (not data migration batches).',
   // ---- Mã ghế (SeatRequestsView, seatService, 0038, 0039)
+  // ---- lưới NhapLieu (SeatSheetGrid)
+  'VỊ TRÍ THEO AP (JOB)': 'POSITION PER AP (JOB)',
+  'VỊ TRÍ THEO OFFER (Tiếng Việt)': 'POSITION PER OFFER (Vietnamese)',
+  'VỊ TRÍ THEO OFFER (Tiếng Anh)': 'POSITION PER OFFER (English)',
+  'Số lượng': 'Quantity',
+  'Lưu hoặc hủy dòng đang sửa trước.': 'Save or cancel the row you are editing first.',
+  'Kiểm lại các ô viền đỏ.': 'Check the cells outlined in red.',
+  'Lưu dòng': 'Save row',
+  'Ẩn cột L, N, O': 'Hide columns L, N, O',
+  'Hiện cột L, N, O': 'Show columns L, N, O',
+  'Bấm vào ô để sửa, Enter để lưu, Esc để hủy.': 'Click a cell to edit, Enter to save, Esc to cancel.',
   'Mã ghế': 'Seat codes',
   'Mã ghế (tạo và cấp mã)': 'Seat codes (request and issue)',
   'Tổng hợp số ghế theo tháng gửi': 'Seats by month sent',
