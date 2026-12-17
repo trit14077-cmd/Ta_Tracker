@@ -6,28 +6,33 @@
 import process from 'node:process';
 import { parseSheet } from '../migrate/masterEtl.ts';
 import { buildItems, indexRows, rowHash, type Item } from './core.ts';
+import { collectCv, readCvSheets } from './cv.ts';
 
 const env = (k: string) => { const v = process.env[k]; if (!v) throw new Error(`Thiếu biến ${k}`); return v; };
 const mode = process.argv[2];
 if (!['thu', 'that', 'force'].includes(mode)) throw new Error('Dùng: thu | that | force');
 const SHEET_ID = process.env.SYNC_SHEET_ID || '13SBX6UAwrlxkTim05lyDBFMafHB_IUi7Br0D4JHbfAo';
 const TAB = 'Master';
-const MAX_NEW = 300, MAX_CELLS = 3000, CHUNK = 300;
+const MAX_NEW = 300, MAX_CELLS = 3000, MAX_CV = 500, CHUNK = 300;
 
 const api = env('SUPABASE_URL') + '/rest/v1';
 const key = env('SUPABASE_SERVICE_ROLE_KEY');
 const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
 const now = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
 
-async function readMaster(): Promise<unknown[][]> {
+async function googleToken(): Promise<string> {
   const tr = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     body: new URLSearchParams({ client_id: env('GOOGLE_OAUTH_CLIENT_ID'), client_secret: env('GOOGLE_OAUTH_CLIENT_SECRET'), refresh_token: env('GOOGLE_OAUTH_REFRESH_TOKEN'), grant_type: 'refresh_token' }),
   });
   const t: any = await tr.json();
   if (!t.access_token) throw new Error(`Google từ chối token: ${t.error}`);
+  return t.access_token;
+}
+
+async function readMaster(): Promise<unknown[][]> {
   const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${TAB}?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`,
-    { headers: { Authorization: `Bearer ${t.access_token}` } });
+    { headers: { Authorization: `Bearer ${await googleToken()}` } });
   if (!r.ok) throw new Error(`Không đọc được Sheet: HTTP ${r.status}`);
   return ((await r.json()) as any).values ?? [];
 }
@@ -64,6 +69,25 @@ const ISSUE: Record<string, string> = {
   doi_nguoi: 'ma doi sang nguoi khac (khong dung)', mat_tren_web: 'da xoa tren web',
 };
 
+// Lỗi ở bước link CV không được làm hỏng đồng bộ chính.
+async function syncCv() {
+  try {
+    const { items, perTab } = collectCv(await readCvSheets(SHEET_ID, await googleToken()));
+    const call = async (dry: boolean): Promise<number> => {
+      const r = await fetch(`${api}/rpc/sheet_sync_cv`, { method: 'POST', headers, body: JSON.stringify({ p_items: items, p_dry: dry }) });
+      if (!r.ok) throw new Error(`sheet_sync_cv lỗi: HTTP ${r.status} ${(await r.text()).slice(0, 300)}`);
+      return ((await r.json()) as any).filled;
+    };
+    let n = await call(true);
+    console.log('link CV doc duoc: ' + Object.entries(perTab).map(([k, x]) => `${k} ${x}`).join(', '));
+    if (mode === 'that' && n > MAX_CV) { console.log(`  DUNG link CV: ${n} ho so, nhieu bat thuong, chua dien`); return; }
+    if (mode !== 'thu') n = await call(false);
+    console.log(`link CV ${mode === 'thu' ? 'se dien' : 'da dien'}: ${n}`);
+  } catch (e) {
+    console.log('  LOI link CV (dong bo chinh khong bi anh huong): ' + (e as Error).message);
+  }
+}
+
 const parsed = parseSheet(TAB, await readMaster());
 if (!parsed.info) throw new Error('Không nhận ra dòng tiêu đề của tab Master.');
 const hashes = await loadHashes();
@@ -89,3 +113,4 @@ else if (mode === 'that' && (plan.new > MAX_NEW || plan.cells > MAX_CELLS)) {
   show('DUNG: thay doi lon bat thuong, chua ghi gi', plan);
   process.exit(2);
 } else show('DA DONG BO', await apply(items, false));
+await syncCv();

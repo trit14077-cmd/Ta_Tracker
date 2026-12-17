@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
-# Đổi mã ứng viên Sheet -> mã web. Chạy trên VM, SAU 26/12 khi đã tắt đồng bộ Sheet:
+# Đổi mã ứng viên Sheet -> mã web. Chạy trên VM, cần 0092 (bản gộp một file đã kèm sẵn). Đồng bộ Sheet cứ để bật.
 #   bash doi-ma.sh thu  : chạy thử, in số liệu rồi rollback, không ghi gì
 #   bash doi-ma.sh that : sao lưu rồi đổi thật, xuất bảng mã cũ -> mã mới ra ~/
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 GCP="$HOME/Ta_Tracker/NEW/gcp"
 D="docker"; $D ps >/dev/null 2>&1 || D="sudo docker"
-DB_EXEC="$D compose --project-directory $GCP -f $GCP/docker-compose.yml exec -T db"
+DB_EXEC="${DB_EXEC:-$D compose --project-directory $GCP -f $GCP/docker-compose.yml exec -T db}"
 PSQL="$DB_EXEC psql -U postgres -d postgres -v ON_ERROR_STOP=1"
+
+migration() { cat "$DIR/../../supabase/migrations/0092_recode_sheet_codes.sql"; }
+rename_sql() { cat "$DIR/doi-ma.sql"; }
 
 case "${1:-}" in
   thu)  end=rollback ;;
   that)
     end=commit
-    if crontab -l 2>/dev/null | grep -q "sheet-sync.*run.sh"; then
-      echo "DUNG: dong bo Sheet dang bat. Chay  bash ~/sheet-sync/run.sh tat  truoc."; exit 1
-    fi
+    # chờ lượt đồng bộ đang chạy (nếu có) xong, và giữ khóa để không có lượt mới chen vào
+    exec 9>/tmp/sheet-sync.lock
+    flock -w 300 9 || { echo "DUNG: dong bo Sheet dang chay qua lau, thu lai sau vai phut."; exit 1; }
     B="$HOME/truoc-doi-ma-$(date +%Y%m%d-%H%M%S).sql.gz"
     echo "Dang sao luu..."
     $DB_EXEC pg_dump -U postgres -d postgres -n public < /dev/null | gzip > "$B"
@@ -24,7 +27,7 @@ case "${1:-}" in
   *) echo "Dung: bash doi-ma.sh thu | that"; exit 1 ;;
 esac
 
-{ echo "begin;"; cat "$DIR/doi-ma.sql"; echo "$end;"; } | $PSQL
+{ echo "begin;"; migration; rename_sql; echo "$end;"; } | $PSQL
 if [ "$end" = commit ]; then
   OUT="$HOME/doi-ma-$(date +%Y%m%d-%H%M%S).csv"
   ( umask 077; $DB_EXEC cat /tmp/doi-ma-map.csv < /dev/null > "$OUT" )
