@@ -124,8 +124,21 @@ export const wdService = {
   },
 
   /** Mọi dòng bước (mọi trạng thái) mà người gọi xem được, lấy từng trang 1000 dòng: dùng thống kê giai đoạn ở tab Tổng quan. */
-  async allSteps(): Promise<{ record_id: number; step_key: string; status: string }[]> {
+  async allSteps(recordIds?: number[]): Promise<{ record_id: number; step_key: string; status: string }[]> {
     const out: { record_id: number; step_key: string; status: string }[] = [];
+    if (recordIds) {
+      // Chỉ các hồ sơ cần xem. 25 hồ sơ × 37 bước < 1000 dòng nên mỗi lô gọn trong một trang.
+      const chunks: number[][] = [];
+      for (let i = 0; i < recordIds.length; i += 25) chunks.push(recordIds.slice(i, i + 25));
+      for (let i = 0; i < chunks.length; i += 6) {
+        const res = await Promise.all(chunks.slice(i, i + 6).map((ids) => supabase.from('candidate_wd_steps').select('record_id,step_key,status').in('record_id', ids)));
+        for (const { data, error } of res) {
+          if (error) throw dbError(error, 'Không tải được tiến độ WD.');
+          for (const r of data || []) out.push({ record_id: Number(r.record_id), step_key: String(r.step_key), status: String(r.status) });
+        }
+      }
+      return out;
+    }
     for (let from = 0; from < 100000; from += 1000) {
       const { data, error } = await supabase
         .from('candidate_wd_steps')
