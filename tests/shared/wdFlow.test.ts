@@ -5,6 +5,7 @@ import { INITIAL_DROPDOWN_LISTS } from '../../shared/seedData.ts';
 import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, summarizeWd, type WdStepRow } from '../../shared/wdFlow.ts';
 
 const SQL = readFileSync(new URL('../../supabase/migrations/0051_wd_steps.sql', import.meta.url), 'utf8');
+const ORDER_SQL = readFileSync(new URL('../../supabase/migrations/0097_wd_step_order.sql', import.meta.url), 'utf8');
 const list = (key: string): string[] => INITIAL_DROPDOWN_LISTS.find((l) => l.listKey === key)?.options ?? [];
 const row = (step_key: string, status: WdStepRow['status'], pending_at = ''): WdStepRow => ({ step_key, status, pending_at, note: '' });
 const CORE = ['hire', 'org_assignment', 'pay_group', 'contract', 'probation'];
@@ -33,9 +34,13 @@ describe('danh mục bước WD', () => {
   it('5 bước cốt lõi', () => {
     expect(WD_STEPS.filter((s) => s.core).map((s) => s.key).sort()).toEqual([...CORE].sort());
   });
-  it('khớp bảng wd_step_catalog trong migration 0051', () => {
+  it('khớp bảng wd_step_catalog trong migration 0051 + thứ tự ở 0097', () => {
+    const moved = new Map([...ORDER_SQL.matchAll(/^\s+\('([a-z_]+)', (\d), (\d+)\)/gm)].map((m) => [m[1], { stage: Number(m[2]), ord: Number(m[3]) }]));
+    expect(moved.size).toBe(10);
     const rows = [...SQL.matchAll(/^\s+\('([a-z_]+)', (\d), (\d+), '((?:[^']|'')*)', '((?:[^']|'')*)', '((?:[^']|'')*)', (true|false)\)/gm)]
-      .map((m) => ({ key: m[1], stage: Number(m[2]), ord: Number(m[3]), process: m[4].replace(/''/g, "'"), step: m[5].replace(/''/g, "'"), owner: m[6].replace(/''/g, "'"), core: m[7] === 'true' }));
+      .map((m) => ({ key: m[1], stage: Number(m[2]), ord: Number(m[3]), process: m[4].replace(/''/g, "'"), step: m[5].replace(/''/g, "'"), owner: m[6].replace(/''/g, "'"), core: m[7] === 'true' }))
+      .map((r) => ({ ...r, ...moved.get(r.key) }))
+      .sort((a, b) => a.ord - b.ord);
     expect(rows).toEqual(WD_STEPS.map((s) => ({ key: s.key, stage: s.stage, ord: s.ord, process: s.process, step: s.step, owner: s.owner, core: s.core })));
   });
 });
