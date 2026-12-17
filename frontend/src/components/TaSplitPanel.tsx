@@ -40,9 +40,13 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
   const [from, to] = useMemo(() => weekRange(year, week), [year, week]);
   const isAdmin = user.role === 'admin';
   const managed = user.managed_pics ?? [];
-  const canWrite = isAdmin || managed.length > 0;
+  const myRegions = (data?.settings.splitters ?? [])
+    .filter((s) => s.username.trim().toLowerCase() === user.username.trim().toLowerCase())
+    .map((s) => s.region);
+  const canWrite = isAdmin || managed.length > 0 || myRegions.length > 0;
+  const canSplit = (r: string) => isAdmin || managed.length > 0 || myRegions.includes(r);
   const allPics = (dropdowns.lists['pic'] || []).filter((o) => o.active).map((o) => o.value);
-  const editablePics = isAdmin ? allPics : allPics.filter((p) => managed.includes(p));
+  const editablePics = isAdmin || myRegions.length > 0 ? allPics : allPics.filter((p) => managed.includes(p));
 
   const load = useCallback(async () => {
     setError('');
@@ -107,6 +111,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
   };
 
   const sites = [...new Set((data?.positions ?? []).map((p) => p.site).filter(Boolean))].sort();
+  const splittableSites = sites.filter((s) => (data?.positions ?? []).some((p) => p.site === s && canSplit(p.region)));
   const positionsOfSite = [...new Set((data?.positions ?? []).filter((p) => !edit?.site || p.site === edit.site).map((p) => p.position))].sort();
   const editTotal = edit ? sum(edit.rows.map((x) => Number(x.value) || 0)) : 0;
 
@@ -183,7 +188,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
                 {funnelCells(r.target, r.actual)}
                 <td className="px-2 py-1.5 whitespace-nowrap">{actionStatus(planOf(r.target), r.actual)}</td>
                 <td className="px-2 py-1.5 text-right">
-                  {canWrite && <button type="button" className="text-[#10205E] hover:underline" onClick={() => openEdit(r)}>Chia tay</button>}
+                  {canSplit(r.region) && <button type="button" className="text-[#10205E] hover:underline" onClick={() => openEdit(r)}>Chia tay</button>}
                 </td>
               </tr>
             ))}
@@ -207,7 +212,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
               <div className="grid grid-cols-2 gap-2">
                 <select className={input} value={edit.site} onChange={(e) => setEdit({ ...edit, site: e.target.value, position: '' })}>
                   <option value="">Chọn kho</option>
-                  {sites.map((s) => <option key={s} value={s} data-no-i18n>{s}</option>)}
+                  {splittableSites.map((s) => <option key={s} value={s} data-no-i18n>{s}</option>)}
                 </select>
                 <select className={input} value={edit.position} onChange={(e) => setEdit({ ...edit, position: e.target.value, needs: needs.find((n) => n.site === edit.site && n.position === e.target.value)?.needs ?? 0 })}>
                   <option value="">Chọn vị trí</option>

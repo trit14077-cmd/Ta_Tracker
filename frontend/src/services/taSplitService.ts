@@ -44,6 +44,12 @@ export const taSplitService = {
     if (error) fail(error, 'Không lưu được phần chia tay.');
   },
 
+  async loadSettings(): Promise<SplitSettings> {
+    const { data, error } = await supabase.from('ta_split_settings').select('data').eq('id', 1).maybeSingle();
+    if (error) fail(error, 'Không tải được cấu hình chia target.');
+    return { ...DEFAULT_SETTINGS, ...((data?.data ?? {}) as Partial<SplitSettings>) };
+  },
+
   async saveSettings(data: SplitSettings): Promise<void> {
     const { error } = await supabase.from('ta_split_settings').upsert({ id: 1, data, updated_at: new Date().toISOString() });
     if (error) fail(error, 'Không lưu được cấu hình chia target.');

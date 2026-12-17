@@ -17,6 +17,8 @@ export interface SplitSettings {
   overrides: { site: string; position: string; perIntern: number }[];
   /** Kế hoạch phễu = target × hệ số, theo thứ tự STAGES. */
   funnel: number[];
+  /** Người được chia tay mọi kho · vị trí của một miền (0096). */
+  splitters: { username: string; region: string }[];
 }
 
 export const DEFAULT_SETTINGS: SplitSettings = {
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: SplitSettings = {
   support: [],
   overrides: [],
   funnel: [7.8641, 5.3476, 3.1551, 1.8615, 1.2658, 1],
+  splitters: [],
 };
 
 export interface SplitNeed {
