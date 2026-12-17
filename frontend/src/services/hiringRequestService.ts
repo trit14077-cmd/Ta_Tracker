@@ -100,7 +100,7 @@ export const hiringRequestService = {
       // cấp 3–5: rank '3A'…'5C' (so sánh chuỗi: '3' <= rank < '6')
       .gte('rank', '3')
       .lt('rank', '6')
-      .or(`full_name.ilike.*${q}*,candidate_code.ilike.*${q}*,position.ilike.*${q}*`)
+      .or(`full_name.ilike.*${q}*,candidate_code.ilike.*${q}*,legacy_code.ilike.*${q}*,position.ilike.*${q}*`)
       .order('id', { ascending: false })
       .limit(60);
     if (error) throw dbError(error, 'Không tìm được hồ sơ.');
