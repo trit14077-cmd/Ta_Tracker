@@ -117,3 +117,28 @@ export function canonicalAssignee(name: string, seen: Map<string, string>): stri
   if (!seen.has(lower)) seen.set(lower, raw);
   return seen.get(lower) as string;
 }
+
+// Kỳ lương: từ 26 tháng trước đến 25 tháng này. Khóa 'YYYY-MM' là tháng trả lương (2026-12 = 26/11 → 25/12).
+export function payPeriodOf(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + (d >= 26 ? 1 : 0), 1)).toISOString().slice(0, 7);
+}
+export function payPeriodStart(key: string): string {
+  const [y, m] = key.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 2, 26)).toISOString().slice(0, 10);
+}
+export function currentPayPeriod(now: Date = new Date()): string {
+  return payPeriodOf(new Date(now.getTime() + 7 * 3600e3).toISOString()); // giờ Việt Nam
+}
+export function payPeriodLabel(key: string): string {
+  const [y, m] = key.split('-').map(Number);
+  const prev = m === 1 ? 12 : m - 1;
+  return `T${m}/${y} (26/${String(prev).padStart(2, '0')} – 25/${String(m).padStart(2, '0')})`;
+}
+/** Hồ sơ có thuộc kỳ đang xem không. Kỳ hiện tại gồm cả ngày OB sau kỳ và hồ sơ chưa có ngày OB, để không ai bị lọt. */
+export function inPayPeriod(obDate: string, key: string, current: string): boolean {
+  if (!key) return true;
+  if (!obDate) return key === current;
+  const p = payPeriodOf(obDate);
+  return key === current ? p >= key : p === key;
+}

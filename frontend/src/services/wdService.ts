@@ -1,6 +1,7 @@
 // Checklist quy trình Workday của ứng viên (migration 0051). Đọc/ghi thẳng bảng candidate_wd_steps qua PostgREST;
 // RLS: ai thấy hồ sơ thì xem được, chỉ TA chủ hồ sơ ghi được. Các cột WD cũ do trigger tự tính lại.
 import { supabase } from '../lib/supabase.ts';
+import { currentPayPeriod, inPayPeriod } from '../../../shared/wdTracking.ts';
 import { ApiError } from './candidateService.ts';
 import { WD_STEP_BY_KEY, WD_STEP_STATUSES, type WdStepRow, type WdStepStatus } from '../../../shared/wdFlow.ts';
 
@@ -100,19 +101,23 @@ export const wdService = {
   },
 
   /** Mọi bước đang In-Progress mà người gọi xem được (RLS), lấy từng trang 1000 dòng. */
-  async openSteps(): Promise<WdOpenStep[]> {
+  async openSteps(opts: { currentPeriodOnly?: boolean } = {}): Promise<WdOpenStep[]> {
     const out: WdOpenStep[] = [];
+    const period = opts.currentPeriodOnly ? currentPayPeriod() : '';
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase
         .from('candidate_wd_steps')
-        .select('record_id,step_key,pending_at,started_at')
+        .select(period ? 'record_id,step_key,pending_at,started_at,recruitment_records!inner(ob_date)' : 'record_id,step_key,pending_at,started_at')
         .eq('status', 'In-Progress')
         .order('record_id')
         .order('step_key')
         .range(from, from + 999);
       if (error) throw dbError(error, 'Không tải được tiến độ WD.');
-      const page = (data || []) as WdOpenStep[];
-      for (const r of page) out.push({ ...r, record_id: Number(r.record_id) });
+      const page = (data || []) as unknown as (WdOpenStep & { recruitment_records?: { ob_date: string | null } })[];
+      for (const { recruitment_records: rec, ...r } of page) {
+        if (period && !inPayPeriod(rec?.ob_date || '', period, period)) continue;
+        out.push({ ...r, record_id: Number(r.record_id) });
+      }
       if (page.length < 1000) break;
     }
     return out;

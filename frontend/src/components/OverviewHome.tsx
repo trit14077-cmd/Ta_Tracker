@@ -86,7 +86,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       opsService.getAlerts(),
       seatService.list(),
       isAdmin ? adminService.listDropdownRequests() : Promise.resolve([]),
-      wdService.openSteps(),
+      wdService.openSteps({ currentPeriodOnly: true }),
       loadFfmSites(),
       stuckService.summary(),
     ]);

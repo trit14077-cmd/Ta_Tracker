@@ -6,6 +6,7 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  'Tất cả kỳ lương': 'All pay periods',
   // Phân quyền chia target theo miền (0096)
   'Phân quyền chia': 'Split permissions',
   'Ai được chia target miền nào': 'Who may split targets for which region',
@@ -1696,7 +1697,7 @@ export const NEW_EN: Record<string, string> = {
   'Bấm lại nút đang chọn để bỏ. Các bước có thể chạy song song.': 'Tap the selected button again to clear it. Steps can run in parallel.',
   'Không có hồ sơ nào chờ quá 3 ngày.': 'No record has waited more than 3 days.',
   'Không còn hồ sơ nào có bước WD đang làm.': 'No record has a WD step in progress.',
-  'Chỉ hồ sơ đã OB. Báo cáo WD đầy đủ, đánh dấu nhiều hồ sơ một lúc: bản máy tính (Follow WD).': 'Onboarded records only. Full WD report and bulk marking: desktop (Follow WD).',
+  'Chỉ hồ sơ OB trong kỳ lương này. Báo cáo WD đầy đủ, đánh dấu nhiều hồ sơ một lúc: bản máy tính (Follow WD).': 'Onboarded records only. Full WD report and bulk marking: desktop (Follow WD).',
   'Không tải được danh sách WD.': 'Could not load the WD list.',
   'Admin thêm hộ · mã theo TA được chọn': 'Added by Admin · code follows the chosen TA',
   'Mã ứng viên theo TA này': 'Candidate code follows this TA',
