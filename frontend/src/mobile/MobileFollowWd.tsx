@@ -28,7 +28,7 @@ export const MobileFollowWd: React.FC<Props> = ({ user, onBack, onOpenAccount, o
   const load = useCallback(async () => {
     setError('');
     try {
-      const steps = await wdService.openSteps();
+      const steps = await wdService.openSteps({ currentPeriodOnly: true });
       const want = new Set(steps.map((x) => x.record_id));
       // Tên hồ sơ: lấy từ danh sách OB Joined như bản máy tính (Follow WD), dừng khi đã đủ các hồ sơ cần.
       const people = new Map<number, { name: string; code: string }>();
@@ -102,7 +102,7 @@ export const MobileFollowWd: React.FC<Props> = ({ user, onBack, onOpenAccount, o
                 </button>
               ))
             )}
-            <p className="px-0.5 text-xs text-slate-600">Chỉ hồ sơ đã OB. Báo cáo WD đầy đủ, đánh dấu nhiều hồ sơ một lúc: bản máy tính (Follow WD).</p>
+            <p className="px-0.5 text-xs text-slate-600">Chỉ hồ sơ OB trong kỳ lương này. Báo cáo WD đầy đủ, đánh dấu nhiều hồ sơ một lúc: bản máy tính (Follow WD).</p>
           </>
         )}
       </div>

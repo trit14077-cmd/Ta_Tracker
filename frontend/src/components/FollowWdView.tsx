@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffe
 import { Filter, RefreshCw, Copy, Check, AlertTriangle, Search, Calendar, User, GitBranch, MapPin, Users, Ban, ListChecks, X } from 'lucide-react';
 import { WD_STEP_GROUP_MATCH, WD_STEP_GROUP_OTHER, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, type WdSummary } from '../../../shared/wdFlow.ts';
-import { canonicalAssignee, stageBreakdown, stepStats, waitDays } from '../../../shared/wdTracking.ts';
+import { canonicalAssignee, currentPayPeriod, inPayPeriod, payPeriodLabel, payPeriodOf, stageBreakdown, stepStats, waitDays } from '../../../shared/wdTracking.ts';
 import { wdService, type WdOpenStep, type WdProgress } from '../services/wdService.ts';
 import { FollowWdDashboard } from './FollowWdDashboard.tsx';
 import { WdStepsPanel } from './WdStepsPanel.tsx';
@@ -108,6 +108,10 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const [fSite, setFSite] = useState('');
   const [fTa, setFTa] = useState('');
   const [fMonth, setFMonth] = useState('');
+  // Mặc định chỉ xem người OB trong kỳ lương hiện tại (26 → 25); kỳ trước coi như đã xong.
+  const thisPeriod = currentPayPeriod();
+  const [fPeriod, setFPeriod] = useState(thisPeriod);
+  const periods = useMemo(() => [...new Set([thisPeriod, ...rows.map((r) => s(r, 'ob_date')).filter(Boolean).map(payPeriodOf)])].filter((k) => k <= thisPeriod).sort().reverse(), [rows, thisPeriod]);
   const [fEmp, setFEmp] = useState('');
   const [fPending, setFPending] = useState('');
   const [fStatus, setFStatus] = useState<string>('');
@@ -204,6 +208,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     const needle = q.trim().toLowerCase();
     return rows.filter(
       (r) =>
+        inPayPeriod(s(r, 'ob_date'), fPeriod, thisPeriod) &&
         (!fStep || idsWithStep.has(Number(r.id))) &&
         (!fSite || s(r, 'site') === fSite) &&
         (!fTa || s(r, 'pic') === fTa) &&
@@ -212,7 +217,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         (!fPending || s(r, 'pending_at') === fPending) &&
         (!needle || `${s(r, 'emp_id')} ${s(r, 'candidate_code')} ${s(r, 'full_name')} ${s(r, 'position')} ${s(r, 'site')} ${s(r, 'wd_note')}`.toLowerCase().includes(needle))
     );
-  }, [rows, fStep, idsWithStep, fSite, fTa, fMonth, fEmp, fPending, q]);
+  }, [rows, fPeriod, thisPeriod, fStep, idsWithStep, fSite, fTa, fMonth, fEmp, fPending, q]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { total: filtered.length, 'In-Progress': 0, Done: 0, 'Cut-off': 0, [NONE]: 0 };
@@ -906,6 +911,15 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
               className="w-full min-w-0 bg-transparent text-xs outline-none"
             />
           </label>
+          <select
+            value={fPeriod}
+            onChange={(e) => setFPeriod(e.target.value)}
+            aria-label="Kỳ lương"
+            className={`${btn} text-[#10205E] bg-[#F1F4FA] hover:bg-[#E8ECF8]`}
+          >
+            {periods.map((k) => <option key={k} value={k} data-no-i18n>{payPeriodLabel(k)}</option>)}
+            <option value="">Tất cả kỳ lương</option>
+          </select>
           <button
             type="button"
             data-tour="wd-filters"

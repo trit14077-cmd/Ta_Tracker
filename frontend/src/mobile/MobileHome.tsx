@@ -46,7 +46,7 @@ export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandida
   const [wdOpen, setWdOpen] = useState(0);
   useEffect(() => {
     let alive = true;
-    wdService.openSteps().then((l) => alive && setWdOpen(openRecordCount(l))).catch(() => alive && setWdOpen(0));
+    wdService.openSteps({ currentPeriodOnly: true }).then((l) => alive && setWdOpen(openRecordCount(l))).catch(() => alive && setWdOpen(0));
     return () => {
       alive = false;
     };
