@@ -329,7 +329,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       {user.role === 'admin' && (
         <select className={selectCls} value={fTa} onChange={(e) => setFTa(e.target.value)}>
           <option value="">Tất cả TA</option>
-          {distinct('pic').map((v) => <option key={v}>{v}</option>)}
+          {distinct('pic').filter((v) => !dropdowns.lists.pic?.some((o) => o.value === v && !o.active)).map((v) => <option key={v}>{v}</option>)}
         </select>
       )}
       <select className={selectCls} value={fMonth} onChange={(e) => setFMonth(e.target.value)}>
