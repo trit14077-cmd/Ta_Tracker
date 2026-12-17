@@ -1,6 +1,6 @@
 // DC Hub (0080, 0081): đọc bảng dc_hubs / dc_staff / dc_accounts, ghi qua RPC và Edge admin-users. Chỉ admin.
 import { ApiError } from './candidateService.ts';
-import type { DcAccount, DcHub, DcHubInput, DcMoveKind, DcRequestStatus, DcStaff, DcStaffRow } from '../../../shared/dcHub.ts';
+import type { DcAccount, DcHub, DcHubInput, DcHubTab, DcMoveKind, DcRequestStatus, DcStaff, DcStaffRow } from '../../../shared/dcHub.ts';
 import { supabase } from '../lib/supabase.ts';
 
 export interface DcAdminRequest {
@@ -78,6 +78,7 @@ export const dcHubService = {
     return { requests: req.error ? null : (req.data as DcAdminRequest[]), sites: sites.sort((a, b) => a.localeCompare(b, 'vi')) };
   },
   decideRequest: (id: number, approve: boolean, note: string) => rpc('dc_request_decide', { p_id: id, p_approve: approve, p_note: note }),
+  setHubTabs: (id: number, hidden: DcHubTab[]) => rpc('dc_hub_set_tabs', { p_id: id, p_hidden: hidden }),
   saveHub: (h: DcHubInput) => rpc('dc_hub_save', { p: h }),
   addStaff: (hubId: number, rows: DcStaffRow[]) => rpc('dc_staff_add', { p_hub: hubId, p_rows: rows }),
   move: (p: { id: number; kind: DcMoveKind; date: string; reason?: string; to_hub?: number; position?: string; rank?: string }) =>

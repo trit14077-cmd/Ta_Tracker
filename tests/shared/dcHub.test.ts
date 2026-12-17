@@ -59,3 +59,12 @@ describe('kiểm tra nhập liệu', () => {
     expect(isHigherRank('', '6A')).toBe(true);
   });
 });
+
+import { weekSeries } from '../../shared/dcHub.ts';
+describe('weekSeries', () => {
+  it('cộng Request và Actual End theo tuần, ô trống tính 0', () => {
+    const p = (weeks: object) => ({ weeks }) as never;
+    expect(weekSeries([p({ 10: { request: 5, actual_end: 3 } }), p({ 10: { request: 2, actual_end: null }, 11: { actual_end: 4 } })], ['10', '11']))
+      .toEqual([{ week: '10', request: 7, actual: 3 }, { week: '11', request: 0, actual: 4 }]);
+  });
+});

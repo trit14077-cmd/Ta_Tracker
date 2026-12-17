@@ -6,6 +6,19 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  'Máy chủ chưa áp migration 0088 (chọn mục DC được xem).': 'The server has not applied migration 0088 (choose what a DC can see).',
+  'DC được thấy mục nào': 'What this DC can see',
+  'Bỏ tick là mục đó biến mất trên trang hub của DC. Trang Tổng quan cũng chỉ hiện phần được tick.': 'Untick a section and it disappears from the DC hub page. The Overview page also shows only the ticked sections.',
+  'Đã lưu mục DC được xem.': 'Saved what the DC can see.',
+  'Lưu mục được xem': 'Save visible sections',
+  'Chọn một mục ở trên để xem.': 'Pick a section above.',
+  'FFM toàn DC': 'FFM for the whole DC',
+  'Chưa có số FFM cho kho này.': 'No FFM numbers for this warehouse yet.',
+  'Vị trí đang thiếu': 'Positions short of staff',
+  'Không có vị trí nào đang thiếu.': 'No position is short of staff.',
+  'Nhân sự vào / ra gần đây': 'Recent joiners and leavers',
+  'Phỏng vấn sắp tới': 'Upcoming interviews',
+  'Chưa có lịch phỏng vấn nào sắp tới.': 'No upcoming interviews.',
   'Điền theo từng mục, mục sau mở khi xong mục trước': 'Fill in section by section; the next one opens when the previous is done',
   'Nhập đầy đủ hồ sơ': 'Enter the full profile',
   'Sửa đủ các trường': 'Edit all fields',

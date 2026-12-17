@@ -1,21 +1,19 @@
 // Trang hub của một DC: nhân sự, ra / vào, thuyên chuyển, thăng tiến, FFM, yêu cầu tuyển (gửi được), phỏng vấn.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  DC_STATUS_LABELS, hubStats, staffOfHub, statusOf,
-  type DcHubViewData, type DcStatus,
+  DC_HUB_TABS, DC_STATUS_LABELS, hubStats, staffOfHub, statusOf,
+  type DcHubTab, type DcHubViewData, type DcStatus,
 } from '../../../shared/dcHub.ts';
 import { hubViewService } from '../services/hubViewService.ts';
+import { LangSwitch } from '../i18n.tsx';
 import { HubFfm } from './HubFfm.tsx';
+import { HubOverview } from './HubOverview.tsx';
 import { HubInOut, HubPromotions, HubTransfers } from './HubMoves.tsx';
 import { HubInterviews, HubRequests } from './HubRecruit.tsx';
 import { Boxes, card, Table, td, todayVn, viDate } from './HubTable.tsx';
 import { BTN, FIELD, FilterField, subTab } from './ui.tsx';
 
-const TABS = [
-  ['staff', 'Nhân sự'], ['inout', 'Ra / Vào'], ['transfers', 'Thuyên chuyển'], ['promotions', 'Thăng tiến'],
-  ['ffm', 'FFM'], ['requests', 'Yêu cầu tuyển'], ['interviews', 'Phỏng vấn'],
-] as const;
-type Tab = (typeof TABS)[number][0];
+type Tab = 'overview' | DcHubTab;
 /** Các tab cần máy chủ đã áp 0082. */
 const NEEDS_0082: Tab[] = ['ffm', 'requests', 'interviews'];
 
@@ -26,7 +24,7 @@ export const HubPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<Tab>('staff');
+  const [tab, setTab] = useState<Tab>('overview');
   const [status, setStatus] = useState<'' | DcStatus>('active');
 
   const load = useCallback(async () => {
@@ -69,7 +67,10 @@ export const HubPage: React.FC = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
         <form onSubmit={(e) => void login(e)} className={`${card} w-full max-w-sm p-6 space-y-4`}>
-          <div className="text-lg font-bold text-[#10205E]">DC Hub | THE SUPRA</div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-lg font-bold text-[#10205E]">DC Hub | THE SUPRA</div>
+            <LangSwitch />
+          </div>
           <FilterField label="Tên đăng nhập" className="w-full"><input className={FIELD} value={username} autoComplete="username" onChange={(e) => setUsername(e.target.value)} /></FilterField>
           <FilterField label="Mật khẩu" className="w-full"><input className={FIELD} type="password" value={password} autoComplete="current-password" onChange={(e) => setPassword(e.target.value)} /></FilterField>
           {error && <div role="alert" className="text-xs text-red-700">{error}</div>}
@@ -80,6 +81,11 @@ export const HubPage: React.FC = () => {
   }
 
   const hubId = data.hub.id;
+  const hidden = data.hub.hidden_tabs ?? [];
+  const can = (t: DcHubTab) => !hidden.includes(t);
+  const tabs: (readonly [Tab, string])[] = [['overview', 'Tổng quan'], ...DC_HUB_TABS.filter(([key]) => can(key))];
+  // Admin có thể vừa tắt mục đang mở.
+  const open = tabs.some(([key]) => key === tab) ? tab : 'overview';
   const stats = hubStats(data.staff, hubId, todayVn());
   const staff = staffOfHub(data.staff, hubId).filter((s) => !status || statusOf(s) === status);
   const boxes: [string, number][] = [
@@ -90,16 +96,20 @@ export const HubPage: React.FC = () => {
     <div className="min-h-screen bg-slate-100">
       <header className="bg-[#10205E] text-white px-4 py-3 flex items-center justify-between gap-3">
         <div className="font-bold" data-no-i18n>{data.hub.name}</div>
-        <button type="button" className={BTN.outlineSm} onClick={() => void logout()}>Đăng xuất</button>
+        <div className="flex items-center gap-2">
+          <LangSwitch className="bg-white text-slate-700" />
+          <button type="button" className={BTN.outlineSm} onClick={() => void logout()}>Đăng xuất</button>
+        </div>
       </header>
       <main className="max-w-6xl mx-auto p-4 space-y-3">
-        <Boxes items={boxes} />
+        {can('staff') && <Boxes items={boxes} />}
         <div className="flex flex-wrap gap-1 border-b border-slate-200">
-          {TABS.map(([key, label]) => (
-            <button key={key} type="button" className={subTab(tab === key)} onClick={() => setTab(key)}>{label}</button>
+          {tabs.map(([key, label]) => (
+            <button key={key} type="button" className={subTab(open === key)} onClick={() => setTab(key)}>{label}</button>
           ))}
         </div>
-        {tab === 'staff' && (
+        {open === 'overview' && <HubOverview data={data} can={can} />}
+        {open === 'staff' && (
           <>
             <FilterField label="Trạng thái" className="w-56">
               <select className={FIELD} value={status} onChange={(e) => setStatus(e.target.value as '' | DcStatus)}>
@@ -122,13 +132,13 @@ export const HubPage: React.FC = () => {
             </Table>
           </>
         )}
-        {tab === 'inout' && <HubInOut data={data} />}
-        {tab === 'transfers' && <HubTransfers data={data} />}
-        {tab === 'promotions' && <HubPromotions data={data} />}
-        {NEEDS_0082.includes(tab) && !data.requests && <div className={`${card} p-4 text-xs text-slate-600`}>Máy chủ chưa cập nhật mục này.</div>}
-        {tab === 'ffm' && data.ffm && <HubFfm data={data} />}
-        {tab === 'requests' && data.requests && <HubRequests data={data} reload={load} />}
-        {tab === 'interviews' && data.requests && <HubInterviews data={data} />}
+        {open === 'inout' && <HubInOut data={data} />}
+        {open === 'transfers' && <HubTransfers data={data} />}
+        {open === 'promotions' && <HubPromotions data={data} />}
+        {NEEDS_0082.includes(open) && !data.requests && <div className={`${card} p-4 text-xs text-slate-600`}>Máy chủ chưa cập nhật mục này.</div>}
+        {open === 'ffm' && data.ffm && <HubFfm data={data} />}
+        {open === 'requests' && data.requests && <HubRequests data={data} reload={load} />}
+        {open === 'interviews' && data.requests && <HubInterviews data={data} />}
       </main>
     </div>
   );
