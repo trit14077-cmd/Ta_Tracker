@@ -89,6 +89,8 @@ const Donut: React.FC<{ pass: number; total: number }> = ({ pass, total }) => {
 
 interface Props {
   user: UserProfile;
+  /** Dùng để ẩn TA đã bị vô hiệu hóa khỏi bộ lọc TA. */
+  dropdowns?: import('../services/candidateService').DropdownDataResponse;
 }
 
 const PERF_DIM: Record<'pic' | 'source' | 'subSource' | 'site' | 'position', OptionKey> = {
@@ -98,7 +100,7 @@ const NO_OPTIONS: Record<OptionKey, string[]> = { pic: [], site: [], source: [],
 
 interface MainData { T: Totals; P: Totals; trendAll: TrendPoint[]; reasons: ReportReasons; counts: { all: number; filtered: number } }
 
-export const OverviewDashboard: React.FC<Props> = ({ user }) => {
+export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
   const [meta, setMeta] = useState<ReportMeta | null>(null);
   const today = meta?.today || '';
   const [reloadKey, setReloadKey] = useState(0);
@@ -430,7 +432,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user }) => {
               <div className={box}><b className="text-slate-500 font-medium text-[13px]">TA:</b>
                 <select className={sel} value={fPic} onChange={(e) => setFPic(e.target.value)}>
                   <option value="">Tất cả TA</option>
-                  {distinct('pic').map((v) => <option key={v}>{v}</option>)}
+                  {distinct('pic').filter((v) => !dropdowns?.lists.pic?.some((o) => o.value === v && !o.active)).map((v) => <option key={v}>{v}</option>)}
                 </select></div>
             ) : (
               <div className={box}><b className="text-slate-500 font-medium text-[13px]">TA:</b><span className="text-[13px] font-semibold">{user.pic_code || user.username}</span></div>

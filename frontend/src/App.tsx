@@ -763,7 +763,7 @@ export default function App() {
               {user.role === 'admin' && <AuditPurgeCard />}
             </div>
           ) : activeTab === 'reports' ? (
-            <OverviewDashboard user={user} />
+            <OverviewDashboard user={user} dropdowns={dropdowns} />
           ) : activeTab === 'follow_wd' ? (
             <FollowWdView user={user} dropdowns={dropdowns} />
           ) : activeTab === 'seat_codes' ? (
