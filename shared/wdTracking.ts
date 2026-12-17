@@ -119,8 +119,11 @@ export function canonicalAssignee(name: string, seen: Map<string, string>): stri
 }
 
 // Kỳ lương: từ 26 tháng trước đến 25 tháng này. Khóa 'YYYY-MM' là tháng trả lương (2026-12 = 26/11 → 25/12).
-export function payPeriodOf(iso: string): string {
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+/** Nhận YYYY-MM-DD hoặc DD/MM/YYYY (dạng hiển thị); không đọc được thì trả ''. */
+export function payPeriodOf(date: string): string {
+  const dmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(date);
+  const [y, m, d] = dmy ? [Number(dmy[3]), Number(dmy[2]), Number(dmy[1])] : date.slice(0, 10).split('-').map(Number);
+  if (!Number.isFinite(Date.UTC(y, m - 1, d))) return '';
   return new Date(Date.UTC(y, m - 1 + (d >= 26 ? 1 : 0), 1)).toISOString().slice(0, 7);
 }
 export function payPeriodStart(key: string): string {
@@ -138,7 +141,7 @@ export function payPeriodLabel(key: string): string {
 /** Hồ sơ có thuộc kỳ đang xem không. Kỳ hiện tại gồm cả ngày OB sau kỳ và hồ sơ chưa có ngày OB, để không ai bị lọt. */
 export function inPayPeriod(obDate: string, key: string, current: string): boolean {
   if (!key) return true;
-  if (!obDate) return key === current;
-  const p = payPeriodOf(obDate);
+  const p = obDate ? payPeriodOf(obDate) : '';
+  if (!p) return key === current;
   return key === current ? p >= key : p === key;
 }
