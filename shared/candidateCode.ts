@@ -2,10 +2,12 @@
  * Candidate code auto-generation: the PIC code (the part before "-") + "00" + a running number.
  *   PIC "TA3-Thang"  -> TA30001, TA30002 ...      (TA300 + 01, 02 ...)
  *   PIC "TA1-Phat"   -> TA10001 ...
+ *   PIC "Intern24-Linh" -> IT240001 ...            (Intern<n> is shortened to IT<n>)
  * The number is the highest one already used by that PIC plus one, and is bumped until the code is unused anywhere.
+ * Keep in step with public.rr_code_prefix (migration 0092).
  */
 export function picCodePrefix(pic: string): string {
-  return String(pic || '').split('-')[0].trim();
+  return String(pic || '').split('-')[0].trim().replace(/^intern(?=\d+$)/i, 'IT');
 }
 
 export function nextCandidateCode(
