@@ -378,9 +378,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     return Array.from(vals).sort();
   }, [dropdowns.subSourceMapping]);
 
-  // Compute visible columns based on collapsed column groups; always keep candidate_code and full_name pinned
+  // Chỉ ghim Họ và tên; cột Mã ứng viên ẩn khỏi bảng (vẫn tìm theo mã và xuất Excel được).
   const pinnedFields = useMemo(
-    () => FIELD_CATALOG.filter((f) => f.pinned),
+    () => FIELD_CATALOG.filter((f) => f.pinned && f.key !== 'candidate_code'),
     []
   );
   // Personal column layout (saved on the server per user). When set it replaces the view / group choice.
@@ -909,15 +909,12 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   Thao tác
                 </th>
 
-                {/* Pinned Candidate Code */}
-                {pinnedFields.map((pf, idx) => {
-                  const leftOffset = idx === 0 ? 'md:left-[84px]' : 'md:left-[202px]';
-                  const widthCls = idx === 0 ? 'w-[118px] min-w-[118px]' : 'w-[180px] min-w-[180px]';
+                {pinnedFields.map((pf) => {
                   return (
                     <th
                       key={pf.key}
                       onClick={() => handleSort(pf.key)}
-                      className={`sticky top-0 z-20 md:z-30 ${leftOffset} bg-slate-100 py-2.5 px-2 border-r border-slate-200 ${widthCls} cursor-pointer hover:bg-slate-200/70 select-none`}
+                      className={`sticky top-0 z-20 md:z-30 md:left-[84px] bg-slate-100 py-2.5 px-2 border-r border-slate-200 w-[180px] min-w-[180px] cursor-pointer hover:bg-slate-200/70 select-none`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="truncate">
@@ -1006,10 +1003,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
                     const stickyClass =
                       isPinnedIdx === 0
-                        ? 'md:sticky md:left-[84px] md:z-10 bg-white group-hover:bg-slate-50 w-[118px] min-w-[118px] font-mono-tabular font-semibold text-slate-900'
-                        : isPinnedIdx === 1
-                          ? 'md:sticky md:left-[202px] md:z-10 bg-white group-hover:bg-slate-50 w-[180px] min-w-[180px] font-semibold text-slate-900'
-                          : '';
+                        ? 'md:sticky md:left-[84px] md:z-10 bg-white group-hover:bg-slate-50 w-[180px] min-w-[180px] font-semibold text-slate-900'
+                        : '';
 
                     if (isEditingThis) {
                       return (
@@ -1218,7 +1213,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         />
                       </td>
 
-                      {/* Pinned Code & Full Name */}
+                      {/* Pinned Full Name */}
                       {pinnedFields.map((pf, idx) => renderCell(pf, idx))}
 
                       {/* Scrollable Columns */}
