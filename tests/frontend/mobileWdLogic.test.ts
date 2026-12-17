@@ -1,7 +1,7 @@
 // Task 37 (bổ sung): Checklist WD + Theo dõi WD trên điện thoại (frontend/src/mobile/wdLogic.ts).
 import { describe, expect, it } from 'vitest';
 import {
-  buildFollowRows, defaultOpenStage, hasWd, openRecordCount, prevUnmarked, stageViews, waitDays, waitLabel, wdCanEdit,
+  buildFollowRows, defaultOpenStage, hasWd, openRecordCount, stageViews, waitDays, waitLabel, wdCanEdit,
 } from '../../frontend/src/mobile/wdLogic.ts';
 import { WD_STEPS, type WdStepRow, type WdStepStatus } from '../../shared/wdFlow.ts';
 
@@ -43,15 +43,6 @@ describe('stageViews', () => {
     expect(defaultOpenStage(stageViews(map(row(stage(3)[0].key, 'In-Progress'))))).toBe(3);
     expect(defaultOpenStage(stageViews({}))).toBe(1);
     expect(defaultOpenStage(stageViews(map(...WD_STEPS.map((d) => row(d.key, 'Done')))))).toBeNull();
-  });
-});
-
-describe('prevUnmarked', () => {
-  it('chỉ bước đứng trước, cùng giai đoạn, chưa đánh dấu', () => {
-    const s2 = stage(2);
-    expect(prevUnmarked(map(row(s2[0].key, 'Done')), s2[2].key)).toEqual([s2[1].key]);
-    expect(prevUnmarked({}, s2[0].key)).toEqual([]);
-    expect(prevUnmarked({}, 'khong_co')).toEqual([]);
   });
 });
 
@@ -101,7 +92,6 @@ describe('tiếng Anh cho câu có số', async () => {
     ['Xong cả giai đoạn 2', 'Mark stage 2 Done'],
     ['6 hồ sơ còn bước WD đang làm', '6 records with a WD step in progress'],
     ['Chờ trên 3 ngày · 2', 'Waiting over 3 days · 2'],
-    ['Có 3 bước đứng trước chưa đánh dấu. Đặt các bước đó là Xong luôn?', '3 earlier steps are not marked. Mark them Done too?'],
     ['Đang làm', 'In progress'],
     ['hôm nay', 'today'],
   ])('%s', (vi, en) => {

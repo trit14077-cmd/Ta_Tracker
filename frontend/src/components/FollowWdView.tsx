@@ -688,7 +688,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     setBulkMsg('');
     setSaveError('');
     try {
-      const keys = WD_STEPS.filter((d) => d.stage === stage.id).map((d) => d.key);
+      const keys = WD_STEPS.filter((d) => d.stage <= stage.id).map((d) => d.key);
       const res = await wdService.markStageDone(selected, keys);
       setSel(new Set());
       setBulkMsg(`Đã ghi ${res.steps} bước Done cho ${res.records} hồ sơ.`);

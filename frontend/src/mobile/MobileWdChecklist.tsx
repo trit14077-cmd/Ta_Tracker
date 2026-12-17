@@ -7,8 +7,8 @@ import type { UserProfile } from '../services/authService.ts';
 import { candidateService, type CandidateRecord } from '../services/candidateService.ts';
 import { wdService } from '../services/wdService.ts';
 import { useLang } from '../i18n.tsx';
-import { WD_STEPS, WD_STEP_BY_KEY, summarizeWd, type WdStepRow, type WdStepStatus } from '../../../shared/wdFlow.ts';
-import { defaultOpenStage, prevUnmarked, stageViews, waitDays, waitLabel, wdCanEdit, WD_LATE_DAYS } from './wdLogic.ts';
+import { WD_STEPS, WD_STEP_BY_KEY, summarizeWd, wdStepsToDoneBefore, type WdStepRow, type WdStepStatus } from '../../../shared/wdFlow.ts';
+import { defaultOpenStage, stageViews, waitDays, waitLabel, wdCanEdit, WD_LATE_DAYS } from './wdLogic.ts';
 
 interface Props {
   id: number;
@@ -88,9 +88,9 @@ export const MobileWdChecklist: React.FC<Props> = ({ id, user, onBack, onChanged
         delete rest[stepKey];
         return rest;
       }
-      const prev = status === 'In-Progress' ? prevUnmarked(cur, stepKey) : [];
+      const prev = status === 'Cut-off' ? [] : wdStepsToDoneBefore(cur, stepKey);
       let next = cur;
-      if (prev.length && window.confirm(t(`Có ${prev.length} bước đứng trước chưa đánh dấu. Đặt các bước đó là Xong luôn?`))) {
+      if (prev.length) {
         const done = await wdService.saveSteps(id, prev, 'Done');
         next = { ...next, ...Object.fromEntries(done.map((r) => [r.step_key, r])) };
       }
@@ -101,7 +101,9 @@ export const MobileWdChecklist: React.FC<Props> = ({ id, user, onBack, onChanged
   const doneStage = (stageId: number, todo: string[]) => {
     if (!todo.length || !window.confirm(t(`Đánh dấu Xong ${todo.length} bước còn lại của giai đoạn ${stageId}? Bước đã Xong hoặc Cut-off được giữ nguyên.`))) return;
     run(`stage:${stageId}`, async () => {
-      const saved = await wdService.saveSteps(id, todo, 'Done');
+      // Kèm cả bước còn sót của các giai đoạn phía trên.
+      const keys = WD_STEPS.filter((d) => d.stage <= stageId && rows![d.key]?.status !== 'Done' && rows![d.key]?.status !== 'Cut-off').map((d) => d.key);
+      const saved = await wdService.saveSteps(id, keys, 'Done');
       return { ...rows!, ...Object.fromEntries(saved.map((r) => [r.step_key, r])) };
     });
   };

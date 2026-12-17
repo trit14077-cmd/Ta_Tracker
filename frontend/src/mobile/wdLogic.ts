@@ -49,13 +49,6 @@ export function defaultOpenStage(views: StageView[]): number | null {
   return views.find((v) => v.inProgress > 0)?.id ?? views.find((v) => !v.complete)?.id ?? null;
 }
 
-/** Đánh dấu "Đang làm" một bước: các bước đứng trước cùng giai đoạn chưa đánh dấu thì hỏi đặt Done luôn. */
-export function prevUnmarked(rows: Record<string, WdStepRow>, stepKey: string): string[] {
-  const me = WD_STEP_BY_KEY[stepKey];
-  if (!me) return [];
-  return WD_STEPS.filter((d) => d.stage === me.stage && d.ord < me.ord && !rows[d.key]).map((d) => d.key);
-}
-
 /** Số ngày trọn từ ngày bắt đầu (giờ máy) tới hôm nay; không có ngày thì null. */
 export function waitDays(startedAt: string | null | undefined, now: Date): number | null {
   if (!startedAt) return null;

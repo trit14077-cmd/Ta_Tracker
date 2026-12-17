@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, CircleDashed, Loader2, Scissors } from 'lucide-react';
 import { wdService } from '../services/wdService.ts';
 import {
-  WD_STAGES, WD_STEPS, WD_STEP_STATUSES, summarizeWd,
+  WD_STAGES, WD_STEPS, WD_STEP_STATUSES, summarizeWd, wdStepsToDoneBefore,
   type WdStepRow, type WdStepStatus, type WdSummary,
 } from '../../../shared/wdFlow.ts';
 
@@ -77,12 +77,10 @@ export const WdStepsPanel: React.FC<{
         delete rest[stepKey];
         apply(rest);
       } else {
-        // Vướng ở bước này: các bước đứng trước mà chưa đánh dấu thì coi như đã xong (hỏi trước, không đè bước đã có trạng thái).
-        // Chỉ tính trong cùng giai đoạn với bước này.
-        const me = WD_STEPS.find((d) => d.key === stepKey);
-        const prev = status === 'In-Progress' && me ? WD_STEPS.filter((d) => d.stage === me.stage && d.ord < me.ord && !rows[d.key]).map((d) => d.key) : [];
+        // Quy trình đi từ trên xuống: chọn bước nào thì mọi bước phía trên là Done (trừ Cut-off).
+        const prev = status === 'Cut-off' ? [] : wdStepsToDoneBefore(rows, stepKey);
         let next = rows;
-        if (prev.length && window.confirm(`Có ${prev.length} bước đứng trước chưa đánh dấu. Đặt các bước đó là Done luôn?`)) {
+        if (prev.length) {
           const done = await wdService.saveSteps(candidateId, prev, 'Done');
           next = { ...next, ...Object.fromEntries(done.map((r) => [r.step_key, r])) };
         }
@@ -99,7 +97,7 @@ export const WdStepsPanel: React.FC<{
   /** Đánh dấu Done cả giai đoạn: bỏ qua bước đã Done hoặc Cut-off (không xoá, không đè). */
   const doneStage = async (stageId: number, stageName: string) => {
     if (!canEdit || busyKey) return;
-    const keys = WD_STEPS.filter((d) => d.stage === stageId && rows[d.key]?.status !== 'Done' && rows[d.key]?.status !== 'Cut-off').map((d) => d.key);
+    const keys = WD_STEPS.filter((d) => d.stage <= stageId && rows[d.key]?.status !== 'Done' && rows[d.key]?.status !== 'Cut-off').map((d) => d.key);
     if (!keys.length) return;
     if (!window.confirm(`Đánh dấu Done ${keys.length} bước của giai đoạn "${stageName}"? Bước đã Done hoặc Cut-off được giữ nguyên.`)) return;
     setBusyKey(`stage:${stageId}`);

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { INITIAL_DROPDOWN_LISTS } from '../../shared/seedData.ts';
-import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, summarizeWd, type WdStepRow } from '../../shared/wdFlow.ts';
+import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, summarizeWd, wdStepsToDoneBefore, type WdStepRow } from '../../shared/wdFlow.ts';
 
 const SQL = readFileSync(new URL('../../supabase/migrations/0051_wd_steps.sql', import.meta.url), 'utf8');
 const ORDER_SQL = readFileSync(new URL('../../supabase/migrations/0097_wd_step_order.sql', import.meta.url), 'utf8');
@@ -75,5 +75,17 @@ describe('summarizeWd', () => {
     expect(summarizeWd(rows).status).toBe('Done');
     rows[4] = row('probation', 'In-Progress', 'Manager B');
     expect(summarizeWd(rows)).toMatchObject({ status: 'In-Progress', pending_at: 'Manager B' });
+  });
+});
+
+describe('wdStepsToDoneBefore', () => {
+  const k = WD_STEPS.map((d) => d.key);
+  it('mọi bước phía trên, qua cả giai đoạn; In-Progress thành Done, Done và Cut-off giữ nguyên', () => {
+    const rows = { [k[0]]: { status: 'Done' }, [k[2]]: { status: 'Cut-off' }, [k[3]]: { status: 'In-Progress' } };
+    expect(wdStepsToDoneBefore(rows, k[10])).toEqual([k[1], ...k.slice(3, 10)]);
+  });
+  it('bước đầu tiên hoặc bước lạ thì không có gì', () => {
+    expect(wdStepsToDoneBefore({}, k[0])).toEqual([]);
+    expect(wdStepsToDoneBefore({}, 'khong_co')).toEqual([]);
   });
 });

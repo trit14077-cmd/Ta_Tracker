@@ -66,6 +66,12 @@ export function parseWd(values: unknown[][]) {
         if (!before && s.key !== key && (status === 'In-Progress' || !s.core)) continue;
         steps.push({ key: s.key, status: before ? 'Done' : status, pending: status === 'In-Progress' && s.key === key ? pending : '', note: '' });
       }
+      // Done mà Sheet không ghi rõ bước: các bước nằm giữa, phía trên bước Done cuối cùng cũng là Done.
+      if (status === 'Done' && steps.length) {
+        const last = Math.max(...steps.map((x) => WD_STEPS.find((s) => s.key === x.key)!.ord));
+        const have = new Map(steps.map((x) => [x.key, x]));
+        steps.splice(0, steps.length, ...WD_STEPS.filter((s) => s.ord <= last).map((s) => have.get(s.key) ?? { key: s.key, status: 'Done', pending: '', note: '' }));
+      }
       // Đang làm mà không biết bước nào: chỉ điền ô tổng, không tick.
       if (!steps.length) { put('wd_status', status); put('pending_at', pending); }
     }

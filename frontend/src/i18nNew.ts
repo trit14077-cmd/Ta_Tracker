@@ -2259,7 +2259,6 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^Hồ sơ còn bước WD đang làm · (\d+)$/, (_, n) => `Records with a WD step in progress · ${n}`],
   [/^Tất cả · (\d+)$/, (_, n) => `All · ${n}`],
   [/^Chờ trên 3 ngày · (\d+)$/, (_, n) => `Waiting over 3 days · ${n}`],
-  [/^Có (\d+) bước đứng trước chưa đánh dấu\. Đặt các bước đó là Xong luôn\?$/, (_, n) => `${n} earlier steps are not marked. Mark them Done too?`],
   [/^Đánh dấu Xong (\d+) bước còn lại của giai đoạn (\d+)\? Bước đã Xong hoặc Cut-off được giữ nguyên\.$/,
     (_, n, st) => `Mark the remaining ${n} steps of stage ${st} Done? Steps already Done or Cut-off stay as they are.`],
   // Task 37 (phần 5)

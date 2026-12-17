@@ -142,3 +142,10 @@ export function summarizeWd(rows: readonly Pick<WdStepRow, 'step_key' | 'status'
   const allCut = known.every((r) => r.status === 'Cut-off');
   return { status: allCut ? 'Cut-off' : 'Done', process: last.process, step: last.step, pending_at: '', stage: last.stage, ...base };
 }
+
+/** Các bước đứng trước `stepKey` cần chuyển Done khi chọn bước đó: chưa đánh dấu hoặc đang In-Progress. Cut-off giữ nguyên. */
+export function wdStepsToDoneBefore(rows: Readonly<Record<string, { status: string } | undefined>>, stepKey: string): string[] {
+  const me = WD_STEPS.find((d) => d.key === stepKey);
+  if (!me) return [];
+  return WD_STEPS.filter((d) => d.ord < me.ord && (!rows[d.key] || rows[d.key]?.status === 'In-Progress')).map((d) => d.key);
+}
