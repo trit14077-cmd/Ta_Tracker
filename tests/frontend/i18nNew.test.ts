@@ -68,8 +68,8 @@ describe('mẫu câu có giá trị chen vào', () => {
       'Downloading a CV is not available in the new system yet (planned in M7-1). Until then, please use the old system for this.'],
     ['Mã ứng viên "TA10001" đã tồn tại (không ghi đè).', 'Candidate code "TA10001" already exists (not overwritten).'],
     ['Mật khẩu mới phải có ít nhất 8 ký tự.', 'The new password must have at least 8 characters.'],
-    ['Đã chuyển Nguyễn A từ R1 sang LU / SU và đã lưu. Mở hồ sơ để nhập ngày, giờ, lý do nếu cần.',
-      'Moved Nguyễn A from R1 to LU / SU and saved. Open the profile to enter the date, time or reason if needed.'],
+    ['Đã chuyển Nguyễn A từ R1 sang Đạt R1 và đã lưu. Mở hồ sơ để nhập ngày, giờ, lý do nếu cần.',
+      'Moved Nguyễn A from R1 to Passed R1 and saved. Open the profile to enter the date, time or reason if needed.'],
     ['  Đang lưu…  ', '  Saving…  '],
   ])('%s', (vi, en) => {
     expect(translateAll(vi)).toBe(en);

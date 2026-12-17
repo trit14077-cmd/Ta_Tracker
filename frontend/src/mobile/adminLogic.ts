@@ -14,7 +14,7 @@ export interface FunnelCell {
   label: string;
   value: number;
 }
-const LABELS: [FunnelCell['key'], string][] = [['lead', 'Lead'], ['r1', 'R1'], ['su', 'SU'], ['lu', 'LU'], ['r2', 'R2'], ['ob', 'OB']];
+const LABELS: [FunnelCell['key'], string][] = [['lead', 'Lead'], ['r1', 'R1'], ['su', 'Đạt R1'], ['lu', 'LU'], ['r2', 'R2'], ['ob', 'OB']];
 
 /** "Hiện tại": hồ sơ đang nằm ở từng bước (cùng số với 6 thẻ trên bảng ứng viên / Kanban bản máy tính). */
 export function funnelFromBoard(counts: Record<string, { total: number }>, subs: Record<string, number>): FunnelCell[] {

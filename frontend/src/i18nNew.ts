@@ -112,8 +112,9 @@ export const NEW_EN: Record<string, string> = {
   // ---- Chuyển bước ngay trong hộp chi tiết ứng viên (CandidateDetailModal, thay cho kéo thả trên điện thoại)
   'Chuyển bước:': 'Move to stage:',
   '-- Chọn ô đích --': '-- Choose target stage --',
-  'SU (đạt R1)': 'SU (passed R1)',
-  'LU (hẹn phỏng vấn R2)': 'LU (R2 interview scheduled)',
+  'Đạt R1 (chưa hẹn R2)': 'Passed R1 (R2 not scheduled)',
+  'LU (đã hẹn R2)': 'LU (R2 scheduled)',
+  'Kéo thả vào thẻ R1 / Đạt R1 / LU / OB ở trên để chuyển bước. Nhấp đúp để xem toàn bộ thông tin': 'Drag onto the R1 / Passed R1 / LU / OB card above to move the step. Double-click to see all details',
   'Chuyển': 'Move',
   'Đang chuyển...': 'Moving...',
   // ---- Brief ứng viên gửi Hiring Manager (CandidateBriefModal, task #13)
@@ -2286,7 +2287,7 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^(.+) chưa có trong hệ thống mới \(làm ở (.+)\)\. Trong thời gian chuyển đổi, vui lòng dùng hệ thống cũ cho việc này\.$/,
     (_, w, p) => `${noun(w)} is not available in the new system yet (planned in ${p}). Until then, please use the old system for this.`],
   [/^Đã chuyển (.+) từ (.+) sang (.+) và đã lưu\. Mở hồ sơ để nhập ngày, giờ, lý do nếu cần\.$/,
-    (_, n, a, b) => `Moved ${n} from ${a} to ${b} and saved. Open the profile to enter the date, time or reason if needed.`],
+    (_, n, a, b) => `Moved ${n} from ${a === 'Đạt R1' ? 'Passed R1' : a} to ${b === 'Đạt R1' ? 'Passed R1' : b} and saved. Open the profile to enter the date, time or reason if needed.`],
   [/^Mã ứng viên "(.*)" đã tồn tại \(không ghi đè\)\.$/, (_, c) => `Candidate code "${c}" already exists (not overwritten).`],
   [/^Mã ứng viên "(.*)" đã tồn tại trên hệ thống\.$/, (_, c) => `Candidate code "${c}" already exists in the system.`],
   [/^Mã PIC "(.*)" không có trong danh mục PIC\.$/, (_, c) => `PIC code "${c}" is not in the PIC list.`],

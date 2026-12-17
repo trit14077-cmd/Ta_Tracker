@@ -9,7 +9,7 @@ describe('phễu Số tổng', () => {
       { lead: { total: 123 }, r1: { total: 4297 }, ob: { total: 1585 } },
       { su: 500, lu: 273, r2_passed: 2000, r2_failed: 600, r2_canceled: 42 },
     );
-    expect(f.map((c) => [c.label, c.value])).toEqual([['Lead', 123], ['R1', 4297], ['SU', 500], ['LU', 273], ['R2', 2642], ['OB', 1585]]);
+    expect(f.map((c) => [c.label, c.value])).toEqual([['Lead', 123], ['R1', 4297], ['Đạt R1', 500], ['LU', 273], ['R2', 2642], ['OB', 1585]]);
     expect(funnelFromBoard({}, {}).every((c) => c.value === 0)).toBe(true);
   });
   it('Tháng này / Quý: số phát sinh trong kỳ', () => {

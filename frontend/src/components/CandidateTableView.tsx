@@ -116,7 +116,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     rehireService.flags(ids).then((f) => { if (live) setRehireFlags(f); }, () => undefined);
     return () => { live = false; };
   }, [items]);
-  // KPI cards (Lead, R1, SU, LU, R2, OB) above the list; rows are dragged onto them (Google version only).
+  // KPI cards (Lead, R1, Đạt R1, LU, R2, OB) above the list; rows are dragged onto them (Google version only).
   const kpiEnabled = candidateService.supportsAttachments();
   const dragRef = useRef<DraggedCandidate | null>(null);
   const [kpiKey, setKpiKey] = useState(0);
@@ -1195,7 +1195,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         setDetailError('');
                         setDetailRow(row);
                       }}
-                      title={canDrag ? 'Kéo thả vào thẻ R1 / SU / LU / OB ở trên để chuyển bước. Nhấp đúp để xem toàn bộ thông tin' : 'Nhấp đúp để xem toàn bộ thông tin'}
+                      title={canDrag ? 'Kéo thả vào thẻ R1 / Đạt R1 / LU / OB ở trên để chuyển bước. Nhấp đúp để xem toàn bộ thông tin' : 'Nhấp đúp để xem toàn bộ thông tin'}
                       className={`group h-11 transition-colors cursor-pointer ${row.is_archived ? 'bg-slate-100/70 text-slate-500' : 'hover:bg-slate-50'
                         }`}
                     >

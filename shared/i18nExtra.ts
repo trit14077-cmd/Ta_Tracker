@@ -514,7 +514,7 @@ export const EXTRA: Record<string, string> = {
   'Offer còn thiếu giấy tờ': 'Offers missing documents',
   'Thực tế = số OB Joined có ngày OB trong kỳ.': 'Actual = OB Joined with the OB date in the period.',
   // ---- pipeline board and locks
-  'Bảng quy trình: Lead, R1, LU/SU, R2, OB': 'Pipeline board: Lead, R1, LU/SU, R2, OB',
+  'Bảng quy trình: Lead, R1, Đạt R1, R2, OB': 'Pipeline board: Lead, R1, Passed R1, R2, OB',
   'Tất cả TA': 'All TAs',
   'Tìm mã, họ tên hoặc SĐT': 'Search code, name or phone',
   'Tải lại': 'Reload',
