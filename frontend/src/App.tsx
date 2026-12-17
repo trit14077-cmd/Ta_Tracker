@@ -767,9 +767,9 @@ export default function App() {
           ) : activeTab === 'follow_wd' ? (
             <FollowWdView user={user} dropdowns={dropdowns} />
           ) : activeTab === 'seat_codes' ? (
-            <SeatRequestsView user={user} />
+            <SeatRequestsView user={user} dropdowns={dropdowns} />
           ) : activeTab === 'cnb_ob' ? (
-            <CnbObView user={user} onOpenCandidate={openCandidateById} />
+            <CnbObView user={user} dropdowns={dropdowns} onOpenCandidate={openCandidateById} />
           ) : activeTab === 'bonus' ? (
             <BonusView user={user} onOpenCandidate={openCandidateById} />
           ) : activeTab === 'interview_flow' ? (
@@ -783,7 +783,7 @@ export default function App() {
           ) : activeTab === 'ctv' ? (
             <CtvView user={user} />
           ) : activeTab === 'ffm' ? (
-            <FfmView user={user} />
+            <FfmView user={user} dropdowns={dropdowns} />
           ) : activeTab === 'dc_hub' && user.role === 'admin' ? (
             <DcHubView />
           ) : activeTab === 'guide' ? (
