@@ -22,7 +22,7 @@ import { requiredDocuments, visibleDocumentKeys } from '../../../shared/document
 import { boardPosition, BOARD_COLS, type BoardCol } from '../../../shared/pipelineRules.ts';
 
 /** Tên ô đích khi chuyển bước (khớp tên các thẻ trên thanh KPI). */
-const MOVE_LABEL: Partial<Record<BoardCol, string>> = { r1: 'R1 (Screening)', lusu: 'SU (đạt R1)', r2: 'LU (hẹn phỏng vấn R2)', ob: 'OB (Onboard)' };
+const MOVE_LABEL: Partial<Record<BoardCol, string>> = { r1: 'R1 (Screening)', lusu: 'Đạt R1 (chưa hẹn R2)', r2: 'LU (đã hẹn R2)', ob: 'OB (Onboard)' };
 
 const STATUS_KEYS = new Set(['r1_status', 'r2_status', 'ob_status', 'emp_status']);
 

@@ -184,10 +184,10 @@
           "Bấm “Chuyển”.",
           "Bấm “Sửa” để nhập ngày, giờ nếu cần."
         ] },
-        { "type": "p", "text": "Các ô đích: R1 (Screening), SU (đạt R1), LU (hẹn phỏng vấn R2), OB (Onboard)." },
+        { "type": "p", "text": "Các ô đích: R1 (Screening), Đạt R1 (chưa hẹn R2), LU (đã hẹn R2), OB (Onboard)." },
         { "type": "note", "text": "Chỉ chuyển tiến lên, không chuyển lùi. Khung “Chuyển bước” không hiện nếu hồ sơ đã rớt một vòng, đã lưu trữ, hoặc không thuộc quyền của bạn." },
         { "type": "h2", "text": "Chuyển bằng Kanban" },
-        { "type": "p", "text": "Ở dạng xem Kanban của tab Ứng viên, kéo thẻ sang ô phía sau để chuyển vòng. Ở dạng Bảng, kéo dòng ứng viên thả vào thẻ R1 / SU / LU / OB ở đầu trang." }
+        { "type": "p", "text": "Ở dạng xem Kanban của tab Ứng viên, kéo thẻ sang ô phía sau để chuyển vòng. Ở dạng Bảng, kéo dòng ứng viên thả vào thẻ R1 / Đạt R1 / LU / OB ở đầu trang." }
       ]
     },
     {

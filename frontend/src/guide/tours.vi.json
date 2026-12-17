@@ -188,7 +188,7 @@
         {
           "target": "detail-move",
           "title": "Chọn ô đích rồi bấm Chuyển",
-          "body": "Chỉ chuyển tiến lên: R1 (Screening), SU (đạt R1), LU (hẹn phỏng vấn R2), OB (Onboard). Khung này ẩn nếu hồ sơ không thuộc quyền của bạn, đã rớt một vòng, hoặc đã lưu trữ.",
+          "body": "Chỉ chuyển tiến lên: R1 (Screening), Đạt R1 (chưa hẹn R2), LU (đã hẹn R2), OB (Onboard). Khung này ẩn nếu hồ sơ không thuộc quyền của bạn, đã rớt một vòng, hoặc đã lưu trữ.",
           "needs": "Không thấy khung “Chuyển bước”: hồ sơ này có thể không thuộc quyền của bạn hoặc đã rớt một vòng.",
           "place": "bottom"
         },

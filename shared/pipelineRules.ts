@@ -20,7 +20,7 @@ export type FailStage = 'r1' | 'r2' | 'ob';
 export const BOARD_COLS: { key: BoardCol; label: string; sub: string }[] = [
   { key: 'lead', label: 'Lead', sub: 'Chưa có kết quả R1' },
   { key: 'r1', label: 'R1', sub: 'Đang ở vòng 1' },
-  { key: 'lusu', label: 'LU / SU', sub: 'Đạt R1, hẹn / đến phỏng vấn R2' },
+  { key: 'lusu', label: 'Đạt R1', sub: 'Đạt R1, chưa có kết quả R2' },
   { key: 'r2', label: 'R2', sub: 'Đang ở vòng 2' },
   { key: 'ob', label: 'OB', sub: 'Onboard' },
 ];
@@ -73,7 +73,7 @@ export type BoardSub = 'lead_new' | 'r1_wait' | 'su' | 'lu' | 'r2_passed' | 'r2_
 export const BOARD_SUBS: { key: BoardSub; col: BoardCol; label: string; hint: string }[] = [
   { key: 'lead_new', col: 'lead', label: 'Chưa Screening', hint: 'Chưa có ngày và trạng thái R1' },
   { key: 'r1_wait', col: 'r1', label: 'Đã Screening, chưa có KQ', hint: 'R1_STT Pending, KIV hoặc Không liên lạc được (chưa Passed / Failed)' },
-  { key: 'su', col: 'lusu', label: 'SU: chưa lên lịch', hint: 'Đạt R1, chưa có lịch R2' },
+  { key: 'su', col: 'lusu', label: 'Đạt R1: chưa lên lịch', hint: 'Đạt R1, chưa có lịch R2' },
   { key: 'lu', col: 'r2', label: 'LU: đã lên lịch, chưa có KQ', hint: 'Đã có lịch R2, R2_STT Pending, KIV hoặc Không liên lạc được' },
   { key: 'r2_passed', col: 'r2', label: 'Passed', hint: 'R2_STT = Passed (chưa sang Onboard)' },
   { key: 'r2_failed', col: 'r2', label: 'Failed', hint: 'R2_STT = Failed' },

@@ -18,7 +18,7 @@ export interface DraggedCandidate {
 }
 
 /**
- * The six KPI cards. SU and LU are two small cards side by side (they share the place of the old "LU / SU" card).
+ * The six KPI cards. "Đạt R1" (key su) and LU are two small cards side by side (they share the place of the old "LU / SU" card).
  */
 type TileKey = 'lead' | 'r1' | 'su' | 'lu' | 'r2' | 'ob';
 interface Tile {
@@ -33,12 +33,12 @@ interface Tile {
 const TILES: Tile[] = [
   { key: 'lead', label: 'Lead', hint: 'Chưa Screening', cls: 'bg-slate-300', filter: { box: 'lead' }, drop: 'lead' },
   { key: 'r1', label: 'R1', hint: 'Đang ở vòng 1 (Screening)', cls: 'bg-sky-300', filter: { box: 'r1' }, drop: 'r1' },
-  { key: 'su', label: 'SU', hint: 'Đạt R1, chưa lên lịch R2', cls: 'bg-blue-300', filter: { sub: 'su' }, drop: 'lusu' },
+  { key: 'su', label: 'Đạt R1', hint: 'Đạt R1, chưa lên lịch R2', cls: 'bg-blue-300', filter: { sub: 'su' }, drop: 'lusu' },
   { key: 'lu', label: 'LU', hint: 'Đã lên lịch R2, chưa có KQ', cls: 'bg-indigo-300', filter: { sub: 'lu' }, drop: 'r2' },
   { key: 'r2', label: 'R2', hint: 'Đã có kết quả vòng 2', cls: 'bg-violet-300', filter: { sub: R2_RESULTS }, drop: null },
   { key: 'ob', label: 'OB', hint: 'Onboard', cls: 'bg-emerald-300', filter: { box: 'ob' }, drop: 'ob' },
 ];
-const TILE_OF_DROP: Record<string, string> = { lead: 'Lead', r1: 'R1', lusu: 'SU', r2: 'LU', ob: 'OB' };
+const TILE_OF_DROP: Record<string, string> = { lead: 'Lead', r1: 'R1', lusu: 'Đạt R1', r2: 'LU', ob: 'OB' };
 /** Small clickable lines under a card (sub-indicators that are only a part of the card). */
 const LINES: Partial<Record<TileKey, string[]>> = { r1: ['r1_wait'], ob: ['ob_wait'] };
 const R2_TILES = ['r2_passed', 'r2_failed', 'r2_canceled'];
@@ -228,7 +228,7 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
   const filterLabel = activeSub || activeBox ? kpiFilterLabel(activeBox, activeSub) : '';
   const grid = (
     <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_1fr_1.4fr_1fr] gap-2 items-stretch">
-      {(['lead', 'r1', 'lu', 'su', 'r2', 'ob'] as TileKey[]).map((k) => card(tile(k)))}
+      {(['lead', 'r1', 'su', 'lu', 'r2', 'ob'] as TileKey[]).map((k) => card(tile(k)))}
     </div>
   );
 
