@@ -10,6 +10,7 @@ import { ffmService } from '../services/ffmService.ts';
 import { INTERN_WEIGHT, TA_WEIGHT, previousWeek, splitTargets, totalNeeds } from '../../../shared/targetSplit.ts';
 
 import { BTN, SEG, segBtn } from './ui.tsx';
+import { TaSplitPanel } from './TaSplitPanel.tsx';
 const TYPES: { key: string; label: string }[] = [
   { key: 'day', label: 'Ngày' },
   { key: 'week', label: 'Tuần' },
@@ -32,6 +33,7 @@ const fmt = (iso: string) => iso.split('-').reverse().join('/');
  * in the period. Admin sets the targets; a TA sees the overall ones and their own.
  */
 export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataResponse }> = ({ user, dropdowns }) => {
+  const [mode, setMode] = useState<'person' | 'split'>('person');
   const [type, setType] = useState('month');
   const [key, setKey] = useState(currentKey('month'));
   const [rows, setRows] = useState<TargetRow[]>([]);
@@ -115,8 +117,17 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   const positions = (dropdowns.lists['position'] || []).filter((o) => o.active).map((o) => o.value);
   const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
 
+  const modeSwitch = (
+    <div className={`${SEG} w-fit`}>
+      <button type="button" onClick={() => setMode('person')} className={segBtn(mode === 'person')}>Theo người</button>
+      <button type="button" onClick={() => setMode('split')} className={segBtn(mode === 'split')}>Theo kho, vị trí</button>
+    </div>
+  );
+  if (mode === 'split') return <div className="space-y-4">{modeSwitch}<TaSplitPanel user={user} dropdowns={dropdowns} /></div>;
+
   return (
     <div className="space-y-4">
+      {modeSwitch}
       <div data-tour="tgt-period" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
         <div className={SEG}>
           {TYPES.map((t) => (
