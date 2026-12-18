@@ -149,3 +149,74 @@ export function wdStepsToDoneBefore(rows: Readonly<Record<string, { status: stri
   if (!me) return [];
   return WD_STEPS.filter((d) => d.ord < me.ord && (!rows[d.key] || rows[d.key]?.status === 'In-Progress')).map((d) => d.key);
 }
+
+// Tên bước TA gõ bên Sheet mà không trùng chữ với checklist.
+const STEP_ALIAS: Record<string, string> = {
+  'Hợp đồng của nhân viên': 'contract',
+  'Sửa dữ liệu bổ sung: Employee Contract Data': 'contract',
+};
+
+/** Khoá checklist của một bước theo tên ghi trong bảng; null = checklist không có bước này. */
+export function wdStepKey(process: string, step: string): string | null {
+  const same = WD_STEPS.filter((d) => d.step === step);
+  return (same.find((d) => d.process === process) ?? same[0])?.key ?? STEP_ALIAS[step] ?? null;
+}
+
+export type WdAutoKey = 'wd_status' | 'wd_process' | 'wd_step' | 'pending_at';
+
+export interface WdTableEdit {
+  done: string[];
+  cutOff: string[];
+  one: { key: string; status: WdStepStatus; pending_at?: string } | null;
+  clear: string[];
+  /** Ô ghi thẳng vào hồ sơ, sau khi đã lưu checklist. */
+  patch: Record<string, string>;
+}
+
+/** Chọn một trong 4 ô tóm tắt ở bảng Follow WD (hồ sơ đã có checklist) thì phải ghi gì. `shown` là 3 ô đang hiện. */
+export function planWdTableEdit(
+  rows: readonly WdStepRow[],
+  shown: { status: string; process: string; step: string },
+  field: WdAutoKey,
+  value: string,
+): WdTableEdit {
+  const plan: WdTableEdit = { done: [], cutOff: [], one: null, clear: [], patch: {} };
+  const by = new Map(rows.map((r) => [r.step_key, r]));
+  const map = Object.fromEntries(by);
+  const sum = summarizeWd(rows);
+  const curKey = wdStepKey(shown.process, shown.step) ?? wdStepKey(sum.process, sum.step);
+  const cur = WD_STEPS.find((d) => d.key === curKey);
+
+  if (field === 'wd_step') {
+    const target = WD_STEPS.find((d) => d.key === wdStepKey(shown.process, value));
+    if (!target) return { ...plan, patch: { wd_step: value } };
+    plan.done = wdStepsToDoneBefore(map, target.key);
+    plan.one = { key: target.key, status: 'In-Progress' };
+    // Chọn lùi lại (sửa bấm nhầm): bỏ dấu đang làm của bước vừa bị thay, trừ khi bước đó có ghi chú.
+    const old = cur && by.get(cur.key);
+    if (cur && cur.ord > target.ord && old?.status === 'In-Progress' && !old.note) plan.clear = [cur.key];
+    return plan;
+  }
+  if (field === 'wd_process' || !cur) return { ...plan, patch: { [field]: value } };
+
+  if (field === 'pending_at') {
+    const st = by.get(cur.key)?.status;
+    if (shown.status !== 'In-Progress' || (st && st !== 'In-Progress')) return { ...plan, patch: { pending_at: value } };
+    plan.one = { key: cur.key, status: 'In-Progress', pending_at: value };
+  } else if (value === 'In-Progress') {
+    plan.done = wdStepsToDoneBefore(map, cur.key);
+    plan.one = { key: cur.key, status: 'In-Progress' };
+  } else if (value === 'Done') {
+    plan.done = WD_STEPS.filter((d) => {
+      const st = by.get(d.key)?.status;
+      if (d.key === cur.key) return true;
+      return (d.ord < cur.ord || d.core || st === 'In-Progress') && st !== 'Done' && st !== 'Cut-off';
+    }).map((d) => d.key);
+  } else if (value === 'Cut-off') {
+    plan.cutOff = rows.filter((r) => r.status === 'In-Progress').map((r) => r.step_key);
+    if (!plan.cutOff.length && by.get(cur.key)?.status !== 'Done') plan.cutOff = [cur.key];
+    // Checklist chỉ tự ra Cut-off khi mọi bước đều Cut-off, nên ghi thêm ô tổng cho đúng như đã chọn.
+    plan.patch = { wd_status: 'Cut-off', wd_process: shown.process, wd_step: shown.step, pending_at: '' };
+  }
+  return plan;
+}

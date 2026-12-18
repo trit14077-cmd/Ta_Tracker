@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { INITIAL_DROPDOWN_LISTS } from '../../shared/seedData.ts';
-import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, summarizeWd, wdStepsToDoneBefore, type WdStepRow } from '../../shared/wdFlow.ts';
+import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, planWdTableEdit, summarizeWd, wdStepsToDoneBefore, type WdAutoKey, type WdStepRow, type WdTableEdit } from '../../shared/wdFlow.ts';
 
 const SQL = readFileSync(new URL('../../supabase/migrations/0051_wd_steps.sql', import.meta.url), 'utf8');
 const ORDER_SQL = readFileSync(new URL('../../supabase/migrations/0097_wd_step_order.sql', import.meta.url), 'utf8');
@@ -87,5 +87,63 @@ describe('wdStepsToDoneBefore', () => {
   it('bước đầu tiên hoặc bước lạ thì không có gì', () => {
     expect(wdStepsToDoneBefore({}, k[0])).toEqual([]);
     expect(wdStepsToDoneBefore({}, 'khong_co')).toEqual([]);
+  });
+});
+
+describe('planWdTableEdit – chọn thẳng ở bảng Follow WD', () => {
+  const row = (step_key: string, status: WdStepRow['status'], note = ''): WdStepRow => ({ step_key, status, pending_at: '', note });
+  const apply = (rows: WdStepRow[], p: WdTableEdit): WdStepRow[] => {
+    const by = new Map(rows.map((r) => [r.step_key, r]));
+    const put = (k: string, patch: Partial<WdStepRow>) => by.set(k, { ...(by.get(k) ?? row(k, 'Done')), ...patch });
+    p.done.forEach((k) => put(k, { status: 'Done' }));
+    p.cutOff.forEach((k) => put(k, { status: 'Cut-off' }));
+    if (p.one) put(p.one.key, { status: p.one.status, ...(p.one.pending_at === undefined ? {} : { pending_at: p.one.pending_at }) });
+    p.clear.forEach((k) => by.delete(k));
+    return [...by.values()];
+  };
+  const shown = (rows: WdStepRow[]) => { const s = summarizeWd(rows); return { status: s.status, process: s.process, step: s.step }; };
+  const edit = (rows: WdStepRow[], field: WdAutoKey, value: string) => apply(rows, planWdTableEdit(rows, shown(rows), field, value));
+  const stepName = (key: string) => WD_STEPS.find((d) => d.key === key)!.step;
+  const at = (key: string) => edit([row('hire', 'In-Progress')], 'wd_step', stepName(key));
+
+  it('chọn Bước: bước đó đang làm, mọi bước trên Done; chọn lùi thì bỏ bước vừa thay', () => {
+    const rows = at('comp_head');
+    expect(shown(rows)).toMatchObject({ status: 'In-Progress', step: stepName('comp_head') });
+    expect(rows.filter((r) => r.status === 'Done')).toHaveLength(10);
+    const back = edit(rows, 'wd_step', stepName('contract'));
+    expect(shown(back).step).toBe(stepName('contract'));
+    const earlier = edit(back, 'wd_step', stepName('comp_review'));
+    expect(shown(earlier).step).toBe(stepName('comp_review'));
+    expect(earlier.some((r) => r.step_key === 'contract')).toBe(false);
+  });
+
+  it('chọn Bước không đè bước đã Done hoặc Cut-off phía trên', () => {
+    const p = planWdTableEdit([row('hire', 'Done'), row('wd_account', 'Cut-off')], { status: 'In-Progress', process: '', step: '' }, 'wd_step', stepName('id_doc'));
+    expect(p.done).toEqual(['personal_info', 'personal_info_review']);
+  });
+
+  it('bước checklist không có thì chỉ ghi vào hồ sơ', () => {
+    const p = planWdTableEdit([row('hire', 'In-Progress')], { status: 'In-Progress', process: '', step: '' }, 'wd_step', 'Sửa hộ chiếu và thị thực');
+    expect(p).toMatchObject({ done: [], one: null, patch: { wd_step: 'Sửa hộ chiếu và thị thực' } });
+  });
+
+  it('WD Status Done rồi mở lại In-Progress', () => {
+    const done = edit(at('comp_head'), 'wd_status', 'Done');
+    expect(summarizeWd(done)).toMatchObject({ status: 'Done', inProgress: 0 });
+    expect(summarizeWd(edit(done, 'wd_status', 'In-Progress')).status).toBe('In-Progress');
+  });
+
+  it('Cut-off giữ các bước đã Done và ghi ô tổng', () => {
+    const rows = at('comp_head');
+    const p = planWdTableEdit(rows, shown(rows), 'wd_status', 'Cut-off');
+    expect(p.cutOff).toEqual(['comp_head']);
+    expect(p.patch).toMatchObject({ wd_status: 'Cut-off', wd_step: stepName('comp_head') });
+  });
+
+  it('Pending Ai? ghi vào bước đang làm; hồ sơ đã Done thì ghi vào hồ sơ', () => {
+    const rows = at('comp_head');
+    expect(summarizeWd(edit(rows, 'pending_at', 'Chị A')).pending_at).toBe('Chị A');
+    const done = edit(rows, 'wd_status', 'Done');
+    expect(planWdTableEdit(done, shown(done), 'pending_at', 'Chị A')).toMatchObject({ one: null, patch: { pending_at: 'Chị A' } });
   });
 });
