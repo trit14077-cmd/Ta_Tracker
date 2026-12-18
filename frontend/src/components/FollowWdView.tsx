@@ -8,7 +8,6 @@ import { canonicalAssignee, currentPayPeriod, inPayPeriod, payPeriodLabel, payPe
 import { wdService, type WdOpenStep, type WdProgress } from '../services/wdService.ts';
 import { FollowWdDashboard } from './FollowWdDashboard.tsx';
 import { WdStepsPanel } from './WdStepsPanel.tsx';
-import { ToneChip, type Tone } from './StatusChip.tsx';
 import {
   candidateService as dataService,
   ApiError,
@@ -41,19 +40,13 @@ function todayNum(): number {
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 }
 
+// Màu ô WD Status như tab Follow WD bên Sheet.
 const STATUS_PILL: Record<string, string> = {
-  'In-Progress': 'bg-sky-100 text-sky-700',
-  Done: 'bg-emerald-100 text-emerald-700',
-  'Cut-off': 'bg-slate-200 text-slate-600',
-  [NONE]: 'bg-amber-100 text-amber-700',
+  'In-Progress': 'bg-[#BFE1F6] text-[#0A53A8]',
+  Done: 'bg-[#11734B] text-white',
+  'Cut-off': 'bg-[#3D3D3D] text-white',
+  [NONE]: 'bg-[#E8EAED] text-slate-600',
 };
-const STATUS_STRIPE: Record<string, string> = {
-  'In-Progress': 'border-l-sky-400',
-  Done: 'border-l-emerald-500',
-  'Cut-off': 'border-l-slate-400',
-  [NONE]: 'border-l-amber-400',
-};
-
 // Static class names (Tailwind cannot build them from variables).
 const TINT = {
   orange: { top: 'border-t-orange-400', icon: 'bg-orange-100 text-orange-600', head: 'bg-orange-50 text-orange-700', bar: 'bg-orange-400' },
@@ -77,10 +70,6 @@ const Pill: React.FC<{ n: number; tone: 'sky' | 'emerald' | 'slate' }> = ({ n, t
   ) : (
     <span className="text-slate-300">–</span>
   );
-
-// Chỉ xem: dùng chip chung (chấm + chữ). Ô chọn trạng thái (người được sửa) vẫn giữ nền màu STATUS_PILL để dễ bấm.
-const WD_TONE: Record<string, Tone> = { 'In-Progress': 'info', Done: 'ok', 'Cut-off': 'other', [NONE]: 'wait' };
-const StatusChip: React.FC<{ value: string }> = ({ value }) => <ToneChip tone={WD_TONE[value] ?? 'other'}>{value}</ToneChip>;
 
 /** Một việc cần nhắc: hồ sơ nào, đang chờ bước nào, đã chờ mấy ngày (null = chưa có mốc, ví dụ dữ liệu nhập tay cũ). */
 interface RemindItem {
@@ -712,8 +701,8 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     const editable = canEditCell(r, key);
     // Thẻ select không tự xuống dòng: hiện chữ riêng, đặt select trong suốt đè lên để bấm chọn.
     return (
-      <div className={`relative flex min-h-8 items-center rounded-lg border px-1 py-1 leading-tight ${editable ? 'border-slate-200 bg-white focus-within:border-blue-500' : 'border-transparent text-slate-700'}`}>
-      <span aria-hidden className="min-w-0 flex-1 break-words">{cur || '—'}</span>
+      <div className="relative flex min-h-7 items-center rounded-xl border border-transparent bg-[#E8EAED] px-2 py-1 leading-tight focus-within:border-blue-500">
+      <span aria-hidden className="min-w-0 flex-1 break-words">{cur}</span>
       {editable && <span aria-hidden className="shrink-0 text-[8px] text-slate-400">▼</span>}
       <select disabled={!editable} aria-label={cur || '—'} value={cur} onChange={(e) => saveCell(r, key, e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-default">
         <option value="">—</option>
@@ -862,17 +851,15 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                   <td className="px-1 py-2 text-center">
                     {canEditRow(r) && <input type="checkbox" aria-label="Chọn hồ sơ" checked={sel.has(Number(r.id))} onChange={() => toggleOne(Number(r.id))} />}
                   </td>
-                  <td className={`px-1 py-2 border-l-4 ${STATUS_STRIPE[st] || 'border-l-slate-300'} font-mono-tabular font-bold text-blue-700`}>
+                  <td className="px-1 py-2">
                     {s(r, 'emp_id') || <span className="text-slate-500">{s(r, 'candidate_code')}</span>}
                   </td>
-                  <td className="px-1 py-2 font-bold text-slate-900">{s(r, 'full_name')}</td>
+                  <td className="px-1 py-2">{s(r, 'full_name')}</td>
                   <td className="px-1 py-2">{s(r, 'position')}</td>
                   <td className="px-1 py-2">{s(r, 'site')}</td>
                   <td className="px-1 py-2 font-mono-tabular">{s(r, 'ob_date')}</td>
                   <td className="px-1 py-2">
-                    <span className={`inline-flex px-1.5 py-0.5 rounded-full text-[11px] font-bold ${s(r, 'emp_status') === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                      {s(r, 'emp_status') || '—'}
-                    </span>
+                    {s(r, 'emp_status')}
                   </td>
                   <td className="px-1 py-2 font-mono-tabular">{s(r, 'attrition_date')}</td>
                   <td className="px-1 py-2">{s(r, 'pic')}</td>
@@ -891,7 +878,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                         {WD_STATUSES.map((o) => <option key={o}>{o}</option>)}
                       </select>
                     ) : (
-                      <StatusChip value={st} />
+                      <span className={`block rounded-full px-1 py-1 text-center font-bold ${STATUS_PILL[st]}`}>{st}</span>
                     )}
                   </td>
                   <td className="px-0.5 py-1">{cellText(r, 'pending_at', 'Gõ tên người xử lý')}</td>
