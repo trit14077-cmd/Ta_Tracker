@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { isoWeekKey } from '../../../shared/opsRules.ts';
 import { weekNumberOf } from '../../../shared/targetSplit.ts';
 import { STAGES, needsOfWeek, splitWeek, withActuals } from '../../../shared/taSplit.ts';
-import { buildTaReport, type ObExtra, type ReportLine, type TaReport } from '../../../shared/taTargetReport.ts';
+import { actionStatus, buildTaReport, type ObExtra, type ReportLine, type TaReport } from '../../../shared/taTargetReport.ts';
 import { taSplitService, type TaSplitData } from '../services/taSplitService.ts';
 import type { UserProfile } from '../services/authService.ts';
 
@@ -27,6 +27,7 @@ const Cells: React.FC<{ line: ReportLine; extra: boolean; bold?: boolean }> = ({
     {line.plan.map((v, i) => <td key={`p${i}`} className={`${num} ${bold ? '' : 'text-[#63748A]'} ${i === 0 ? 'border-l border-slate-200' : ''}`} data-no-i18n>{Math.round(v)}</td>)}
     {line.actual.map((v, i) => <td key={`a${i}`} className={`${num} font-semibold ${i === 0 ? 'border-l border-slate-200' : ''}`} data-no-i18n>{v}</td>)}
     {extra && line.extra.map((v, i) => <td key={`e${i}`} className={num} data-no-i18n>{v}</td>)}
+    <td className="px-2 py-1.5 whitespace-nowrap border-l border-slate-200">{actionStatus(line)}</td>
   </>
 );
 
@@ -48,6 +49,7 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
             <th colSpan={7} className="bg-[#1E395F] px-3 py-2 text-left">VỊ TRÍ ĐANG TUYỂN</th>
             <th colSpan={STAGES.length} className="bg-[#465469] px-3 py-2 text-center" data-no-i18n>PLAN</th>
             <th colSpan={actualCols} className="bg-[#0E7490] px-3 py-2 text-center" data-no-i18n>ACTUAL</th>
+            <th className="bg-[#1E395F] px-3 py-2 text-left">ĐÁNH GIÁ</th>
           </tr>
           <tr className="bg-[#FDF8C3] font-bold">
             <td colSpan={3} className="px-3 py-1.5" data-no-i18n>TOTAL</td>
@@ -59,6 +61,7 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
             {conversion(total.plan).map((v, i) => <td key={`p${i}`} className={num} data-no-i18n>{v}</td>)}
             {conversion(total.actual).map((v, i) => <td key={`a${i}`} className={num} data-no-i18n>{v}</td>)}
             {extra && <td colSpan={EXTRA.length} />}
+            <td />
           </tr>
           <tr className="bg-white text-[#63748A]">
             <td colSpan={5} className="px-3 py-1">% Đạt plan</td>
@@ -66,6 +69,7 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
             <td colSpan={1 + STAGES.length} />
             {total.actual.map((v, i) => <td key={i} className={`${num} font-bold text-[#0F162A]`} data-no-i18n>{pct(v, total.plan[i])}</td>)}
             {extra && <td colSpan={EXTRA.length} />}
+            <td />
           </tr>
           <tr className="font-semibold">
             {['TA', 'Miền', 'Site', 'Vị trí', 'Status', 'Target', 'GAP'].map((h, i) => (
@@ -73,6 +77,7 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
             ))}
             {STAGES.map((s) => <th key={`p${s}`} className="bg-[#F0F5F8] text-[#465469] px-2 py-1.5 text-right" data-no-i18n>{s}</th>)}
             {[...STAGES, ...(extra ? EXTRA : [])].map((s) => <th key={`a${s}`} className="bg-[#CCFAF0] text-[#0E7490] px-2 py-1.5 text-right" data-no-i18n>{s}</th>)}
+            <th className="bg-[#E1E8EF] text-[#1E395F] px-2 py-1.5 text-left">Trạng thái hành động</th>
           </tr>
         </thead>
         <tbody>
@@ -105,7 +110,7 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
             </React.Fragment>
           ))}
           {!report.groups.length && (
-            <tr><td colSpan={7 + STAGES.length + actualCols} className="px-3 py-8 text-center text-slate-500">Không có dòng nào cho bộ lọc này.</td></tr>
+            <tr><td colSpan={8 + STAGES.length + actualCols} className="px-3 py-8 text-center text-slate-500">Không có dòng nào cho bộ lọc này.</td></tr>
           )}
         </tbody>
       </table>

@@ -6,6 +6,17 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  'ĐÁNH GIÁ': 'ASSESSMENT',
+  'Trạng thái hành động': 'Action status',
+  '✅ Đạt target': '✅ Target met',
+  '➕ Hỗ trợ ngoài target': '➕ Support beyond target',
+  '🔴 Chưa có ứng viên': '🔴 No candidates yet',
+  '🟢 Đúng tiến độ': '🟢 On track',
+  '⚠️ Đẩy sourcing': '⚠️ Push sourcing',
+  '🔻 Xem lại R1': '🔻 Review R1',
+  '🔻 Xem lại LU': '🔻 Review LU',
+  '🔻 Xem lại SU': '🔻 Review SU',
+  '🔻 Xem lại R2': '🔻 Review R2',
   'Báo cáo TA': 'TA report',
   'VỊ TRÍ ĐANG TUYỂN': 'OPEN POSITIONS',
   '% Đạt plan': '% of plan',
