@@ -9,13 +9,13 @@ import { useFitHeight } from './useFitHeight.ts';
 import { taSplitService, type TaSplitData } from '../services/taSplitService.ts';
 import type { UserProfile } from '../services/authService.ts';
 
-const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
-const num = 'px-1 py-1.5 text-right tabular-nums whitespace-nowrap';
+const input = 'h-8 px-2 text-xs border border-[#D5DBE6] rounded-lg bg-white';
+const num = 'px-1 py-0.5 text-right tabular-nums whitespace-nowrap';
 const EXTRA = ['INC', 'ER', 'ATT'];
 // Bảng co vừa bề ngang màn hình (không kéo qua lại): chữ ở 4 cột đầu tự xuống dòng.
 const F1 = 'w-[96px] break-words';
 const F2 = 'whitespace-nowrap';
-const F3 = 'break-words';
+const F3 = 'whitespace-nowrap';
 const F4 = 'break-words border-r-2 !border-r-slate-300';
 const FROZEN = '';
 const HEAD = [F1, F2, F3, F4, '', '', ''];
@@ -50,7 +50,7 @@ const Cells: React.FC<{ line: ReportLine; extra: boolean; bold?: boolean; status
     {line.plan.map((v, i) => <td key={`p${i}`} className={`${num} ${bold ? '' : 'text-[#63748A]'} ${i === 0 ? 'border-l border-slate-200' : ''}`} data-no-i18n>{Math.round(v)}</td>)}
     {line.actual.map((v, i) => <td key={`a${i}`} className={`${num} font-semibold ${i === 0 ? 'border-l border-slate-200' : ''} ${status !== undefined && reached(v, line.plan[i]) ? 'bg-[#DCFBE7] text-[#14803C] !font-bold' : ''}`} data-no-i18n>{v}</td>)}
     {extra && line.extra.map((v, i) => <td key={`e${i}`} className={num} data-no-i18n>{v}</td>)}
-    <td className={`px-1.5 py-1.5 leading-tight border-l border-slate-200 ${actionColor(actionStatus(line))}`}>{actionStatus(line)}</td>
+    <td className={`px-1.5 py-0.5 whitespace-nowrap border-l border-slate-200 ${actionColor(actionStatus(line))}`}>{actionStatus(line)}</td>
   </>
 );
 
@@ -62,7 +62,7 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
     return next;
   });
   const { total } = report;
-  const fit = useFitHeight(28);
+  const fit = useFitHeight(0);
   const actualCols = STAGES.length + (extra ? EXTRA.length : 0);
   const conversion = (values: number[]) => values.map((v, i) => (i === 0 ? '' : pct(v, values[i - 1])));
   return (
@@ -70,14 +70,14 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
       <table className="w-full border-separate border-spacing-0 text-[11px] text-[#0F162A] [&_td]:border-b [&_td]:border-slate-100">
         <thead className="sticky top-0 z-10">
           <tr className="text-white font-semibold">
-            <th colSpan={4} className={`${FROZEN} bg-[#1E395F] px-1.5 py-2 text-left`}>VỊ TRÍ ĐANG TUYỂN</th>
+            <th colSpan={4} className={`${FROZEN} bg-[#1E395F] px-1.5 py-1 text-left`}>VỊ TRÍ ĐANG TUYỂN</th>
             <th colSpan={3} className="bg-[#1E395F]" />
-            <th colSpan={STAGES.length} className="bg-[#465469] px-1.5 py-2 text-center" data-no-i18n>PLAN</th>
-            <th colSpan={actualCols} className="bg-[#0E7490] px-1.5 py-2 text-center" data-no-i18n>ACTUAL</th>
-            <th className="bg-[#1E395F] px-1.5 py-2 text-left">ĐÁNH GIÁ</th>
+            <th colSpan={STAGES.length} className="bg-[#465469] px-1.5 py-1 text-center" data-no-i18n>PLAN</th>
+            <th colSpan={actualCols} className="bg-[#0E7490] px-1.5 py-1 text-center" data-no-i18n>ACTUAL</th>
+            <th className="bg-[#1E395F] px-1.5 py-1 text-left">ĐÁNH GIÁ</th>
           </tr>
           <tr className="bg-[#FDF8C3] font-bold">
-            <td colSpan={4} className={`${FROZEN} bg-[#FDF8C3] px-1.5 py-1.5`}>
+            <td colSpan={4} className={`${FROZEN} bg-[#FDF8C3] px-1.5 py-0.5`}>
               <span data-no-i18n>TOTAL</span> <span className="ml-3">{total.positions} vị trí</span>
             </td>
             <td />
@@ -102,11 +102,11 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
           </tr>
           <tr className="font-semibold">
             {['TA', 'Miền', 'Site', 'Vị trí', 'Status', 'Target', 'GAP'].map((h, i) => (
-              <th key={h} className={`${HEAD[i]} bg-[#E1E8EF] text-[#1E395F] px-1.5 py-1.5 ${i > 4 ? 'text-right' : 'text-left'}`}>{h}</th>
+              <th key={h} className={`${HEAD[i]} bg-[#E1E8EF] text-[#1E395F] px-1.5 py-0.5 ${i > 4 ? 'text-right' : 'text-left'}`}>{h}</th>
             ))}
-            {STAGES.map((s) => <th key={`p${s}`} className="bg-[#F0F5F8] text-[#465469] px-1.5 py-1.5 text-right" data-no-i18n>{s}</th>)}
-            {[...STAGES, ...(extra ? EXTRA : [])].map((s) => <th key={`a${s}`} className="bg-[#CCFAF0] text-[#0E7490] px-1.5 py-1.5 text-right" data-no-i18n>{s}</th>)}
-            <th className="bg-[#E1E8EF] text-[#1E395F] px-1.5 py-1.5 text-left">Trạng thái hành động</th>
+            {STAGES.map((s) => <th key={`p${s}`} className="bg-[#F0F5F8] text-[#465469] px-1.5 py-0.5 text-right" data-no-i18n>{s}</th>)}
+            {[...STAGES, ...(extra ? EXTRA : [])].map((s) => <th key={`a${s}`} className="bg-[#CCFAF0] text-[#0E7490] px-1.5 py-0.5 text-right" data-no-i18n>{s}</th>)}
+            <th className="bg-[#E1E8EF] text-[#1E395F] px-1.5 py-0.5 text-left">Trạng thái hành động</th>
           </tr>
         </thead>
         <tbody>
@@ -116,24 +116,24 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
             return (
             <React.Fragment key={g.name}>
               <tr className={`${tone} ${intern ? 'text-[#6D28D9]' : 'text-[#1E395F]'} font-bold cursor-pointer`} onClick={() => toggle(g.name)}>
-                <td className={`${F1} ${tone} px-1.5 py-1.5 font-semibold break-words`}>
+                <td className={`${F1} ${tone} px-1.5 py-0.5 font-semibold break-words`}>
                   <span className="inline-flex items-center gap-1" data-no-i18n>
                     {closed.has(g.name) ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}{g.name}
                   </span>
                 </td>
-                <td className={`${F2} ${tone} px-1.5 py-1.5`} data-no-i18n>{g.regions.join(', ')}</td>
+                <td className={`${F2} ${tone} px-1.5 py-0.5`} data-no-i18n>{g.regions.join(', ')}</td>
                 <td className={`${F3} ${tone}`} />
-                <td className={`${F4} ${tone} px-1.5 py-1.5`}>{g.rows.length} vị trí</td>
+                <td className={`${F4} ${tone} px-1.5 py-0.5`}>{g.rows.length} vị trí</td>
                 <td />
                 <Cells line={g} extra={extra} />
               </tr>
               {!closed.has(g.name) && g.rows.map((r) => (
                 <tr key={`${r.pic}|${r.site}|${r.position}`} >
                   <td className={`${F1} bg-white`} />
-                  <td className={`${F2} bg-white px-1.5 py-1.5`} data-no-i18n>{r.region}</td>
-                  <td className={`${F3} bg-white px-1.5 py-1.5`} data-no-i18n>{r.site}</td>
-                  <td className={`${F4} bg-white px-1.5 py-1.5`}>{r.position}</td>
-                  <td className={`px-1.5 py-1.5 ${statusColor(r.status)}`} data-no-i18n>{r.status}</td>
+                  <td className={`${F2} bg-white px-1.5 py-0.5`} data-no-i18n>{r.region}</td>
+                  <td className={`${F3} bg-white px-1.5 py-0.5`} data-no-i18n>{r.site}</td>
+                  <td className={`${F4} bg-white px-1.5 py-0.5`}>{r.position}</td>
+                  <td className={`px-1.5 py-0.5 ${statusColor(r.status)}`} data-no-i18n>{r.status}</td>
                   <Cells line={r} extra={extra} status={r.status} />
                 </tr>
               ))}
@@ -149,7 +149,7 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
   );
 };
 
-export const TaTargetReport: React.FC<{ user: UserProfile }> = ({ user }) => {
+export const TaTargetReport: React.FC<{ user: UserProfile; lead?: React.ReactNode }> = ({ user, lead }) => {
   const [key, setKey] = useState(() => isoWeekKey(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)));
   const [data, setData] = useState<TaSplitData | null>(null);
   const [extras, setExtras] = useState<ObExtra[]>([]);
@@ -186,29 +186,25 @@ export const TaTargetReport: React.FC<{ user: UserProfile }> = ({ user }) => {
     </select>
   );
 
+  const note = 'PLAN = Target × tỷ lệ phễu. ACTUAL: Leads theo ngày tạo hồ sơ, R1 là số Passed, LU là số hẹn R2, SU là số đã phỏng vấn R2, R2 là số Passed R2, OB là số Joined.'
+    + (showExtra ? ' INC là đã accept, ER là đã join và còn làm, ATT là đã join rồi nghỉ (theo ngày OB trong tuần).' : '');
+
   return (
-    <div className="space-y-3">
-      <div className="rounded-xl bg-[#1E395F] px-4 py-1.5 flex flex-wrap items-baseline justify-between gap-1">
-        <h2 className="text-sm font-bold text-white" data-no-i18n>TA TARGET REPORT · BY TA &amp; POSITION</h2>
-        <span className="text-xs text-[#CAD4E0]" data-no-i18n>Tuần {week} · {dm(from)} – {dm(to)}/{to.slice(0, 4)}</span>
-      </div>
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-2 flex flex-wrap items-center gap-2">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {lead}
         <input type="week" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={`${input} bg-[#FDF3C6] text-[#92400E] font-semibold`} />
         {select(region, setRegion, 'Tất cả miền', options((r) => r.region))}
         {select(pic, setPic, 'Tất cả TA', options((r) => r.pic))}
         {select(site, setSite, 'Tất cả kho', options((r) => r.site))}
         {select(status, setStatus, 'Tất cả Status', options((r) => r.status))}
-        {data && <span className="ml-auto text-xs text-[#465469]">📌 {report.total.positions} vị trí đang tuyển · Target {report.total.target}</span>}
+        <span className="ml-auto text-xs text-[#465469]" data-no-i18n>{dm(from)} – {dm(to)}/{to.slice(0, 4)}</span>
+        {data && <span className="text-xs text-[#465469]">📌 {report.total.positions} vị trí đang tuyển · Target {report.total.target}</span>}
+        <span className="cursor-help text-slate-400" title={note}>ⓘ</span>
       </div>
       {error && <p className="text-xs text-red-700">{error}</p>}
       {!data && !error && <p className="text-xs text-slate-500">Đang tải…</p>}
       {data && <TaTargetTable report={report} extra={showExtra} />}
-      {data && (
-        <p className="text-[11px] text-slate-500">
-          PLAN = Target × tỷ lệ phễu. ACTUAL: Leads theo ngày tạo hồ sơ, R1 là số Passed, LU là số hẹn R2, SU là số đã phỏng vấn R2, R2 là số Passed R2, OB là số Joined.
-          {showExtra && ' INC là đã accept, ER là đã join và còn làm, ATT là đã join rồi nghỉ (theo ngày OB trong tuần).'}
-        </p>
-      )}
     </div>
   );
 };
