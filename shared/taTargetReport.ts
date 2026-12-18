@@ -24,6 +24,21 @@ const rank = (region: string) => (REGIONS.indexOf(region) + 1 || REGIONS.length 
 const t = (s: string | null | undefined) => (s || '').normalize('NFC').trim();
 const keyOf = (pic: string, site: string, position: string) => `${t(pic)}|${t(site)}|${t(position)}`;
 
+/** Cột W "Trạng thái hành động" của TA_Target. Plan làm tròn như Sheet; khâu yếu nhất là khâu có actual/plan thấp nhất. */
+export function actionStatus(line: Pick<ReportLine, 'plan' | 'actual'>): string {
+  const plan = line.plan.map(Math.round);
+  const { actual } = line;
+  const [planOb, ob] = [plan[5] ?? 0, actual[5] ?? 0];
+  if (planOb > 0 && ob >= planOb) return '✅ Đạt target';
+  if (planOb === 0) return '➕ Hỗ trợ ngoài target';
+  if (!actual[0]) return '🔴 Chưa có ứng viên';
+  const ratios = plan.slice(0, 5).map((p, i) => (p > 0 ? (actual[i] ?? 0) / p : 9));
+  const min = Math.min(...ratios);
+  if (min >= 0.8) return '🟢 Đúng tiến độ';
+  const weakest = ratios.indexOf(min);
+  return weakest === 0 ? '⚠️ Đẩy sourcing' : `🔻 Xem lại ${STAGES[weakest]}`;
+}
+
 function sumLines(lines: readonly ReportLine[]): ReportLine {
   const col = (pick: (l: ReportLine) => number[], n: number) => Array.from({ length: n }, (_, i) => lines.reduce((s, l) => s + (pick(l)[i] ?? 0), 0));
   return {

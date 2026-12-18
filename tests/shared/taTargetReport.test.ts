@@ -1,11 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { buildTaReport } from '../../shared/taTargetReport.ts';
+import { actionStatus, buildTaReport } from '../../shared/taTargetReport.ts';
 import type { SplitRow } from '../../shared/taSplit.ts';
 
 const row = (pic: string, site: string, region: string, target: number, actual: number[]): SplitRow & { actual: number[] } => ({
   pic, site, region, target, actual, position: 'Nhân viên Kho', status: 'Urgent', needs: target, role: 'TA', ta: pic, manual: false,
 });
 const funnel = [8, 5, 3, 2, 1.5, 1];
+
+describe('actionStatus', () => {
+  const plan = [8, 5, 3, 2, 1.5, 1];
+  it.each([
+    [[9, 9, 9, 9, 9, 1], '✅ Đạt target'],
+    [[0, 0, 0, 0, 0, 0], '🔴 Chưa có ứng viên'],
+    [[8, 5, 3, 2, 2, 0], '🟢 Đúng tiến độ'],
+    [[2, 5, 3, 2, 2, 0], '⚠️ Đẩy sourcing'],
+    [[8, 5, 3, 0, 0, 0], '🔻 Xem lại SU'],
+  ])('%j → %s', (actual, want) => expect(actionStatus({ plan, actual })).toBe(want));
+  it('không có target thì là hỗ trợ ngoài target', () => {
+    expect(actionStatus({ plan: [0, 0, 0, 0, 0, 0], actual: [3, 0, 0, 0, 0, 0] })).toBe('➕ Hỗ trợ ngoài target');
+  });
+});
 
 describe('buildTaReport', () => {
   it('gom theo TA, cộng tổng nhóm và tổng chung, GAP không âm', () => {
