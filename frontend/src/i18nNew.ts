@@ -6,6 +6,7 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  'Bấm nút Checklist WD để đánh dấu từng bước Workday. Chọn Bước hoặc WD Status ngay trong bảng thì checklist tự đánh dấu theo.': 'Use the Checklist WD button to tick each Workday step. Picking a Step or WD Status in the table updates the checklist to match.',
   'Mở': 'Open',
   'Admin sửa được mọi hồ sơ, chỉ nên dùng khi cần gấp.': 'Admins can edit every record; use this for urgent fixes only.',
   'PLAN = Target × tỷ lệ phễu. ACTUAL: Leads theo ngày tạo hồ sơ, R1 là số Passed, LU là số hẹn R2, SU là số đã phỏng vấn R2, R2 là số Passed R2, OB là số Joined.': 'PLAN = Target × funnel ratio. ACTUAL: Leads by record creation date, R1 is the number Passed, LU the R2 appointments, SU the R2 interviews done, R2 the number who Passed R2, OB the number Joined.',

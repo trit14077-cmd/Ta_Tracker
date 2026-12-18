@@ -177,7 +177,7 @@
       "Ở “Danh sách”, bấm nút Checklist WD của dòng đó.",
       "Đánh dấu trạng thái từng bước trong cửa sổ mở ra."
      ],
-     "warn": "Khi hồ sơ đã có bước, các ô WD Status, Quy trình, Bước và Pending Ai? tự tính từ checklist, không sửa tay được."
+     "warn": "Chọn Bước hoặc WD Status ngay trong bảng thì checklist tự đánh dấu theo: mọi bước phía trên bước đã chọn được coi là Done."
     },
     {
      "title": "Đặt Done nhiều hồ sơ cùng lúc",

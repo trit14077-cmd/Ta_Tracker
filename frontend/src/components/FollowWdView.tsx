@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { Filter, RefreshCw, Copy, Check, AlertTriangle, Search, Calendar, User, GitBranch, MapPin, Users, Ban, ListChecks, X } from 'lucide-react';
 import { WD_STEP_GROUP_MATCH, WD_STEP_GROUP_OTHER, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
-import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, type WdSummary } from '../../../shared/wdFlow.ts';
+import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, planWdTableEdit, summarizeWd, type WdAutoKey, type WdSummary } from '../../../shared/wdFlow.ts';
 import { canonicalAssignee, currentPayPeriod, inPayPeriod, payPeriodLabel, payPeriodStart, stageBreakdown, stepStats, waitDays } from '../../../shared/wdTracking.ts';
 import { wdService, type WdOpenStep, type WdProgress } from '../services/wdService.ts';
 import { FollowWdDashboard } from './FollowWdDashboard.tsx';
@@ -257,10 +257,9 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
 
   // Follow WD do từng TA điền cho người của mình; Admin được sửa mọi hồ sơ khi cần gấp.
   const canEditRow = (r: CandidateRecord) => user.role === 'admin' || (Boolean(user.pic_code) && s(r, 'pic') === user.pic_code);
-  // Hồ sơ đã có bước WD: 4 ô Status / Quy trình / Bước / Pending do checklist tự tính, không sửa tay nữa.
+  // Hồ sơ đã có bước WD: chọn 4 ô Status / Quy trình / Bước / Pending thì checklist được đánh dấu theo.
   const hasSteps = (r: CandidateRecord) => progress.has(Number(r.id));
   const AUTO_KEYS = ['wd_status', 'wd_process', 'wd_step', 'pending_at'];
-  const canEditCell = (r: CandidateRecord, key: string) => canEditRow(r) && !(AUTO_KEYS.includes(key) && hasSteps(r));
 
   // Đóng checklist: tải lại các bước đang mở để Tổng quan và Nhắc việc phản ánh thay đổi vừa làm.
   const closeChecklist = () => {
@@ -283,11 +282,10 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     }
   };
 
-  const saveCell = async (row: CandidateRecord, key: string, value: string) => {
-    if (value === s(row, key)) return;
+  const savePatch = async (row: CandidateRecord, patch: Record<string, string>) => {
     setSaveError('');
     try {
-      const res = await dataService.updateCandidate(row.id, { [key]: value, row_version: row.row_version });
+      const res = await dataService.updateCandidate(row.id, { ...patch, row_version: row.row_version });
       setRows((prev) => prev.map((x) => (x.id === row.id ? res.candidate : x)));
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
@@ -296,6 +294,31 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       } else {
         setSaveError(e instanceof Error ? e.message : 'Không lưu được thay đổi.');
       }
+    }
+  };
+
+  const saveCell = async (row: CandidateRecord, key: string, value: string) => {
+    if (value === s(row, key)) return;
+    if (!AUTO_KEYS.includes(key)) return savePatch(row, { [key]: value });
+    setSaveError('');
+    const id = Number(row.id);
+    try {
+      const steps = await wdService.listSteps(id);
+      if (!steps.length) return await savePatch(row, { [key]: value });
+      if (!value && key !== 'pending_at') return; // không xoá checklist từ bảng
+      const plan = planWdTableEdit(steps, { status: s(row, 'wd_status'), process: s(row, 'wd_process'), step: s(row, 'wd_step') }, key as WdAutoKey, value);
+      if (plan.done.length) await wdService.saveSteps(id, plan.done, 'Done');
+      if (plan.cutOff.length) await wdService.saveSteps(id, plan.cutOff, 'Cut-off');
+      if (plan.one) await wdService.saveStep(id, plan.one.key, { status: plan.one.status, pending_at: plan.one.pending_at });
+      for (const k of plan.clear) await wdService.clearStep(id, k);
+      if (plan.done.length || plan.cutOff.length || plan.one || plan.clear.length) {
+        onChecklistChange(row, summarizeWd(await wdService.listSteps(id)));
+        refreshOpenSteps();
+      }
+      if (Object.keys(plan.patch).length) await savePatch(row, plan.patch);
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Không lưu được thay đổi.');
+      load();
     }
   };
 
@@ -698,14 +721,14 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     const cur = s(r, key);
     const opts = options(key);
     const list = cur && !opts.includes(cur) ? [cur, ...opts] : opts;
-    const editable = canEditCell(r, key);
+    const editable = canEditRow(r);
     // Thẻ select không tự xuống dòng: hiện chữ riêng, đặt select trong suốt đè lên để bấm chọn.
     return (
       <div className={`relative flex min-h-6 items-center rounded border border-transparent px-1 leading-tight focus-within:border-blue-500 ${editable ? 'hover:border-slate-300' : ''}`}>
       <span aria-hidden className="min-w-0 flex-1 break-words">{cur}</span>
       {editable && <span aria-hidden className="shrink-0 text-[8px] text-slate-400 opacity-0 group-hover:opacity-100">▼</span>}
       <select disabled={!editable} aria-label={cur || '—'} value={cur} onChange={(e) => saveCell(r, key, e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-default">
-        <option value="">—</option>
+        <option value="" disabled={AUTO_KEYS.includes(key) && hasSteps(r)}>—</option>
         {key === 'wd_step' && WD_STEPS_BY_PROCESS[s(r, 'wd_process')] ? (
           <>
             <optgroup label={WD_STEP_GROUP_MATCH}>
@@ -725,15 +748,15 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
 
   const cellText = (r: CandidateRecord, key: string) => {
     // Ô Pending Ai? cần danh sách gợi ý tên, chỉ input mới có; các ô khác dùng textarea để tự xuống dòng.
-    const Tag = (key === 'pending_at' && canEditCell(r, key) ? 'input' : 'textarea') as 'input';
+    const Tag = (key === 'pending_at' && canEditRow(r) ? 'input' : 'textarea') as 'input';
     return (
     <Tag
       {...(Tag === 'input' ? { list: 'wd-pending-suggest' } : { rows: 1 })}
       defaultValue={s(r, key)}
       title={s(r, key)}
-      key={`${r.id}-${key}-${r.row_version}`}
-      disabled={!canEditCell(r, key)}
-      placeholder={canEditCell(r, key) ? '—' : ''}
+      key={`${r.id}-${key}-${r.row_version}-${s(r, key)}`}
+      disabled={!canEditRow(r)}
+      placeholder={canEditRow(r) ? '—' : ''}
       onBlur={(e) => saveCell(r, key, e.target.value.trim())}
       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
       className={cellCls}
@@ -869,13 +892,13 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                   <td className="px-0.5 py-0.5">{cellSelect(r, 'wd_process')}</td>
                   <td className="px-0.5 py-0.5">{cellSelect(r, 'wd_step')}</td>
                   <td className="px-0.5 py-0.5">
-                    {canEditCell(r, 'wd_status') ? (
+                    {canEditRow(r) ? (
                       <select
                         value={s(r, 'wd_status')}
                         onChange={(e) => saveCell(r, 'wd_status', e.target.value)}
                         className={`w-full h-6 px-1 text-center appearance-none rounded-full text-[11px] font-bold border-0 focus:outline-none cursor-pointer ${STATUS_PILL[st]}`}
                       >
-                        <option value="">{NONE}</option>
+                        <option value="" disabled={hasSteps(r)}>{NONE}</option>
                         {WD_STATUSES.map((o) => <option key={o}>{o}</option>)}
                       </select>
                     ) : (
@@ -896,7 +919,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         </table>
       </div>
       <p className="text-[12px] text-slate-500">Sửa trực tiếp trong bảng, tự lưu khi chọn hoặc rời ô. Ô đỏ nhạt là Deadline đã quá hạn mà chưa xong. {user.role === 'admin' ? 'Admin sửa được mọi hồ sơ, chỉ nên dùng khi cần gấp.' : 'Chỉ sửa được người do bạn phụ trách.'}</p>
-      <p className="text-[12px] text-slate-500">Bấm nút Checklist WD để đánh dấu từng bước Workday. Khi hồ sơ đã có bước, các ô WD Status, Quy trình, Bước và Pending Ai? tự tính từ checklist.</p>
+      <p className="text-[12px] text-slate-500">Bấm nút Checklist WD để đánh dấu từng bước Workday. Chọn Bước hoặc WD Status ngay trong bảng thì checklist tự đánh dấu theo.</p>
     </div>
   );
 

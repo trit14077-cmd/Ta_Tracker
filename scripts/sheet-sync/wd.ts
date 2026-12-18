@@ -1,5 +1,5 @@
 // Tab "Follow WD": cột A-H do QUERY kéo về, cột I-P do TA gõ tay bên cạnh. Khớp người theo Emp ID.
-import { WD_STEPS } from '../../shared/wdFlow.ts';
+import { WD_STEPS, wdStepKey } from '../../shared/wdFlow.ts';
 
 export const WD_TAB = 'Follow WD';
 const HEADERS: Record<number, string> = {
@@ -9,12 +9,6 @@ const HEADERS: Record<number, string> = {
 const CONTRACT = ['Hoàn thành ký', 'Chưa ký', 'Đang xử lý'];
 const PAY = ['Chi lương', 'Không chi lương'];
 const STATUS = ['In-Progress', 'Done', 'Cut-off'];
-// Tên bước TA gõ bên Sheet mà không trùng chữ với checklist.
-const STEP_ALIAS: Record<string, string> = {
-  'Hợp đồng của nhân viên': 'contract',
-  'Sửa dữ liệu bổ sung: Employee Contract Data': 'contract',
-};
-
 export interface WdItem {
   emp: string; name: string; row: number;
   fields: Record<string, string>;
@@ -22,12 +16,6 @@ export interface WdItem {
 }
 
 const txt = (v: unknown) => String(v ?? '').normalize('NFC').trim();
-
-function stepKey(process: string, step: string): string | null {
-  if (!step) return null;
-  const same = WD_STEPS.filter((s) => s.step === step);
-  return (same.find((s) => s.process === process) ?? same[0])?.key ?? STEP_ALIAS[step] ?? null;
-}
 
 function isoDate(v: unknown): string {
   if (typeof v !== 'number' || v < 40000 || v > 60000) return '';
@@ -55,7 +43,7 @@ export function parseWd(values: unknown[][]) {
     put('wd_deadline', isoDate(r[14]));
     put('wd_note', note);
 
-    const key = stepKey(process, step);
+    const key = wdStepKey(process, step);
     if (step && !key) unknownSteps.add(step);
     const steps: WdItem['steps'] = [];
     if (STATUS.includes(status)) {
