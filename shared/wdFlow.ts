@@ -112,10 +112,10 @@ export interface WdSummary {
 const isTerminal = (st: WdStepStatus | undefined): boolean => st === 'Done' || st === 'Cut-off';
 
 /**
- * Tóm tắt trạng thái WD của một ứng viên từ các dòng checklist. PHẢI giống app.wd_refresh trong migration 0051.
+ * Tóm tắt trạng thái WD của một ứng viên từ các dòng checklist. PHẢI giống app.wd_refresh trong migration 0100.
  *  - Có bước In-Progress: In-Progress, bước hiện tại = bước In-Progress có thứ tự nhỏ nhất, chờ ai = ô "Chờ ai" của bước đó.
  *  - Không có bước In-Progress nhưng còn bước cốt lõi chưa xong: In-Progress, bước hiện tại = bước cốt lõi kế tiếp.
- *  - Mọi bước cốt lõi đã Done hoặc Cut-off: Cut-off nếu mọi dòng đều Cut-off, ngược lại Done (bước hiện tại = bước cuối cùng theo thứ tự).
+ *  - Mọi bước cốt lõi đã Done hoặc Cut-off: Cut-off nếu dòng có thứ tự lớn nhất là Cut-off, ngược lại Done (bước hiện tại = bước đó). Sửa ở 0100.
  */
 export function summarizeWd(rows: readonly Pick<WdStepRow, 'step_key' | 'status' | 'pending_at'>[]): WdSummary {
   const known = rows.filter((r) => WD_STEP_BY_KEY[r.step_key]);
@@ -139,8 +139,8 @@ export function summarizeWd(rows: readonly Pick<WdStepRow, 'step_key' | 'status'
     return { status: 'In-Progress', process: nextCore.process, step: nextCore.step, pending_at: '', stage: nextCore.stage, ...base };
   }
   const last = WD_STEP_BY_KEY[byOrd[byOrd.length - 1].step_key];
-  const allCut = known.every((r) => r.status === 'Cut-off');
-  return { status: allCut ? 'Cut-off' : 'Done', process: last.process, step: last.step, pending_at: '', stage: last.stage, ...base };
+  const cut = byOrd[byOrd.length - 1].status === 'Cut-off';
+  return { status: cut ? 'Cut-off' : 'Done', process: last.process, step: last.step, pending_at: '', stage: last.stage, ...base };
 }
 
 /** Các bước đứng trước `stepKey` cần chuyển Done khi chọn bước đó: chưa đánh dấu hoặc đang In-Progress. Cut-off giữ nguyên. */
