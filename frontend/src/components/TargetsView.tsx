@@ -128,7 +128,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
     </div>
   );
   if (mode === 'roles' && isAdmin) return <div className="space-y-4">{modeSwitch}<TaSplitRoles /></div>;
-  if (mode === 'report') return <div className="space-y-4">{modeSwitch}<TaTargetReport user={user} /></div>;
+  if (mode === 'report') return <TaTargetReport user={user} lead={modeSwitch} />;
   if (mode === 'split') return <div className="space-y-4">{modeSwitch}<TaSplitPanel user={user} dropdowns={dropdowns} /></div>;
 
   return (
