@@ -18,7 +18,8 @@ describe('wdCanEdit', () => {
     expect(wdCanEdit({ role: 'pic', pic_code: '' }, { pic: '' })).toBe(false);
   });
   it('Admin chỉ xem', () => {
-    expect(wdCanEdit({ role: 'admin', pic_code: 'IT1' }, { pic: 'IT1' })).toBe(false);
+    expect(wdCanEdit({ role: 'admin', pic_code: '' }, { pic: 'IT1' })).toBe(true);
+    expect(wdCanEdit({ role: 'admin' }, { pic: 'IT1', is_archived: true })).toBe(false);
   });
   it('chỉ hồ sơ OB Joined có checklist', () => {
     expect(hasWd({ ob_status: 'Joined' })).toBe(true);

@@ -9,7 +9,8 @@ export const WD_LATE_DAYS = 3;
 /** Chỉ TA chủ hồ sơ sửa được checklist; Admin chỉ xem; hồ sơ đã lưu trữ thì không ai sửa. */
 export function wdCanEdit(user: { role: string; pic_code?: string | null }, c: { pic?: unknown; is_archived?: unknown }): boolean {
   const pic = String(user.pic_code || '').trim();
-  return user.role !== 'admin' && Boolean(pic) && String(c.pic ?? '').trim() === pic && !c.is_archived;
+  if (c.is_archived) return false;
+  return user.role === 'admin' || (Boolean(pic) && String(c.pic ?? '').trim() === pic);
 }
 
 /** Checklist WD chỉ có nghĩa sau khi ứng viên đã nhận việc (OB Joined), như bản máy tính. */

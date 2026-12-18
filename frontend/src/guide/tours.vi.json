@@ -429,7 +429,7 @@
         {
           "target": "wd-bulk",
           "title": "Đặt Done hàng loạt",
-          "body": "Tích chọn nhiều hồ sơ của bạn, chọn giai đoạn rồi bấm “Đặt Done”. Admin chỉ xem, không sửa được ở màn hình này.",
+          "body": "Tích chọn nhiều hồ sơ của bạn, chọn giai đoạn rồi bấm “Đặt Done”. Admin sửa được mọi hồ sơ, dùng khi cần gấp.",
           "needs": "Ở “Danh sách”, tích chọn ít nhất một hồ sơ. Admin không có thanh này.",
           "place": "bottom"
         }

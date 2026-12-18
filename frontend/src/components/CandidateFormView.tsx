@@ -844,7 +844,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         <WdChecklistButton
           candidateId={Number(editingCandidate.id)}
           title={String(editingCandidate.full_name || '')}
-          canEdit={canEdit && user.role !== 'admin'}
+          canEdit={canEdit}
           onSummary={onWdSummary}
         />
       )}
@@ -1057,7 +1057,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   const isAutoCode = field.key === 'candidate_code' && !isEditMode;
                   const isAutoFilled = isAutoCode || autoFilledSet.has(field.key);
                   const isStepLocked = lockedSet.has(field.key);
-                  const disabled = !canEdit || isReadonly || isPicLockedForPicUser || isAutoFilled || isStepLocked || (field.sectionId === 11 && user.role === 'admin') || (wdHasSteps && WD_SUMMARY_KEYS.includes(field.key));
+                  const disabled = !canEdit || isReadonly || isPicLockedForPicUser || isAutoFilled || isStepLocked || (wdHasSteps && WD_SUMMARY_KEYS.includes(field.key));
                   const errText = fieldErrors[field.key];
                   const noticeText = fieldNotices[field.key];
                   const isRequired = Boolean(field.required || (field.requiredOnCreate && !isEditMode) || requiredDocKeys.includes(field.key) || reasonRequiredKeys.includes(field.key));
@@ -1466,7 +1466,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                     <WdChecklistButton
                       candidateId={Number(editingCandidate.id)}
                       title={String(editingCandidate.full_name || '')}
-                      canEdit={canEdit && user.role !== 'admin'}
+                      canEdit={canEdit}
                       onSummary={onWdSummary}
                     />
                   ) : (

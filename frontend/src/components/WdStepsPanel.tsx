@@ -8,7 +8,7 @@ import {
 
 /**
  * Checklist quy trình Workday của một ứng viên: mỗi bước có 3 trạng thái In-Progress / Done / Cut-off.
- * Bấm lại trạng thái đang chọn = bỏ về "Chưa bắt đầu". Chỉ TA chủ hồ sơ sửa được (canEdit); Admin chỉ xem.
+ * Bấm lại trạng thái đang chọn = bỏ về "Chưa bắt đầu". Chỉ TA chủ hồ sơ sửa được (canEdit), và Admin khi cần sửa khẩn.
  * Mỗi lần lưu, cột WD cũ của hồ sơ được server tự tính lại; onSummary báo kết quả để màn cha cập nhật dòng đang hiện.
  */
 const STATUS_STYLE: Record<WdStepStatus, { on: string; icon: React.ReactNode }> = {

@@ -246,7 +246,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
             canPropose={user.role === 'admin' || canEdit}
             isAdmin={user.role === 'admin'}
           />
-          {/* Workday ở đầu trang để thấy ngay đang vướng đâu. Chỉ có nghĩa sau khi ứng viên Joined; TA chủ hồ sơ sửa, Admin chỉ xem */}
+          {/* Workday ở đầu trang để thấy ngay đang vướng đâu. Chỉ có nghĩa sau khi ứng viên Joined; TA chủ hồ sơ sửa, Admin sửa khi cần gấp */}
           {String(candidate.ob_status || '') === 'Joined' && (
             <WdChecklistButton
               candidateId={Number(candidate.id)}

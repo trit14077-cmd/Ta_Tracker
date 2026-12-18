@@ -57,7 +57,7 @@
         "Lọc Chờ trên 3 ngày để thấy ca bị chậm.",
         "Chạm một dòng để mở Checklist WD. Mỗi bước chọn Đang làm, Xong hoặc Cut-off; bấm lại nút đang chọn là bỏ chọn."
       ],
-      "warn": "Chỉ TA chủ hồ sơ sửa được checklist. Admin chỉ xem."
+      "warn": "TA chủ hồ sơ sửa checklist. Admin sửa được khi cần gấp."
     },
     {
       "id": "notices",

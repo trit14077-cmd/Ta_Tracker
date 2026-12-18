@@ -7,7 +7,7 @@ import { waitDays } from '../../../shared/wdTracking.ts';
 
 /**
  * Tóm tắt trạng thái Workday của ứng viên ngay trên trang (đang ở bước nào, chờ ai, chờ bao lâu, còn bước nào đang mở)
- * và nút mở checklist đầy đủ trong popup. Chỉ TA chủ hồ sơ sửa (canEdit); Admin chỉ xem.
+ * và nút mở checklist đầy đủ trong popup. Chỉ TA chủ hồ sơ sửa (canEdit), và Admin khi cần sửa khẩn.
  */
 const CHIP: Record<string, string> = {
   'In-Progress': 'bg-sky-100 text-sky-800',
