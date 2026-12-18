@@ -16,6 +16,7 @@ import {
   type DropdownDataResponse,
 } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
+import { useFitHeight } from './useFitHeight.ts';
 
 /**
  * Follow WD: everyone whose OB Status is "Joined", with the Workday follow-up fields (section 11 of the candidate form).
@@ -102,6 +103,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const [showMore, setShowMore] = useState(false);
   // Tab Tổng quan vừa một màn hình (từ xl): cao bằng phần còn lại của cửa sổ.
   const rootRef = useRef<HTMLDivElement>(null);
+  const listFit = useFitHeight(56);
   const [fitHeight, setFitHeight] = useState(0);
   const [updatedAt, setUpdatedAt] = useState('');
 
@@ -773,6 +775,11 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     { k: NONE, label: 'Chưa cập nhật', n: counts[NONE], stripe: 'border-l-amber-400' },
   ];
 
+  // Ô chọn, Emp ID và Name đứng yên khi cuộn ngang.
+  const PIN1 = 'sticky left-0 z-[1] w-9 min-w-9 max-w-9';
+  const PIN2 = 'sticky left-9 z-[1] w-[104px] min-w-[104px] max-w-[104px] overflow-hidden';
+  const PIN3 = 'sticky left-[140px] z-[1] w-[190px] min-w-[190px] max-w-[190px] !border-r-2';
+
   const List = (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-3">
@@ -812,12 +819,12 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         </div>
       )}
       {bulkMsg && <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[13px] text-emerald-800">{bulkMsg}</div>}
-      <div data-tour="wd-list" className={`${card} overflow-auto max-h-[68vh]`}>
-        <table className="text-[13px] whitespace-nowrap border-collapse [font-family:Arial,sans-serif] [&_td]:border [&_td]:border-slate-300 [&_th]:border [&_th]:border-slate-300">
+      <div data-tour="wd-list" ref={listFit.ref} style={listFit.style} className={`${card} overflow-auto`}>
+        <table className="text-[13px] whitespace-nowrap border-separate border-spacing-0 [font-family:Arial,sans-serif] [&_td]:border-r [&_td]:border-b [&_td]:border-slate-300 [&_th]:border-r [&_th]:border-b [&_th]:border-slate-300">
           {/* Màu tiêu đề như tab Follow WD bên Sheet: cột A-H xanh, cột I-P đỏ. */}
           <thead className="sticky top-0 z-10 text-white">
             <tr>
-              <th className="pl-4 pr-1 py-2 bg-[#1C4587]">
+              <th className={`${PIN1} z-[2] px-2 py-2 bg-[#1C4587]`}>
                 <input
                   type="checkbox"
                   aria-label="Chọn tất cả hồ sơ của tôi"
@@ -826,8 +833,8 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                   onChange={() => setSel(allPicked ? new Set() : new Set(selectable))}
                 />
               </th>
-              {['Emp ID', 'Name', 'Position', 'Site', 'OBD', 'Emp_STT', 'Attrition_Date', 'TA'].map((h) => (
-                <th key={h} className="text-left px-3 py-2 font-bold text-[13px] bg-[#1C4587]">{h}</th>
+              {['Emp ID', 'Name', 'Position', 'Site', 'OBD', 'Emp_STT', 'Attrition_Date', 'TA'].map((h, i) => (
+                <th key={h} className={`${[`${PIN2} z-[2]`, `${PIN3} z-[2]`][i] ?? ''} text-left px-3 py-2 font-bold text-[13px] bg-[#1C4587]`}>{h}</th>
               ))}
               {['Tình trạng ký HĐTV', 'Tình trạng chi lương', 'Quy trình', 'Bước', 'WD Status', 'Pending Ai?', 'Deadline', 'Note'].map((h) => (
                 <th key={h} className="text-left px-3 py-2 font-bold text-[13px] bg-[#990000]">{h}</th>
@@ -840,14 +847,14 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
               const st = statusOf(r);
               const overdue = st === 'In-Progress' && dmyToNum(s(r, 'wd_deadline')) > 0 && dmyToNum(s(r, 'wd_deadline')) < todayNum();
               return (
-                <tr key={r.id} className="border-b border-slate-100 hover:bg-slate-50/60">
-                  <td className="pl-4 pr-1 py-2.5">
+                <tr key={r.id} className="group hover:bg-slate-50/60">
+                  <td className={`${PIN1} bg-white group-hover:bg-slate-50 px-2 py-2.5`}>
                     {canEditRow(r) && <input type="checkbox" aria-label="Chọn hồ sơ" checked={sel.has(Number(r.id))} onChange={() => toggleOne(Number(r.id))} />}
                   </td>
-                  <td className={`pl-4 pr-3 py-2.5 border-l-4 ${STATUS_STRIPE[st] || 'border-l-slate-300'} font-mono-tabular font-bold text-blue-700`}>
+                  <td className={`${PIN2} bg-white group-hover:bg-slate-50 px-2 py-2.5 border-l-4 ${STATUS_STRIPE[st] || 'border-l-slate-300'} font-mono-tabular font-bold text-blue-700`}>
                     {s(r, 'emp_id') || <span className="text-slate-500">{s(r, 'candidate_code')}</span>}
                   </td>
-                  <td className="px-4 py-2.5 font-bold text-slate-900">{s(r, 'full_name')}</td>
+                  <td className={`${PIN3} bg-white group-hover:bg-slate-50 px-3 py-2.5 font-bold text-slate-900 whitespace-normal`}>{s(r, 'full_name')}</td>
                   <td className="px-4 py-2.5">{s(r, 'position')}</td>
                   <td className="px-4 py-2.5">{s(r, 'site')}</td>
                   <td className="px-4 py-2.5 font-mono-tabular">{s(r, 'ob_date')}</td>

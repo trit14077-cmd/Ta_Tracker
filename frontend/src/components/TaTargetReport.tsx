@@ -5,12 +5,20 @@ import { isoWeekKey } from '../../../shared/opsRules.ts';
 import { weekNumberOf } from '../../../shared/targetSplit.ts';
 import { STAGES, needsOfWeek, splitWeek, withActuals } from '../../../shared/taSplit.ts';
 import { actionStatus, buildTaReport, type ObExtra, type ReportLine, type TaReport } from '../../../shared/taTargetReport.ts';
+import { useFitHeight } from './useFitHeight.ts';
 import { taSplitService, type TaSplitData } from '../services/taSplitService.ts';
 import type { UserProfile } from '../services/authService.ts';
 
 const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
 const num = 'px-2 py-1.5 text-right tabular-nums whitespace-nowrap';
 const EXTRA = ['INC', 'ER', 'ATT'];
+// Bốn cột đầu (TA, Miền, Site, Vị trí) đứng yên khi cuộn ngang, như Freeze bên Sheet.
+const F1 = 'sticky left-0 z-[1] w-[130px] min-w-[130px] max-w-[130px]';
+const F2 = 'sticky left-[130px] z-[1] w-[76px] min-w-[76px] max-w-[76px]';
+const F3 = 'sticky left-[206px] z-[1] w-[130px] min-w-[130px] max-w-[130px]';
+const F4 = 'sticky left-[336px] z-[1] w-[180px] min-w-[180px] max-w-[180px] !border-r-2 !border-r-slate-300';
+const FROZEN = 'sticky left-0 z-[1]';
+const HEAD = [F1, F2, F3, F4, '', '', ''];
 
 function weekRange(year: number, week: number): [string, string] {
   const jan4 = new Date(Date.UTC(year, 0, 4));
@@ -39,32 +47,38 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
     return next;
   });
   const { total } = report;
+  const fit = useFitHeight(28);
   const actualCols = STAGES.length + (extra ? EXTRA.length : 0);
   const conversion = (values: number[]) => values.map((v, i) => (i === 0 ? '' : pct(v, values[i - 1])));
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto max-h-[max(420px,calc(100dvh-220px))]">
-      <table className="w-full border-collapse text-xs text-[#0F162A]">
-        <thead>
+    <div ref={fit.ref} style={fit.style} className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
+      <table className="w-full border-separate border-spacing-0 text-xs text-[#0F162A] [&_td]:border-b [&_td]:border-slate-100">
+        <thead className="sticky top-0 z-10">
           <tr className="text-white font-semibold">
-            <th colSpan={7} className="bg-[#1E395F] px-3 py-2 text-left">VỊ TRÍ ĐANG TUYỂN</th>
+            <th colSpan={4} className={`${FROZEN} bg-[#1E395F] px-3 py-2 text-left`}>VỊ TRÍ ĐANG TUYỂN</th>
+            <th colSpan={3} className="bg-[#1E395F]" />
             <th colSpan={STAGES.length} className="bg-[#465469] px-3 py-2 text-center" data-no-i18n>PLAN</th>
             <th colSpan={actualCols} className="bg-[#0E7490] px-3 py-2 text-center" data-no-i18n>ACTUAL</th>
             <th className="bg-[#1E395F] px-3 py-2 text-left">ĐÁNH GIÁ</th>
           </tr>
           <tr className="bg-[#FDF8C3] font-bold">
-            <td colSpan={3} className="px-3 py-1.5" data-no-i18n>TOTAL</td>
-            <td colSpan={2} className="px-2 py-1.5">{total.positions} vị trí</td>
+            <td colSpan={4} className={`${FROZEN} bg-[#FDF8C3] px-3 py-1.5`}>
+              <span data-no-i18n>TOTAL</span> <span className="ml-3">{total.positions} vị trí</span>
+            </td>
+            <td />
             <Cells line={total} extra={extra} bold />
           </tr>
           <tr className="bg-white text-[#63748A]">
-            <td colSpan={7} className="px-3 py-1" data-no-i18n>% Conversion</td>
+            <td colSpan={4} className={`${FROZEN} bg-white px-3 py-1`} data-no-i18n>% Conversion</td>
+            <td colSpan={3} />
             {conversion(total.plan).map((v, i) => <td key={`p${i}`} className={num} data-no-i18n>{v}</td>)}
             {conversion(total.actual).map((v, i) => <td key={`a${i}`} className={num} data-no-i18n>{v}</td>)}
             {extra && <td colSpan={EXTRA.length} />}
             <td />
           </tr>
           <tr className="bg-white text-[#63748A]">
-            <td colSpan={5} className="px-3 py-1">% Đạt plan</td>
+            <td colSpan={4} className={`${FROZEN} bg-white px-3 py-1`}>% Đạt plan</td>
+            <td />
             <td className={`${num} font-bold text-[#0F162A]`} data-no-i18n>{pct(total.actual[5], total.target)}</td>
             <td colSpan={1 + STAGES.length} />
             {total.actual.map((v, i) => <td key={i} className={`${num} font-bold text-[#0F162A]`} data-no-i18n>{pct(v, total.plan[i])}</td>)}
@@ -73,7 +87,7 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
           </tr>
           <tr className="font-semibold">
             {['TA', 'Miền', 'Site', 'Vị trí', 'Status', 'Target', 'GAP'].map((h, i) => (
-              <th key={h} className={`bg-[#E1E8EF] text-[#1E395F] px-2 py-1.5 ${i > 4 ? 'text-right' : 'text-left'}`}>{h}</th>
+              <th key={h} className={`${HEAD[i]} bg-[#E1E8EF] text-[#1E395F] px-2 py-1.5 ${i > 4 ? 'text-right' : 'text-left'}`}>{h}</th>
             ))}
             {STAGES.map((s) => <th key={`p${s}`} className="bg-[#F0F5F8] text-[#465469] px-2 py-1.5 text-right" data-no-i18n>{s}</th>)}
             {[...STAGES, ...(extra ? EXTRA : [])].map((s) => <th key={`a${s}`} className="bg-[#CCFAF0] text-[#0E7490] px-2 py-1.5 text-right" data-no-i18n>{s}</th>)}
@@ -83,24 +97,24 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
         <tbody>
           {report.groups.map((g) => (
             <React.Fragment key={g.name}>
-              <tr className="border-t border-slate-200 bg-slate-50 cursor-pointer" onClick={() => toggle(g.name)}>
-                <td className="px-2 py-1.5 font-semibold whitespace-nowrap">
+              <tr className="bg-slate-50 cursor-pointer" onClick={() => toggle(g.name)}>
+                <td className={`${F1} bg-slate-50 px-2 py-1.5 font-semibold break-words`}>
                   <span className="inline-flex items-center gap-1" data-no-i18n>
                     {closed.has(g.name) ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}{g.name}
                   </span>
                 </td>
-                <td className="px-2 py-1.5" data-no-i18n>{g.regions.join(', ')}</td>
-                <td />
-                <td className="px-2 py-1.5">{g.rows.length} vị trí</td>
+                <td className={`${F2} bg-slate-50 px-2 py-1.5`} data-no-i18n>{g.regions.join(', ')}</td>
+                <td className={`${F3} bg-slate-50`} />
+                <td className={`${F4} bg-slate-50 px-2 py-1.5`}>{g.rows.length} vị trí</td>
                 <td />
                 <Cells line={g} extra={extra} />
               </tr>
               {!closed.has(g.name) && g.rows.map((r) => (
-                <tr key={`${r.pic}|${r.site}|${r.position}`} className="border-t border-slate-100">
-                  <td />
-                  <td className="px-2 py-1.5 whitespace-nowrap" data-no-i18n>{r.region}</td>
-                  <td className="px-2 py-1.5 whitespace-nowrap" data-no-i18n>{r.site}</td>
-                  <td className="px-2 py-1.5 min-w-[180px]">{r.position}</td>
+                <tr key={`${r.pic}|${r.site}|${r.position}`} >
+                  <td className={`${F1} bg-white`} />
+                  <td className={`${F2} bg-white px-2 py-1.5`} data-no-i18n>{r.region}</td>
+                  <td className={`${F3} bg-white px-2 py-1.5`} data-no-i18n>{r.site}</td>
+                  <td className={`${F4} bg-white px-2 py-1.5`}>{r.position}</td>
                   <td className="px-2 py-1.5">
                     <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${/critical/i.test(r.status) ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}`} data-no-i18n>{r.status}</span>
                   </td>
