@@ -171,11 +171,11 @@ export const TaTargetReport: React.FC<{ user: UserProfile }> = ({ user }) => {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-xl bg-[#1E395F] px-4 py-3 flex flex-wrap items-baseline justify-between gap-1">
+      <div className="rounded-xl bg-[#1E395F] px-4 py-1.5 flex flex-wrap items-baseline justify-between gap-1">
         <h2 className="text-sm font-bold text-white" data-no-i18n>TA TARGET REPORT · BY TA &amp; POSITION</h2>
         <span className="text-xs text-[#CAD4E0]" data-no-i18n>Tuần {week} · {dm(from)} – {dm(to)}/{to.slice(0, 4)}</span>
       </div>
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
+      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-2 flex flex-wrap items-center gap-2">
         <input type="week" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={`${input} bg-[#FDF3C6] text-[#92400E] font-semibold`} />
         {select(region, setRegion, 'Tất cả miền', options((r) => r.region))}
         {select(pic, setPic, 'Tất cả TA', options((r) => r.pic))}
