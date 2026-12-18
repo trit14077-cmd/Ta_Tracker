@@ -703,14 +703,19 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   };
 
   const cellCls =
-    'w-full min-w-[130px] h-9 px-2.5 text-[13px] border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-blue-500 disabled:bg-transparent disabled:border-transparent disabled:text-slate-700 disabled:appearance-none';
+    'block w-full min-w-0 min-h-8 px-1 py-1.5 text-[11px] leading-tight border border-slate-200 rounded-lg bg-white resize-none field-sizing-content focus:outline-none focus:border-blue-500 disabled:bg-transparent disabled:border-transparent disabled:text-slate-700';
 
   const cellSelect = (r: CandidateRecord, key: string) => {
     const cur = s(r, key);
     const opts = options(key);
     const list = cur && !opts.includes(cur) ? [cur, ...opts] : opts;
+    const editable = canEditCell(r, key);
+    // Thẻ select không tự xuống dòng: hiện chữ riêng, đặt select trong suốt đè lên để bấm chọn.
     return (
-      <select disabled={!canEditCell(r, key)} value={cur} onChange={(e) => saveCell(r, key, e.target.value)} className={cellCls}>
+      <div className={`relative flex min-h-8 items-center rounded-lg border px-1 py-1 leading-tight ${editable ? 'border-slate-200 bg-white focus-within:border-blue-500' : 'border-transparent text-slate-700'}`}>
+      <span aria-hidden className="min-w-0 flex-1 break-words">{cur || '—'}</span>
+      {editable && <span aria-hidden className="shrink-0 text-[8px] text-slate-400">▼</span>}
+      <select disabled={!editable} aria-label={cur || '—'} value={cur} onChange={(e) => saveCell(r, key, e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-default">
         <option value="">—</option>
         {key === 'wd_step' && WD_STEPS_BY_PROCESS[s(r, 'wd_process')] ? (
           <>
@@ -725,21 +730,26 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
           list.map((o) => <option key={o}>{o}</option>)
         )}
       </select>
+      </div>
     );
   };
 
-  const cellText = (r: CandidateRecord, key: string, placeholder: string) => (
-    <input
-      list={key === 'pending_at' ? 'wd-pending-suggest' : undefined}
+  const cellText = (r: CandidateRecord, key: string, placeholder: string) => {
+    // Ô Pending Ai? cần danh sách gợi ý tên, chỉ input mới có; các ô khác dùng textarea để tự xuống dòng.
+    const Tag = (key === 'pending_at' && canEditCell(r, key) ? 'input' : 'textarea') as 'input';
+    return (
+    <Tag
+      {...(Tag === 'input' ? { list: 'wd-pending-suggest' } : { rows: 1 })}
       defaultValue={s(r, key)}
       key={`${r.id}-${key}-${r.row_version}`}
       disabled={!canEditCell(r, key)}
       placeholder={canEditCell(r, key) ? placeholder : ''}
       onBlur={(e) => saveCell(r, key, e.target.value.trim())}
-      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
       className={cellCls}
     />
-  );
+    );
+  };
 
   /** Nút mở checklist WD của hồ sơ: hiện số bước xong trên tổng và giai đoạn đang chạy. */
   const progressCell = (r: CandidateRecord) => {
@@ -750,7 +760,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         type="button"
         onClick={() => setOpenRow(r)}
         title={stage ? `${stage.id}. ${stage.name}` : undefined}
-        className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12px] font-bold border ${
+        className={`inline-flex max-w-full flex-wrap items-center justify-center gap-x-1 min-h-8 px-1 rounded-lg text-[11px] font-bold border ${
           p ? 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
         }`}
       >
@@ -775,10 +785,8 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     { k: NONE, label: 'Chưa cập nhật', n: counts[NONE], stripe: 'border-l-amber-400' },
   ];
 
-  // Ô chọn, Emp ID và Name đứng yên khi cuộn ngang.
-  const PIN1 = 'sticky left-0 z-[1] w-9 min-w-9 max-w-9';
-  const PIN2 = 'sticky left-9 z-[1] w-[104px] min-w-[104px] max-w-[104px] overflow-hidden';
-  const PIN3 = 'sticky left-[140px] z-[1] w-[190px] min-w-[190px] max-w-[190px] !border-r-2';
+  // Bảng vừa bề ngang màn hình (không kéo qua lại): chia cột theo %, chữ dài tự xuống dòng.
+  const COLS = [2, 5, 9, 6.5, 6.5, 5.3, 4.8, 5.2, 5, 5.5, 5.5, 6.5, 7, 6, 5, 5.5, 5, 4.7];
 
   const List = (
     <div className="space-y-3">
@@ -820,11 +828,14 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       )}
       {bulkMsg && <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[13px] text-emerald-800">{bulkMsg}</div>}
       <div data-tour="wd-list" ref={listFit.ref} style={listFit.style} className={`${card} overflow-auto`}>
-        <table className="text-[13px] whitespace-nowrap border-separate border-spacing-0 [font-family:Arial,sans-serif] [&_td]:border-r [&_td]:border-b [&_td]:border-slate-300 [&_th]:border-r [&_th]:border-b [&_th]:border-slate-300">
+        <table className="w-full min-w-[1100px] table-fixed text-[11px] break-words border-separate border-spacing-0 [font-family:Arial,sans-serif] [&_td]:border-r [&_td]:border-b [&_td]:border-slate-300 [&_th]:border-r [&_th]:border-b [&_th]:border-slate-300">
           {/* Màu tiêu đề như tab Follow WD bên Sheet: cột A-H xanh, cột I-P đỏ. */}
+          <colgroup>
+            {COLS.map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}
+          </colgroup>
           <thead className="sticky top-0 z-10 text-white">
             <tr>
-              <th className={`${PIN1} z-[2] px-2 py-2 bg-[#1C4587]`}>
+              <th className="px-1 py-2 bg-[#1C4587]">
                 <input
                   type="checkbox"
                   aria-label="Chọn tất cả hồ sơ của tôi"
@@ -833,13 +844,13 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                   onChange={() => setSel(allPicked ? new Set() : new Set(selectable))}
                 />
               </th>
-              {['Emp ID', 'Name', 'Position', 'Site', 'OBD', 'Emp_STT', 'Attrition_Date', 'TA'].map((h, i) => (
-                <th key={h} className={`${[`${PIN2} z-[2]`, `${PIN3} z-[2]`][i] ?? ''} text-left px-3 py-2 font-bold text-[13px] bg-[#1C4587]`}>{h}</th>
+              {['Emp ID', 'Name', 'Position', 'Site', 'OBD', 'Emp_STT', 'Attrition_Date', 'TA'].map((h) => (
+                <th key={h} className="text-left px-1 py-2 font-bold bg-[#1C4587]">{h}</th>
               ))}
               {['Tình trạng ký HĐTV', 'Tình trạng chi lương', 'Quy trình', 'Bước', 'WD Status', 'Pending Ai?', 'Deadline', 'Note'].map((h) => (
-                <th key={h} className="text-left px-3 py-2 font-bold text-[13px] bg-[#990000]">{h}</th>
+                <th key={h} className="text-left px-1 py-2 font-bold bg-[#990000]">{h}</th>
               ))}
-              <th className="text-left px-3 py-2 font-bold text-[13px] bg-[#1C4587]">Checklist WD</th>
+              <th className="text-left px-1 py-2 font-bold bg-[#1C4587]">Checklist WD</th>
             </tr>
           </thead>
           <tbody>
@@ -848,33 +859,33 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
               const overdue = st === 'In-Progress' && dmyToNum(s(r, 'wd_deadline')) > 0 && dmyToNum(s(r, 'wd_deadline')) < todayNum();
               return (
                 <tr key={r.id} className="group hover:bg-slate-50/60">
-                  <td className={`${PIN1} bg-white group-hover:bg-slate-50 px-2 py-2.5`}>
+                  <td className="px-1 py-2 text-center">
                     {canEditRow(r) && <input type="checkbox" aria-label="Chọn hồ sơ" checked={sel.has(Number(r.id))} onChange={() => toggleOne(Number(r.id))} />}
                   </td>
-                  <td className={`${PIN2} bg-white group-hover:bg-slate-50 px-2 py-2.5 border-l-4 ${STATUS_STRIPE[st] || 'border-l-slate-300'} font-mono-tabular font-bold text-blue-700`}>
+                  <td className={`px-1 py-2 border-l-4 ${STATUS_STRIPE[st] || 'border-l-slate-300'} font-mono-tabular font-bold text-blue-700`}>
                     {s(r, 'emp_id') || <span className="text-slate-500">{s(r, 'candidate_code')}</span>}
                   </td>
-                  <td className={`${PIN3} bg-white group-hover:bg-slate-50 px-3 py-2.5 font-bold text-slate-900 whitespace-normal`}>{s(r, 'full_name')}</td>
-                  <td className="px-4 py-2.5">{s(r, 'position')}</td>
-                  <td className="px-4 py-2.5">{s(r, 'site')}</td>
-                  <td className="px-4 py-2.5 font-mono-tabular">{s(r, 'ob_date')}</td>
-                  <td className="px-4 py-2.5">
-                    <span className={`inline-flex px-3 py-1 rounded-full text-[12px] font-bold ${s(r, 'emp_status') === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                  <td className="px-1 py-2 font-bold text-slate-900">{s(r, 'full_name')}</td>
+                  <td className="px-1 py-2">{s(r, 'position')}</td>
+                  <td className="px-1 py-2">{s(r, 'site')}</td>
+                  <td className="px-1 py-2 font-mono-tabular">{s(r, 'ob_date')}</td>
+                  <td className="px-1 py-2">
+                    <span className={`inline-flex px-1.5 py-0.5 rounded-full text-[11px] font-bold ${s(r, 'emp_status') === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                       {s(r, 'emp_status') || '—'}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5 font-mono-tabular">{s(r, 'attrition_date')}</td>
-                  <td className="px-4 py-2.5">{s(r, 'pic')}</td>
-                  <td className="px-2 py-1.5">{cellSelect(r, 'contract_sign_status')}</td>
-                  <td className="px-2 py-1.5">{cellSelect(r, 'salary_pay_status')}</td>
-                  <td className="px-2 py-1.5">{cellSelect(r, 'wd_process')}</td>
-                  <td className="px-2 py-1.5">{cellSelect(r, 'wd_step')}</td>
-                  <td className="px-4 py-2.5 min-w-[150px]">
+                  <td className="px-1 py-2 font-mono-tabular">{s(r, 'attrition_date')}</td>
+                  <td className="px-1 py-2">{s(r, 'pic')}</td>
+                  <td className="px-0.5 py-1">{cellSelect(r, 'contract_sign_status')}</td>
+                  <td className="px-0.5 py-1">{cellSelect(r, 'salary_pay_status')}</td>
+                  <td className="px-0.5 py-1">{cellSelect(r, 'wd_process')}</td>
+                  <td className="px-0.5 py-1">{cellSelect(r, 'wd_step')}</td>
+                  <td className="px-0.5 py-1">
                     {canEditCell(r, 'wd_status') ? (
                       <select
                         value={s(r, 'wd_status')}
                         onChange={(e) => saveCell(r, 'wd_status', e.target.value)}
-                        className={`h-8 pl-3 pr-2 rounded-full text-[12px] font-bold border-0 focus:outline-none cursor-pointer ${STATUS_PILL[st]}`}
+                        className={`w-full h-8 px-1 text-center appearance-none rounded-full text-[11px] font-bold border-0 focus:outline-none cursor-pointer ${STATUS_PILL[st]}`}
                       >
                         <option value="">{NONE}</option>
                         {WD_STATUSES.map((o) => <option key={o}>{o}</option>)}
@@ -883,10 +894,10 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                       <StatusChip value={st} />
                     )}
                   </td>
-                  <td className="px-2 py-1.5">{cellText(r, 'pending_at', 'Gõ tên người xử lý')}</td>
-                  <td className={`px-2 py-1.5 ${overdue ? 'bg-red-50' : ''}`}>{cellText(r, 'wd_deadline', 'DD/MM/YYYY')}</td>
-                  <td className="px-2 py-1.5">{cellText(r, 'wd_note', 'Ghi chú')}</td>
-                  <td className="px-2 py-1.5">{progressCell(r)}</td>
+                  <td className="px-0.5 py-1">{cellText(r, 'pending_at', 'Gõ tên người xử lý')}</td>
+                  <td className={`px-0.5 py-1 ${overdue ? 'bg-red-50' : ''}`}>{cellText(r, 'wd_deadline', 'DD/MM/YYYY')}</td>
+                  <td className="px-0.5 py-1">{cellText(r, 'wd_note', 'Ghi chú')}</td>
+                  <td className="px-0.5 py-1">{progressCell(r)}</td>
                 </tr>
               );
             })}
