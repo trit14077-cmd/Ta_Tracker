@@ -84,7 +84,7 @@ begin
     assert false, 'phải chặn bước lạ';
   exception when foreign_key_violation then c := c + 1; end;
 
-  -- ---------- TA khác và Admin không ghi được hồ sơ của người khác ----------
+  -- ---------- TA khác không ghi được; Admin ghi được (0098) ----------
   perform set_config('request.jwt.claim.sub', t2::text, true);
   begin
     insert into public.candidate_wd_steps (record_id, step_key, status) values (r1, 'photo', 'Done');
@@ -99,13 +99,11 @@ begin
   perform set_config('request.jwt.claim.sub', a::text, true);
   select count(*) into n from public.candidate_wd_steps where record_id = r1;
   assert n = 5, 'Admin xem được'; c := c + 1;
-  begin
-    insert into public.candidate_wd_steps (record_id, step_key, status) values (r1, 'photo', 'Done');
-    assert false, 'Admin không được ghi';
-  exception when insufficient_privilege then c := c + 1; end;
-  delete from public.candidate_wd_steps where record_id = r1;
+  insert into public.candidate_wd_steps (record_id, step_key, status) values (r1, 'photo', 'Done');
+  c := c + 1;
+  delete from public.candidate_wd_steps where record_id = r1 and step_key = 'photo';
   get diagnostics n = row_count;
-  assert n = 0, 'Admin không xoá được'; c := c + 1;
+  assert n = 1, 'Admin xoá được'; c := c + 1;
 
   -- ---------- xoá hết bước: xoá tóm tắt ----------
   perform set_config('request.jwt.claim.sub', t1::text, true);

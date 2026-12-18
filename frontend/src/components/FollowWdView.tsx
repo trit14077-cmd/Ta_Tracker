@@ -20,7 +20,7 @@ import { useFitHeight } from './useFitHeight.ts';
 /**
  * Follow WD: everyone whose OB Status is "Joined", with the Workday follow-up fields (section 11 of the candidate form).
  * Three sub-tabs: Tổng quan (numbers), Nhắc việc (who must act, with a copyable reminder), Danh sách (editable table).
- * Each TA fills in their own people; Admin only views. Row-level security is applied by the server.
+ * Each TA fills in their own people; Admin can also edit for urgent fixes. Row-level security is applied by the server.
  */
 
 type SubTab = 'overview' | 'remind' | 'list';
@@ -255,8 +255,8 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     return [...m.entries()].sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0], 'vi'));
   };
 
-  // Follow WD is filled in by each TA for their own people; Admin only views the combined picture.
-  const canEditRow = (r: CandidateRecord) => user.role !== 'admin' && Boolean(user.pic_code) && s(r, 'pic') === user.pic_code;
+  // Follow WD do từng TA điền cho người của mình; Admin được sửa mọi hồ sơ khi cần gấp.
+  const canEditRow = (r: CandidateRecord) => user.role === 'admin' || (Boolean(user.pic_code) && s(r, 'pic') === user.pic_code);
   // Hồ sơ đã có bước WD: 4 ô Status / Quy trình / Bước / Pending do checklist tự tính, không sửa tay nữa.
   const hasSteps = (r: CandidateRecord) => progress.has(Number(r.id));
   const AUTO_KEYS = ['wd_status', 'wd_process', 'wd_step', 'pending_at'];
@@ -692,7 +692,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   };
 
   const cellCls =
-    'block w-full min-w-0 min-h-8 px-1 py-1.5 text-[11px] leading-tight border border-slate-200 rounded-lg bg-white resize-none field-sizing-content focus:outline-none focus:border-blue-500 disabled:bg-transparent disabled:border-transparent disabled:text-slate-700';
+    'block w-full min-w-0 min-h-6 px-1 py-1 text-[11px] leading-tight border border-transparent rounded bg-transparent resize-none field-sizing-content enabled:hover:border-slate-300 focus:outline-none focus:border-blue-500 focus:bg-white disabled:text-slate-700';
 
   const cellSelect = (r: CandidateRecord, key: string) => {
     const cur = s(r, key);
@@ -701,9 +701,9 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     const editable = canEditCell(r, key);
     // Thẻ select không tự xuống dòng: hiện chữ riêng, đặt select trong suốt đè lên để bấm chọn.
     return (
-      <div className="relative flex min-h-7 items-center rounded-xl border border-transparent bg-[#E8EAED] px-2 py-1 leading-tight focus-within:border-blue-500">
+      <div className={`relative flex min-h-6 items-center rounded border border-transparent px-1 leading-tight focus-within:border-blue-500 ${editable ? 'hover:border-slate-300' : ''}`}>
       <span aria-hidden className="min-w-0 flex-1 break-words">{cur}</span>
-      {editable && <span aria-hidden className="shrink-0 text-[8px] text-slate-400">▼</span>}
+      {editable && <span aria-hidden className="shrink-0 text-[8px] text-slate-400 opacity-0 group-hover:opacity-100">▼</span>}
       <select disabled={!editable} aria-label={cur || '—'} value={cur} onChange={(e) => saveCell(r, key, e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-default">
         <option value="">—</option>
         {key === 'wd_step' && WD_STEPS_BY_PROCESS[s(r, 'wd_process')] ? (
@@ -723,16 +723,17 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     );
   };
 
-  const cellText = (r: CandidateRecord, key: string, placeholder: string) => {
+  const cellText = (r: CandidateRecord, key: string) => {
     // Ô Pending Ai? cần danh sách gợi ý tên, chỉ input mới có; các ô khác dùng textarea để tự xuống dòng.
     const Tag = (key === 'pending_at' && canEditCell(r, key) ? 'input' : 'textarea') as 'input';
     return (
     <Tag
       {...(Tag === 'input' ? { list: 'wd-pending-suggest' } : { rows: 1 })}
       defaultValue={s(r, key)}
+      title={s(r, key)}
       key={`${r.id}-${key}-${r.row_version}`}
       disabled={!canEditCell(r, key)}
-      placeholder={canEditCell(r, key) ? placeholder : ''}
+      placeholder={canEditCell(r, key) ? '—' : ''}
       onBlur={(e) => saveCell(r, key, e.target.value.trim())}
       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
       className={cellCls}
@@ -749,18 +750,18 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         type="button"
         onClick={() => setOpenRow(r)}
         title={stage ? `${stage.id}. ${stage.name}` : undefined}
-        className={`inline-flex max-w-full flex-wrap items-center justify-center gap-x-1 min-h-8 px-1 rounded-lg text-[11px] font-bold border ${
+        className={`inline-flex max-w-full items-center justify-center gap-x-0.5 h-6 px-1 overflow-hidden whitespace-nowrap rounded text-[10px] font-bold border ${
           p ? 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
         }`}
       >
-        <ListChecks className="w-3.5 h-3.5" />
+        <ListChecks className="w-3 h-3 shrink-0" />
         {p ? (
           <>
             <span className="font-mono-tabular">{p.done + p.cut_off}/{WD_STEPS.length}</span>
-            {stage && <span>· G{stage.id}</span>}
+            {stage && <span>·G{stage.id}</span>}
           </>
         ) : (
-          'Mở checklist'
+          'Mở'
         )}
       </button>
     );
@@ -775,7 +776,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   ];
 
   // Bảng vừa bề ngang màn hình (không kéo qua lại): chia cột theo %, chữ dài tự xuống dòng.
-  const COLS = [2, 5, 9, 6.5, 6.5, 5.3, 4.8, 5.2, 5, 5.5, 5.5, 6.5, 7, 6, 5, 5.5, 5, 4.7];
+  const COLS = [2, 4, 6.8, 7.1, 5.3, 5.6, 4, 5.6, 5, 5, 4.7, 8, 8.9, 6, 7.4, 5.6, 4, 5];
 
   const List = (
     <div className="space-y-3">
@@ -797,7 +798,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
           <AlertTriangle className="w-4 h-4" /> {saveError}
         </div>
       )}
-      {user.role !== 'admin' && selected.length > 0 && (
+      {selected.length > 0 && (
         <div data-tour="wd-bulk" className={`${card} p-3 flex flex-wrap items-center gap-3`}>
           <span className="text-[13px] font-bold text-slate-800">Đã chọn {selected.length} hồ sơ</span>
           <select className={selectCls} value={bulkStage} onChange={(e) => setBulkStage(e.target.value)}>
@@ -848,43 +849,43 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
               const overdue = st === 'In-Progress' && dmyToNum(s(r, 'wd_deadline')) > 0 && dmyToNum(s(r, 'wd_deadline')) < todayNum();
               return (
                 <tr key={r.id} className="group hover:bg-slate-50/60">
-                  <td className="px-1 py-2 text-center">
+                  <td className="px-1 py-1 text-center">
                     {canEditRow(r) && <input type="checkbox" aria-label="Chọn hồ sơ" checked={sel.has(Number(r.id))} onChange={() => toggleOne(Number(r.id))} />}
                   </td>
-                  <td className="px-1 py-2">
+                  <td className="px-1 py-1">
                     {s(r, 'emp_id') || <span className="text-slate-500">{s(r, 'candidate_code')}</span>}
                   </td>
-                  <td className="px-1 py-2">{s(r, 'full_name')}</td>
-                  <td className="px-1 py-2">{s(r, 'position')}</td>
-                  <td className="px-1 py-2">{s(r, 'site')}</td>
-                  <td className="px-1 py-2 font-mono-tabular">{s(r, 'ob_date')}</td>
-                  <td className="px-1 py-2">
+                  <td className="px-1 py-1">{s(r, 'full_name')}</td>
+                  <td className="px-1 py-1">{s(r, 'position')}</td>
+                  <td className="px-1 py-1">{s(r, 'site')}</td>
+                  <td className="px-1 py-1 whitespace-nowrap font-mono-tabular">{s(r, 'ob_date')}</td>
+                  <td className="px-1 py-1">
                     {s(r, 'emp_status')}
                   </td>
-                  <td className="px-1 py-2 font-mono-tabular">{s(r, 'attrition_date')}</td>
-                  <td className="px-1 py-2">{s(r, 'pic')}</td>
-                  <td className="px-0.5 py-1">{cellSelect(r, 'contract_sign_status')}</td>
-                  <td className="px-0.5 py-1">{cellSelect(r, 'salary_pay_status')}</td>
-                  <td className="px-0.5 py-1">{cellSelect(r, 'wd_process')}</td>
-                  <td className="px-0.5 py-1">{cellSelect(r, 'wd_step')}</td>
-                  <td className="px-0.5 py-1">
+                  <td className="px-1 py-1 whitespace-nowrap font-mono-tabular">{s(r, 'attrition_date')}</td>
+                  <td className="px-1 py-1">{s(r, 'pic')}</td>
+                  <td className="px-0.5 py-0.5">{cellSelect(r, 'contract_sign_status')}</td>
+                  <td className="px-0.5 py-0.5">{cellSelect(r, 'salary_pay_status')}</td>
+                  <td className="px-0.5 py-0.5">{cellSelect(r, 'wd_process')}</td>
+                  <td className="px-0.5 py-0.5">{cellSelect(r, 'wd_step')}</td>
+                  <td className="px-0.5 py-0.5">
                     {canEditCell(r, 'wd_status') ? (
                       <select
                         value={s(r, 'wd_status')}
                         onChange={(e) => saveCell(r, 'wd_status', e.target.value)}
-                        className={`w-full h-8 px-1 text-center appearance-none rounded-full text-[11px] font-bold border-0 focus:outline-none cursor-pointer ${STATUS_PILL[st]}`}
+                        className={`w-full h-6 px-1 text-center appearance-none rounded-full text-[11px] font-bold border-0 focus:outline-none cursor-pointer ${STATUS_PILL[st]}`}
                       >
                         <option value="">{NONE}</option>
                         {WD_STATUSES.map((o) => <option key={o}>{o}</option>)}
                       </select>
                     ) : (
-                      <span className={`block rounded-full px-1 py-1 text-center font-bold ${STATUS_PILL[st]}`}>{st}</span>
+                      <span className={`block whitespace-nowrap rounded-full px-1 py-0.5 text-center text-[10px] font-bold ${STATUS_PILL[st]}`}>{st}</span>
                     )}
                   </td>
-                  <td className="px-0.5 py-1">{cellText(r, 'pending_at', 'Gõ tên người xử lý')}</td>
-                  <td className={`px-0.5 py-1 ${overdue ? 'bg-red-50' : ''}`}>{cellText(r, 'wd_deadline', 'DD/MM/YYYY')}</td>
-                  <td className="px-0.5 py-1">{cellText(r, 'wd_note', 'Ghi chú')}</td>
-                  <td className="px-0.5 py-1">{progressCell(r)}</td>
+                  <td className="px-0.5 py-0.5">{cellText(r, 'pending_at')}</td>
+                  <td className={`px-0.5 py-0.5 ${overdue ? 'bg-red-50' : ''}`}>{cellText(r, 'wd_deadline')}</td>
+                  <td className="px-0.5 py-0.5">{cellText(r, 'wd_note')}</td>
+                  <td className="px-0.5 py-0.5">{progressCell(r)}</td>
                 </tr>
               );
             })}
@@ -894,7 +895,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
           </tbody>
         </table>
       </div>
-      <p className="text-[12px] text-slate-500">Sửa trực tiếp trong bảng, tự lưu khi chọn hoặc rời ô. Ô đỏ nhạt là Deadline đã quá hạn mà chưa xong. {user.role === 'admin' ? 'Admin chỉ xem, không sửa ở đây.' : 'Chỉ sửa được người do bạn phụ trách.'}</p>
+      <p className="text-[12px] text-slate-500">Sửa trực tiếp trong bảng, tự lưu khi chọn hoặc rời ô. Ô đỏ nhạt là Deadline đã quá hạn mà chưa xong. {user.role === 'admin' ? 'Admin sửa được mọi hồ sơ, chỉ nên dùng khi cần gấp.' : 'Chỉ sửa được người do bạn phụ trách.'}</p>
       <p className="text-[12px] text-slate-500">Bấm nút Checklist WD để đánh dấu từng bước Workday. Khi hồ sơ đã có bước, các ô WD Status, Quy trình, Bước và Pending Ai? tự tính từ checklist.</p>
     </div>
   );
@@ -930,9 +931,6 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
               </button>
             ))}
           </div>
-          {user.role === 'admin' && (
-            <span className="rounded-full bg-[#E8ECF8] px-2.5 py-1 text-[11px] text-slate-600" title="Follow WD do từng TA tự điền cho người của mình; màn hình này tổng hợp từ tất cả TA, bạn không sửa được ở đây.">Chỉ xem</span>
-          )}
           <label className="ml-auto flex h-9 w-full items-center gap-2 rounded-full border border-[#DCE2EE] bg-white px-3.5 focus-within:border-[#10205E] sm:w-64">
             <Search className="w-4 h-4 shrink-0 text-slate-400" />
             <input

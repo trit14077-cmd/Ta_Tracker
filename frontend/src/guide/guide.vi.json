@@ -168,7 +168,7 @@
       "Tìm hoặc lọc người cần cập nhật.",
       "Sửa ô cần đổi: chọn hoặc rời ô là tự lưu."
      ],
-     "warn": "Chỉ người đã Joined mới có trong danh sách. Admin chỉ xem, từng TA tự điền cho người của mình. Ô Deadline đỏ nhạt là đã quá hạn mà chưa xong."
+     "warn": "Chỉ người đã Joined mới có trong danh sách. Từng TA tự điền cho người của mình, Admin sửa được khi cần gấp. Ô Deadline đỏ nhạt là đã quá hạn mà chưa xong."
     },
     {
      "title": "Tick checklist Workday",
