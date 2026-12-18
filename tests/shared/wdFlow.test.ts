@@ -67,6 +67,11 @@ describe('summarizeWd', () => {
     const s = summarizeWd(rows);
     expect(s).toMatchObject({ status: 'Done', step: WD_STEP_BY_KEY.photo.step, done: 5, cutOff: 1 });
   });
+  it('bước xa nhất là Cut-off (các bước trên đã Done): Cut-off', () => {
+    const rows = [...CORE.filter((k) => k !== 'pay_group').map((k) => row(k, 'Done')), row('pay_group', 'Cut-off')];
+    expect(summarizeWd(rows).status).toBe('Cut-off');
+    expect(summarizeWd([...CORE.map((k) => row(k, 'Done')), row('photo', 'Cut-off')]).status).toBe('Cut-off');
+  });
   it('mọi dòng đều Cut-off và đủ cốt lõi: Cut-off', () => {
     expect(summarizeWd(CORE.map((k) => row(k, 'Cut-off'))).status).toBe('Cut-off');
   });

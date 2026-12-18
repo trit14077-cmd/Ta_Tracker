@@ -61,7 +61,13 @@ begin
     (r1, 'org_assignment', 'Done'), (r1, 'pay_group', 'Done'), (r1, 'probation', 'Cut-off');
   select * into rr from public.recruitment_records where id = r1;
   assert rr.wd_status = 'Done', 'xong cốt lõi = Done: ' || rr.wd_status; c := c + 1;
-  assert rr.wd_step = 'Thêm khoảng thời gian thử việc', 'bước cuối theo thứ tự: ' || rr.wd_step; c := c + 1;
+  assert rr.wd_step = 'Chỉ định nhóm lương', 'bước cuối theo thứ tự: ' || rr.wd_step; c := c + 1;
+
+  -- 0100: bước xa nhất là Cut-off thì hồ sơ là Cut-off, dù các bước phía trên đã Done
+  update public.candidate_wd_steps set status = 'Cut-off' where record_id = r1 and step_key = 'pay_group';
+  select * into rr from public.recruitment_records where id = r1;
+  assert rr.wd_status = 'Cut-off', 'bước cuối Cut-off = Cut-off: ' || rr.wd_status; c := c + 1;
+  update public.candidate_wd_steps set status = 'Done' where record_id = r1 and step_key = 'pay_group';
 
   -- mở lại một bước: quay về In-Progress
   update public.candidate_wd_steps set status = 'In-Progress', pending_at = 'Manager B' where record_id = r1 and step_key = 'probation';
@@ -71,7 +77,7 @@ begin
 
   -- wd_progress
   select * into p from public.wd_progress(array[r1]);
-  assert p.record_id = r1 and p.done = 4 and p.in_progress = 1 and p.cut_off = 0 and p.cur_stage = 1, 'wd_progress: ' || p::text; c := c + 1;
+  assert p.record_id = r1 and p.done = 4 and p.in_progress = 1 and p.cut_off = 0 and p.cur_stage = 2, 'wd_progress: ' || p::text; c := c + 1;
 
   -- trạng thái sai bị chặn
   begin
