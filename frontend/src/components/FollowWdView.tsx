@@ -97,7 +97,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const [rows, setRows] = useState<CandidateRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [sub, setSub] = useState<SubTab>('overview');
+  const [sub, setSub] = useState<SubTab>('list');
   const [showFilters, setShowFilters] = useState(false);
   const [showMore, setShowMore] = useState(false);
   // Tab Tổng quan vừa một màn hình (từ xl): cao bằng phần còn lại của cửa sổ.
@@ -813,10 +813,11 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       )}
       {bulkMsg && <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[13px] text-emerald-800">{bulkMsg}</div>}
       <div data-tour="wd-list" className={`${card} overflow-auto max-h-[68vh]`}>
-        <table className="text-[13px] whitespace-nowrap">
-          <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600">
+        <table className="text-[13px] whitespace-nowrap border-collapse [font-family:Arial,sans-serif] [&_td]:border [&_td]:border-slate-300 [&_th]:border [&_th]:border-slate-300">
+          {/* Màu tiêu đề như tab Follow WD bên Sheet: cột A-H xanh, cột I-P đỏ. */}
+          <thead className="sticky top-0 z-10 text-white">
             <tr>
-              <th className="pl-4 pr-1 py-3 border-b border-slate-200">
+              <th className="pl-4 pr-1 py-2 bg-[#1C4587]">
                 <input
                   type="checkbox"
                   aria-label="Chọn tất cả hồ sơ của tôi"
@@ -825,9 +826,13 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                   onChange={() => setSel(allPicked ? new Set() : new Set(selectable))}
                 />
               </th>
-              {['Emp ID', 'Họ tên', 'WD Status', 'Checklist WD', 'Vị trí', 'Site', 'OBD', 'Emp_STT', 'TA', 'Tình trạng ký HĐTV', 'Tình trạng chi lương', 'Quy trình', 'Bước', 'Pending Ai?', 'Deadline', 'Note'].map((h) => (
-                <th key={h} className="text-left px-4 py-3 font-extrabold text-[12px] border-b border-slate-200">{h}</th>
+              {['Emp ID', 'Name', 'Position', 'Site', 'OBD', 'Emp_STT', 'Attrition_Date', 'TA'].map((h) => (
+                <th key={h} className="text-left px-3 py-2 font-bold text-[13px] bg-[#1C4587]">{h}</th>
               ))}
+              {['Tình trạng ký HĐTV', 'Tình trạng chi lương', 'Quy trình', 'Bước', 'WD Status', 'Pending Ai?', 'Deadline', 'Note'].map((h) => (
+                <th key={h} className="text-left px-3 py-2 font-bold text-[13px] bg-[#990000]">{h}</th>
+              ))}
+              <th className="text-left px-3 py-2 font-bold text-[13px] bg-[#1C4587]">Checklist WD</th>
             </tr>
           </thead>
           <tbody>
@@ -843,6 +848,20 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                     {s(r, 'emp_id') || <span className="text-slate-500">{s(r, 'candidate_code')}</span>}
                   </td>
                   <td className="px-4 py-2.5 font-bold text-slate-900">{s(r, 'full_name')}</td>
+                  <td className="px-4 py-2.5">{s(r, 'position')}</td>
+                  <td className="px-4 py-2.5">{s(r, 'site')}</td>
+                  <td className="px-4 py-2.5 font-mono-tabular">{s(r, 'ob_date')}</td>
+                  <td className="px-4 py-2.5">
+                    <span className={`inline-flex px-3 py-1 rounded-full text-[12px] font-bold ${s(r, 'emp_status') === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                      {s(r, 'emp_status') || '—'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2.5 font-mono-tabular">{s(r, 'attrition_date')}</td>
+                  <td className="px-4 py-2.5">{s(r, 'pic')}</td>
+                  <td className="px-2 py-1.5">{cellSelect(r, 'contract_sign_status')}</td>
+                  <td className="px-2 py-1.5">{cellSelect(r, 'salary_pay_status')}</td>
+                  <td className="px-2 py-1.5">{cellSelect(r, 'wd_process')}</td>
+                  <td className="px-2 py-1.5">{cellSelect(r, 'wd_step')}</td>
                   <td className="px-4 py-2.5 min-w-[150px]">
                     {canEditCell(r, 'wd_status') ? (
                       <select
@@ -857,28 +876,15 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                       <StatusChip value={st} />
                     )}
                   </td>
-                  <td className="px-2 py-1.5">{progressCell(r)}</td>
-                  <td className="px-4 py-2.5">{s(r, 'position')}</td>
-                  <td className="px-4 py-2.5">{s(r, 'site')}</td>
-                  <td className="px-4 py-2.5 font-mono-tabular">{s(r, 'ob_date')}</td>
-                  <td className="px-4 py-2.5">
-                    <span className={`inline-flex px-3 py-1 rounded-full text-[12px] font-bold ${s(r, 'emp_status') === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                      {s(r, 'emp_status') || '—'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5">{s(r, 'pic')}</td>
-                  <td className="px-2 py-1.5">{cellSelect(r, 'contract_sign_status')}</td>
-                  <td className="px-2 py-1.5">{cellSelect(r, 'salary_pay_status')}</td>
-                  <td className="px-2 py-1.5">{cellSelect(r, 'wd_process')}</td>
-                  <td className="px-2 py-1.5">{cellSelect(r, 'wd_step')}</td>
                   <td className="px-2 py-1.5">{cellText(r, 'pending_at', 'Gõ tên người xử lý')}</td>
                   <td className={`px-2 py-1.5 ${overdue ? 'bg-red-50' : ''}`}>{cellText(r, 'wd_deadline', 'DD/MM/YYYY')}</td>
                   <td className="px-2 py-1.5">{cellText(r, 'wd_note', 'Ghi chú')}</td>
+                  <td className="px-2 py-1.5">{progressCell(r)}</td>
                 </tr>
               );
             })}
             {listRows.length === 0 && (
-              <tr><td colSpan={17} className="px-4 py-10 text-center text-slate-500">Chưa có ai ở trạng thái Joined khớp bộ lọc.</td></tr>
+              <tr><td colSpan={18} className="px-4 py-10 text-center text-slate-500">Chưa có ai ở trạng thái Joined khớp bộ lọc.</td></tr>
             )}
           </tbody>
         </table>
