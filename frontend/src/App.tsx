@@ -655,7 +655,7 @@ export default function App() {
         <HeroSlotContext.Provider value={heroSlot}>
         <GuideTourProvider userKey={user.username} activeTab={activeTab} onOpenTab={(id) => setActiveTab(id as NavTab)}>
         <main className="app-main flex-1 p-3 md:p-6 overflow-y-auto">
-          {activeTab !== 'overview' && activeTab !== 'follow_wd' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} filled={heroFilled} />}
+          {activeTab !== 'overview' && activeTab !== 'follow_wd' && activeTab !== 'targets' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} filled={heroFilled} />}
           {activeTab === 'overview' ? (
             <OverviewHome user={user} onNavigate={(tab) => setActiveTab(tab)} onOpenCandidate={openCandidateById} onOpenStuck={openStuckList} />
           ) : activeTab === 'users' && (user.role === 'admin' || user.can_create_interns) ? (
