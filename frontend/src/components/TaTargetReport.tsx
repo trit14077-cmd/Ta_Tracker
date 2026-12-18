@@ -20,6 +20,20 @@ const F4 = 'sticky left-[336px] z-[1] w-[180px] min-w-[180px] max-w-[180px] !bor
 const FROZEN = 'sticky left-0 z-[1]';
 const HEAD = [F1, F2, F3, F4, '', '', ''];
 
+// Màu theo định dạng có điều kiện của tab TA_Target bên Sheet.
+const ACTION_COLOR: [string, string][] = [
+  ['🔴', 'bg-[#FDE1E1] text-[#B81C1C]'],
+  ['🔻', 'bg-[#FFECD4] text-[#C2410B]'],
+  ['⚠', 'bg-[#FDF3C6] text-[#B45208]'],
+  ['🟢', 'text-[#14803C]'],
+  ['✅', 'bg-[#DCFBE7] text-[#14803C]'],
+  ['➕', 'text-[#6D28D9]'],
+];
+const actionColor = (v: string) => ACTION_COLOR.find(([icon]) => v.startsWith(icon))?.[1] ?? '';
+const statusColor = (v: string) => (/critical/i.test(v) ? 'text-[#B81C1C] font-bold' : /urgent/i.test(v) ? 'text-[#D97706] font-bold' : '');
+const rateColor = (a: number, b: number) => (b <= 0 ? '' : a / b >= 0.8 ? 'text-[#14803C]' : a / b >= 0.5 ? 'text-[#D97706]' : 'text-[#DC2525]');
+const reached = (actual: number, plan: number) => Math.round(plan) > 0 && actual >= Math.round(plan);
+
 function weekRange(year: number, week: number): [string, string] {
   const jan4 = new Date(Date.UTC(year, 0, 4));
   const monday = new Date(jan4.getTime() - ((jan4.getUTCDay() + 6) % 7) * 864e5 + (week - 1) * 7 * 864e5);
@@ -28,14 +42,15 @@ function weekRange(year: number, week: number): [string, string] {
 const dm = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '');
 
-const Cells: React.FC<{ line: ReportLine; extra: boolean; bold?: boolean }> = ({ line, extra, bold }) => (
+// `status` chỉ có ở dòng vị trí: Sheet tô đỏ GAP của dòng Critical và tô xanh ô ACTUAL đã đạt PLAN ở các dòng này.
+const Cells: React.FC<{ line: ReportLine; extra: boolean; bold?: boolean; status?: string }> = ({ line, extra, bold, status }) => (
   <>
     <td className={`${num} ${bold ? '' : 'font-medium'}`} data-no-i18n>{line.target}</td>
-    <td className={num} data-no-i18n>{line.gap}</td>
+    <td className={`${num} ${status !== undefined && /critical/i.test(status) && line.gap > 0 ? 'text-[#B81C1C] font-bold' : ''}`} data-no-i18n>{line.gap}</td>
     {line.plan.map((v, i) => <td key={`p${i}`} className={`${num} ${bold ? '' : 'text-[#63748A]'} ${i === 0 ? 'border-l border-slate-200' : ''}`} data-no-i18n>{Math.round(v)}</td>)}
-    {line.actual.map((v, i) => <td key={`a${i}`} className={`${num} font-semibold ${i === 0 ? 'border-l border-slate-200' : ''}`} data-no-i18n>{v}</td>)}
+    {line.actual.map((v, i) => <td key={`a${i}`} className={`${num} font-semibold ${i === 0 ? 'border-l border-slate-200' : ''} ${status !== undefined && reached(v, line.plan[i]) ? 'bg-[#DCFBE7] text-[#14803C] !font-bold' : ''}`} data-no-i18n>{v}</td>)}
     {extra && line.extra.map((v, i) => <td key={`e${i}`} className={num} data-no-i18n>{v}</td>)}
-    <td className="px-2 py-1.5 whitespace-nowrap border-l border-slate-200">{actionStatus(line)}</td>
+    <td className={`px-2 py-1.5 whitespace-nowrap border-l border-slate-200 ${actionColor(actionStatus(line))}`}>{actionStatus(line)}</td>
   </>
 );
 
@@ -79,9 +94,9 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
           <tr className="bg-white text-[#63748A]">
             <td colSpan={4} className={`${FROZEN} bg-white px-3 py-1`}>% Đạt plan</td>
             <td />
-            <td className={`${num} font-bold text-[#0F162A]`} data-no-i18n>{pct(total.actual[5], total.target)}</td>
+            <td className={`${num} font-bold ${rateColor(total.actual[5], total.target)}`} data-no-i18n>{pct(total.actual[5], total.target)}</td>
             <td colSpan={1 + STAGES.length} />
-            {total.actual.map((v, i) => <td key={i} className={`${num} font-bold text-[#0F162A]`} data-no-i18n>{pct(v, total.plan[i])}</td>)}
+            {total.actual.map((v, i) => <td key={i} className={`${num} font-bold ${rateColor(v, total.plan[i])}`} data-no-i18n>{pct(v, total.plan[i])}</td>)}
             {extra && <td colSpan={EXTRA.length} />}
             <td />
           </tr>
@@ -95,17 +110,20 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
           </tr>
         </thead>
         <tbody>
-          {report.groups.map((g) => (
+          {report.groups.map((g) => {
+            const intern = /^intern/i.test(g.name);
+            const tone = intern ? 'bg-[#ECE9FD]' : 'bg-[#DBEAFD]';
+            return (
             <React.Fragment key={g.name}>
-              <tr className="bg-slate-50 cursor-pointer" onClick={() => toggle(g.name)}>
-                <td className={`${F1} bg-slate-50 px-2 py-1.5 font-semibold break-words`}>
+              <tr className={`${tone} ${intern ? 'text-[#6D28D9]' : 'text-[#1E395F]'} font-bold cursor-pointer`} onClick={() => toggle(g.name)}>
+                <td className={`${F1} ${tone} px-2 py-1.5 font-semibold break-words`}>
                   <span className="inline-flex items-center gap-1" data-no-i18n>
                     {closed.has(g.name) ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}{g.name}
                   </span>
                 </td>
-                <td className={`${F2} bg-slate-50 px-2 py-1.5`} data-no-i18n>{g.regions.join(', ')}</td>
-                <td className={`${F3} bg-slate-50`} />
-                <td className={`${F4} bg-slate-50 px-2 py-1.5`}>{g.rows.length} vị trí</td>
+                <td className={`${F2} ${tone} px-2 py-1.5`} data-no-i18n>{g.regions.join(', ')}</td>
+                <td className={`${F3} ${tone}`} />
+                <td className={`${F4} ${tone} px-2 py-1.5`}>{g.rows.length} vị trí</td>
                 <td />
                 <Cells line={g} extra={extra} />
               </tr>
@@ -115,14 +133,13 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
                   <td className={`${F2} bg-white px-2 py-1.5`} data-no-i18n>{r.region}</td>
                   <td className={`${F3} bg-white px-2 py-1.5`} data-no-i18n>{r.site}</td>
                   <td className={`${F4} bg-white px-2 py-1.5`}>{r.position}</td>
-                  <td className="px-2 py-1.5">
-                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${/critical/i.test(r.status) ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}`} data-no-i18n>{r.status}</span>
-                  </td>
-                  <Cells line={r} extra={extra} />
+                  <td className={`px-2 py-1.5 ${statusColor(r.status)}`} data-no-i18n>{r.status}</td>
+                  <Cells line={r} extra={extra} status={r.status} />
                 </tr>
               ))}
             </React.Fragment>
-          ))}
+            );
+          })}
           {!report.groups.length && (
             <tr><td colSpan={8 + STAGES.length + actualCols} className="px-3 py-8 text-center text-slate-500">Không có dòng nào cho bộ lọc này.</td></tr>
           )}
