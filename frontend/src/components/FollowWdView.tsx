@@ -40,6 +40,9 @@ function todayNum(): number {
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 }
 
+// Cho tên dài kiểu "Category/Location" ngắt sau dấu gạch chéo thay vì giữa chữ.
+const slashBreak = (v: string): string => v.replace(/\//g, '/\u200b');
+
 // Màu ô WD Status như tab Follow WD bên Sheet.
 const STATUS_PILL: Record<string, string> = {
   'In-Progress': 'bg-[#BFE1F6] text-[#0A53A8]',
@@ -725,7 +728,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     // Thẻ select không tự xuống dòng: hiện chữ riêng, đặt select trong suốt đè lên để bấm chọn.
     return (
       <div className={`relative flex min-h-6 items-center rounded border border-transparent px-1 leading-tight focus-within:border-blue-500 ${editable ? 'hover:border-slate-300' : ''}`}>
-      <span aria-hidden className="min-w-0 flex-1 break-words">{cur}</span>
+      <span aria-hidden className="min-w-0 flex-1 break-words">{slashBreak(cur)}</span>
       {editable && <span aria-hidden className="shrink-0 text-[8px] text-slate-400 opacity-0 group-hover:opacity-100">▼</span>}
       <select disabled={!editable} aria-label={cur || '—'} value={cur} onChange={(e) => saveCell(r, key, e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-default">
         <option value="" disabled={AUTO_KEYS.includes(key) && hasSteps(r)}>—</option>
@@ -749,7 +752,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const cellText = (r: CandidateRecord, key: string) => {
     // Ô Pending Ai? cần danh sách gợi ý tên, chỉ input mới có; các ô khác dùng textarea để tự xuống dòng.
     const Tag = (key === 'pending_at' && canEditRow(r) ? 'input' : 'textarea') as 'input';
-    return (
+    const field = (
     <Tag
       {...(Tag === 'input' ? { list: 'wd-pending-suggest' } : { rows: 1 })}
       defaultValue={s(r, key)}
@@ -759,8 +762,18 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       placeholder={canEditRow(r) ? '—' : ''}
       onBlur={(e) => saveCell(r, key, e.target.value.trim())}
       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-      className={cellCls}
+      className={Tag === 'input' ? `peer ${cellCls} !absolute inset-0 h-full opacity-0 focus:opacity-100` : cellCls}
     />
+    );
+    if (Tag !== 'input') return field;
+    // Input không tự xuống dòng: hiện chữ riêng cho đủ tên, input trong suốt đè lên, chỉ hiện khi đang gõ.
+    return (
+      <div className="relative">
+        {field}
+        <span aria-hidden className="block min-h-6 px-1 py-1 border border-transparent leading-tight break-words peer-focus:invisible">
+          {s(r, key) || <span className="text-slate-400">—</span>}
+        </span>
+      </div>
     );
   };
 
@@ -799,7 +812,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   ];
 
   // Bảng vừa bề ngang màn hình (không kéo qua lại): chia cột theo %, chữ dài tự xuống dòng.
-  const COLS = [2, 4, 6.8, 7.1, 5.3, 5.6, 4, 5.6, 5, 5, 4.7, 8, 8.9, 6, 7.4, 5.6, 4, 5];
+  const COLS = [2.2, 4.8, 5.8, 6, 4.4, 5.8, 5.6, 5.8, 5.2, 4.8, 5, 6.2, 7.8, 7.2, 6, 6.8, 5.2, 5.4];
 
   const List = (
     <div className="space-y-3">
@@ -858,7 +871,10 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                 />
               </th>
               {['Emp ID', 'Name', 'Position', 'Site', 'OBD', 'Emp_STT', 'Attrition_Date', 'TA'].map((h) => (
-                <th key={h} className="text-left px-1 py-2 font-bold bg-[#1C4587]">{h}</th>
+                <th key={h} className="text-left px-1 py-2 font-bold bg-[#1C4587]">
+                  {/* Cột hẹp: chỉ cho ngắt sau dấu gạch dưới, không cắt giữa chữ. */}
+                  {h.includes('_') ? <>{h.slice(0, h.indexOf('_') + 1)}<wbr />{h.slice(h.indexOf('_') + 1)}</> : h}
+                </th>
               ))}
               {['Tình trạng ký HĐTV', 'Tình trạng chi lương', 'Quy trình', 'Bước', 'WD Status', 'Pending Ai?', 'Deadline', 'Note'].map((h) => (
                 <th key={h} className="text-left px-1 py-2 font-bold bg-[#990000]">{h}</th>
@@ -879,13 +895,13 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                     {s(r, 'emp_id') || <span className="text-slate-500">{s(r, 'candidate_code')}</span>}
                   </td>
                   <td className="px-1 py-1">{s(r, 'full_name')}</td>
-                  <td className="px-1 py-1">{s(r, 'position')}</td>
+                  <td className="px-1 py-1">{slashBreak(s(r, 'position'))}</td>
                   <td className="px-1 py-1">{s(r, 'site')}</td>
-                  <td className="px-1 py-1 whitespace-nowrap font-mono-tabular">{s(r, 'ob_date')}</td>
+                  <td className="px-1 py-1 whitespace-nowrap tabular-nums">{s(r, 'ob_date')}</td>
                   <td className="px-1 py-1">
                     {s(r, 'emp_status')}
                   </td>
-                  <td className="px-1 py-1 whitespace-nowrap font-mono-tabular">{s(r, 'attrition_date')}</td>
+                  <td className="px-1 py-1 whitespace-nowrap tabular-nums">{s(r, 'attrition_date')}</td>
                   <td className="px-1 py-1">{s(r, 'pic')}</td>
                   <td className="px-0.5 py-0.5">{cellSelect(r, 'contract_sign_status')}</td>
                   <td className="px-0.5 py-0.5">{cellSelect(r, 'salary_pay_status')}</td>
