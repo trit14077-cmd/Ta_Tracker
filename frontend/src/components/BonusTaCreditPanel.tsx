@@ -30,6 +30,7 @@ const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
+const TIER_NAMES = ['Base', 'Target', 'Outperformance', 'Outstanding'];
 const TIER_STYLE: Record<TierName, string> = {
   Base: 'bg-slate-100 text-slate-600', Target: 'bg-sky-50 text-sky-700', Outperformance: 'bg-emerald-50 text-emerald-700', Outstanding: 'bg-violet-50 text-violet-700',
 };
@@ -37,7 +38,13 @@ const TIER_STYLE: Record<TierName, string> = {
 const ObDetail: React.FC<{ row: TaCreditRow; colSpan: number }> = ({ row, colSpan }) => (
   <tr className="bg-slate-50">
     <td colSpan={colSpan} className="px-6 py-2">
-      {!row.obs.length ? <span className="text-slate-500">Không có OB trong tháng.</span> : (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-1">
+        <span className="font-mono">{row.pic}</span>
+        {row.profile?.level && <span>{row.profile.level}</span>}
+        {row.tier && <span className={`px-1.5 rounded ${TIER_STYLE[row.tier]}`}>{row.tier}</span>}
+        {row.tiers.map((t, k) => (t.credits ? <span key={k} className="tabular-nums">{`${TIER_NAMES[k]}: ${t.credits} credit = ${fmtVnd(t.amount)}`}</span> : null))}
+      </div>
+      {!row.obs.length ? (!row.onboarded && <span className="text-slate-500">Không có OB trong tháng.</span>) : (
         <table className="text-xs">
           <tbody>
             {row.obs.map((o) => (
@@ -154,12 +161,12 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
     void run(async () => { await bonusService.reopen('ta_credit', period, reason); return 'Đã mở lại kỳ.'; });
   };
   const exportXlsx = () => void run(async () => {
-    if (result) await bonusService.exportTaCredit(period, perfMonth, result.rows, result.rows.flatMap((r) => r.obs).concat(result.skipped.filter((o) => o.skip === 'no_pic')));
+    if (result) await bonusService.exportTaCredit(period, perfMonth, locked ? String(cur?.asof_date ?? asof) : asof, result.rows, cfg);
     return 'Đã tải file Excel.';
   });
   const toggle = (pic: string) => setOpen((o) => { const n = new Set(o); if (n.has(pic)) n.delete(pic); else n.add(pic); return n; });
 
-  const COLS = 17;
+  const COLS = 9;
   return (
     <div className="space-y-3">
       <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
@@ -210,8 +217,8 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
-                {['', 'No', 'PIC', 'TA Name', 'Region', 'Title/Scope', 'Employee ID', 'Onboarding', 'Eligible for Bonus', 'Credits Achieved', 'Level Achievement', 'Base', 'Target', 'Outperformance', 'Outstanding', 'Bonus', 'Lưu ý']
-                  .map((h, i) => <th key={i} className={`px-3 py-2 font-medium whitespace-nowrap ${i >= 7 && i !== 10 && i !== 16 ? 'text-right' : 'text-left'}`}>{h}</th>)}
+                {['No', 'TA Name', 'Region', 'Title/Scope', 'Employee ID', 'Onboarding', 'Eligible for Bonus', 'Credits Achieved', 'Bonus']
+                  .map((h, i) => <th key={h} className={`px-3 py-2 font-medium whitespace-nowrap ${i >= 5 ? 'text-right' : 'text-left'}`}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -223,32 +230,38 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
                 return (
                   <Fragment key={r.pic}>
                     <tr className={`border-t border-slate-100 ${r.problem ? 'text-slate-500' : ''}`}>
-                      <td className="px-2 py-1.5">
-                        {!locked && <button className="p-0.5 text-slate-500" onClick={() => toggle(r.pic)} aria-label="OB">{open.has(r.pic) ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}</button>}
-                      </td>
                       <td className="px-3 py-1.5 tabular-nums text-slate-500">{idx + 1}</td>
-                      <td className="px-3 py-1.5 whitespace-nowrap font-mono">{r.pic}</td>
-                      <td className="px-3 py-1.5 whitespace-nowrap">{r.profile?.name ?? ''}</td>
+                      <td className="px-3 py-1.5">
+                        <button className="inline-flex items-center gap-1 text-left whitespace-nowrap" onClick={() => toggle(r.pic)} aria-expanded={open.has(r.pic)}>
+                          {open.has(r.pic) ? <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-500" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-500" />}
+                          {r.profile?.name || r.pic}
+                        </button>
+                        {notes.length > 0 && <div className="text-amber-700 pl-[18px]">{notes.join('; ')}</div>}
+                      </td>
                       <td className="px-3 py-1.5">{r.profile?.region ?? ''}</td>
                       <td className="px-3 py-1.5">{r.profile?.title ?? ''}</td>
                       <td className="px-3 py-1.5 font-mono">{r.profile?.emp_id ?? ''}</td>
                       <td className="px-3 py-1.5 text-right tabular-nums">{r.onboarded}</td>
                       <td className="px-3 py-1.5 text-right tabular-nums">{r.eligible}</td>
-                      <td className="px-3 py-1.5 text-right tabular-nums font-medium">{r.credits}</td>
-                      <td className="px-3 py-1.5">{r.tier && <span className={`px-1.5 rounded ${TIER_STYLE[r.tier]}`}>{r.tier}</span>}</td>
-                      {[0, 1, 2, 3].map((k) => (
-                        <td key={k} className="px-3 py-1.5 text-right tabular-nums">
-                          {r.tiers[k] ? <><div>{r.tiers[k].credits}</div><div className="text-xs text-slate-500">{fmtVnd(r.tiers[k].amount)}</div></> : ''}
-                        </td>
-                      ))}
-                      <td className="px-3 py-1.5 text-right tabular-nums font-semibold">{fmtVnd(r.amount)}</td>
-                      <td className="px-3 py-1.5 text-amber-700">{notes.join('; ')}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums">{r.credits.toFixed(1)}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums font-semibold bg-[#EAF1FB]">{fmtVnd(r.amount)}</td>
                     </tr>
                     {open.has(r.pic) && <ObDetail row={r} colSpan={COLS} />}
                   </Fragment>
                 );
               })}
             </tbody>
+            {!loading && !!result?.rows.length && (
+              <tfoot className="bg-slate-50 font-semibold">
+                <tr className="border-t border-slate-200">
+                  <td className="px-3 py-1.5 text-right" colSpan={5}>Total</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{result.rows.reduce((s, r) => s + r.onboarded, 0)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{result.rows.reduce((s, r) => s + r.eligible, 0)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{result.rows.reduce((s, r) => s + r.credits, 0).toFixed(1)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(result.totals.amount)}</td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       )}
