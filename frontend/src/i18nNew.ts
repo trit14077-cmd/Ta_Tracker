@@ -939,6 +939,8 @@ export const NEW_EN: Record<string, string> = {
   'Mức tiền của mốc phải là số nguyên ≥ 0.': 'The milestone amount must be a whole number ≥ 0.',
   // ---- Bonus TA Credit (BonusTaCreditPanel, bonusService, shared/bonus/taCredit.ts, 0047)
   'Không có OB trong tháng.': 'No OB in the month.',
+  'Chưa TA nào có hồ sơ bonus đủ Region và Level nên chưa xuất được file. Khai ở Bonus → Cấu hình.': 'No TA has a bonus profile with Region and Level yet, so there is nothing to export. Set them in Bonus → Settings.',
+  'Đã hủy xuất file.': 'Export cancelled.',
   'TA được tính': 'TAs counted',
   'OB eligible': 'Eligible OBs',
   'Tổng credit': 'Total credits',
