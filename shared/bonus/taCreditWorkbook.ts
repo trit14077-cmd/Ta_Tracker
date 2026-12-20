@@ -51,6 +51,8 @@ const widths = (ws: Worksheet, w: Record<string, number>) => { for (const [k, v]
 const sheetRef = (name: string) => `'${name.replace(/'/g, "''")}'`;
 const f = (formula: string, result: string | number) => ({ formula, result });
 const r2 = (n: number) => Math.round(n * 100) / 100;
+/** Tổng một cột. Không có dòng nào thì ghi 0: SUM(G4:G3) sẽ ôm cả ô tổng → lỗi tham chiếu vòng. */
+const sumCol = (col: string, from: number, to: number, result: number): Val => (to < from ? 0 : f(`SUM(${col}${from}:${col}${to})`, result));
 const utc = (iso: string | null | undefined): Date | null => (iso ? new Date(`${String(iso).slice(0, 10)}T00:00:00Z`) : null);
 
 const RANK_KEYS = ['6', '5', '5BO', '4', '4BO', '3', '3BO', '2'] as const;
@@ -169,8 +171,8 @@ export function fillTaCreditWorkbook(wb: Workbook, d: TaWorkbookData): void {
   });
   const gt = 14 + paid.length;
   put(sim, `K${gt}`, 'Grand Total', { bold: true });
-  put(sim, `L${gt}`, f(`SUM(L14:L${gt - 1})`, obs.length), { bold: true });
-  put(sim, `M${gt}`, f(`SUM(M14:M${gt - 1})`, r2(paid.reduce((s, r) => s + r.credits, 0))), { bold: true });
+  put(sim, `L${gt}`, sumCol('L', 14, gt - 1, obs.length), { bold: true });
+  put(sim, `M${gt}`, sumCol('M', 14, gt - 1, r2(paid.reduce((s, r) => s + r.credits, 0))), { bold: true });
 
   /** Ô của mỗi TA để sheet Bonus trỏ sang. */
   const block = new Map<string, { eligible: string; credits: string; bonus: string }>();
@@ -243,10 +245,10 @@ export function fillTaCreditWorkbook(wb: Workbook, d: TaWorkbookData): void {
   const sumBonus = paid.reduce((s, r) => s + r.amount, 0);
   const total: St = { fill: NAVY, color: WHITE, bold: true, align: 'left' };
   put(bn, `F${bt}`, 'Total', total);
-  put(bn, `G${bt}`, f(`SUM(G4:G${bt - 1})`, paid.reduce((s, r) => s + r.onboarded, 0)), total);
-  put(bn, `H${bt}`, f(`SUM(H4:H${bt - 1})`, paid.reduce((s, r) => s + r.eligible, 0)), total);
-  put(bn, `I${bt}`, f(`SUM(I4:I${bt - 1})`, r2(paid.reduce((s, r) => s + r.credits, 0))), { ...total, fmt: '0.0' });
-  put(bn, `J${bt}`, f(`SUM(J4:J${bt - 1})`, sumBonus), { ...total, fmt: '#,##0' });
+  put(bn, `G${bt}`, sumCol('G', 4, bt - 1, paid.reduce((s, r) => s + r.onboarded, 0)), total);
+  put(bn, `H${bt}`, sumCol('H', 4, bt - 1, paid.reduce((s, r) => s + r.eligible, 0)), total);
+  put(bn, `I${bt}`, sumCol('I', 4, bt - 1, r2(paid.reduce((s, r) => s + r.credits, 0))), { ...total, fmt: '0.0' });
+  put(bn, `J${bt}`, sumCol('J', 4, bt - 1, sumBonus), { ...total, fmt: '#,##0' });
 
   // ---------------- Onsite Allowance ----------------
   const on = ws.onsite;
@@ -351,7 +353,7 @@ export function fillTaCreditWorkbook(wb: Workbook, d: TaWorkbookData): void {
   const sEnd = 3 + list.length;
   const smTotals: [string, number][] = [['G', sumBonus], ['H', onsiteTotal], ['I', flTotal], ['J', sumBonus + onsiteTotal + flTotal]];
   put(sm, `F${sEnd}`, 'Total', total);
-  for (const [c, v] of smTotals) put(sm, `${c}${sEnd}`, f(`SUM(${c}3:${c}${Math.max(3, sEnd - 1)})`, v), { ...total, fmt: '#,##0', ...(c === 'J' ? { fill: GREEN } : {}) });
+  for (const [c, v] of smTotals) put(sm, `${c}${sEnd}`, sumCol(c, 3, sEnd - 1, v), { ...total, fmt: '#,##0', ...(c === 'J' ? { fill: GREEN } : {}) });
 
   // ---------------- TA scheme ----------------
   const sc = ws.scheme;

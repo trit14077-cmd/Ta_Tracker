@@ -161,7 +161,12 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
     void run(async () => { await bonusService.reopen('ta_credit', period, reason); return 'Đã mở lại kỳ.'; });
   };
   const exportXlsx = () => void run(async () => {
-    if (result) await bonusService.exportTaCredit(period, perfMonth, locked ? String(cur?.asof_date ?? asof) : asof, result.rows, cfg);
+    if (!result) return 'Ngày chốt không hợp lệ.';
+    // File chỉ gồm TA được trả: không ai đủ hồ sơ thì file sẽ trống, nên báo lý do thay vì tải về.
+    if (!result.rows.some((r) => !r.problem)) throw new Error('Chưa TA nào có hồ sơ bonus đủ Region và Level nên chưa xuất được file. Khai ở Bonus → Cấu hình.');
+    const left = result.rows.filter((r) => r.problem && r.eligible > 0).length;
+    if (left && !window.confirm(`Còn ${left} PIC có OB nhưng chưa đủ hồ sơ bonus, sẽ không có trong file. Vẫn xuất?`)) return 'Đã hủy xuất file.';
+    await bonusService.exportTaCredit(period, perfMonth, locked ? String(cur?.asof_date ?? asof) : asof, result.rows, cfg);
     return 'Đã tải file Excel.';
   });
   const toggle = (pic: string) => setOpen((o) => { const n = new Set(o); if (n.has(pic)) n.delete(pic); else n.add(pic); return n; });
