@@ -230,6 +230,13 @@ export interface TaCreditResult {
   totals: { amount: number; credits: number; eligible: number; onboarded: number; tas: number };
 }
 
+/** Thứ tự dòng như file mẫu: TA trước, Intern sau; trong mỗi nhóm North rồi South, theo số trong mã PIC. */
+function compareTaRows(a: TaCreditRow, b: TaCreditRow): number {
+  const intern = (r: TaCreditRow) => Number(r.profile?.level ? r.profile.level === 'Intern' : /^intern/i.test(r.pic));
+  const region = (r: TaCreditRow) => (r.profile?.region === 'North' ? 0 : r.profile?.region === 'South' ? 1 : 2);
+  return intern(a) - intern(b) || region(a) - region(b) || a.pic.localeCompare(b.pic, 'en', { numeric: true });
+}
+
 /**
  * Tính kỳ `periodKey` (trả kết quả tháng N = kỳ − 1) với ngày chốt `asof`.
  * Mọi TA có hồ sơ bonus đang bật (không phải freelancer) đều có dòng (kể cả 0 OB) để TA xem được credit của mình.
@@ -275,6 +282,8 @@ export function buildTaCreditPeriod(sources: TaCreditSource[], profiles: TaProfi
       },
     });
   }
+  rows.sort(compareTaRows);
+  lines.sort((x, y) => rows.findIndex((r) => r.pic === x.payee_key) - rows.findIndex((r) => r.pic === y.payee_key));
   const paid = rows.filter((r) => !r.problem);
   return {
     perfMonth, rows, skipped, lines,
@@ -290,7 +299,7 @@ export function buildTaCreditPeriod(sources: TaCreditSource[], profiles: TaProfi
 
 /** Dựng lại các dòng của một kỳ đã chốt từ bonus_lines.detail. */
 export function taCreditRowsFromLines(lines: Pick<BonusLineInput, 'payee_key' | 'payee_name' | 'emp_id' | 'amount' | 'detail'>[]): TaCreditRow[] {
-  return lines.map((l) => {
+  return lines.map((l): TaCreditRow => {
     const d = (l.detail ?? {}) as Record<string, unknown>;
     return {
       pic: l.payee_key,
@@ -301,7 +310,7 @@ export function taCreditRowsFromLines(lines: Pick<BonusLineInput, 'payee_key' | 
       obs: [], onboarded: Number(d.onboarded ?? 0), eligible: Number(d.eligible ?? 0), credits: Number(d.credits ?? 0),
       tier: (d.tier as TierName) ?? '', tiers: (d.tiers as TierSplit[]) ?? [], amount: l.amount, problem: '',
     };
-  });
+  }).sort(compareTaRows);
 }
 
 /**
