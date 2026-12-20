@@ -11,7 +11,8 @@
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
     "forceConsistentCasingInFileNames": true,
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "paths": { "exceljs": ["./node_modules/exceljs/index.d.ts"] }
   },
   "include": ["src"]
 }
