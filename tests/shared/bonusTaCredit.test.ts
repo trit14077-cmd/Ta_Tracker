@@ -100,9 +100,9 @@ describe('buildTaCreditPeriod', () => {
       [prof('TA1-A', { level: 'Junior' }), prof('TA2-B', { level: 'Intern' }), prof('TA3-C')], P, ASOF, C,
     );
     expect(res.perfMonth).toBe('2026-10');
-    expect(res.rows.map((r) => [r.pic, r.eligible, r.credits])).toEqual([['TA1-A', 2, 4.5], ['TA2-B', 1, 1.5], ['TA3-C', 0, 0]]);
+    expect(res.rows.map((r) => [r.pic, r.eligible, r.credits])).toEqual([['TA1-A', 2, 4.5], ['TA3-C', 0, 0], ['TA2-B', 1, 1.5]]);
     expect(res.lines.map((l) => [l.payee_key, l.ta_pic, l.part, l.payee_type, l.amount])).toEqual([
-      ['TA1-A', 'TA1-A', 'credit', 'ta', 0], ['TA2-B', 'TA2-B', 'credit', 'ta', 105_000], ['TA3-C', 'TA3-C', 'credit', 'ta', 0],
+      ['TA1-A', 'TA1-A', 'credit', 'ta', 0], ['TA3-C', 'TA3-C', 'credit', 'ta', 0], ['TA2-B', 'TA2-B', 'credit', 'ta', 105_000],
     ]);
     expect(res.lines[0].record_id).toBeNull();
     expect((res.lines[0].detail.obs as unknown[]).length).toBe(2);
@@ -111,7 +111,7 @@ describe('buildTaCreditPeriod', () => {
   it('PIC thiếu hồ sơ / hồ sơ tắt / thiếu level → không có khoản', () => {
     const res = buildTaCreditPeriod([ob(1, { pic: 'X' }), ob(2, { pic: 'Y' }), ob(3, { pic: 'Z' })],
       [prof('Y', { active: false }), prof('Z', { level: '' })], P, ASOF, C);
-    expect(res.rows.map((r) => [r.pic, r.problem])).toEqual([['X', 'no_profile'], ['Y', 'inactive'], ['Z', 'no_level']]);
+    expect(res.rows.map((r) => [r.pic, r.problem])).toEqual([['Y', 'inactive'], ['Z', 'no_level'], ['X', 'no_profile']]);
     expect(res.lines).toHaveLength(0);
   });
   it('OB bị loại nằm trong skipped, vẫn đếm Onboarding', () => {
@@ -150,6 +150,14 @@ describe('cấu hình + phụ trợ', () => {
     expect(belowBaseStreak('A', 'Base', h)).toBe(3);
     expect(belowBaseStreak('A', 'Target', h)).toBe(0);
     expect(belowBaseStreak('B', 'Base', h)).toBe(1);
+  });
+  it('xếp TA trước, Intern sau (North rồi South, theo số)', () => {
+    const res = buildTaCreditPeriod([], [
+      prof('Intern10-A', { level: 'Intern' }), prof('TA10-B'), prof('TA4-C', { region: 'South' }), prof('TA3-D'),
+    ], P, ASOF, C);
+    const want = ['TA3-D', 'TA10-B', 'TA4-C', 'Intern10-A'];
+    expect(res.rows.map((r) => r.pic)).toEqual(want);
+    expect(res.lines.map((l) => l.payee_key)).toEqual(want);
   });
   it('file Excel đúng mẫu', () => {
     const res = buildTaCreditPeriod([ob(1), ob(2, { attrition_date: '2026-10-06' })], [prof('TA1-A', { level: 'Intern' })], P, ASOF, C);
