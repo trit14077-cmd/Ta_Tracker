@@ -21,5 +21,8 @@
     "typescript-eslint": "^8.73.0",
     "vitest": "^5.1.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
   }
 }

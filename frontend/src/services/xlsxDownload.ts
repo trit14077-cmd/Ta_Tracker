@@ -18,7 +18,10 @@ export async function downloadXlsxBook(filename: string, sheets: { name: string;
     if (s.widths) ws['!cols'] = s.widths.map((wch) => ({ wch }));
     XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
   }
-  const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+  saveBlob(filename, XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+}
+
+export function saveBlob(filename: string, out: ArrayBuffer): void {
   const url = URL.createObjectURL(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   const a = document.createElement('a');
   a.href = url;

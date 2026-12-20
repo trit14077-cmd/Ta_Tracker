@@ -1,8 +1,8 @@
 // Bonus hàng tháng (task #8–#10). Bảng + RPC ở migration 0045; quy tắc tính ở shared/bonus/*.ts.
 // Đọc theo RLS: admin thấy tất cả; TA chỉ thấy khoản có ta_pic = PIC của mình. Ghi chỉ qua RPC (admin).
 import { supabase } from '../lib/supabase.ts';
-import { downloadXlsxBook } from './xlsxDownload.ts';
-import { periodMonthRange, periodShort, type BonusKind, type BonusLineInput } from '../../../shared/bonus/period.ts';
+import { downloadXlsxBook, saveBlob } from './xlsxDownload.ts';
+import { periodMonthRange, periodShort, shiftPeriod, type BonusKind, type BonusLineInput } from '../../../shared/bonus/period.ts';
 import { cleanReferralRates, referralMom, type ReferralPaidMap, type ReferralRates, type ReferralRow, type ReferralSource, type YesNo } from '../../../shared/bonus/referral.ts';
 import {
   REFERRAL_LIST_WIDTHS,
@@ -33,17 +33,20 @@ import {
 import {
   cleanTaCreditConfig,
   type TaCreditConfig,
-  type TaCreditOb,
   type TaCreditRow,
   type TaCreditSource,
   type TaLevel,
   type TaProfile,
   type TaRegion,
 } from '../../../shared/bonus/taCredit.ts';
-import { OB_LIST_WIDTHS, TA_BONUS_WIDTHS, obListSheet, obListSheetName, taBonusSheet, taBonusSheetName } from '../../../shared/bonus/taCreditTemplate.ts';
-import { cleanOnsiteConfig, type OnsiteConfig, type OnsiteDay, type OnsiteRow } from '../../../shared/bonus/onsite.ts';
+import { fillTaCreditWorkbook } from '../../../shared/bonus/taCreditWorkbook.ts';
+import { evaluateOb } from '../../../shared/bonus/taCredit.ts';
+import { assertDownloadAllowed } from '../lib/downloadGuard.ts';
+import { buildOnsitePeriod, onsiteRowsFromLines, cleanOnsiteConfig, type OnsiteConfig, type OnsiteDay, type OnsiteRow } from '../../../shared/bonus/onsite.ts';
 import { ONSITE_SHEET_NAME, onsiteSheet, onsiteSheetWidths } from '../../../shared/bonus/onsiteTemplate.ts';
 import {
+  freelancerLineViews,
+  buildFreelancerPeriod,
   cleanFreelancerConfig,
   cleanFreelancerFlag,
   type Freelancer,
@@ -354,23 +357,49 @@ export const bonusService = {
   async taCreditSources(perfMonth: string): Promise<TaCreditSource[]> {
     const { from, to } = periodMonthRange(perfMonth);
     const { data, error } = await supabase.from('recruitment_records')
-      .select('id, candidate_code, full_name, emp_id, pic, rank, region, unit, site, ob_date, ob_status, emp_status, attrition_date')
+      .select('id, candidate_code, full_name, emp_id, pic, rank, region, unit, site, ob_date, ob_status, emp_status, attrition_date, position, location, dept, created_at')
       .eq('ob_status', 'Joined').eq('is_archived', false).gte('ob_date', from).lte('ob_date', to)
       .order('ob_date').limit(5000);
     if (error) throw bonusError(error, 'Không tải được danh sách OB.');
     const s = (v: unknown) => (v == null ? '' : String(v));
     return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+      position: s(r.position), location: s(r.location), dept: s(r.dept), created_at: (r.created_at as string) ?? null,
       record_id: Number(r.id), candidate_code: s(r.candidate_code), full_name: s(r.full_name), emp_id: s(r.emp_id),
       pic: (r.pic as string) ?? null, rank: s(r.rank), region: s(r.region), unit: s(r.unit), site: s(r.site),
       ob_date: (r.ob_date as string) ?? null, ob_status: s(r.ob_status), emp_status: s(r.emp_status), attrition_date: (r.attrition_date as string) ?? null,
     }));
   },
 
-  async exportTaCredit(period: string, perfMonth: string, rows: TaCreditRow[], obs: TaCreditOb[]): Promise<void> {
-    await downloadXlsxBook(`TA_Credit_Bonus_${periodShort(period).replace("'", '')}_${stamp()}.xlsx`, [
-      { name: taBonusSheetName(period), rows: taBonusSheet(rows, period), widths: TA_BONUS_WIDTHS },
-      { name: obListSheetName(perfMonth), rows: obListSheet(obs), widths: OB_LIST_WIDTHS },
+  /** File đúng mẫu TA_Credit_Bonus: kèm Onsite + Freelancer của kỳ (đã chốt thì lấy khoản chốt, chưa chốt thì tính tạm). */
+  async exportTaCredit(period: string, perfMonth: string, asof: string, rows: TaCreditRow[], cfg: TaCreditConfig): Promise<void> {
+    assertDownloadAllowed();
+    const [onsiteDays, onsiteCfg, profiles, onsitePeriods, flPeriods, flCfg, freelancers, flSources] = await Promise.all([
+      bonusService.onsiteDays(period), bonusService.onsiteConfig(), bonusService.taProfiles(), bonusService.periods('onsite'),
+      bonusService.periods('freelancer'), bonusService.freelancerConfig(), bonusService.freelancers(),
+      bonusService.freelancerSources(periodMonthRange(shiftPeriod(period, -6)).from),
     ]);
+    const lines = await bonusService.lines([...onsitePeriods, ...flPeriods].filter((p) => p.status === 'da_chot').map((p) => p.id));
+    const onsiteCur = onsitePeriods.find((p) => p.period_key === period && p.status === 'da_chot');
+    const onsite = onsiteCur
+      ? onsiteRowsFromLines(lines.filter((l) => l.period_id === onsiteCur.id))
+      : buildOnsitePeriod(onsiteDays, profiles.filter((p) => p.has_profile), period, onsiteCfg).rows;
+    const flCur = flPeriods.find((p) => p.period_key === period && p.status === 'da_chot');
+    const flLines = flCur
+      ? lines.filter((l) => l.period_id === flCur.id)
+      : buildFreelancerPeriod(flSources, freelancers, bonusService.freelancerPaid(flPeriods, lines), period, asof, flCfg).lines;
+
+    // Kỳ TA Credit đã chốt: rows dựng từ khoản chốt không có danh sách OB → lấy lại OB từ hồ sơ.
+    const sources = await bonusService.taCreditSources(perfMonth);
+    const full = rows.map((r) => (r.obs.length || !r.onboarded ? r
+      : { ...r, obs: sources.filter((x) => (x.pic ?? '').trim() === r.pic).map((x) => evaluateOb(x, perfMonth, asof, cfg)) }));
+
+    const { default: ExcelJS } = await import('exceljs');
+    const wb = new ExcelJS.Workbook();
+    fillTaCreditWorkbook(wb, {
+      period, perfMonth, asof, cfg, rows: full, obs: full.flatMap((r) => r.obs), onsite,
+      onsiteRate: onsiteCfg.ratePerDay, freelancers: freelancerLineViews(flLines),
+    });
+    saveBlob(`TA_Credit_Bonus_${periodShort(period).replace("'", '')}_${stamp()}.xlsx`, (await wb.xlsx.writeBuffer()) as ArrayBuffer);
   },
 
   // ---------------- Onsite (task #10 phần 3) ----------------

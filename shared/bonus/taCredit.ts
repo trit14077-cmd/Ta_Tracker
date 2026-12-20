@@ -121,6 +121,11 @@ export interface TaCreditSource {
   ob_status: string;
   emp_status: string;
   attrition_date: string | null;
+  /** Chỉ dùng cho file Excel (sheet ob_list), không ảnh hưởng cách tính. */
+  position?: string;
+  location?: string;
+  dept?: string;
+  created_at?: string | null;
 }
 
 export type ObSkip = 'not_joined' | 'short' | 'no_pic' | 'no_rank' | 'outside_month';

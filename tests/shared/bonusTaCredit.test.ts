@@ -15,7 +15,8 @@ import {
   type TaCreditSource,
   type TaProfile,
 } from '../../shared/bonus/taCredit.ts';
-import { obListSheet, obListSheetName, taBonusSheet, taBonusSheetName } from '../../shared/bonus/taCreditTemplate.ts';
+import ExcelJS from 'exceljs';
+import { fillTaCreditWorkbook } from '../../shared/bonus/taCreditWorkbook.ts';
 
 const C = TA_CREDIT_DEFAULT_CONFIG;
 const P = '2026-11';
@@ -150,15 +151,16 @@ describe('cấu hình + phụ trợ', () => {
     expect(belowBaseStreak('A', 'Target', h)).toBe(0);
     expect(belowBaseStreak('B', 'Base', h)).toBe(1);
   });
-  it('sheet Excel', () => {
+  it('file Excel đúng mẫu', () => {
     const res = buildTaCreditPeriod([ob(1), ob(2, { attrition_date: '2026-10-06' })], [prof('TA1-A', { level: 'Intern' })], P, ASOF, C);
-    expect(taBonusSheetName(P)).toBe("Nov'26 Bonus");
-    const s = taBonusSheet(res.rows, P);
-    expect(s[0].slice(-2)).toEqual(['Total', 105_000]);
-    expect(s[2]).toEqual([1, 'TA TA1-A', 'TA1-A', 'North', 'Recruitment Executive', 'Intern', '6000001', 2, 1, 1.5, 'Base', 105_000]);
-    expect(obListSheetName(res.perfMonth)).toBe("ob_list_Oct'26");
-    const o = obListSheet(res.rows[0].obs);
-    expect(o).toHaveLength(3);
-    expect(o[2][o[2].length - 1]).toBe('Chưa đủ số ngày làm');
+    const wb = new ExcelJS.Workbook();
+    fillTaCreditWorkbook(wb, { period: P, perfMonth: res.perfMonth, asof: ASOF, cfg: C, rows: res.rows, obs: res.rows[0].obs, onsite: [], onsiteRate: 100_000, freelancers: [] });
+    expect(wb.worksheets.map((w) => w.name)).toEqual(["Summary Nov'26", "Nov'26 Bonus", 'Onsite Allowance', 'Freelancer Bonus',
+      'Simulation Oct', "ob_list_Oct'26", 'TA scheme', 'settings', 'Notes']);
+    const b = wb.getWorksheet("Nov'26 Bonus")!;
+    expect(b.getCell('C4').value).toBe('TA TA1-A');
+    expect(b.getCell('J4').result).toBe(105_000);
+    expect(b.getCell('J5').result).toBe(105_000);
+    expect(wb.getWorksheet("ob_list_Oct'26")!.actualRowCount).toBe(2);
   });
 });
