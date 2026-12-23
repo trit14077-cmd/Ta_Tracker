@@ -445,14 +445,14 @@
         {
           "target": "ov-cards",
           "title": "Các ô số",
-          "body": "Việc hôm nay, Quá hạn, Phỏng vấn hôm nay, Sắp nhận việc (7 ngày). Số tự tính từ công việc, lịch và hồ sơ của bạn, không cần nhập.",
+          "body": "Sáu số chính: nhận việc so với target tuần, phỏng vấn hôm nay, việc quá hạn, hồ sơ kẹt, sắp nhận việc, %FFM (TA và Intern thấy Leads thay cho %FFM). Bấm một ô để tới phần chi tiết bên dưới.",
           "needs": "Mở tab Tổng quan.",
           "place": "bottom"
         },
         {
           "target": "ov-todo",
           "title": "Chờ bạn xử lý",
-          "body": "Danh sách việc cần làm. Lọc Tất cả, Quá hạn, Hôm nay hoặc Sắp tới để thấy việc gấp trước.",
+          "body": "Các mục đang chờ bạn duyệt hoặc làm tiếp. Bấm một dòng để mở đúng chỗ xử lý.",
           "needs": "Mở tab Tổng quan.",
           "place": "bottom"
         }

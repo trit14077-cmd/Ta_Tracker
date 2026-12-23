@@ -1,6 +1,6 @@
 -- CHỈ ĐỌC. Vì sao hồ sơ trên web chưa có link CV, theo đúng điều kiện của sheet_sync_cv (0093).
 -- Mỗi hồ sơ tính vào MỘT lý do (dòng khớp đầu tiên). In mã ứng viên, không in SĐT.
--- Chạy trên VM (đổi tên container nếu khác):  docker exec -i supabase-db psql -U postgres -d postgres < kiem-thieu-cv.sql
+-- Chạy trên VM (đổi tên container nếu khác):  docker exec -i ta-tracker-gcp-db-1 psql -U postgres -d postgres < kiem-thieu-cv.sql
 begin;
 create or replace temp view thieu_cv as
 with r as (
