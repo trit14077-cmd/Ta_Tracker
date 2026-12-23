@@ -64,7 +64,7 @@ const NO_WIDTHS: Record<string, number> = {};
 /** Các cột một view sẽ hiện (không tính nhóm cột đang thu gọn tạm). */
 const viewKeys = (v: ColumnPrefs): string[] => {
   const free = VISIBLE_FIELDS.filter((f) => !f.pinned);
-  if (v.visible === null) return free.filter((f) => DEFAULT_COLUMN_INDEXES.has(f.index)).map((f) => f.key);
+  if (v.visible === null) return free.map((f) => f.key);
   const want = new Set(v.visible);
   const rank = new Map(v.order.map((k, i) => [k, i]));
   return free.filter((f) => want.has(f.key)).sort((a, b) => (rank.get(a.key) ?? 9999) - (rank.get(b.key) ?? 9999) || a.index - b.index).map((f) => f.key);
@@ -89,8 +89,13 @@ const STATUS_FIELD_KEYS = new Set([
   'emp_status',
 ]);
 
-/** Cột hiển thị mặc định theo số thứ tự (index) trong danh mục trường; 1 = Mã ứng viên, 4 = Họ và tên đã được ghim. */
-const DEFAULT_COLUMN_INDEXES = new Set([4, 5, 6, 7, 8, 13, 15]);
+/** Ngày tạo: giờ Việt Nam dạng "23/12/2026 17:01"; giá trị không phải ISO thì giữ nguyên. */
+const fmtTimestamp = (v: string): string => {
+  const d = /^\d{4}-\d{2}-\d{2}[T ]/.test(v) ? new Date(v) : null;
+  if (!d || Number.isNaN(d.getTime())) return v;
+  const [day, time] = d.toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).split(' ');
+  return `${day.split('-').reverse().join('/')} ${time.slice(0, 5)}`;
+};
 const TENOR_BUCKETS =['<1D', '<3D', '<7D', '<15D', '<30D', '>30D'];
 
 export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
@@ -412,8 +417,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         (a, b) => (rank.get(a.key) ?? 9999) - (rank.get(b.key) ?? 9999) || a.index - b.index
       );
     }
-    // Mặc định: chỉ các cột số 4, 5, 6, 7, 8, 13, 15 của danh mục (cột 1 và 4 được ghim). TA tự thêm cột khác ở "Tùy chỉnh cột".
-    return VISIBLE_FIELDS.filter((f) => !f.pinned && DEFAULT_COLUMN_INDEXES.has(f.index) && !collapsedGroups[f.sectionId]);
+    // Mặc định: mở hết cột. Ai đã lưu view riêng thì giữ view đó; bớt cột bằng nút ẩn, "Nhóm cột" hoặc "Tùy chỉnh cột".
+    return VISIBLE_FIELDS.filter((f) => !f.pinned && !collapsedGroups[f.sectionId]);
   }, [collapsedGroups, colPrefs]);
 
   // "Lưu view": cột đang hiện, thứ tự và độ rộng. Ẩn nhanh / kéo cột chỉ là thay đổi tạm cho đến khi bấm lưu.
@@ -1061,7 +1066,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   const renderCell = (field: FieldDefinition, isPinnedIdx?: number) => {
                     const isEditingThis =
                       editingCell?.rowId === row.id && editingCell?.fieldKey === field.key;
-                    const rawVal = String(row[field.key] ?? '');
+                    const rawVal = field.type === 'readonly_timestamp' ? fmtTimestamp(String(row[field.key] ?? '')) : String(row[field.key] ?? '');
                     const _isReadonly =
                       field.type === 'readonly_timestamp' ||
                       field.type === 'readonly_computed' ||
