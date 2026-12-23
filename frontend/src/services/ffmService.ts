@@ -77,7 +77,7 @@ export const ffmService = {
     }
     if (weeklyDc.length) {
       const r = await supabase.rpc('ffm_weekly_dc_import', { p_year: year, p_rows: weeklyDc, p_replace: replace });
-      if (r.error) throw dbError(r.error, 'Chưa nhập được số Cool Chain và Head Office.');
+      if (r.error) throw dbError(r.error, 'Chưa nhập được số Coldchain và Head Office.');
     }
     return count;
   },

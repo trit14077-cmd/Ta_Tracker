@@ -7,13 +7,13 @@ import { regionEn } from '../../../shared/ffmSummary.ts';
 import { FfmSheetTable, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
 import { BTN } from './ui.tsx';
 
-const DEPTS = ['Ambient FMCG', 'Ambient Retail', 'Cool Chain', 'Head Office'];
+const DEPTS = ['Ambient FMCG', 'Ambient Retail', 'Coldchain', 'Head Office'];
 const REGION_ORDER = ['North', 'South', 'Central'];
 const SUB_COLS = ['Actual Begin', 'Actual End', 'OB', 'Churn', '% Churn'] as const;
 // Màu theo Dept, giữ nguyên dù lọc; toàn quốc dùng màu chữ.
 const LINES = [
   { name: 'Ambient FMCG', color: '#2a78d6' }, { name: 'Ambient Retail', color: '#eb6834' },
-  { name: 'Cool Chain', color: '#1baf7a' }, { name: 'Head Office', color: '#eda100' }, { name: 'Nation Wide', color: '#1f2937' },
+  { name: 'Coldchain', color: '#1baf7a' }, { name: 'Head Office', color: '#eda100' }, { name: 'Nation Wide', color: '#1f2937' },
 ];
 const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

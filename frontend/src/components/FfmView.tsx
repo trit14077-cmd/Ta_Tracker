@@ -158,7 +158,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   }, [year]);
 
   const weeks = useMemo(() => allWeeksOf(positions), [positions]);
-  // FFM Week cộng thêm Cool Chain và Head Office (từ tab FFM_summary); tab FFM (Tổng quan) chỉ có số tab FFM.
+  // FFM Week cộng thêm Coldchain và Head Office (từ tab FFM_summary); tab FFM (Tổng quan) chỉ có số tab FFM.
   const extra = useMemo(() => applyTransfersToSummary(weeklyDcAsPositions(weeklyDc), transfers), [weeklyDc, transfers]);
   const weekPositions = useMemo(() => summaryPositions(positions, extra), [positions, extra]);
   const depts = useMemo(
@@ -501,19 +501,19 @@ function TotalRow({ label, list, weeks }: { label: string; list: FfmPosition[]; 
 /* ---------- FFM Week: giống tab FFM_summary (các bảng Dept × vùng và theo DC, mỗi tuần một cụm cột) ---------- */
 function FfmSummary({ positions, year, week, extraWeeks }: {
   positions: FfmPosition[]; year: number; week: string | null;
-  /** Các tuần đã có số Cool Chain / Head Office. */
+  /** Các tuần đã có số Coldchain / Head Office. */
   extraWeeks: Set<string>;
 }) {
   if (!week) return <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div>;
   // Như Sheet: các tuần xếp cạnh nhau, tới tuần đang chọn.
   const weeks = allWeeksOf(positions).filter((w) => Number(w) <= Number(week));
-  // Cool Chain / Head Office (position trống) giữ thứ tự dòng của Sheet, còn lại xếp theo tên DC.
+  // Coldchain / Head Office (position trống) giữ thứ tự dòng của Sheet, còn lại xếp theo tên DC.
   const sorted = [...positions].sort((a, b) => byDeptRegion(a, b) || (a.position && b.position ? a.site.localeCompare(b.site, 'vi') : 0));
   const missing = extraWeeks.size ? weeks.filter((w) => !extraWeeks.has(w)) : [];
   return (
     <div className="space-y-3">
       {missing.length > 0 && (
-        <div className="text-xs text-amber-700"><span>Các tuần chưa có số Cool Chain và Head Office:</span> {missing.map((w) => `W${w}`).join(', ')}</div>
+        <div className="text-xs text-amber-700"><span>Các tuần chưa có số Coldchain và Head Office:</span> {missing.map((w) => `W${w}`).join(', ')}</div>
       )}
       <WeekTables positions={sorted} year={year} weeks={weeks} />
     </div>
