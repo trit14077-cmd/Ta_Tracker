@@ -89,6 +89,8 @@ export interface DropdownDataResponse extends DropdownConfigBundle {
 export interface ColumnPrefs {
   visible: string[] | null;
   order: string[];
+  /** Độ rộng cột đã kéo (px), theo mã cột. */
+  widths?: Record<string, number>;
 }
 
 export interface FormInfo {
@@ -302,6 +304,7 @@ async function filesDownload(body: Record<string, unknown>, fileName: string): P
 }
 
 const COLS_KEY = 'ta_col_prefs';
+const COLS_SYNCED_KEY = 'ta_col_prefs_synced';
 
 function toComment(c: Record<string, unknown>): CandidateComment {
   return {
@@ -597,25 +600,33 @@ export const candidateService = {
     }
   },
   async getColumnPrefs(): Promise<ColumnPrefs> {
-    const { data } = await supabase.from('user_preferences').select('columns').maybeSingle();
-    const prefs = (data?.columns as ColumnPrefs) || this.peekColumnPrefs() || { visible: null, order: [] };
+    const local = this.peekColumnPrefs();
+    const { data, error } = await supabase.from('user_preferences').select('columns').maybeSingle();
+    if (error) return local || { visible: null, order: [] };
+    const remote = data?.columns as ColumnPrefs | undefined;
+    // Bản cũ chỉ ghi được vào trình duyệt: lần đầu, tài khoản chưa có cấu hình thì đưa bản trong trình duyệt lên.
+    let synced = true;
+    try { synced = localStorage.getItem(COLS_SYNCED_KEY) === '1'; } catch { /* trình duyệt chặn lưu trữ */ }
+    if (!synced && local?.visible && !remote?.visible) return this.saveColumnPrefs(local).catch(() => local);
+    const prefs = remote || local || { visible: null, order: [] };
+    this.cacheColumnPrefs(prefs);
+    return prefs;
+  },
+  cacheColumnPrefs(prefs: ColumnPrefs): void {
     try {
       localStorage.setItem(COLS_KEY, JSON.stringify(prefs));
+      localStorage.setItem(COLS_SYNCED_KEY, '1');
     } catch {
       // trình duyệt chặn lưu trữ: chỉ không nhớ bản sao
     }
-    return prefs;
   },
-  /** Trả ngay (màn hình cũ gọi đồng bộ), ghi DB phía sau. */
-  setColumnPrefs(prefs: ColumnPrefs): ColumnPrefs {
-    try {
-      localStorage.setItem(COLS_KEY, JSON.stringify(prefs));
-    } catch {
-      // bỏ qua
-    }
-    void supabase.auth.getUser().then(({ data }) => {
-      if (data.user) void supabase.from('user_preferences').upsert({ user_id: data.user.id, columns: prefs });
-    });
+  /** Ghi vào tài khoản, chờ DB xác nhận; lỗi thì ném ra để màn hình báo. */
+  async saveColumnPrefs(prefs: ColumnPrefs): Promise<ColumnPrefs> {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw new ApiError('Chưa đăng nhập.', 401, 'UNAUTHENTICATED');
+    const { error } = await supabase.from('user_preferences').upsert({ user_id: data.user.id, columns: prefs });
+    if (error) throw new ApiError('Không lưu được view.', 500, error.code || 'SAVE_FAILED');
+    this.cacheColumnPrefs(prefs);
     return prefs;
   },
 

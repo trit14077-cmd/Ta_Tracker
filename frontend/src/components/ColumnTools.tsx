@@ -25,15 +25,20 @@ interface Props {
   children: React.ReactNode;
   /** Có thì việc ẩn do màn hình tự lo (vd. bảng Ứng viên lưu cột theo tài khoản). */
   onHide?: (key: string) => void;
+  /** Có thì độ rộng do màn hình giữ (vd. bảng Ứng viên lưu theo view); onWidths gọi khi thả chuột. */
+  widths?: Record<string, number>;
+  onWidths?: (widths: Record<string, number>) => void;
   /** Cột không cho ẩn. */
   locked?: string[];
 }
 
-export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = [] }) => {
+export const ColumnTools: React.FC<Props> = ({ id, children, onHide, widths: outer, onWidths, locked = [] }) => {
   const storeKey = `ta_cols_${id}`;
   const scope = useId().replace(/[^a-zA-Z0-9]/g, '');
   const root = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState<Layout>(() => read(storeKey));
+  const [stored, setLayout] = useState<Layout>(() => read(storeKey));
+  const [live, setLive] = useState<Record<string, number> | null>(null); // đang kéo
+  const layout: Layout = { hidden: stored.hidden, widths: live ?? outer ?? stored.widths };
   const [ths, setThs] = useState<{ th: HTMLTableCellElement; key: string; hideable: boolean; always: boolean }[]>([]);
   const keys = ths.map((h) => h.key);
   const [hover, setHover] = useState<{ key: string; label: string; top: number; left: number } | null>(null);
@@ -49,6 +54,9 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
     return () => window.removeEventListener('scroll', off, true);
   }, [hover]);
 
+  const saveWidths = (widths: Record<string, number>) => {
+    if (onWidths) onWidths(widths); else save({ ...layout, widths });
+  };
   const save = (next: Layout) => {
     setLayout(next);
     try { localStorage.setItem(storeKey, JSON.stringify(next)); } catch { /* trình duyệt chặn lưu trữ: chỉ không nhớ */ }
@@ -104,16 +112,17 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
     const x0 = e.clientX;
     const w0 = hit.th.getBoundingClientRect().width;
     dragged.current = true;
-    let next = layout;
+    let next = layout.widths;
     const move = (ev: PointerEvent) => {
-      next = { ...layout, widths: { ...layout.widths, [hit.key]: Math.max(MIN_W, Math.round(w0 + ev.clientX - x0)) } };
-      setLayout(next);
+      next = { ...layout.widths, [hit.key]: Math.max(MIN_W, Math.round(w0 + ev.clientX - x0)) };
+      setLive(next);
     };
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
-      save(next);
+      setLive(null);
+      if (next !== layout.widths) saveWidths(next);
       // Sự kiện click bắn ngay sau pointerup: bỏ qua để không thành bấm sắp xếp.
       window.setTimeout(() => { dragged.current = false; }, 0);
     };
@@ -152,7 +161,7 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
             <button key={h.key} type="button" className={link} onClick={() => save({ ...layout, hidden: layout.hidden.filter((x) => x.key !== h.key) })}>{h.label}</button>
           ))}
           {hiddenHere.length > 1 && <button type="button" className={link} onClick={() => save({ ...layout, hidden: [] })}>Hiện tất cả</button>}
-          {sized && <button type="button" className={`${link} ml-auto`} onClick={() => save({ ...layout, widths: {} })}>Độ rộng mặc định</button>}
+          {sized && <button type="button" className={`${link} ml-auto`} onClick={() => saveWidths({})}>Độ rộng mặc định</button>}
         </div>
       )}
       {children}
