@@ -40,6 +40,8 @@ export interface NoticesInput {
   stuckLabel: (state: string) => string;
   rehire: { pending: number; reviewed: { id: number; record_id: number | null; candidate_code: string; full_name: string; status: 'active' | 'rejected'; review_note: string; reviewed_at: string }[] } | null;
   apps: { id: number; full_name: string; created_at: string }[] | null;
+  /** Lượt "Nhắc việc" của quản lý nhóm / Admin (0103). */
+  nudges?: { id: number; from: string; overdue: number; stuck: number; created_at: string }[];
   /** Admin: đề xuất chờ duyệt mở mục Duyệt. */
   isAdmin: boolean;
 }
@@ -64,6 +66,16 @@ export function timeAgo(iso: string, now: Date): string {
 /** Danh sách thông báo, việc gấp trước. */
 export function buildNotices(x: NoticesInput): Notice[] {
   const out: Notice[] = [];
+  for (const g of x.nudges || []) {
+    out.push({
+      key: `nudge:${g.id}`,
+      tone: 'red',
+      title: `${g.from} nhắc bạn xử lý công việc`,
+      sub: `Việc quá hạn: ${g.overdue} · Hồ sơ kẹt: ${g.stuck}`,
+      time: timeAgo(g.created_at, x.now),
+      action: g.stuck > 0 ? { kind: 'stuck' } : { kind: 'desktop' },
+    });
+  }
   if (x.stuck && x.stuck.stuck > 0) {
     const top = x.stuck.items[0];
     out.push({

@@ -4,6 +4,7 @@ import { Bell } from 'lucide-react';
 import { opsService as dataService, type AlertsData } from '../services/opsService.ts';
 import { fmtIso } from './TasksView.tsx';
 import { rehireService, type RehireNotices } from '../services/rehireService.ts';
+import { overviewService, type Nudge } from '../services/overviewService.ts';
 import { markStuckSeen, stuckBellUnseen, stuckSeenDay, stuckService, type StuckSummary } from '../services/stuckService.ts';
 
 /**
@@ -18,12 +19,15 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
   // Task 28: hồ sơ kẹt – 1 dòng tổng hợp; tính 1 vào số trên chuông tới khi mở chuông trong ngày
   const [stuck, setStuck] = useState<StuckSummary | null>(() => stuckService.peek());
   const [seenDay, setSeenDay] = useState<string | null>(() => stuckSeenDay());
+  // 0103: quản lý nhóm / Admin bấm "Nhắc việc" ở Tổng quan; tính vào chuông tới khi bấm vào dòng nhắc
+  const [nudges, setNudges] = useState<Nudge[]>([]);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   const load = useCallback(() => {
     rehireService.notices().then(setRehire, () => undefined);
     stuckService.summary().then(setStuck, () => undefined);
+    overviewService.myNudges().then(setNudges, () => undefined);
     return dataService.getAlerts().then(setData, () => undefined);
   }, []);
   useEffect(() => {
@@ -44,7 +48,7 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
   const rehireN = rehire ? rehire.pending + rehire.reviewed.length : 0;
   const stuckN = stuck?.stuck || 0;
   const stuckUnseen = stuckBellUnseen(stuckN, stuck?.today || '', seenDay);
-  const total = (c ? c.overdue + c.due_soon : 0) + rehireN + (stuckUnseen ? 1 : 0);
+  const total = (c ? c.overdue + c.due_soon : 0) + rehireN + (stuckUnseen ? 1 : 0) + nudges.length;
   // mở chuông = đã xem dòng kẹt hôm nay
   useEffect(() => {
     if (open && stuck?.today && stuckN > 0 && seenDay !== stuck.today) {
@@ -73,6 +77,17 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
         <div className="absolute right-0 mt-2 w-80 max-h-[70vh] overflow-y-auto bg-white border border-[#E6EAF1] rounded-xl shadow-sm shadow-lg z-50 p-1.5 text-xs">
           {!data && <p className="p-3 text-slate-500">Đang tải...</p>}
           {data && total === 0 && todo === 0 && stuckN === 0 && <p className="p-3 text-slate-500">Không có cảnh báo nào.</p>}
+          {group('Nhắc việc', nudges.length, 'text-red-700', nudges.map((x) => (
+            <button key={x.id} type="button" onClick={() => {
+              setOpen(false);
+              setNudges((cur) => cur.filter((y) => y.id !== x.id));
+              overviewService.seen([x.id]).catch(() => undefined);
+              if (!x.overdue && x.stuck && onGoStuck) onGoStuck(); else onGoTasks();
+            }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50">
+              <span className="font-medium text-slate-900"><span data-no-i18n>{x.from}</span> <span>nhắc bạn xử lý công việc</span></span>
+              <span className="block text-xs text-slate-500"><span>Việc quá hạn</span>: <span data-no-i18n>{x.overdue}</span> · <span>Hồ sơ kẹt</span>: <span data-no-i18n>{x.stuck}</span></span>
+            </button>
+          )))}
           {stuckN > 0 && group('Hồ sơ kẹt bước', stuckN, 'text-amber-700', (
             <button type="button" onClick={() => { setOpen(false); onGoStuck?.(); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50">
               <span className="font-medium text-slate-900">{stuckN} hồ sơ chờ quá số ngày quy định</span>

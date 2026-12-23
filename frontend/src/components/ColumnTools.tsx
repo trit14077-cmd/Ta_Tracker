@@ -1,13 +1,15 @@
 // Bọc quanh một bảng có sẵn để: kéo mép phải tiêu đề chỉnh độ rộng cột, bấm nút trên tiêu đề (hoặc chuột phải) để ẩn cột.
+// Vạch kéo luôn hiện; nút ẩn luôn hiện, riêng bảng table-fixed (cột rất hẹp) chỉ hiện khi rê chuột.
 // Không đổi code trong bảng: chỉ thêm CSS theo thứ tự cột. Lưu theo trình duyệt. Tiêu đề phải là MỘT dòng, không gộp ô.
 // Cột nhận diện bằng thuộc tính data-col của <th>, không có thì theo thứ tự.
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { EyeOff } from 'lucide-react';
 
 interface Layout { widths: Record<string, number>; hidden: { key: string; label: string }[] }
 const EMPTY: Layout = { widths: {}, hidden: [] };
 const MIN_W = 48;
-const EDGE = 7;
+const EDGE = 10;
 
 function read(key: string): Layout {
   try {
@@ -32,18 +34,14 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
   const scope = useId().replace(/[^a-zA-Z0-9]/g, '');
   const root = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<Layout>(() => read(storeKey));
-  const [keys, setKeys] = useState<string[]>([]);
+  const [ths, setThs] = useState<{ th: HTMLTableCellElement; key: string; hideable: boolean; always: boolean }[]>([]);
+  const keys = ths.map((h) => h.key);
   const [hover, setHover] = useState<{ key: string; label: string; top: number; left: number } | null>(null);
   const dragged = useRef(false);
 
   const heads = useCallback(() => [...(root.current?.querySelectorAll<HTMLTableCellElement>('table > thead > tr:first-child > th') ?? [])], []);
   const keyOf = (th: HTMLTableCellElement, i: number) => th.dataset.col || `#${i}`;
 
-  // Bảng có thể đổi số cột sau khi tải xong hoặc khi người dùng chọn cột.
-  useLayoutEffect(() => {
-    const next = heads().map(keyOf);
-    if (next.join('|') !== keys.join('|')) setKeys(next);
-  });
   useEffect(() => {
     if (!hover) return;
     const off = () => setHover(null);
@@ -65,6 +63,18 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
   const labelOf = (th: HTMLElement) => (th.innerText || th.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
   const canHide = (key: string, th: HTMLElement) => !locked.includes(key) && labelOf(th) !== '';
 
+  // Bảng có thể đổi số cột sau khi tải xong hoặc khi người dùng chọn cột.
+  useLayoutEffect(() => {
+    const next = heads().map((th, i) => {
+      const key = keyOf(th, i);
+      return { th, key, hideable: canHide(key, th), always: !th.closest('table')?.classList.contains('table-fixed') };
+    });
+    if (next.length === ths.length && next.every((h, i) => h.th === ths[i].th && h.key === ths[i].key && h.hideable === ths[i].hideable)) return;
+    // Vạch kéo và nút ẩn đặt absolute trong <th>.
+    next.forEach(({ th }) => { if (getComputedStyle(th).position === 'static') th.style.position = 'relative'; });
+    setThs(next);
+  });
+
   const hide = (key: string, label: string) => {
     setHover(null);
     if (onHide) { onHide(key); return; }
@@ -79,7 +89,7 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
       return;
     }
     hit.th.style.cursor = nearEdge(hit.th, e.clientX) ? 'col-resize' : '';
-    if (!canHide(hit.key, hit.th)) { if (hover) setHover(null); return; }
+    if (!canHide(hit.key, hit.th) || ths.find((h) => h.th === hit.th)?.always) { if (hover) setHover(null); return; }
     if (hover?.key !== hit.key) {
       const b = hit.th.getBoundingClientRect();
       setHover({ key: hit.key, label: labelOf(hit.th), top: b.top + 2, left: b.right - 30 });
@@ -115,12 +125,13 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
   const hiddenHere = onHide ? [] : layout.hidden.filter((h) => keys.includes(h.key));
   const sized = keys.some((k) => layout.widths[k]);
   const t = `[data-ct="${scope}"] table`;
-  const css = keys.map((k, i) => {
+  const css = ths.map(({ key: k, hideable, always }, i) => {
     const n = `:nth-child(${i + 1})`;
+    const pad = hideable && always ? `${t} > thead > tr:first-child > ${n}{padding-right:34px}` : '';
     if (hiddenHere.some((h) => h.key === k)) return `${t} > * > tr > ${n}:not([colspan]),${t} > colgroup > col${n}{display:none}`;
     const w = layout.widths[k];
-    if (!w) return '';
-    return `${t} > * > tr > ${n}:not([colspan]){width:${w}px!important;min-width:${w}px!important;max-width:${w}px!important}`
+    if (!w) return pad;
+    return pad + `${t} > * > tr > ${n}:not([colspan]){width:${w}px!important;min-width:${w}px!important;max-width:${w}px!important}`
       + `${t} > * > tr > ${n}:not([colspan]):not(:focus-within){overflow:hidden;text-overflow:ellipsis}`
       + `${t} > colgroup > col${n}{width:${w}px!important}`;
   }).join('') + (sized ? `${t}:not(.table-fixed){width:max-content!important;min-width:0!important}` : '');
@@ -145,6 +156,22 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
         </div>
       )}
       {children}
+      {ths.map(({ th, key, hideable, always }) => createPortal(
+        <>
+          {hideable && always && (
+            <button type="button" data-col-hide title="Ẩn cột này" aria-label="Ẩn cột này"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => hide(key, labelOf(th))}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded opacity-70 hover:opacity-100 focus-visible:opacity-100 hover:bg-white/20">
+              <EyeOff className="w-3.5 h-3.5" />
+            </button>
+          )}
+          <span data-col-grip title="Kéo để chỉnh độ rộng cột" className="absolute right-0 inset-y-0 w-2.5 flex items-center justify-end pr-0.5 cursor-col-resize touch-none opacity-60 hover:opacity-100">
+            <span className="block w-[3px] h-4 rounded-full bg-[#8FB4E8]" />
+          </span>
+        </>,
+        th, key,
+      ))}
       {hover && (
         <button type="button" data-col-hide title="Ẩn cột này" aria-label="Ẩn cột này"
           style={{ position: 'fixed', top: hover.top, left: hover.left, zIndex: 60 }}

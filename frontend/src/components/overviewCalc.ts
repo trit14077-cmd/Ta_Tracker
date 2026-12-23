@@ -33,9 +33,8 @@ export const isInterview = (k: EventKind) => k === 'r1' || k === 'r2' || k === '
 /* ---------- FFM theo kho ---------- */
 export interface SiteRow { site: string; request: number; actual: number; gap: number; ffmRq: number | null }
 
-/** Gom FFM theo kho ở tuần mặc định; bỏ kho không có Request; kho FFM/RQ thấp nhất lên đầu. */
-export function buildFfmSites(positions: FfmPosition[], now: Date = new Date()): { sites: SiteRow[]; week: string | null } {
-  const week = defaultWeek(positions, now);
+/** Gom FFM theo kho ở tuần mặc định (hoặc `week` khi chỉ đưa vào một phần vị trí mà vẫn cần đúng tuần chung); bỏ kho không có Request; kho FFM/RQ thấp nhất lên đầu. */
+export function buildFfmSites(positions: FfmPosition[], now: Date = new Date(), week: string | null = defaultWeek(positions, now)): { sites: SiteRow[]; week: string | null } {
   if (!week) return { sites: [], week: null };
   const bySite = new Map<string, FfmPosition[]>();
   for (const p of positions) {

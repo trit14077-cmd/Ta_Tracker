@@ -2,12 +2,13 @@
 // hồ sơ kẹt, đề xuất không tuyển lại, hồ sơ cần xử lý) + đơn ứng tuyển mới. "Đã đọc" lưu trên máy này (localStorage).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { AlertTriangle, BellOff, CalendarClock, CheckCircle2, ClipboardList, Inbox, Monitor, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
+import { AlertTriangle, BellOff, BellRing, CalendarClock, CheckCircle2, ClipboardList, Inbox, Monitor, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
 import { opsService, type AlertsData } from '../services/opsService.ts';
 import { rehireService, type RehireNotices } from '../services/rehireService.ts';
 import { markStuckSeen, STUCK_STATE_LABEL, stuckService, type StuckState, type StuckSummary } from '../services/stuckService.ts';
 import { applicationsService, type ApplicationItem } from '../services/applicationsService.ts';
+import { overviewService, type Nudge } from '../services/overviewService.ts';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { TopBar } from './MobileShell.tsx';
 import { addSeen, buildNotices, unreadCount, type Notice, type NoticeTone } from './noticesLogic.ts';
@@ -46,6 +47,7 @@ export function useMobileNotices(user: UserProfile): MobileNoticesState {
   const [stuck, setStuck] = useState<StuckSummary | null>(() => stuckService.peek());
   const [rehire, setRehire] = useState<RehireNotices | null>(null);
   const [apps, setApps] = useState<ApplicationItem[] | null>(null);
+  const [nudges, setNudges] = useState<Nudge[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [seen, setSeen] = useState<string[]>(readSeen);
@@ -58,6 +60,7 @@ export function useMobileNotices(user: UserProfile): MobileNoticesState {
       stuckService.summary().then(setStuck),
       rehireService.notices().then(setRehire),
       applicationsService.listApplications('new').then((r) => setApps(r.items)),
+      overviewService.myNudges().then(setNudges),
     ]).then((rs) => {
       setLoaded(true);
       setFailed(rs.every((r) => r.status === 'rejected'));
@@ -70,8 +73,8 @@ export function useMobileNotices(user: UserProfile): MobileNoticesState {
   }, [reload]);
 
   const items = useMemo(
-    () => buildNotices({ now, alerts, stuck, rehire, apps, isAdmin: user.role === 'admin', stuckLabel: (s) => STUCK_STATE_LABEL[s as StuckState] || s }),
-    [now, alerts, stuck, rehire, apps, user.role],
+    () => buildNotices({ now, alerts, stuck, rehire, apps, nudges, isAdmin: user.role === 'admin', stuckLabel: (s) => STUCK_STATE_LABEL[s as StuckState] || s }),
+    [now, alerts, stuck, rehire, apps, nudges, user.role],
   );
   const seenSet = useMemo(() => new Set(seen), [seen]);
   const markRead = useCallback(
@@ -82,6 +85,9 @@ export function useMobileNotices(user: UserProfile): MobileNoticesState {
         return next;
       });
       // dòng hồ sơ kẹt: đọc trên điện thoại thì chuông bản máy tính cũng thôi tính
+      // lượt nhắc đã đọc: chuông bản máy tính cũng thôi tính
+      const seenNudges = keys.filter((k) => k.startsWith('nudge:')).map((k) => Number(k.slice(6)));
+      if (seenNudges.length) overviewService.seen(seenNudges).catch(() => undefined);
       if (stuck?.today && keys.some((k) => k.startsWith('stuck:'))) markStuckSeen(stuck.today);
     },
     [stuck],
@@ -107,6 +113,7 @@ const TONE: Record<NoticeTone, string> = {
 };
 const iconOf = (n: Notice): LucideIcon => {
   if (n.key.startsWith('stuck:')) return AlertTriangle;
+  if (n.key.startsWith('nudge:')) return BellRing;
   if (n.key.startsWith('apps:')) return Inbox;
   if (n.key.startsWith('task:')) return CalendarClock;
   if (n.key.startsWith('rehire-pending:')) return ShieldAlert;
