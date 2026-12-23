@@ -79,6 +79,13 @@ export function probationEnd(obIso: unknown, period: unknown): string {
   return displayDate(new Date(t).toISOString());
 }
 
+/** Hồ sơ nhân sự gộp "Tên ngân hàng - chi nhánh" vào một ô; template CnB cần hai cột. Không tách được thì để cả vào Ngân hàng. */
+export function splitBank(v: unknown): { bank: string; branch: string } {
+  const t = s(v);
+  const m = /^(.+?)(?:\s+[-–—]\s*|\s*[-–—]\s+|\s*,\s*|\s+(?=(?:chi nhánh|CN)\s))(.+)$/iu.exec(t);
+  return m ? { bank: m[1].trim(), branch: m[2].trim() } : { bank: t, branch: '' };
+}
+
 const contractType = (src: CnbSource) => (s(src.probation_period) ? 'Hợp đồng thử việc' : '');
 
 // ---------------- Bản gọn 16 cột (tab OBT11/26) ----------------
@@ -147,7 +154,8 @@ export const CNB_FULL_MAP: Partial<Record<(typeof CNB_FULL_HEADERS)[number], Ful
   'Mã số thuế': (x) => hr(x, 'tax_code'),
   'Loại quyết định': (x) => contractType(x),
   'Công ty pháp lý': (_x, c) => c.cong_ty,
-  'Ngân hàng': (x) => hr(x, 'bank_name'),
+  'Ngân hàng': (x) => splitBank(hr(x, 'bank_name')).bank,
+  'Chi nhánh': (x) => splitBank(hr(x, 'bank_name')).branch,
   'Số tài khoản NH': (x) => hr(x, 'bank_account'),
   'HDTV': (x) => s(x.contract_sign_status),
   'Drive upload': (x) => s(x.drive_upload),

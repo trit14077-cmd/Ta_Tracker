@@ -43,7 +43,7 @@ import { ImportExcelView } from './components/ImportExcelView.tsx';
 import { ApplicationsInbox } from './components/ApplicationsInbox.tsx';
 import { SeatRequestsView } from './components/SeatRequestsView.tsx';
 import { CnbObView } from './components/CnbObView.tsx';
-import { BonusView } from './components/BonusView.tsx';
+import { BonusView, bonusTabs, type BonusTab } from './components/BonusView.tsx';
 import { InterviewFlowView } from './components/InterviewFlowView.tsx';
 import { HiringOperationView } from './components/HiringOperationView.tsx';
 import { HiringRequestsView } from './components/HiringRequestsView.tsx';
@@ -213,6 +213,7 @@ export default function App() {
   const [changingPass, setChangingPass] = useState<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const [bonusTab, setBonusTab] = useState<BonusTab | undefined>(undefined);
   // Quyền xem tab (0083) và hạn chế tải file của Intern.
   useEffect(() => {
     if (!user) return;
@@ -502,9 +503,10 @@ export default function App() {
                       const Icon = item.icon;
                       const isActive = activeTab === item.id;
                       const ready = READY.includes(item.id);
+                      const subs = item.id === 'bonus' && isActive && !collapsed ? bonusTabs(user.role === 'admin') : [];
                       return (
+                        <React.Fragment key={item.id}>
                         <button
-                          key={item.id}
                           type="button"
                           onClick={() => { setActiveTab(item.id); setNavOpen(false); }}
                           title={collapsed ? item.label : ready ? undefined : 'Đang chuyển sang hệ thống mới'}
@@ -519,6 +521,16 @@ export default function App() {
                           <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-sky-300' : 'text-slate-400'}`} />
                           {!collapsed && <span>{item.label}</span>}
                         </button>
+                        {subs.map((t, i) => {
+                          const on = bonusTab ? bonusTab === t.id : i === 0;
+                          return (
+                            <button key={t.id} type="button" aria-current={on ? 'page' : undefined} onClick={() => { setBonusTab(t.id); setNavOpen(false); }}
+                              className={`w-full text-left pl-10 pr-3 py-1.5 rounded-[10px] text-xs whitespace-nowrap ${on ? 'text-white font-semibold' : 'text-slate-400 hover:text-white'}`}>
+                              {t.label}
+                            </button>
+                          );
+                        })}
+                        </React.Fragment>
                       );
                     })}
                   </div>
@@ -771,7 +783,7 @@ export default function App() {
           ) : activeTab === 'cnb_ob' ? (
             <CnbObView user={user} dropdowns={dropdowns} onOpenCandidate={openCandidateById} />
           ) : activeTab === 'bonus' ? (
-            <BonusView user={user} onOpenCandidate={openCandidateById} />
+            <BonusView user={user} onOpenCandidate={openCandidateById} tab={bonusTab} onTab={setBonusTab} />
           ) : activeTab === 'interview_flow' ? (
             <InterviewFlowView user={user} />
           ) : activeTab === 'hiring_operation' ? (

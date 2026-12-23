@@ -1,5 +1,6 @@
 // Chuyển từ OLD/src/components/FollowWdView.tsx (M5-3). Chỉ đổi import: danh sách = RPC list_candidates (lọc OB Joined),
 // lưu ô = Edge records-save (patch, kiểm row_version). Giao diện giữ nguyên.
+import { ColumnTools } from './ColumnTools.tsx';
 import React, { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { Filter, RefreshCw, Copy, Check, AlertTriangle, Search, Calendar, User, GitBranch, MapPin, Users, Ban, ListChecks, X } from 'lucide-react';
 import { WD_STEP_GROUP_MATCH, WD_STEP_GROUP_OTHER, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
@@ -854,6 +855,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       )}
       {bulkMsg && <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[13px] text-emerald-800">{bulkMsg}</div>}
       <div data-tour="wd-list" ref={listFit.ref} style={listFit.style} className={`${card} overflow-auto`}>
+<ColumnTools id="follow_wd">
         <table className="w-full min-w-[1100px] table-fixed text-[11px] break-words border-separate border-spacing-0 [font-family:Arial,sans-serif] [&_td]:border-r [&_td]:border-b [&_td]:border-slate-300 [&_th]:border-r [&_th]:border-b [&_th]:border-slate-300">
           {/* Màu tiêu đề như tab Follow WD bên Sheet: cột A-H xanh, cột I-P đỏ. */}
           <colgroup>
@@ -933,6 +935,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
             )}
           </tbody>
         </table>
+</ColumnTools>
       </div>
       <p className="text-[12px] text-slate-500">Sửa trực tiếp trong bảng, tự lưu khi chọn hoặc rời ô. Ô đỏ nhạt là Deadline đã quá hạn mà chưa xong. {user.role === 'admin' ? 'Admin sửa được mọi hồ sơ, chỉ nên dùng khi cần gấp.' : 'Chỉ sửa được người do bạn phụ trách.'}</p>
       <p className="text-[12px] text-slate-500">Bấm nút Checklist WD để đánh dấu từng bước Workday. Chọn Bước hoặc WD Status ngay trong bảng thì checklist tự đánh dấu theo.</p>

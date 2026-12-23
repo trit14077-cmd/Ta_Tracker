@@ -1,3 +1,4 @@
+import { cardStatus, type CardStatus } from '../../../shared/pipelineRules.ts';
 import { vnSearchPattern } from '../../../shared/vnSearch.ts';
 import { supabase } from '../lib/supabase.ts';
 import { assertDownloadAllowed } from '../lib/downloadGuard.ts';
@@ -144,12 +145,20 @@ export interface BoardCard {
   row_version: number;
   updated_at: string;
   failed_at: '' | 'r1' | 'r2' | 'ob';
+  status?: CardStatus;
   /** Task 27 (0066): nguồn chính + số ngày ở bước chờ hiện tại (cách tính task 28); null khi không ở bước chờ. */
   source?: string;
   stuck_state?: StuckState | null;
   stuck_days?: number | null;
   stuck_limit?: number | null;
   stuck_level?: StuckLevel | null;
+}
+/** Trạng thái hiện trên thẻ: kết quả của vòng xa nhất đã có dữ liệu. */
+async function withCardStatus(cards: BoardCard[]): Promise<void> {
+  if (!cards.length) return;
+  const { data } = await supabase.from('recruitment_records').select('id, r1_status, r2_status, ob_status, emp_status').in('id', cards.map((c) => c.id));
+  const by = new Map(((data ?? []) as Record<string, unknown>[]).map((r) => [Number(r.id), r]));
+  for (const c of cards) c.status = by.has(c.id) ? cardStatus(by.get(c.id)!) : undefined; // lỗi tải thì thẻ chỉ thiếu chip, không chặn bảng
 }
 export interface BoardFilters {
   position?: string;
@@ -543,7 +552,9 @@ export const candidateService = {
   async getBoard(pic: string, q: string, extra: BoardFilters = {}): Promise<BoardData> {
     const { data, error } = await supabase.rpc('board_page', { p_filters: { pic, ...extra }, p_q: q });
     if (error || !data) throw new ApiError('Không tải được Kanban.', 500, error?.code || 'BOARD_FAILED');
-    return data as BoardData;
+    const board = data as BoardData;
+    await withCardStatus(Object.values(board.columns ?? {}).flat());
+    return board;
   },
   peekBoard(_pic: string, _q: string, _extra: BoardFilters = {}): BoardData | null {
     return null; // hệ cũ giữ bản sao trong bộ nhớ đệm trình duyệt; bản mới tải thẳng (RPC nhanh)
@@ -551,7 +562,9 @@ export const candidateService = {
   async getBoardCards(col: string, offset: number, pic: string, q: string, extra: BoardFilters = {}): Promise<{ cards: BoardCard[]; total: number }> {
     const { data, error } = await supabase.rpc('board_cards', { p_col: col, p_offset: offset, p_filters: { pic, ...extra }, p_q: q });
     if (error || !data) throw new ApiError('Không tải thêm được thẻ.', 500, error?.code || 'BOARD_FAILED');
-    return data as { cards: BoardCard[]; total: number };
+    const page = data as { cards: BoardCard[]; total: number };
+    await withCardStatus(page.cards ?? []);
+    return page;
   },
   async getStageHistory(recordId: number): Promise<StageHistoryItem[]> {
     const { data, error } = await supabase.rpc('stage_history', { p_record_id: recordId });

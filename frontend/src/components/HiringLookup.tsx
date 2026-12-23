@@ -6,6 +6,7 @@ import {
   buildCandidateSummary,
   groupBySite,
   parseInterviewSteps,
+  positionEnTitle,
   rankTone,
   safeHref,
   shortMoney,
@@ -86,7 +87,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
                     <button type="button" onClick={() => { onSelect(x.id); setMobileOpen(true); }}
                       className={`w-full text-left px-4 py-2.5 border-l-[3px] ${on ? 'border-[#10205E] bg-blue-50' : 'border-transparent hover:bg-slate-50'} ${x.active ? '' : 'opacity-50'}`}>
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-[13px] font-semibold text-slate-800">{x.position}</span>
+                        <span className="text-[13px]" data-no-i18n><span className="font-semibold text-slate-800">{x.position}</span>{positionEnTitle(x.position) && <span className="text-xs text-slate-500"> / {positionEnTitle(x.position)}</span>}</span>
                         <span className={`shrink-0 text-xs font-bold ${TONE_TEXT[rankTone(x.ranking)]}`}>{x.ranking}</span>
                       </div>
                       <div className="flex items-end justify-between gap-2 text-xs text-slate-500">
@@ -113,7 +114,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
               {r.ranking && <span className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${TONE_PILL[tone]}`}>Rank {r.ranking}</span>}
               <span>{[r.dept, siteLabel(r), r.region].filter(Boolean).join(' / ')}</span>
             </div>
-            <h2 className="text-2xl font-semibold text-blue-700">{r.position}</h2>
+            <h2 className="text-2xl font-semibold text-blue-700" data-no-i18n>{r.position}{positionEnTitle(r.position) && <span className="text-sm font-normal text-slate-500"> / {positionEnTitle(r.position)}</span>}</h2>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
               {r.title_sap && <span>SAP/WD: <b className="text-slate-800">{r.title_sap}</b></span>}
               {r.address && <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-red-500" />{r.address}</span>}

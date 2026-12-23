@@ -1,5 +1,6 @@
 // Bonus hàng tháng (task #8–#10). Bảng + RPC ở migration 0045; quy tắc tính ở shared/bonus/*.ts.
 // Đọc theo RLS: admin thấy tất cả; TA chỉ thấy khoản có ta_pic = PIC của mình. Ghi chỉ qua RPC (admin).
+import { cycleOf } from '../../../shared/cnbRules.ts';
 import { supabase } from '../lib/supabase.ts';
 import { downloadXlsxBook, saveBlob } from './xlsxDownload.ts';
 import { periodMonthRange, periodShort, shiftPeriod, type BonusKind, type BonusLineInput } from '../../../shared/bonus/period.ts';
@@ -386,7 +387,7 @@ export const bonusService = {
     const flCur = flPeriods.find((p) => p.period_key === period && p.status === 'da_chot');
     const flLines = flCur
       ? lines.filter((l) => l.period_id === flCur.id)
-      : buildFreelancerPeriod(flSources, freelancers, bonusService.freelancerPaid(flPeriods, lines), period, asof, flCfg).lines;
+      : buildFreelancerPeriod(flSources, freelancers, bonusService.freelancerPaid(flPeriods, lines), period, cycleOf(period).to, flCfg).lines;
 
     // Kỳ TA Credit đã chốt: rows dựng từ khoản chốt không có danh sách OB → lấy lại OB từ hồ sơ.
     const sources = await bonusService.taCreditSources(perfMonth);
@@ -414,6 +415,13 @@ export const bonusService = {
       .gte('day', from).lte('day', to).order('day').limit(5000);
     if (error) throw bonusError(error, 'Không tải được ngày onsite.');
     return ((data ?? []) as { pic_code: string; day: string }[]).map((r) => ({ pic: r.pic_code, day: r.day }));
+  },
+
+  /** TA tự đăng ký ngày onsite của chính mình trong tháng (0102). Trả số ngày sau khi lưu. */
+  async registerOnsite(month: string, days: string[]): Promise<number> {
+    const { data, error } = await supabase.rpc('bonus_onsite_register', { p_month: month, p_days: days });
+    if (error) throw bonusError(error, 'Không lưu được đăng ký onsite.');
+    return Number(data);
   },
 
   /** Thay toàn bộ ngày onsite của một TA trong tháng. */

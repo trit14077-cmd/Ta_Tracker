@@ -14,6 +14,7 @@ import { StatusChip } from './StatusChip.tsx';
 import { CvBuilderModal } from './CvBuilderModal.tsx';
 import { EmailComposerModal } from './EmailComposerModal.tsx';
 import { CandidateBriefModal } from './CandidateBriefModal.tsx';
+import { CandidateCtvCard } from './CandidateCtvCard.tsx';
 import { HrInfoBanner } from './HrInfoBanner.tsx';
 import { CandidateOpsPanel } from './CandidateOpsPanel.tsx';
 import { WdChecklistButton } from './WdChecklistButton.tsx';
@@ -231,6 +232,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
         )}
 
         <div className="overflow-y-auto p-5 space-y-5">
+          {candidate.sub_source === 'Freelancer' && <CandidateCtvCard recordId={candidate.id} />}
           {extra}
           {candidate.dup && (
             <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">

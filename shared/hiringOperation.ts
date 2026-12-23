@@ -3,6 +3,7 @@
  * Phần thuần để test: dán từ Google Sheets (A:W) → dòng, tự điền xuống các ô gộp, lọc.
  */
 import { parseTsv } from './interviewFlow.ts';
+import { normalizePosition, positionEn } from './positionCatalog.ts';
 
 export const HO_COLUMNS = [
   'dept', 'region', 'site', 'address', 'map_link', 'position', 'jd_link', 'ranking', 'peer_salary', 'salary', 'lcb',
@@ -198,4 +199,56 @@ export function buildCandidateSummary(r: HoInput): string {
   if (steps.length) lines.push('Quy trình phỏng vấn:', ...steps.map((s, i) => `${i + 1}. ${s.title}${s.detail ? `: ${s.detail.replace(/\n/g, ' ')}` : ''}`));
   else add('Quy trình phỏng vấn', r.interview_process);
   return lines.join('\n');
+}
+
+// ---- Chế độ "Tổng quát": gom vị trí gần giống nhau thành nhóm (Nhân viên kho, Lái xe nâng...), vào trong mới chia vị trí → site ----
+
+export interface HoFamily { id: string; vi: string; en: string }
+const HO_FAMILIES: (HoFamily & { re: RegExp })[] = [
+  { id: 'forklift', vi: 'Nhân viên lái xe nâng', en: 'Forklift Driver', re: /lai xe nang/ },
+  { id: 'driver', vi: 'Nhân viên lái xe', en: 'Driver', re: /lai xe/ },
+  { id: 'data', vi: 'Kiểm soát dữ liệu kho vận', en: 'Warehouse Data Control', re: /kiem soat (du lieu|so lieu)/ },
+  { id: 'coordination', vi: 'Điều phối kho vận, giao vận', en: 'Logistics Coordination', re: /dieu phoi/ },
+  { id: 'safety', vi: 'An toàn và An ninh', en: 'Safety & Security', re: /an toan|an ninh|\b(she|hse)\b/ },
+  { id: 'staff', vi: 'Nhân viên kho', en: 'Warehouse Staff', re: /^(nhan vien|cong nhan)\b.*\bkho\b/ },
+  { id: 'warehouse_mgmt', vi: 'Quản lý và giám sát kho', en: 'Warehouse Management', re: /^(truong|pho|giam sat|thu|chuyen vien quan ly)\b.*(\bkho\b|trung tam phan phoi)/ },
+];
+
+/** Nhóm của một dòng; vị trí không thuộc nhóm vận hành nào thì gom theo phòng ban. */
+export function hoFamily(r: Pick<HoInput, 'position' | 'dept'>): HoFamily {
+  const f = fold(normalizePosition(r.position)).replace(/\s+/g, ' ').trim();
+  const hit = /phan tich/.test(f) ? undefined : HO_FAMILIES.find((x) => x.re.test(f));
+  if (hit) return { id: hit.id, vi: hit.vi, en: hit.en };
+  const dept = r.dept.trim();
+  return dept ? { id: `dept:${dept}`, vi: dept, en: '' } : { id: 'other', vi: 'Khác', en: 'Other' };
+}
+
+/** Tên tiếng Anh để hiện cạnh tên tiếng Việt; '' khi chưa có trong danh mục (không lặp lại tên gốc). */
+export function positionEnTitle(position: string): string {
+  const en = positionEn(position);
+  return en === normalizePosition(position) ? '' : en;
+}
+
+export interface HoPositionGroup { position: string; en: string; ranks: string[]; rows: HoRow[] }
+export interface HoFamilyGroup extends HoFamily { positions: HoPositionGroup[]; total: number; sites: number }
+
+const uniqStr = (a: string[]) => [...new Set(a.filter(Boolean))];
+
+/** Nhóm → vị trí → từng site. Nhóm nhiều dòng nhất đứng trước; vị trí giữ thứ tự trong sheet. */
+export function groupByFamily(rows: HoRow[]): HoFamilyGroup[] {
+  const fam = new Map<string, { f: HoFamily; pos: Map<string, HoRow[]> }>();
+  for (const r of rows) {
+    const f = hoFamily(r);
+    let g = fam.get(f.id);
+    if (!g) { g = { f, pos: new Map() }; fam.set(f.id, g); }
+    const k = normalizePosition(r.position);
+    g.pos.set(k, [...(g.pos.get(k) ?? []), r]);
+  }
+  return [...fam.values()].map(({ f, pos }) => {
+    const all = [...pos.values()].flat();
+    return {
+      ...f, total: all.length, sites: uniqStr(all.map(siteLabel)).length,
+      positions: [...pos].map(([position, rs]) => ({ position, en: positionEnTitle(position), ranks: uniqStr(rs.map((r) => r.ranking)), rows: rs })),
+    };
+  }).sort((a, b) => b.total - a.total);
 }

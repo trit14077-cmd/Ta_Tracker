@@ -2,9 +2,11 @@
 // Danh sách gọn + bảng chi tiết khi bấm một dòng. Mọi tài khoản xem được; chỉ admin thêm / sửa / xóa / dán từ Google Sheets.
 import { BTN, FIELD, FilterActions, FilterCard, FilterField, SEG, segBtn } from './ui.tsx';
 import { useHeroKpis } from './PageHero.tsx';
+import { ColumnTools } from './ColumnTools.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, ClipboardPaste, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
+import { HiringOverview } from './HiringOverview.tsx';
 import { HiringLookup } from './HiringLookup.tsx';
 import type { UserProfile } from '../services/authService.ts';
 import type { DropdownDataResponse } from '../services/candidateService.ts';
@@ -165,7 +167,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
   const [detail, setDetail] = useState<HoRow | null>(null);
   const [form, setForm] = useState<{ id: number | null; init: HoInput } | null>(null);
   const [importing, setImporting] = useState(false);
-  const [mode, setMode] = useState<'search' | 'table'>('search');
+  const [mode, setMode] = useState<'overview' | 'search' | 'table'>('overview');
   const [selId, setSelId] = useState<number | null>(null);
 
   const reload = useCallback(async () => {
@@ -237,7 +239,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
         </FilterActions>
         <div className="w-full flex flex-wrap items-center gap-2">
         <div className={SEG} role="tablist">
-          {([['search', 'Tra cứu'], ['table', 'Bảng']] as const).map(([id, label]) => (
+          {([['overview', 'Tổng quát'], ['search', 'Chi tiết'], ['table', 'Bảng']] as const).map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
               className={segBtn(mode === id)}>{label}</button>
           ))}
@@ -268,6 +270,8 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
             actions={isAdmin && !importing ? [{ label: 'Dán từ Sheets', icon: ClipboardPaste, onClick: () => setImporting(true) }] : []}
           />
         </div>
+      ) : mode === 'overview' ? (
+        <HiringOverview list={list} onOpen={(r) => { setSelId(r.id); setMode('search'); }} />
       ) : mode === 'search' ? (
         <HiringLookup list={list} all={rows} selId={selId} onSelect={setSelId} isAdmin={isAdmin}
           onEdit={(r) => setForm({ id: r.id, init: toInput(r) })}
@@ -275,6 +279,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
           onDelete={askDelete} />
       ) : (
         <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
+<ColumnTools id="hiring_operation">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
@@ -309,6 +314,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
               ))}
             </tbody>
           </table>
+</ColumnTools>
         </div>
       )}
       {detail && <Detail row={detail} onClose={() => setDetail(null)} />}

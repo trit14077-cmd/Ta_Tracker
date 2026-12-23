@@ -156,3 +156,13 @@ export function moveChanges(c: Record<string, unknown>, target: BoardCol): MoveR
   }
   return { changes };
 }
+
+/** Trạng thái hiện trên thẻ ứng viên: vòng xa nhất có kết quả + kết quả đó. value '' = chưa có kết quả vòng nào. */
+export interface CardStatus { round: '' | 'R1' | 'R2' | 'OB' | 'NV'; value: string }
+export function cardStatus(c: Record<string, unknown>): CardStatus {
+  if (g(c, 'emp_status')) return { round: 'NV', value: g(c, 'emp_status') };
+  if (g(c, 'ob_status')) return { round: 'OB', value: g(c, 'ob_status') };
+  if (g(c, 'r2_status')) return { round: 'R2', value: g(c, 'r2_status') };
+  if (g(c, 'r1_status')) return { round: 'R1', value: g(c, 'r1_status') };
+  return { round: '', value: '' };
+}
