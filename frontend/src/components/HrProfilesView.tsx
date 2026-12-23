@@ -1,5 +1,6 @@
 // Task 40 – tab "Hồ sơ nhân sự": mỗi người đã Joined một dòng, xem còn thiếu thông tin nhân sự nào,
 // đã gửi form chưa, checklist WD xong bao nhiêu bước. Chỉ đọc (migration 0072).
+import { ColumnTools } from './ColumnTools.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { EmptyState } from './EmptyState.tsx';
 import { HR_STATUS_TONE, ToneChip } from './StatusChip.tsx';
@@ -100,6 +101,7 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
         <EmptyState kind="filtered" title="Không có hồ sơ nào khớp bộ lọc" />
       ) : (
         <div data-tour="hrp-table" className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm overflow-x-auto">
+<ColumnTools id="hr_profiles">
           <table className="w-full text-sm">
             <thead>
               <tr>
@@ -152,6 +154,7 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
               })}
             </tbody>
           </table>
+</ColumnTools>
         </div>
       )}
 

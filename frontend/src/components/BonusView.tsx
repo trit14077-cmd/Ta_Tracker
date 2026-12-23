@@ -1,6 +1,6 @@
 // Bonus hàng tháng (task #8–#10). Admin: tính, chốt kỳ, xuất Excel trình duyệt, cấu hình mức tiền.
 // TA: "Bonus của tôi" – chỉ các khoản đã chốt có ta_pic = PIC của mình (RLS 0045). Quy tắc: shared/bonus/*.ts.
-import { subTab } from './ui.tsx';
+import { SEG, segBtn, subTab } from './ui.tsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Gift } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
@@ -10,12 +10,38 @@ import { BonusReferralPanel } from './BonusReferralPanel.tsx';
 import { BonusSignonPanel, SignonSchemeSettings } from './BonusSignonPanel.tsx';
 import { BonusTaCreditPanel, TaProfileSettings } from './BonusTaCreditPanel.tsx';
 import { BonusOnsitePanel } from './BonusOnsitePanel.tsx';
+import { OnsiteRegisterPanel } from './OnsiteRegisterPanel.tsx';
 import { BonusFreelancerPanel } from './BonusFreelancerPanel.tsx';
 import { ReferralSettings, OnsiteSettings, TaCreditSettings, FreelancerSettings } from './BonusSettings.tsx';
 import { BonusSummaryPanel } from './BonusSummaryPanel.tsx';
 import { fmtVnd, periodLabel, type BonusKind } from '../../../shared/bonus/period.ts';
 
-type Tab = 'referral' | 'signon' | 'ta_credit' | 'onsite' | 'freelancer' | 'summary' | 'settings' | 'mine';
+export type BonusTab = 'referral' | 'signon' | 'ta_credit' | 'onsite' | 'freelancer' | 'summary' | 'settings' | 'mine' | 'onsite_register';
+type Tab = BonusTab;
+
+/** Tab nhỏ của Bonus: dùng cho cả hàng tab trong trang và mục con ở menu trái. */
+export const bonusTabs = (isAdmin: boolean): { id: BonusTab; label: string }[] => (isAdmin
+  ? [{ id: 'referral', label: 'Referral' }, { id: 'signon', label: 'Sign-on' }, { id: 'ta_credit', label: 'TA Credit' }, { id: 'onsite', label: 'Onsite' }, { id: 'freelancer', label: 'CTV / Freelancer' }, { id: 'summary', label: 'Tổng hợp' }, { id: 'settings', label: 'Cấu hình' }]
+  : [{ id: 'mine', label: 'Bonus của tôi' }, { id: 'onsite_register', label: 'Đăng ký Onsite' }]);
+
+const SETTING_TABS = [
+  { id: 'referral', label: 'Referral', el: ReferralSettings }, { id: 'signon', label: 'Sign-on', el: SignonSchemeSettings },
+  { id: 'ta_profile', label: 'Hồ sơ TA', el: TaProfileSettings }, { id: 'ta_credit', label: 'TA Credit', el: TaCreditSettings },
+  { id: 'onsite', label: 'Onsite', el: OnsiteSettings }, { id: 'freelancer', label: 'CTV / Freelancer', el: FreelancerSettings },
+] as const;
+
+const SettingsTabs: React.FC = () => {
+  const [cur, setCur] = useState<(typeof SETTING_TABS)[number]['id']>('referral');
+  const El = SETTING_TABS.find((t) => t.id === cur)!.el;
+  return (
+    <div className="w-full space-y-4">
+      <div className={`${SEG} flex-wrap`} role="tablist">
+        {SETTING_TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={cur === t.id} className={segBtn(cur === t.id)} onClick={() => setCur(t.id)}>{t.label}</button>)}
+      </div>
+      <El />
+    </div>
+  );
+};
 
 export const BONUS_KIND_LABELS: Record<BonusKind, string> = {
   referral: 'Referral', signon: 'Sign-on', ta_credit: 'TA Credit', onsite: 'Onsite', freelancer: 'Freelancer',
@@ -74,17 +100,15 @@ const MyBonusPanel: React.FC = () => {
   );
 };
 
-export const BonusView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: number) => void }> = ({ user, onOpenCandidate }) => {
+export const BonusView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: number) => void; tab?: BonusTab; onTab: (t: BonusTab) => void }> = ({ user, onOpenCandidate, tab: wanted, onTab }) => {
   const isAdmin = user.role === 'admin';
-  const [tab, setTab] = useState<Tab>(isAdmin ? 'referral' : 'mine');
-  const tabs: { id: Tab; label: string }[] = isAdmin
-    ? [{ id: 'referral', label: 'Referral' }, { id: 'signon', label: 'Sign-on' }, { id: 'ta_credit', label: 'TA Credit' }, { id: 'onsite', label: 'Onsite' }, { id: 'freelancer', label: 'Freelancer' }, { id: 'summary', label: 'Tổng hợp' }, { id: 'settings', label: 'Cấu hình' }]
-    : [{ id: 'mine', label: 'Bonus của tôi' }];
+  const tabs = bonusTabs(isAdmin);
+  const tab: Tab = tabs.find((t) => t.id === wanted)?.id ?? tabs[0].id;
   return (
     <div className="space-y-3">
       <div data-tour="bonus-tabs" className="flex gap-1 border-b border-slate-200 overflow-x-auto">
         {tabs.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)}
+          <button key={t.id} onClick={() => onTab(t.id)}
             className={`${subTab(tab === t.id)} whitespace-nowrap shrink-0`}>
             {t.label}
           </button>
@@ -97,9 +121,10 @@ export const BonusView: React.FC<{ user: UserProfile; onOpenCandidate?: (id: num
       {tab === 'freelancer' && isAdmin && <BonusFreelancerPanel isAdmin={isAdmin} onOpenCandidate={onOpenCandidate} />}
       {tab === 'summary' && isAdmin && <BonusSummaryPanel />}
       {tab === 'settings' && isAdmin && (
-        <div className="w-full space-y-6"><ReferralSettings /><SignonSchemeSettings /><TaProfileSettings /><TaCreditSettings /><OnsiteSettings /><FreelancerSettings /></div>
+        <SettingsTabs />
       )}
       {tab === 'mine' && <MyBonusPanel />}
+      {tab === 'onsite_register' && <OnsiteRegisterPanel pic={user.pic_code ?? ''} />}
     </div>
   );
 };

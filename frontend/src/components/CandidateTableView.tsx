@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { valueLabel } from '../../../shared/formRules.ts';
 import { useHeroTitleSlot } from './PageHero.tsx';
+import { ColumnTools } from './ColumnTools.tsx';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { PipelineKpiStrip, type DraggedCandidate } from './PipelineKpiStrip.tsx';
 import { BTN } from './ui.tsx';
@@ -401,6 +402,14 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     // Mặc định: chỉ các cột số 4, 5, 6, 7, 8, 13, 15 của danh mục (cột 1 và 4 được ghim). TA tự thêm cột khác ở "Tùy chỉnh cột".
     return VISIBLE_FIELDS.filter((f) => !f.pinned && DEFAULT_COLUMN_INDEXES.has(f.index) && !collapsedGroups[f.sectionId]);
   }, [collapsedGroups, colPrefs]);
+
+  // Ẩn nhanh từ tiêu đề cột: lưu chung với "Tùy chỉnh cột" (theo tài khoản), có nút hoàn tác.
+  const [hiddenCol, setHiddenCol] = useState<{ label: string; before: ColumnPrefs } | null>(null);
+  const hideColumn = (key: string) => {
+    const shown = scrollableFields.map((f) => f.key).filter((k) => k !== key);
+    setHiddenCol({ label: scrollableFields.find((f) => f.key === key)?.label ?? key, before: colPrefs });
+    setColPrefs(candidateService.setColumnPrefs({ visible: shown, order: colPrefs.visible !== null ? colPrefs.order : shown }));
+  };
 
   const [exporting, setExporting] = useState<boolean>(false);
   const handleExport = async () => {
@@ -898,9 +907,17 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         </div>
       )}
 
+      {hiddenCol && (
+        <div className="flex flex-wrap items-center gap-3 px-3 py-1.5 text-xs text-slate-600 border-t border-[#E6EAF1]">
+          <span>{`Đã ẩn cột ${hiddenCol.label}. Hiện lại ở "Tùy chỉnh cột".`}</span>
+          <button type="button" className="text-blue-700 hover:underline" onClick={() => { setColPrefs(candidateService.setColumnPrefs(hiddenCol.before)); setHiddenCol(null); }}>Hoàn tác</button>
+          <button type="button" className="text-slate-500 hover:underline" onClick={() => setHiddenCol(null)}>Đóng</button>
+        </div>
+      )}
       {/* High-Density 61-Column Data Grid with Pinned Code & Name */}
       <div className="border-t border-[#E6EAF1] rounded-b-xl overflow-hidden">
         <div className="overflow-auto relative max-h-[max(360px,calc(100dvh-140px))]">
+<ColumnTools id="candidates" locked={['#0', ...pinnedFields.map((f) => f.key)]} onHide={hideColumn}>
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
@@ -913,6 +930,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   return (
                     <th
                       key={pf.key}
+                      data-col={pf.key}
                       onClick={() => handleSort(pf.key)}
                       className={`sticky top-0 z-20 md:z-30 md:left-[84px] bg-slate-100 py-2.5 px-2 border-r border-slate-200 w-[180px] min-w-[180px] cursor-pointer hover:bg-slate-200/70 select-none`}
                     >
@@ -933,7 +951,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 {scrollableFields.map((field) => (
                   <th
                     key={field.key}
-                                        onClick={() => handleSort(field.key)}
+                    data-col={field.key}
+                    onClick={() => handleSort(field.key)}
                     className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 select-none whitespace-nowrap"
                   >
                     <div className="flex items-center justify-between gap-1">
@@ -1224,6 +1243,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               )}
             </tbody>
           </table>
+</ColumnTools>
         </div>
 
         {/* Pagination Footer */}

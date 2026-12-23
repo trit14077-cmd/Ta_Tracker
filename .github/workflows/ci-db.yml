@@ -131,6 +131,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_onsite_test.sql 2>&1 | tee bonus_onsite.log
           grep -q "BONUS_ONSITE_TEST_PASSED" bonus_onsite.log
+      - name: Đăng ký Onsite (0102) – TA chỉ ghi ngày của mình, kỳ đã chốt thì chặn (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/onsite_register_test.sql 2>&1 | tee onsite_register.log
+          grep -q "ONSITE_REGISTER_TEST_PASSED" onsite_register.log
       - name: Bonus Freelancer (0049) – danh sách CTV, gán CTV cho hồ sơ, khóa khi đã chốt, chỉ admin đọc (tự rollback)
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_freelancer_test.sql 2>&1 | tee bonus_freelancer.log

@@ -1,6 +1,8 @@
 // Đầu trang có ảnh nền cho mọi tab (sếp yêu cầu 04/12: giống tab Tổng quan, OverviewHome.tsx).
 // Ảnh tòa nhà phủ xanh royal #10205E: đậm ở mép trên (nối thanh trên cùng) và bên trái (chữ luôn đọc được),
 // nhạt dần sang phải, mép dưới mờ dần vào nền trang. Tab nào có sẵn số chính thì truyền kpis (thẻ kính mờ).
+import { useLang } from '../i18n.tsx';
+import { translateAll } from '../i18nNew.ts';
 import React, { createContext, useContext, useEffect } from 'react';
 import buildingUrl from '../assets/supra-building.jpg';
 
@@ -53,7 +55,11 @@ export const PageHero: React.FC<{
   /** Phần tử chỗ trống (HeroSlotContext); filled = có màn hình đang đặt khối vào. */
   slotRef?: (el: HTMLDivElement | null) => void;
   filled?: boolean;
-}> = ({ title, description, kpis, slotRef, filled }) => (
+}> = ({ title, description, kpis, slotRef, filled }) => {
+  // Tiêu đề tiếng Việt, tiếng Anh đi kèm bên cạnh. Chế độ English chỉ hiện tiếng Anh.
+  const { lang } = useLang();
+  const en = translateAll(title);
+  return (
   <section
     // Tràn sát thanh trên cùng và sidebar: bù padding p-3 md:p-6 của <main> (App.tsx).
     className={`-mx-3 -mt-3 md:-mx-6 md:-mt-6 mb-3 md:mb-4 px-3 md:px-6 pt-5 md:pt-6 ${filled ? 'pb-5 md:pb-6' : 'pb-10 md:pb-12'} text-white bg-cover bg-[center_38%]`}
@@ -64,7 +70,7 @@ export const PageHero: React.FC<{
         : `linear-gradient(180deg, rgba(245,248,250,0) 72%, rgba(245,248,250,1) 100%), linear-gradient(180deg, rgba(16,32,94,1) 0%, rgba(16,32,94,0) 30%), linear-gradient(90deg, rgba(16,32,94,.88) 0%, rgba(16,32,94,.6) 45%, rgba(16,32,94,.25) 100%), url(${buildingUrl})`,
     }}
   >
-    <h2 className="text-2xl md:text-[28px] font-extrabold leading-tight tracking-[-0.02em]">{title}</h2>
+    <h2 className="text-2xl md:text-[28px] font-extrabold leading-tight tracking-[-0.02em]" data-no-i18n>{lang === 'en' ? en : title}{lang !== 'en' && en !== title && <span className="ml-2 text-base md:text-lg font-medium text-white/75">/ {en}</span>}</h2>
     {description && <p className="mt-1 text-sm text-white/80 max-w-3xl">{description}</p>}
     {kpis && kpis.length > 0 && (
       <div className="mt-4 flex flex-wrap gap-3">
@@ -78,7 +84,8 @@ export const PageHero: React.FC<{
     )}
     <div ref={slotRef} className={filled ? 'mt-5' : 'hidden'} />
   </section>
-);
+  );
+};
 
 /** Một dòng mô tả dưới tên tab (tab Tổng quan có đầu trang riêng). */
 export const PAGE_DESCRIPTIONS: Record<string, string> = {

@@ -77,6 +77,17 @@ export const cnbService = {
     return (data ?? []) as CnbPreviewRow[];
   },
 
+  /** Trạng thái Workday của các hồ sơ trong kỳ (cột wd_status, cùng nguồn với tab Theo dõi WD). */
+  async wdStatus(ids: number[]): Promise<Map<number, string>> {
+    const out = new Map<number, string>();
+    for (let i = 0; i < ids.length; i += 300) {
+      const { data, error } = await supabase.from('recruitment_records').select('id, wd_status').in('id', ids.slice(i, i + 300));
+      if (error) throw cnbError(error, 'Không tải được trạng thái WD.');
+      for (const r of (data ?? []) as { id: number; wd_status: string | null }[]) out.set(Number(r.id), r.wd_status ?? '');
+    }
+    return out;
+  },
+
   async batch(cycle: string): Promise<CnbBatch | null> {
     const { data, error } = await supabase.from('cnb_ob_batches').select('id, cycle_key, status, item_count, locked_at, locked_by').eq('cycle_key', cycle).maybeSingle();
     if (error) throw cnbError(error, 'Không tải được trạng thái kỳ.');

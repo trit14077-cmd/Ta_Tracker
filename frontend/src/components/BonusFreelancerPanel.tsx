@@ -4,8 +4,8 @@ import { BTN } from './ui.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Lock, LockOpen, Plus, RefreshCw, Save } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
-import { vnTodayIso } from '../../../shared/cnbRules.ts';
-import { displayDateVn, fmtVnd, isIsoDate, periodLabel, periodMonthRange, periodOfDate, recentPeriodKeys, shiftPeriod } from '../../../shared/bonus/period.ts';
+import { currentCycleKey, cycleOf, vnTodayIso } from '../../../shared/cnbRules.ts';
+import { displayDateVn, fmtVnd, isIsoDate, periodLabel, periodMonthRange, recentPeriodKeys, shiftPeriod } from '../../../shared/bonus/period.ts';
 import {
   FREELANCER_DEFAULT_CONFIG,
   FREELANCER_FLAGS,
@@ -35,9 +35,8 @@ const STATE_STYLE: Record<FreelancerState, string> = {
   failed: 'bg-red-50 text-red-700', future: 'bg-slate-100 text-slate-600', due: 'bg-emerald-50 text-emerald-700', paid_before: 'bg-violet-50 text-violet-700',
 };
 
-function defaultCutoff(period: string, today: string): string {
-  return periodOfDate(today) === period ? today : periodMonthRange(period).to;
-}
+/** CTV tính theo chu kỳ lương 25 tháng trước → 24 tháng này (cùng kỳ với Chốt OB). */
+const defaultCutoff = (period: string): string => cycleOf(period).to;
 
 /** Số tháng trước kỳ lương để liệt kê hồ sơ nguồn Freelancer chưa gán CTV (hồ sơ đã gán luôn hiện). */
 const LIST_MONTHS = 6;
@@ -46,11 +45,10 @@ type View = 'period' | 'records' | 'freelancers';
 type RecordFilter = 'all' | 'no_freelancer' | 'due' | 'open';
 
 export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (id: number) => void }> = ({ isAdmin, onOpenCandidate }) => {
-  const today = vnTodayIso();
-  const thisPeriod = periodOfDate(today);
+  const thisPeriod = currentCycleKey();
   const periodOptions = useMemo(() => [shiftPeriod(thisPeriod, 1), ...recentPeriodKeys(12, thisPeriod)], [thisPeriod]);
   const [period, setPeriod] = useState(thisPeriod);
-  const [asof, setAsof] = useState(today);
+  const [asof, setAsof] = useState(() => defaultCutoff(currentCycleKey()));
   const [periods, setPeriods] = useState<BonusPeriod[]>([]);
   const [lines, setLines] = useState<BonusLine[]>([]);
   const [sources, setSources] = useState<FreelancerSource[]>([]);
@@ -112,6 +110,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
   };
   const lock = () => {
     if (!result || !isIsoDate(asof)) { setNotice({ ok: false, text: 'Ngày chốt không hợp lệ.' }); return; }
+    if (asof > vnTodayIso() && !window.confirm(`Chu kỳ lương đến ${displayDateVn(asof)} chưa kết thúc: người nghỉ trước ngày đó vẫn đang được tính. Vẫn chốt sớm?`)) return;
     const unassigned = result.rows.filter((r) => r.state === 'no_freelancer').length;
     if (unassigned && !window.confirm(`Còn ${unassigned} hồ sơ nguồn Freelancer chưa gán CTV (không được tính). Vẫn chốt?`)) return;
     if (!window.confirm(`Chốt ${periodLabel(period)}: ${result.totals.freelancers} CTV, ${result.totals.people} ứng viên, tổng ${fmtVnd(result.totals.amount)} đ?`)) return;
@@ -142,19 +141,20 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
       <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
         <label className="fl block min-w-[11rem]">
           <span>Kỳ lương</span>
-          <select className={input} value={period} onChange={(e) => { setPeriod(e.target.value); setAsof(defaultCutoff(e.target.value, today)); }}>
+          <select className={input} value={period} onChange={(e) => { setPeriod(e.target.value); setAsof(defaultCutoff(e.target.value)); }}>
             {periodOptions.map((k) => <option key={k} value={k}>{periodLabel(k)}</option>)}
           </select>
         </label>
         {!locked && (
           <label className="fl block min-w-[11rem]">
-            <span>Ngày chốt</span>
+            <span>Tính đến ngày</span>
             <input type="date" className={input} value={asof} onChange={(e) => setAsof(e.target.value)} />
           </label>
         )}
         <span className={`text-xs px-2 py-1 rounded ${locked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
           {locked ? `Đã chốt ngày ${displayDateVn(cur?.asof_date)}` : 'Đang mở'}
         </span>
+        <span className="text-xs text-slate-600">{`Chu kỳ lương ${displayDateVn(cycleOf(period).from)} đến ${displayDateVn(cycleOf(period).to)}`}</span>
         <div className="flex-1" />
         <button className={BTN.outline} disabled={loading || busy} onClick={() => void reload()}><RefreshCw className="w-4 h-4" /> Tải lại</button>
         <button className={BTN.excel} disabled={loading || busy || !views.length} onClick={exportXlsx}><Download className="w-4 h-4" /> Xuất Excel</button>
@@ -188,7 +188,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
       </div>
 
       <div className="text-xs text-slate-500">
-        {`Ứng viên đủ ${cfg.minDays} ngày lịch (OBD + ${cfg.minDays} ≤ ngày chốt) và chưa trả kỳ trước thì vào kỳ này. Mức / ứng viên theo số ứng viên của CTV trong kỳ, áp cho cả lô; PIT ${Math.round(cfg.pitRate * 100)}%.`}
+        {`Ứng viên đủ ${cfg.minDays} ngày lịch (OBD + ${cfg.minDays} ≤ ngày cuối chu kỳ lương) và chưa trả kỳ trước thì vào kỳ này. Mức / ứng viên theo số ứng viên của CTV trong kỳ, áp cho cả lô; PIT ${Math.round(cfg.pitRate * 100)}%.`}
       </div>
 
       {view === 'period' && (

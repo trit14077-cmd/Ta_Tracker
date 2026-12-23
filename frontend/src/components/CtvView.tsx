@@ -1,6 +1,8 @@
 // Tab "CTV" (task 18, migration 0058): danh sách CTV, hồ sơ, file đính kèm, hiệu quả, ghi nhận trả tiền.
 // Admin thấy và sửa tất cả; TA chỉ thấy và sửa CTV do mình phụ trách (RLS). Trả tiền: chỉ admin ghi, TA phụ trách chỉ xem.
-import { BTN, FIELD, FilterActions, FilterCard, FilterField } from './ui.tsx';
+import { BTN, FIELD, FilterActions, FilterCard, FilterField, SEG, segBtn } from './ui.tsx';
+import { CtvCandidates, CtvSheet } from './CtvSheet.tsx';
+import { ToneChip } from './StatusChip.tsx';
 import { useHeroKpis } from './PageHero.tsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Handshake, Paperclip, Plus, Trash2, Upload } from 'lucide-react';
@@ -9,7 +11,7 @@ import type { UserProfile } from '../services/authService.ts';
 import { ctvService } from '../services/ctvService.ts';
 import {
   emptyCtv, filterCtv, maskAccount, paymentTotals, performanceByCtv, validateCtv,
-  type Ctv, type CtvFilter, type CtvInput, type CtvPayment, type CtvPerformance, type CtvRecord,
+  type Ctv, type CtvFilter, type CtvInput, type CtvPayment, type CtvPerformance, type CtvCandidate, type CtvRecord,
 } from '../../../shared/ctv.ts';
 import type { CtvFile } from '../../../shared/ctvFiles.ts';
 import { ALLOWED_EXTENSIONS, formatSize } from '../../../shared/interviewFiles.ts';
@@ -28,6 +30,8 @@ export function CtvView({ user }: { user: UserProfile }) {
   const isAdmin = user.role === 'admin';
   const [rows, setRows] = useState<Ctv[]>([]);
   const [records, setRecords] = useState<CtvRecord[]>([]);
+  const [cands, setCands] = useState<CtvCandidate[]>([]);
+  const [view, setView] = useState<'profile' | 'sheet' | 'candidates'>('profile');
   const [pics, setPics] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<Notice>(null);
@@ -39,8 +43,8 @@ export function CtvView({ user }: { user: UserProfile }) {
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const [list, recs, ps] = await Promise.all([ctvService.list(), ctvService.records(), isAdmin ? ctvService.pics() : Promise.resolve([] as string[])]);
-      setRows(list); setRecords(recs); setPics(ps);
+      const [list, recs, cs, ps] = await Promise.all([ctvService.list(), ctvService.records(), ctvService.candidates(), isAdmin ? ctvService.pics() : Promise.resolve([] as string[])]);
+      setRows(list); setRecords(recs); setCands(cs); setPics(ps);
     } catch (e) {
       setNotice({ ok: false, text: (e as Error).message });
     } finally {
@@ -66,7 +70,7 @@ export function CtvView({ user }: { user: UserProfile }) {
   ]);
   const canEdit = (c: Ctv) => isAdmin || (Boolean(user.pic_code) && c.pic === user.pic_code);
 
-  const startNew = () => { setSelected(null); setDraft(emptyCtv(isAdmin ? '' : user.pic_code ?? '')); };
+  const startNew = () => { setView('profile'); setSelected(null); setDraft(emptyCtv(isAdmin ? '' : user.pic_code ?? '')); };
   const save = () => {
     if (!draft) return;
     const bad = validateCtv(draft);
@@ -110,7 +114,20 @@ export function CtvView({ user }: { user: UserProfile }) {
       </div>
       {notice && <p className={`text-xs ${notice.ok ? 'text-green-700' : 'text-red-700'}`}>{notice.text}</p>}
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+      <div className={SEG} role="tablist">
+        {([['profile', 'Hồ sơ CTV'], ['sheet', 'Sheet quản lý'], ['candidates', `Ứng viên của CTV (${cands.length})`]] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={view === id} className={segBtn(view === id)} onClick={() => setView(id)}>{label}</button>
+        ))}
+      </div>
+
+      {view === 'sheet' && <CtvSheet rows={shown} perf={perf} onOpen={(id) => { setSelected(id); setDraft(null); setView('profile'); }} onError={(text) => setNotice({ ok: false, text })} />}
+      {view === 'candidates' && (
+        <CtvCandidates rows={cands.filter((r) => !filter.pic || r.pic === filter.pic)} ctvs={rows} busy={busy || loading}
+          canLink={(r) => isAdmin || (Boolean(user.pic_code) && r.pic === user.pic_code)}
+          onLink={(r, id) => void run(async () => { await ctvService.linkRecord(r.record_id, id); return id == null ? `Đã bỏ gán CTV của ${r.full_name}.` : `Đã gán CTV cho ${r.full_name}.`; })}
+          onError={(text) => setNotice({ ok: false, text })} />
+      )}
+      {view === 'profile' && <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="border border-slate-200 rounded-md overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="bg-slate-50 text-slate-500">
@@ -118,19 +135,20 @@ export function CtvView({ user }: { user: UserProfile }) {
                 <th className="text-left px-2 py-1.5">Tên</th>
                 <th className="text-left px-2 py-1.5">SĐT</th>
                 <th className="text-left px-2 py-1.5">TA</th>
+                <th className="text-left px-2 py-1.5">Trạng thái</th>
                 <th className="text-right px-2 py-1.5">Giới thiệu</th>
                 <th className="text-right px-2 py-1.5">Joined</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={5} className="px-2 py-3 text-slate-500">Đang tải...</td></tr>
+                <tr><td colSpan={6} className="px-2 py-3 text-slate-500">Đang tải...</td></tr>
               ) : shown.length === 0 ? (
                 rows.length > 0 ? (
-                  <EmptyRow colSpan={5} compact kind="filtered" title="Không có CTV khớp bộ lọc."
+                  <EmptyRow colSpan={6} compact kind="filtered" title="Không có CTV khớp bộ lọc."
                     actions={[{ label: 'Xóa bộ lọc', onClick: () => setFilter({ text: '', pic: '', region: '', activeOnly: false }) }]} />
                 ) : (
-                  <EmptyRow colSpan={5} compact icon={Handshake} title="Chưa có CTV nào."
+                  <EmptyRow colSpan={6} compact icon={Handshake} title="Chưa có CTV nào."
                     actions={busy ? [] : [{ label: 'Thêm CTV', icon: Plus, onClick: startNew }]} />
                 )
               ) : shown.map((c) => {
@@ -141,6 +159,7 @@ export function CtvView({ user }: { user: UserProfile }) {
                     <td className="px-2 py-1.5 font-medium">{c.name}</td>
                     <td className="px-2 py-1.5">{c.phone}</td>
                     <td className="px-2 py-1.5">{c.pic || '—'}</td>
+                    <td className="px-2 py-1.5"><ToneChip tone={c.active ? 'ok' : 'other'}>{c.active ? 'Hoạt động' : 'Ngừng'}</ToneChip></td>
                     <td className="px-2 py-1.5 text-right">{p?.referred ?? 0}</td>
                     <td className="px-2 py-1.5 text-right">{p?.joined ?? 0}</td>
                   </tr>
@@ -160,7 +179,7 @@ export function CtvView({ user }: { user: UserProfile }) {
             <p className="text-xs text-slate-500 italic">Chọn một CTV để xem hồ sơ, hoặc bấm Thêm CTV.</p>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
