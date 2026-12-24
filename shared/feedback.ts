@@ -39,10 +39,13 @@ export interface FeedbackItem {
 
 export interface FeedbackFilter {
   kind: '' | FeedbackKind;
-  status: '' | FeedbackStatus;
+  /** 'not_done' = mọi trạng thái trừ Đã xong. */
+  status: '' | 'not_done' | FeedbackStatus;
   q: string;
 }
 export const EMPTY_FEEDBACK_FILTER: FeedbackFilter = { kind: '', status: '', q: '' };
+/** Danh sách của admin mở ra là ẩn các phản hồi đã xong. */
+export const DEFAULT_FEEDBACK_FILTER: FeedbackFilter = { kind: '', status: 'not_done', q: '' };
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 
@@ -50,7 +53,7 @@ export function filterFeedback(items: FeedbackItem[], f: FeedbackFilter): Feedba
   const q = fold(f.q.trim());
   return items.filter((it) => {
     if (f.kind && it.kind !== f.kind) return false;
-    if (f.status && it.status !== f.status) return false;
+    if (f.status === 'not_done' ? it.status === 'done' : f.status && it.status !== f.status) return false;
     if (q && !fold(`${it.title} ${it.body} ${it.page} ${it.author ?? ''} ${it.admin_note}`).includes(q)) return false;
     return true;
   });
