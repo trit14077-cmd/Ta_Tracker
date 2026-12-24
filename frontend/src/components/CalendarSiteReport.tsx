@@ -16,8 +16,6 @@ interface Props {
 }
 
 const fmt = (iso: string) => iso.split('-').reverse().join('/');
-const ROUND: Partial<Record<CalendarEvent['kind'], string>> = { r1: 'R1', r2: 'R2' };
-const round = (e: CalendarEvent) => ROUND[e.kind] || e.title.replace(/^Phỏng vấn /, '');
 
 export const CalendarSiteReport: React.FC<Props> = ({ events, site, from, to, span, onSpan, loading, failed }) => {
   const r = useMemo(() => siteReport(events, site), [events, site]);
@@ -49,30 +47,26 @@ export const CalendarSiteReport: React.FC<Props> = ({ events, site, from, to, sp
                   <span key={p.position} className="rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-900" data-no-i18n>{p.position || '—'}: <b>{p.people}</b></span>
                 ))}
               </div>
-              <table className="w-full border-collapse text-sm text-slate-900">
+              <table className="w-full border-collapse text-sm text-center text-slate-900">
                 <thead>
-                  <tr className="bg-[#10205E] text-white text-left">
-                    <th className={cell}>STT</th>
+                  <tr className="bg-[#10205E] text-white">
                     <th className={cell}>Họ tên</th>
                     <th className={cell}>SĐT</th>
                     <th className={cell}>Vị trí</th>
                     <th className={cell}>Kho</th>
                     <th className={cell}>Ngày</th>
                     <th className={cell}>Giờ</th>
-                    <th className={cell}>Vòng</th>
                   </tr>
                 </thead>
                 <tbody data-no-i18n>
-                  {r.rows.map((e, i) => (
+                  {r.rows.map((e) => (
                     <tr key={e.id}>
-                      <td className={cell}>{i + 1}</td>
                       <td className={`${cell} font-semibold`}>{e.full_name || '—'}</td>
                       <td className={`${cell} whitespace-nowrap`}>{showPhone(e.phone) || '—'}</td>
                       <td className={cell}>{e.position || '—'}</td>
                       <td className={cell}>{e.site || '—'}</td>
                       <td className={`${cell} whitespace-nowrap`}>{fmt(e.date)}</td>
                       <td className={`${cell} whitespace-nowrap font-semibold`}>{e.time || '—'}</td>
-                      <td className={cell}>{round(e)}</td>
                     </tr>
                   ))}
                 </tbody>
