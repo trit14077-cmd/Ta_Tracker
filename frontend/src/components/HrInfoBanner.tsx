@@ -1,6 +1,6 @@
 // Chuyển lại từ OLD/src/components/HrInfoBanner.tsx (M6-4). Dữ liệu qua hrService (RPC 0018 + Edge hr-info-save / hr-form).
 // PO 20/11/2026: gộp "Link trả lời" vào "Mở form thông tin nhân sự" – mở form là tự tìm câu trả lời Google Form của ứng viên
-// (theo mã hồ sơ trong link riêng, rồi SĐT, rồi CCCD) và điền sẵn các ô còn trống; ô đã có giá trị khác thì chỉ đổi khi người dùng bấm.
+// (theo SĐT rồi CCCD) và điền sẵn các ô còn trống; ô đã có giá trị khác thì chỉ đổi khi người dùng bấm.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ClipboardList, Link2, X } from 'lucide-react';
 import { BTN } from './ui.tsx';
@@ -68,7 +68,7 @@ export const HrInfoBanner: React.FC<{ candidate: CandidateLike; canEdit: boolean
     try {
       const r = await dataService.hrFormLink(id);
       const ok = await copyText(r.url);
-      setNote({ type: ok ? 'ok' : 'err', text: ok ? `${r.personal ? 'Đã sao chép link riêng của ứng viên này' : r.personal === false ? 'Đã sao chép link chung (Google Form chưa có câu "Mã hồ sơ", ứng viên phải điền đúng SĐT)' : 'Đã sao chép link form'} (lần gửi thứ ${r.sends.length}). Gửi cho ứng viên qua Zalo hoặc SMS.` : `Không sao chép tự động được. Link: ${r.url}` });
+      setNote({ type: ok ? 'ok' : 'err', text: ok ? `${r.personal ? `Đã sao chép link riêng của ứng viên này, dùng được ${r.days ?? 14} ngày` : 'Đã sao chép link form'} (lần gửi thứ ${r.sends.length}). Gửi cho ứng viên qua Zalo hoặc SMS.` : `Không sao chép tự động được. Link: ${r.url}` });
     } catch (e) {
       setNote({ type: 'err', text: e instanceof Error ? e.message : 'Không lấy được link form.' });
     }
@@ -163,12 +163,8 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
             (res) => {
               setAnswer(res);
               if (!res.found) {
-                setAnswerNote({
-                  type: 'info',
-                  text: res.reason === 'empty'
-                    ? 'Sheet trả lời Google Form chưa có câu trả lời nào.'
-                    : `Chưa thấy ứng viên gửi Google Form (tìm theo SĐT ${res.searched?.phone || '—'}${res.searched?.cccd ? ' và số CCCD' : ''}).`,
-                });
+                if (r.info?.status === 'submitted') return; // đã nhập đủ (thường qua link riêng), không cần nhắc Google Form
+                setAnswerNote({ type: 'info', text: 'Ứng viên chưa gửi thông tin. Bấm “Link form” để lấy link riêng gửi cho ứng viên.' });
                 return;
               }
               if (!canEdit) return setAnswerNote({ type: 'info', text: `Ứng viên đã gửi Google Form lúc ${res.submitted_at}.` });
@@ -182,12 +178,11 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
                 }
               }
               if (n) setData(next);
-              const many = ((res.count || 0) > 1 ? ` Ứng viên đã gửi ${res.count} lần, đang dùng lần mới nhất.` : '')
-                + (res.phone_differs ? ' Lưu ý: SĐT ứng viên điền khác SĐT trên hồ sơ, hãy hỏi lại số đúng.' : '');
+              const many = (res.count || 0) > 1 ? ` Ứng viên đã gửi ${res.count} lần, đang dùng lần mới nhất.` : '';
               setAnswerNote({
                 type: 'ok',
                 text: n
-                  ? `Đã điền sẵn ${n} ô trống từ Google Form (gửi lúc ${res.submitted_at}, tìm theo ${res.match_by === 'code' ? 'mã hồ sơ' : res.match_by === 'phone' ? 'SĐT' : 'CCCD'}). Chưa lưu – hãy kiểm tra rồi bấm Lưu.${many}`
+                  ? `Đã điền sẵn ${n} ô trống từ Google Form (gửi lúc ${res.submitted_at}, tìm theo ${res.match_by === 'phone' ? 'SĐT' : 'CCCD'}). Chưa lưu – hãy kiểm tra rồi bấm Lưu.${many}`
                   : `Ứng viên đã gửi Google Form lúc ${res.submitted_at}; không có ô trống nào cần điền.${many}`,
               });
             },

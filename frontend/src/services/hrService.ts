@@ -32,8 +32,7 @@ export interface HrFormResponse {
   found: boolean;
   reason?: 'empty' | 'no_match';
   searched?: { phone: string; cccd: boolean };
-  match_by?: 'code' | 'phone' | 'cccd';
-  phone_differs?: boolean;
+  match_by?: 'phone' | 'cccd';
   count?: number;
   row?: number;
   submitted_at?: string;
@@ -75,8 +74,15 @@ export const hrService = {
     const r = await invoke<{ info: HrInfoRecord }>('hr-info-save', { op: 'verify', record_id: candidateId, verified }, 'Không thực hiện được.');
     return { info: r.info, duplicates: await duplicates(candidateId) };
   },
-  async hrFormLink(candidateId: number): Promise<{ url: string; personal?: boolean; sends: HrFormSend[] }> {
+  async hrFormLink(candidateId: number): Promise<{ url: string; personal?: boolean; days?: number; sends: HrFormSend[] }> {
     return invoke('hr-form', { op: 'link', record_id: candidateId }, 'Không lấy được link form.');
+  },
+  /** Trang công khai nhan-su.html: kiểm link, chỉ trả họ tên. */
+  async openLink(token: string): Promise<{ full_name: string }> {
+    return invoke('hr-form', { op: 'open', token }, 'Chưa mở được form.');
+  },
+  async submitLink(token: string, data: Record<string, string>, consent: boolean): Promise<{ received: boolean }> {
+    return invoke('hr-form', { op: 'submit', token, data, consent }, 'Chưa gửi được. Vui lòng thử lại.');
   },
   /** Ứng viên đã gửi Google Form chưa (chỉ thời gian, không kèm nội dung). */
   async hrFormStatus(candidateId: number): Promise<{ found: boolean; submitted_at: string }> {

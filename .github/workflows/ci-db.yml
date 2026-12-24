@@ -183,6 +183,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/hr_profiles_test.sql 2>&1 | tee hr_profiles.log
           grep -q "HR_PROFILES_TEST_PASSED" hr_profiles.log
+      - name: Link form nhân sự riêng (0107) – hết hạn, dùng một lần, không ghi đè hồ sơ đã xác nhận (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/hr_form_links_test.sql 2>&1 | tee hr_form_links.log
+          grep -q "HR_FORM_LINKS_TEST_PASSED" hr_form_links.log
       - name: Tự chọn chỉ số báo cáo (0073) – lưu mục ẩn, chặn sai kiểu, chỉ thấy / sửa của mình (tự rollback)
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/report_prefs_test.sql 2>&1 | tee report_prefs.log
