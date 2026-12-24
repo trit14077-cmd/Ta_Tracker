@@ -9,7 +9,7 @@ export function dropdownColumns(listKey: string): string[] {
 
 // = VIEW_FILTER_KEYS_ / SORT_COLS_ / sanitizeViewConfig_ của Api.gs, Api2.gs
 const VIEW_FILTER_KEYS = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'ob_month', 'region', 'location', 'tenor', 'date_from', 'date_to'];
-const SORT_COLS = ['id', 'created_at', 'candidate_code', 'full_name', 'position', 'site', 'pic', 'source', 'r1_date', 'r1_status', 'r2_date', 'r2_status', 'ob_date', 'ob_month', 'ob_status', 'basic_salary', 'emp_status', 'attrition_date'];
+export const SORT_COLS = ['id', 'created_at', 'candidate_code', 'full_name', 'position', 'site', 'pic', 'source', 'r1_date', 'r1_status', 'r2_date', 'r2_status', 'ob_date', 'ob_month', 'ob_status', 'basic_salary', 'emp_status', 'attrition_date'];
 
 export interface ViewConfig {
   filters: Record<string, string>;

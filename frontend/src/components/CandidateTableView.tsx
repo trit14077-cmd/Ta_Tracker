@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { valueLabel } from '../../../shared/formRules.ts';
 import { useHeroTitleSlot } from './PageHero.tsx';
 import { ColumnTools } from './ColumnTools.tsx';
+import { SORT_COLS } from '../services/adminCatalog.ts';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { PipelineKpiStrip, type DraggedCandidate } from './PipelineKpiStrip.tsx';
 import { BTN } from './ui.tsx';
@@ -13,7 +14,6 @@ import {
   MessageSquare,
   ChevronLeft,
   ChevronRight,
-  ArrowUpDown,
   Check,
   X,
   Columns,
@@ -279,13 +279,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     return canEditPic(user, row.pic);
   };
 
-  const handleSort = (fieldKey: string) => {
-    if (sortBy === fieldKey) {
-      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortBy(fieldKey);
-      setSortDir('asc');
-    }
+  const handleSort = (fieldKey: string | null, dir: 'asc' | 'desc') => {
+    setSortBy(fieldKey ?? 'id'); // null = về mặc định: mới nhất trước
+    setSortDir(dir);
     setPage(1);
   };
 
@@ -969,6 +965,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       <div className="border-t border-[#E6EAF1] rounded-b-xl overflow-hidden">
         <div className="overflow-auto relative max-h-[max(360px,calc(100dvh-140px))]">
 <ColumnTools id="candidates" locked={['#0', ...pinnedFields.map((f) => f.key)]} onHide={hideColumn}
+  sort={{ by: sortBy, dir: sortDir, columns: SORT_COLS, onSort: handleSort }}
   widths={colPrefs.widths ?? NO_WIDTHS} onWidths={(widths) => setColPrefs((v) => ({ ...v, widths }))}>
           <table className="w-full text-left border-collapse text-xs">
             <thead>
@@ -983,8 +980,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                     <th
                       key={pf.key}
                       data-col={pf.key}
-                      onClick={() => handleSort(pf.key)}
-                      className={`sticky top-0 z-20 md:z-30 md:left-[84px] bg-slate-100 py-2.5 px-2 border-r border-slate-200 w-[180px] min-w-[180px] cursor-pointer hover:bg-slate-200/70 select-none`}
+                      className={`sticky top-0 z-20 md:z-30 md:left-[84px] bg-slate-100 py-2.5 px-2 border-r border-slate-200 w-[180px] min-w-[180px]`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="truncate">
@@ -993,7 +989,6 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                           </span>
                           {pf.label}
                         </span>
-                        <ArrowUpDown className="w-3 h-3 text-slate-500 shrink-0" />
                       </div>
                     </th>
                   );
@@ -1004,8 +999,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   <th
                     key={field.key}
                     data-col={field.key}
-                    onClick={() => handleSort(field.key)}
-                    className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 select-none whitespace-nowrap"
+                    className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2 border-r border-slate-200 whitespace-nowrap"
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span>
@@ -1014,7 +1008,6 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         </span>
                         {field.label}
                       </span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-500 shrink-0" />
                     </div>
                   </th>
                 ))}
