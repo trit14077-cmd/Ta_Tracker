@@ -44,6 +44,9 @@ export interface CalendarEvent extends CandidateBrief {
   status?: string;
   note: string;
   owner?: string;
+  phone?: string;
+  position?: string;
+  site?: string;
 }
 export interface AlertsData {
   counts: { overdue: number; due_soon: number; passed_no_hr: number; missing_docs: number };
@@ -275,7 +278,17 @@ export const opsService = {
   async getCalendar(from: string, to: string, pic = ''): Promise<{ events: CalendarEvent[]; truncated: boolean; people_per_pic?: Record<string, number>; people_total?: number }> {
     const { data, error } = await supabase.rpc('calendar_range', { p_from: from, p_to: to, p_pic: pic });
     if (error) throw dbError(error, 'Không tải được lịch.');
-    return data as { events: CalendarEvent[]; truncated: boolean; people_per_pic?: Record<string, number>; people_total?: number };
+    const res = data as { events: CalendarEvent[]; truncated: boolean; people_per_pic?: Record<string, number>; people_total?: number };
+    // RPC chưa trả SĐT, vị trí, kho: lấy thêm từ hồ sơ (cùng RLS), 300 hồ sơ mỗi lượt
+    const ids = [...new Set(res.events.map((e) => e.candidate_id).filter(Boolean))];
+    const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 300) }, (_, i) =>
+      supabase.from('recruitment_records').select('id, phone, position, site').in('id', ids.slice(i * 300, (i + 1) * 300))));
+    const info = new Map<number, { phone: string; position: string; site: string }>();
+    for (const p of parts) {
+      if (p.error) throw dbError(p.error, 'Không tải được lịch.');
+      for (const { id, phone, position, site } of p.data || []) info.set(Number(id), { phone, position, site });
+    }
+    return { ...res, events: res.events.map((e) => ({ ...e, ...info.get(e.candidate_id) })) };
   },
   async createEvent(e: Record<string, unknown>): Promise<void> {
     const v = validateEvent(e);

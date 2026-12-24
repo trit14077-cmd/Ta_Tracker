@@ -117,7 +117,7 @@ export const MobileCalendar: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
                   <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2 text-[11.5px] font-bold ${KIND_CLASS[e.kind] || KIND_CLASS.event}`}>{KIND_SHORT[e.kind] || e.kind}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold" data-no-i18n>{e.full_name || e.title}</span>
-                    <span className="block truncate text-[12.5px] text-slate-600" data-no-i18n>{[e.candidate_code, e.full_name ? e.title : '', e.pic].filter(Boolean).join(' · ')}</span>
+                    <span className="block truncate text-[12.5px] text-slate-600" data-no-i18n>{[e.position, e.site, e.kind === 'task' && e.full_name ? e.title : '', e.pic].filter(Boolean).join(' · ')}</span>
                   </span>
                   {e.candidate_id ? <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-300" /> : null}
                 </button>

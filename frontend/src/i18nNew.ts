@@ -6,6 +6,15 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  // Lịch: báo kho
+  'Một ngày': 'One day',
+  'Cả tuần': 'Whole week',
+  'Chọn kho ở trên để báo riêng từng kho.': 'Pick a site above to report one site at a time.',
+  'Đã bỏ các buổi phỏng vấn bị hủy:': 'Canceled interviews left out:',
+  'Không có lịch phỏng vấn.': 'No interviews scheduled.',
+  'Tổng số người phỏng vấn:': 'Total interviewees:',
+  'Báo kho': 'Site report',
+  'Lọc theo kho': 'Filter by site',
   'Lọc gán CTV': 'Filter by freelancer assignment',
   'Có ngày chưa lưu. Chuyển tháng?': 'Some days are not saved. Switch month?',
   // ---- cột bảng, Chốt OB theo WD, CTV, đăng ký Onsite (12/2026)
