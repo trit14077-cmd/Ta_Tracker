@@ -26,7 +26,7 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import { STUCK_STATE_LABEL, stuckBadge, type StuckState } from '../services/stuckService.ts';
-import { FIELD_CATALOG, VISIBLE_FIELDS, SECTIONS, type FieldDefinition } from '../../../shared/fieldCatalog.ts';
+import { FIELD_CATALOG, VISIBLE_FIELDS, SECTIONS, sectionOfPart, type FieldDefinition } from '../../../shared/fieldCatalog.ts';
 import { StageBadge } from './StageBadge.tsx';
 import { dupText } from '../../../shared/dup.ts';
 import { ColumnCustomizer } from './ColumnCustomizer.tsx';
@@ -417,7 +417,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       );
     }
     // Mặc định: mở hết cột. Ai đã lưu view riêng thì giữ view đó; bớt cột bằng nút ẩn, "Nhóm cột" hoặc "Tùy chỉnh cột".
-    return VISIBLE_FIELDS.filter((f) => !f.pinned && !collapsedGroups[f.sectionId]);
+    return VISIBLE_FIELDS.filter((f) => !f.pinned && !collapsedGroups[sectionOfPart(f.sectionId).id]);
   }, [collapsedGroups, colPrefs]);
 
   // "Lưu view": cột đang hiện, thứ tự và độ rộng. Ẩn nhanh / kéo cột chỉ là thay đổi tạm cho đến khi bấm lưu.
@@ -1189,7 +1189,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                           requiredDocuments(String(row.position || ''), String(row.rank || '')).some((k) => !String(row[k] || '')) && (
                             <span
                               className="ml-2 px-1.5 py-0.5 text-xs font-bold text-red-700 bg-red-100 rounded"
-                              title="Thiếu giấy tờ bắt buộc (mục 9)"
+                              title="Thiếu giấy tờ bắt buộc (mục 7)"
                             >
                               Thiếu giấy tờ
                             </span>
