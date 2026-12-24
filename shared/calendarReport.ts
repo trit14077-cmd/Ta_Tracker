@@ -32,11 +32,14 @@ export const showPhone = (p?: string) => {
   return /^[1-9]\d{8}$/.test(s) ? `0${s}` : s;
 };
 
+/** Khóa xếp theo giờ: "9:00" trước "14:00", chưa có giờ ở cuối ngày. */
+export const timeKey = (time: string) => (time || '99:99').padStart(5, '0');
+
 /** Các buổi phỏng vấn để báo kho: bỏ buổi đã hủy, xếp theo ngày, giờ (chưa có giờ xếp cuối ngày). */
 export function siteReport<T extends CalendarItem>(events: T[], site = '') {
   const all = events.filter((e) => INTERVIEW.has(e.kind) && e.candidate_id && (!site || e.site === site));
   const rows = all.filter((e) => e.status !== 'Canceled');
-  const key = (e: T) => `${e.date} ${(e.time || '99:99').padStart(5, '0')}`;
+  const key = (e: T) => `${e.date} ${timeKey(e.time)}`;
   rows.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.full_name.localeCompare(b.full_name, 'vi')));
   const byPos = new Map<string, T[]>();
   for (const e of rows) byPos.set(e.position || '', [...(byPos.get(e.position || '') || []), e]);
