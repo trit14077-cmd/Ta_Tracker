@@ -13,6 +13,25 @@ export function wdVisible(c: Record<string, unknown>): boolean {
   return ob === 'Joined' || (String(c.r2_status ?? '').trim() === 'Passed' && ob !== 'Canceled' && ob !== 'Noshow');
 }
 
+/** Đã Joined mà chưa có mã nhân viên: nhắc TA điền, không chặn lưu. */
+export function missingEmpId(c: Record<string, unknown>): boolean {
+  return String(c.ob_status ?? '').trim() === 'Joined' && !String(c.emp_id ?? '').trim();
+}
+
+/** Số ngày thử việc theo Rank, đúng với dữ liệu đã nhập: Rank 6A/6B = 30, Rank 5 trở lên = 60. Rank khác (6C...) để TA tự điền. */
+export function defaultProbationDays(rank: unknown): string {
+  const r = String(rank ?? '').trim().toUpperCase();
+  return /^[1-5]/.test(r) ? '60' : /^6[AB]$/.test(r) ? '30' : '';
+}
+
+/** Probation Period sau khi TA sửa form: có OBD thì điền theo Rank nếu ô trống hoặc đang là số tự điền của Rank cũ; số TA tự sửa thì giữ. */
+export function autoProbationPeriod(prev: Record<string, string>, next: Record<string, string>): string {
+  const cur = String(next.probation_period ?? '').trim();
+  if (!String(next.ob_date ?? '').trim() || /^(Canceled|Noshow)$/.test(next.ob_status ?? '')) return next.probation_period ?? '';
+  const wasAuto = prev.rank !== next.rank && cur !== '' && cur === defaultProbationDays(prev.rank);
+  return cur === '' || wasAuto ? defaultProbationDays(next.rank) || cur : next.probation_period;
+}
+
 /** OB Status mới khi TA chọn giá trị ở ô offer_status; null = giữ nguyên. */
 export function obStatusForOffer(offer: string, currentObStatus: unknown): string | null {
   const ob = String(currentObStatus ?? '').trim();

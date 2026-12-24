@@ -240,7 +240,7 @@ export const OPERATION_EXTRA_POSITIONS: string[] = [
   "Giám Sát Phân tích Hiệu suất Kho vận"
 ];
 
-const norm = (s: string) => (s || '').normalize('NFC').replace(/s+/g, ' ').trim().toLowerCase();
+const norm = (s: string) => (s || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
 const key = (site: string, position: string) => norm(site) + '||' + norm(position);
 
 const MAP = new Map<string, PositionInfo>(POSITION_ROWS.map(([s, p, d, u, r]) => [key(s, p), { dept: d, unit: u, ranks: r }]));
