@@ -32,6 +32,22 @@ export const showPhone = (p?: string) => {
   return /^[1-9]\d{8}$/.test(s) ? `0${s}` : s;
 };
 
+export type ResultGroup = 'pass' | 'fail' | 'wait';
+/** Nhóm kết quả để lọc và tô màu: chưa có kết quả tính là Chờ; sự kiện riêng không có kết quả. */
+export const resultGroup = (e: { kind: string; status?: string }): ResultGroup | null => {
+  if (/^(Passed|Joined|Accepted|Xong)$/.test(e.status || '')) return 'pass';
+  if (/^(Failed|Canceled|Noshow)$/.test(e.status || '')) return 'fail';
+  return e.kind === 'event' ? null : 'wait';
+};
+
+/** Lọc theo loại và kết quả; tập rỗng = lấy hết. */
+export function filterCalendar<T extends { kind: string; status?: string }>(events: T[], kinds: ReadonlySet<string>, results: ReadonlySet<ResultGroup>): T[] {
+  return events.filter((e) => {
+    const g = resultGroup(e);
+    return (!kinds.size || kinds.has(e.kind)) && (!results.size || (g !== null && results.has(g)));
+  });
+}
+
 /** Khóa xếp theo giờ: "9:00" trước "14:00", chưa có giờ ở cuối ngày. */
 export const timeKey = (time: string) => (time || '99:99').padStart(5, '0');
 

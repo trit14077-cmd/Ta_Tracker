@@ -5,7 +5,7 @@ import { opsService as dataService, type CalendarEvent } from '../services/opsSe
 import type { DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { EVENT_TYPES, addDays } from '../../../shared/opsRules.ts';
-import { showPhone, sitePeople, siteReport, timeKey } from '../../../shared/calendarReport.ts';
+import { filterCalendar, resultGroup, showPhone, sitePeople, siteReport, timeKey, type ResultGroup } from '../../../shared/calendarReport.ts';
 import { CalendarSiteReport } from './CalendarSiteReport.tsx';
 
 import { BTN, SEG, segBtn } from './ui.tsx';
@@ -28,8 +28,19 @@ const KIND: Record<Kind, { label: string; short: string; cls: string }> = {
 };
 const KIND_ORDER: Kind[] = ['r1', 'r2', 'interview', 'ob', 'task', 'event'];
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-const statusCls = (s?: string) =>
-  !s ? '' : /^(Passed|Joined|Accepted|Xong)$/.test(s) ? 'bg-emerald-600 text-white' : /^(Failed|Canceled|Noshow)$/.test(s) ? 'bg-red-600 text-white' : 'bg-amber-500 text-white';
+const RESULT: { key: ResultGroup; label: string; cls: string }[] = [
+  { key: 'pass', label: 'Đạt', cls: 'bg-emerald-600 text-white' },
+  { key: 'fail', label: 'Rớt / hủy', cls: 'bg-red-600 text-white' },
+  { key: 'wait', label: 'Chờ', cls: 'bg-amber-500 text-white' },
+];
+const statusCls = (e: CalendarEvent) => RESULT.find((r) => r.key === resultGroup(e))?.cls || '';
+/** Bấm để chọn, bấm lại để bỏ; chọn được nhiều mục. */
+const toggled = <T,>(s: Set<T>, v: T) => {
+  const n = new Set(s);
+  if (!n.delete(v)) n.add(v);
+  return n;
+};
+const chip = (on: boolean, dim: boolean) => `px-2 py-0.5 rounded border ${on ? 'ring-2 ring-[#10205E] ring-offset-1 font-semibold' : dim ? 'opacity-50 hover:opacity-100' : 'hover:brightness-95'}`;
 
 const localToday = () => {
   const d = new Date();
@@ -71,7 +82,9 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
   const [site, setSite] = useState('');
   const [reportSpan, setReportSpan] = useState<'day' | 'week'>('day');
   const span: Mode = mode === 'report' ? reportSpan : mode;
-  const [hidden, setHidden] = useState<Set<Kind>>(new Set());
+  // Lọc theo loại và kết quả; chưa chọn gì = hiện tất cả
+  const [kinds, setKinds] = useState<Set<Kind>>(new Set());
+  const [results, setResults] = useState<Set<ResultGroup>>(new Set());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   // People (distinct candidates) with something on the calendar in the range, per TA: shown in the TA picker.
   const [people, setPeople] = useState<{ perPic: Record<string, number>; total: number }>({ perPic: {}, total: 0 });
@@ -109,29 +122,31 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
     return site && !list.some((s) => s.site === site) ? [{ site, people: 0 }, ...list] : list;
   }, [events, site, mode]);
   const inSite = useMemo(() => (site ? events.filter((e) => e.site === site) : events), [events, site]);
-  const shown = useMemo(() => inSite.filter((e) => !hidden.has(e.kind)), [inSite, hidden]);
+  const shown = useMemo(() => filterCalendar(inSite, kinds, results), [inSite, kinds, results]);
   const byDay = useMemo(() => {
     const m: Record<string, CalendarEvent[]> = {};
     shown.forEach((e) => (m[e.date] = m[e.date] || []).push(e));
     return m;
   }, [shown]);
+  // Số trên mỗi nút tính theo bộ lọc của nhóm kia, để bấm vào thấy đúng chừng đó mục
   const kindCounts = useMemo(() => {
     const m: Partial<Record<Kind, number>> = {};
-    inSite.forEach((e) => (m[e.kind] = (m[e.kind] || 0) + 1));
+    filterCalendar(inSite, new Set(), results).forEach((e) => (m[e.kind] = (m[e.kind] || 0) + 1));
     return m;
-  }, [inSite]);
+  }, [inSite, results]);
+  const resultCounts = useMemo(() => {
+    const m: Partial<Record<ResultGroup, number>> = {};
+    filterCalendar(inSite, kinds, new Set()).forEach((e) => {
+      const g = resultGroup(e);
+      if (g) m[g] = (m[g] || 0) + 1;
+    });
+    return m;
+  }, [inSite, kinds]);
 
   const openDay = (d: string) => {
     setAnchor(d);
     setMode('day');
   };
-  const toggleKind = (k: Kind) =>
-    setHidden((h) => {
-      const n = new Set(h);
-      if (n.has(k)) n.delete(k);
-      else n.add(k);
-      return n;
-    });
 
   const removeButton = (e: CalendarEvent) =>
     e.kind === 'event' && (user.role === 'admin' || e.owner === user.username) ? (
@@ -153,7 +168,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
           {user.role === 'admin' && e.pic && <span className="opacity-70"> · {e.pic}</span>}
           {e.kind === 'task' && e.candidate_id ? <span className="opacity-70"> · {e.title}</span> : null}
         </button>
-        {e.status && <span className={`px-1.5 rounded text-xs font-semibold ${statusCls(e.status)}`} data-no-i18n>{e.status}</span>}
+        {e.status && <span className={`px-1.5 rounded text-xs font-semibold ${statusCls(e)}`} data-no-i18n>{e.status}</span>}
         {removeButton(e)}
       </div>
     );
@@ -212,7 +227,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
                 <td className={cell}>{e.time || '—'}</td>
                 <td className={cell}><span className={`px-1.5 rounded border text-xs font-semibold ${KIND[e.kind].cls}`}>{KIND[e.kind].short}</span></td>
                 {admin && <td className={`${cell} break-words`}>{e.pic}</td>}
-                <td className={cell}>{e.status && <span className={`px-1.5 rounded text-xs font-semibold ${statusCls(e.status)}`}>{e.status}</span>}</td>
+                <td className={cell}>{e.status && <span className={`px-1.5 rounded text-xs font-semibold ${statusCls(e)}`}>{e.status}</span>}</td>
               </tr>
             ))}
           </tbody>
@@ -268,13 +283,21 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
       </div>
 
       <div data-tour="cal-kinds" className={`${mode === 'report' ? 'hidden' : 'flex'} flex-wrap items-center gap-1.5 text-xs`}>
-        <span className="text-slate-500 mr-1">Hiện:</span>
+        <span className="text-slate-500 mr-1">Lọc loại:</span>
         {KIND_ORDER.map((k) => (
-          <button key={k} type="button" onClick={() => toggleKind(k)} className={`px-2 py-0.5 rounded border ${KIND[k].cls} ${hidden.has(k) ? 'opacity-40 line-through' : ''}`}>
+          <button key={k} type="button" aria-pressed={kinds.has(k)} onClick={() => setKinds((s) => toggled(s, k))} className={`${chip(kinds.has(k), kinds.size > 0)} ${KIND[k].cls}`}>
             {KIND[k].label} <span data-no-i18n>({kindCounts[k] || 0})</span>
           </button>
         ))}
-        <span className="ml-auto text-slate-500">Kết quả: <span className="px-1 rounded bg-emerald-600 text-white">Đạt</span> <span className="px-1 rounded bg-red-600 text-white">Rớt / hủy</span> <span className="px-1 rounded bg-amber-500 text-white">Chờ</span></span>
+        <span className="text-slate-500 ml-3 mr-1">Kết quả:</span>
+        {RESULT.map((r) => (
+          <button key={r.key} type="button" aria-pressed={results.has(r.key)} onClick={() => setResults((s) => toggled(s, r.key))} className={`${chip(results.has(r.key), results.size > 0)} border-transparent ${r.cls}`}>
+            {r.label} <span data-no-i18n>({resultCounts[r.key] || 0})</span>
+          </button>
+        ))}
+        {(kinds.size > 0 || results.size > 0) && (
+          <button type="button" onClick={() => { setKinds(new Set()); setResults(new Set()); }} className="ml-1 px-2 py-0.5 text-blue-700 underline">Bỏ lọc</button>
+        )}
       </div>
       {error && <p className="text-xs text-red-700">{error}</p>}
 
