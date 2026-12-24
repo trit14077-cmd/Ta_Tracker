@@ -50,4 +50,10 @@ export const feedbackService = {
     const { error } = await supabase.rpc('feedback_update', { p_id: id, p_status: status, p_note: note });
     if (error) throw dbError(error, 'Không lưu được xử lý phản hồi.');
   },
+
+  /** Chỉ admin. Xóa mềm (0106): ẩn với mọi người, bản ghi vẫn còn trong database. */
+  async remove(id: number): Promise<void> {
+    const { error } = await supabase.rpc('feedback_delete', { p_id: id });
+    if (error) throw dbError(error, 'Không xóa được phản hồi.');
+  },
 };

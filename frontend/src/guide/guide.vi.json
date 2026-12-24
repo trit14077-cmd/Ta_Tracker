@@ -862,14 +862,16 @@
      "desc": "Mục “Tất cả phản hồi”.",
      "steps": [
       "Lọc phản hồi, mở một phản hồi.",
-      "Đổi trạng thái và trả lời."
+      "Đổi trạng thái và trả lời.",
+      "Danh sách mặc định ẩn phản hồi đã xong; chọn “Tất cả” ở ô Trạng thái để xem lại.",
+      "Bấm “Xóa” trong phản hồi nếu không cần giữ."
      ]
     }
    ],
    "flow": [
     "TA gõ phản hồi (không ghi mật khẩu, không ghi thông tin ứng viên)",
     "Kiểm tra độ dài, ghi người gửi và giờ",
-    "Bảng phản hồi, chỉ truy cập qua 4 hàm có kiểm tra quyền",
+    "Bảng phản hồi, chỉ truy cập qua 5 hàm có kiểm tra quyền",
     "TA thấy của mình, Admin thấy tất cả và trả lời"
    ],
    "timeline": [

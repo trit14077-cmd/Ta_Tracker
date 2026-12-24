@@ -2,7 +2,7 @@
 // Mọi tài khoản: gửi phản hồi và xem phản hồi của mình (kèm trạng thái, trả lời của admin).
 // Admin: thêm danh sách tất cả phản hồi, lọc, đổi trạng thái và ghi chú trả lời.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, MessageSquarePlus, Search, X } from 'lucide-react';
+import { Check, MessageSquarePlus, Search, X, Trash2 } from 'lucide-react';
 import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab } from './ui.tsx';
 import { useHeroKpis } from './PageHero.tsx';
 import { EmptyState } from './EmptyState.tsx';
@@ -10,7 +10,7 @@ import { ToneChip, type Tone } from './StatusChip.tsx';
 import type { UserProfile } from '../services/authService.ts';
 import { feedbackService } from '../services/feedbackService.ts';
 import {
-  BODY_MAX, EMPTY_FEEDBACK_FILTER, FEEDBACK_KINDS, FEEDBACK_SEVERITIES, FEEDBACK_STATUSES, KIND_LABELS, NOTE_MAX, PAGE_MAX,
+  BODY_MAX, DEFAULT_FEEDBACK_FILTER, FEEDBACK_KINDS, FEEDBACK_SEVERITIES, FEEDBACK_STATUSES, KIND_LABELS, NOTE_MAX, PAGE_MAX,
   SEVERITY_LABELS, STATUS_LABELS, TITLE_MAX, filterFeedback, summarizeFeedback, validateFeedback,
   type FeedbackFilter, type FeedbackItem, type FeedbackKind, type FeedbackSeverity, type FeedbackStatus,
 } from '../../../shared/feedback.ts';
@@ -153,6 +153,21 @@ const DetailModal: React.FC<{ item: FeedbackItem; onClose: () => void; onSaved: 
     }
   };
 
+  const remove = async () => {
+    if (!window.confirm('Xóa phản hồi này? Người gửi cũng sẽ không còn thấy nó.')) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await feedbackService.remove(item.id);
+      onSaved();
+      onClose();
+    } catch (e) {
+      setNotice({ ok: false, text: e instanceof Error ? e.message : 'Không xóa được phản hồi.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/60 p-3 sm:p-6 overflow-y-auto" onClick={onClose}>
       <div className="w-full max-w-2xl bg-white rounded-xl shadow-xl border border-slate-200 p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
@@ -182,6 +197,9 @@ const DetailModal: React.FC<{ item: FeedbackItem; onClose: () => void; onSaved: 
         {item.handled_by_name && item.handled_at && <div className="text-xs text-slate-400">{`Xử lý gần nhất: ${item.handled_by_name} · ${when(item.handled_at)}`}</div>}
         <Banner n={notice} />
         <div className="flex justify-end gap-2">
+          <button type="button" className="mr-auto inline-flex items-center gap-1.5 h-10 px-3 text-sm font-semibold text-red-700 rounded-lg hover:bg-red-50 disabled:opacity-50" disabled={busy} onClick={() => void remove()}>
+            <Trash2 className="w-4 h-4" /> Xóa
+          </button>
           <button className={BTN.outline} onClick={onClose}>Hủy</button>
           <button className={BTN.primary} disabled={busy} onClick={() => void save()}>{busy ? 'Đang lưu...' : 'Lưu'}</button>
         </div>
@@ -191,10 +209,10 @@ const DetailModal: React.FC<{ item: FeedbackItem; onClose: () => void; onSaved: 
 };
 
 const AllList: React.FC<{ items: FeedbackItem[]; loading: boolean; onChanged: () => void }> = ({ items, loading, onChanged }) => {
-  const [filter, setFilter] = useState<FeedbackFilter>(EMPTY_FEEDBACK_FILTER);
+  const [filter, setFilter] = useState<FeedbackFilter>(DEFAULT_FEEDBACK_FILTER);
   const [open, setOpen] = useState<FeedbackItem | null>(null);
   const shown = useMemo(() => filterFeedback(items, filter), [items, filter]);
-  const filtered = filter.kind !== '' || filter.status !== '' || filter.q.trim() !== '';
+  const filtered = filter.kind !== '' || filter.status !== DEFAULT_FEEDBACK_FILTER.status || filter.q.trim() !== '';
 
   return (
     <div className="space-y-4">
@@ -207,6 +225,7 @@ const AllList: React.FC<{ items: FeedbackItem[]; loading: boolean; onChanged: ()
         </FilterField>
         <FilterField label="Trạng thái">
           <select className={FIELD} value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value as FeedbackFilter['status'] })}>
+            <option value="not_done">Chưa xong</option>
             <option value="">Tất cả</option>
             {FEEDBACK_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
           </select>
@@ -218,13 +237,15 @@ const AllList: React.FC<{ items: FeedbackItem[]; loading: boolean; onChanged: ()
           </div>
         </FilterField>
         <FilterActions>
-          <button className={BTN.outline} onClick={() => setFilter(EMPTY_FEEDBACK_FILTER)} disabled={!filtered}>Xóa bộ lọc</button>
+          <button className={BTN.outline} onClick={() => setFilter(DEFAULT_FEEDBACK_FILTER)} disabled={!filtered}>Xóa bộ lọc</button>
         </FilterActions>
       </FilterCard>
       {loading ? <div className="text-sm text-slate-500">Đang tải...</div> : !items.length ? (
         <EmptyState title="Chưa có phản hồi nào" hint="Khi TA gửi lỗi hoặc góp ý, danh sách sẽ hiện ở đây." />
+      ) : !shown.length && !filtered ? (
+        <EmptyState title="Không còn phản hồi nào cần xử lý" actions={[{ label: 'Xem cả phản hồi đã xong', onClick: () => setFilter({ ...filter, status: '' }) }]} />
       ) : !shown.length ? (
-        <EmptyState kind="filtered" title="Không có phản hồi nào khớp bộ lọc" actions={[{ label: 'Xóa bộ lọc', onClick: () => setFilter(EMPTY_FEEDBACK_FILTER) }]} />
+        <EmptyState kind="filtered" title="Không có phản hồi nào khớp bộ lọc" actions={[{ label: 'Xóa bộ lọc', onClick: () => setFilter(DEFAULT_FEEDBACK_FILTER) }]} />
       ) : (
         <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
           <table className="w-full text-sm">
