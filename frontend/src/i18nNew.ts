@@ -7,7 +7,12 @@ import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
   // Lịch: báo kho
-  'Lọc loại:': 'Type:',
+  'Tất cả loại': 'All types',
+  'Tất cả kết quả': 'All results',
+  'Lọc theo loại lịch': 'Filter by type',
+  'Lọc theo kết quả': 'Filter by result',
+  'Tải lịch đang xem về Excel': 'Download this calendar view as Excel',
+  'Không tải được file Excel.': 'Could not download the Excel file.',
   'Bỏ lọc': 'Clear filters',
   'Một ngày': 'One day',
   'Cả tuần': 'Whole week',

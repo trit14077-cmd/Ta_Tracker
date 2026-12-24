@@ -1,11 +1,14 @@
 // Chuyển từ OLD/src/components/CalendarView.tsx (M6-1). Giữ giao diện; dữ liệu qua opsService (RPC 0015 + bảng qua PostgREST, RLS).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Plus, Trash2 } from 'lucide-react';
 import { opsService as dataService, type CalendarEvent } from '../services/opsService.ts';
 import type { DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { EVENT_TYPES, addDays } from '../../../shared/opsRules.ts';
-import { filterCalendar, resultGroup, showPhone, sitePeople, siteReport, timeKey, type ResultGroup } from '../../../shared/calendarReport.ts';
+import { calendarFileName, calendarSheet, filterCalendar, reportSheet, resultGroup, showPhone, sitePeople, siteReport, timeKey, type ResultGroup } from '../../../shared/calendarReport.ts';
+import { sanitizeCellForSpreadsheet } from '../../../shared/validation.ts';
+import { staffKind } from '../lib/navTabs.ts';
+import { downloadXlsx } from '../services/xlsxDownload.ts';
 import { CalendarSiteReport } from './CalendarSiteReport.tsx';
 
 import { BTN, SEG, segBtn } from './ui.tsx';
@@ -34,13 +37,6 @@ const RESULT: { key: ResultGroup; label: string; cls: string }[] = [
   { key: 'wait', label: 'Chờ', cls: 'bg-amber-500 text-white' },
 ];
 const statusCls = (e: CalendarEvent) => RESULT.find((r) => r.key === resultGroup(e))?.cls || '';
-/** Bấm để chọn, bấm lại để bỏ; chọn được nhiều mục. */
-const toggled = <T,>(s: Set<T>, v: T) => {
-  const n = new Set(s);
-  if (!n.delete(v)) n.add(v);
-  return n;
-};
-const chip = (on: boolean, dim: boolean) => `px-2 py-0.5 rounded border ${on ? 'ring-2 ring-[#10205E] ring-offset-1 font-semibold' : dim ? 'opacity-50 hover:opacity-100' : 'hover:brightness-95'}`;
 
 const localToday = () => {
   const d = new Date();
@@ -83,8 +79,9 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
   const [reportSpan, setReportSpan] = useState<'day' | 'week'>('day');
   const span: Mode = mode === 'report' ? reportSpan : mode;
   // Lọc theo loại và kết quả; chưa chọn gì = hiện tất cả
-  const [kinds, setKinds] = useState<Set<Kind>>(new Set());
-  const [results, setResults] = useState<Set<ResultGroup>>(new Set());
+  const [kind, setKind] = useState('');
+  const [result, setResult] = useState('');
+  const [exporting, setExporting] = useState(false);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   // People (distinct candidates) with something on the calendar in the range, per TA: shown in the TA picker.
   const [people, setPeople] = useState<{ perPic: Record<string, number>; total: number }>({ perPic: {}, total: 0 });
@@ -122,26 +119,26 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
     return site && !list.some((s) => s.site === site) ? [{ site, people: 0 }, ...list] : list;
   }, [events, site, mode]);
   const inSite = useMemo(() => (site ? events.filter((e) => e.site === site) : events), [events, site]);
-  const shown = useMemo(() => filterCalendar(inSite, kinds, results), [inSite, kinds, results]);
+  const shown = useMemo(() => filterCalendar(inSite, kind, result), [inSite, kind, result]);
   const byDay = useMemo(() => {
     const m: Record<string, CalendarEvent[]> = {};
     shown.forEach((e) => (m[e.date] = m[e.date] || []).push(e));
     return m;
   }, [shown]);
-  // Số trên mỗi nút tính theo bộ lọc của nhóm kia, để bấm vào thấy đúng chừng đó mục
+  // Số cạnh mỗi lựa chọn tính theo bộ lọc của nhóm kia, để chọn vào thấy đúng chừng đó mục
   const kindCounts = useMemo(() => {
     const m: Partial<Record<Kind, number>> = {};
-    filterCalendar(inSite, new Set(), results).forEach((e) => (m[e.kind] = (m[e.kind] || 0) + 1));
+    filterCalendar(inSite, '', result).forEach((e) => (m[e.kind] = (m[e.kind] || 0) + 1));
     return m;
-  }, [inSite, results]);
+  }, [inSite, result]);
   const resultCounts = useMemo(() => {
     const m: Partial<Record<ResultGroup, number>> = {};
-    filterCalendar(inSite, kinds, new Set()).forEach((e) => {
+    filterCalendar(inSite, kind, '').forEach((e) => {
       const g = resultGroup(e);
       if (g) m[g] = (m[g] || 0) + 1;
     });
     return m;
-  }, [inSite, kinds]);
+  }, [inSite, kind]);
 
   const openDay = (d: string) => {
     setAnchor(d);
@@ -236,6 +233,25 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
     );
   };
 
+  // Tải đúng những gì đang xem; lưới Tháng có vài ngày của tháng kề thì bỏ ra
+  const exportEvents = useMemo(
+    () => (mode === 'report' ? siteReport(events, site).rows : mode === 'month' ? shown.filter((e) => e.date.slice(0, 7) === anchor.slice(0, 7)) : shown),
+    [mode, events, site, shown, anchor],
+  );
+  const exportExcel = async () => {
+    setExporting(true);
+    try {
+      const report = mode === 'report';
+      const rows = report ? reportSheet(exportEvents) : calendarSheet(exportEvents, (k) => KIND[k as Kind].label);
+      const when = mode === 'month' ? anchor.slice(0, 7) : from === to ? from : `${from}_${to}`;
+      await downloadXlsx(calendarFileName([report ? 'Bao_kho' : 'Lich', site, when]), rows.map((r) => r.map((v) => String(sanitizeCellForSpreadsheet(v)))), report ? 'Bao_kho' : 'Lich', [26, 13, 38, 24, 12, 8, 16, 16, 12, 30]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không tải được file Excel.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const addEvent = async () => {
     setFormErr('');
     try {
@@ -275,6 +291,26 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
             <option key={s.site} value={s.site} data-no-i18n>{s.site} ({s.people})</option>
           ))}
         </select>
+        {mode !== 'report' && (
+          <div data-tour="cal-kinds" className="flex flex-wrap items-center gap-2">
+          <select value={kind} onChange={(e) => setKind(e.target.value)} className={input} title="Lọc theo loại lịch" aria-label="Lọc theo loại lịch">
+            <option value="">Tất cả loại</option>
+            {KIND_ORDER.map((k) => <option key={k} value={k}>{KIND[k].label} ({kindCounts[k] || 0})</option>)}
+          </select>
+          <select value={result} onChange={(e) => setResult(e.target.value)} className={input} title="Lọc theo kết quả" aria-label="Lọc theo kết quả">
+            <option value="">Tất cả kết quả</option>
+            {RESULT.map((r) => <option key={r.key} value={r.key}>{r.label} ({resultCounts[r.key] || 0})</option>)}
+          </select>
+          </div>
+        )}
+        {(site || pic || (mode !== 'report' && (kind || result))) && (
+          <button type="button" onClick={() => { setSite(''); setPic(''); setKind(''); setResult(''); }} className="px-1 text-sm text-blue-700 underline">Bỏ lọc</button>
+        )}
+        {staffKind(user) !== 'intern' && (
+          <button type="button" onClick={() => void exportExcel()} disabled={loading || exporting || !exportEvents.length} className={BTN.excel} title="Tải lịch đang xem về Excel">
+            <Download className="w-4 h-4" /> <span>{exporting ? 'Đang xuất...' : 'Xuất Excel'}</span>
+          </button>
+        )}
         <div data-tour="cal-modes" className={`ml-auto ${SEG}`}>
           {MODES.map((m) => (
             <button key={m.key} type="button" onClick={() => setMode(m.key)} className={segBtn(mode === m.key)}>{m.label}</button>
@@ -282,23 +318,6 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
         </div>
       </div>
 
-      <div data-tour="cal-kinds" className={`${mode === 'report' ? 'hidden' : 'flex'} flex-wrap items-center gap-1.5 text-xs`}>
-        <span className="text-slate-500 mr-1">Lọc loại:</span>
-        {KIND_ORDER.map((k) => (
-          <button key={k} type="button" aria-pressed={kinds.has(k)} onClick={() => setKinds((s) => toggled(s, k))} className={`${chip(kinds.has(k), kinds.size > 0)} ${KIND[k].cls}`}>
-            {KIND[k].label} <span data-no-i18n>({kindCounts[k] || 0})</span>
-          </button>
-        ))}
-        <span className="text-slate-500 ml-3 mr-1">Kết quả:</span>
-        {RESULT.map((r) => (
-          <button key={r.key} type="button" aria-pressed={results.has(r.key)} onClick={() => setResults((s) => toggled(s, r.key))} className={`${chip(results.has(r.key), results.size > 0)} border-transparent ${r.cls}`}>
-            {r.label} <span data-no-i18n>({resultCounts[r.key] || 0})</span>
-          </button>
-        ))}
-        {(kinds.size > 0 || results.size > 0) && (
-          <button type="button" onClick={() => { setKinds(new Set()); setResults(new Set()); }} className="ml-1 px-2 py-0.5 text-blue-700 underline">Bỏ lọc</button>
-        )}
-      </div>
       {error && <p className="text-xs text-red-700">{error}</p>}
 
       {mode === 'report' && (

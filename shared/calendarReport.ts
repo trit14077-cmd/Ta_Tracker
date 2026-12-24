@@ -40,12 +40,9 @@ export const resultGroup = (e: { kind: string; status?: string }): ResultGroup |
   return e.kind === 'event' ? null : 'wait';
 };
 
-/** Lọc theo loại và kết quả; tập rỗng = lấy hết. */
-export function filterCalendar<T extends { kind: string; status?: string }>(events: T[], kinds: ReadonlySet<string>, results: ReadonlySet<ResultGroup>): T[] {
-  return events.filter((e) => {
-    const g = resultGroup(e);
-    return (!kinds.size || kinds.has(e.kind)) && (!results.size || (g !== null && results.has(g)));
-  });
+/** Lọc theo loại và kết quả; chuỗi rỗng = lấy hết. */
+export function filterCalendar<T extends { kind: string; status?: string }>(events: T[], kind: string, result: string): T[] {
+  return events.filter((e) => (!kind || e.kind === kind) && (!result || resultGroup(e) === result));
 }
 
 /** Khóa xếp theo giờ: "9:00" trước "14:00", chưa có giờ ở cuối ngày. */
@@ -64,3 +61,24 @@ export function siteReport<T extends CalendarItem>(events: T[], site = '') {
     .sort((a, b) => b.people - a.people || a.position.localeCompare(b.position, 'vi'));
   return { rows, people: people(rows), positions, canceled: all.length - rows.length };
 }
+
+const dmy = (iso: string) => iso.split('-').reverse().join('/');
+const FORM_HEAD = ['Họ tên', 'SĐT', 'Vị trí', 'Kho', 'Ngày', 'Giờ'];
+const formCells = (e: CalendarItem) => [e.full_name || e.title, showPhone(e.phone), e.position || '', e.site || '', dmy(e.date), e.time];
+
+/** Bảng Excel "Báo kho": đúng 6 cột của mẫu gửi kho. */
+export const reportSheet = (rows: CalendarItem[]): string[][] => [FORM_HEAD, ...rows.map(formCells)];
+
+/** Bảng Excel của lịch đang xem: 6 cột mẫu, rồi loại, TA, kết quả, nội dung (việc / sự kiện). Xếp theo ngày, giờ. */
+export function calendarSheet(events: (CalendarItem & { pic: string })[], kindLabel: (kind: string) => string): string[][] {
+  const key = (e: CalendarItem) => `${e.date} ${timeKey(e.time)}`;
+  const rows = events.slice().sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+  return [
+    [...FORM_HEAD, 'Loại', 'TA', 'Kết quả', 'Nội dung'],
+    ...rows.map((e) => [...formCells(e), kindLabel(e.kind), e.pic, e.status || '', e.kind === 'task' || e.kind === 'event' ? e.title : '']),
+  ];
+}
+
+/** Tên file không dấu: "Bao_kho_FMCG_Hau_Giang_2026-12-23.xlsx". */
+export const calendarFileName = (parts: string[]) =>
+  `${parts.filter(Boolean).join('_').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9-]+/g, '_')}.xlsx`;

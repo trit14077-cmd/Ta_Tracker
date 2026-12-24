@@ -355,7 +355,7 @@
         {
           "target": "cal-kinds",
           "title": "Lọc theo loại và kết quả",
-          "body": "Bấm vào một loại (Phỏng vấn R1, R2, Onboard, Công việc...) hoặc một kết quả (Đạt, Rớt / hủy, Chờ) để chỉ xem mục đó; chọn được nhiều mục, bấm lại để bỏ. Số trong ngoặc là số lịch.",
+          "body": "Chọn một loại (Phỏng vấn R1, R2, Onboard, Công việc...) hoặc một kết quả (Đạt, Rớt / hủy, Chờ) để chỉ xem mục đó. Số trong ngoặc là số lịch. Bấm Xuất Excel để tải lịch đang xem.",
           "needs": "Mở tab Lịch.",
           "place": "bottom"
         },
