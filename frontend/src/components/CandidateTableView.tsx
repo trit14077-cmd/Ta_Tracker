@@ -80,6 +80,8 @@ interface CandidateTableViewProps {
   initialStuck?: '' | 'stuck' | 'treo';
   /** Task 22: nút "Nhập Excel" ở màn trống (chỉ admin) */
   onImportExcel?: () => void;
+  /** Nút của App đặt chung hàng công cụ (Ứng tuyển online, Bảng / Kanban). */
+  toolbarExtra?: React.ReactNode;
 }
 
 const STATUS_FIELD_KEYS = new Set([
@@ -105,6 +107,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   onRefreshDropdowns,
   initialStuck = '',
   onImportExcel,
+  toolbarExtra,
 }) => {
   // Popups: the entry form (new / edit) and the read-only detail opened by double-clicking a row.
   const [formModal, setFormModal] = useState<{ candidate: CandidateRecord | null } | null>(null);
@@ -461,7 +464,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     }
   };
 
-  // Ô tìm nằm chung hàng với nút "Ứng tuyển online"; không có chỗ trống đó thì nằm trong thanh công cụ.
+  // Ô tìm nằm trên thanh trên cùng; không có chỗ trống đó (điện thoại) thì nằm trong thanh công cụ.
   const heroTitleSlot = useHeroTitleSlot();
   const searchInHero = heroTitleSlot !== null;
   const quickSearch = (
@@ -515,11 +518,12 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         />
       )}
 
-      {/* Một hàng công cụ dính liền với bảng: bộ lọc + cột | ô tìm | xuất + thêm mới */}
+      {/* Một hàng công cụ dính liền với bảng: bộ lọc + cột | ứng tuyển online + kiểu xem + xuất + thêm mới */}
       <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm">
         <div className="p-2.5">
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-[1fr_minmax(0,28rem)_1fr] lg:items-center">
-            <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {!searchInHero && <div className="w-full min-w-0">{quickSearch}</div>}
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => { setShowFilters((prev) => !prev); setShowGroupBar(false); }}
@@ -554,10 +558,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 <span>{viewState === 'saving' ? 'Đang lưu...' : viewState === 'saved' && !viewDirty ? 'Đã lưu view' : 'Lưu view'}</span>
               </button>
             </div>
-            <div className="col-span-2 order-first lg:col-span-1 lg:order-none min-w-0">
-              {searchInHero ? null : quickSearch}
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-1.5">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+              {toolbarExtra}
               <button
                 type="button"
                 disabled={exporting}

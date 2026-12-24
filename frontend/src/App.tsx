@@ -2,7 +2,7 @@
 // Giữ chữ/màu/bố cục cũ. Thay dataService (Apps Script) bằng authService (Supabase Auth). Các màn hình chưa chuyển
 // (M4+) vẫn hiện trong menu nhưng bị làm mờ, để người dùng quen vị trí. Bỏ: Workspace (D-09), tìm nhanh (cần M4-3).
 import React, { useState, useEffect, useMemo } from 'react';
-import { LangSwitch } from './i18n.tsx';
+import { LangSwitch, useLang } from './i18n.tsx';
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, ShieldAlert, LogOut, KeyRound,
   ClipboardCheck, ChevronsLeft, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
@@ -222,6 +222,7 @@ export default function App() {
       setActiveTab((SELECTABLE_TABS.find((t) => canSeeTab(user, t.id))?.id ?? 'guide') as NavTab);
     }
   }, [user, activeTab]);
+  const { lang } = useLang();
   // Thẻ số trên đầu trang (PageHero) do màn hình đang mở đưa lên qua useHeroKpis.
   const [heroKpis, setHeroKpis] = useState<HeroKpi[] | undefined>(undefined);
   // Chỗ trống trong đầu trang (vd. 6 thẻ bước tuyển màn Ứng viên đặt lên ảnh nền như Tổng quan).
@@ -450,6 +451,55 @@ export default function App() {
     .map((group) => ({ title: group.title, items: group.ids.map((id) => visibleNavItems.find((item) => item.id === id)).filter((item): item is (typeof navItems)[number] => Boolean(item)) }))
     .filter((group) => group.items.length > 0);
 
+  // Màn Ứng viên: nút "Ứng tuyển online" + kiểu xem Bảng / Kanban, đặt chung hàng công cụ của bảng.
+  const candControls = (
+    <>
+      <button
+        type="button"
+        onClick={() => setShowApplications(true)}
+        className="relative inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold text-blue-700 bg-white border border-blue-200 rounded-lg whitespace-nowrap hover:bg-blue-50"
+      >
+        <Inbox className="w-3.5 h-3.5" /> Ứng tuyển online
+        {newApplications > 0 && (
+          <span className="ml-0.5 min-w-[18px] px-1.5 py-0.5 rounded-full bg-red-600 text-white text-xs leading-none" data-no-i18n>
+            {newApplications > 99 ? '99+' : newApplications}
+          </span>
+        )}
+      </button>
+      <div role="tablist" aria-label="Kiểu xem danh sách ứng viên" className={SEG}>
+        {([
+          ['table', 'Bảng', Table2],
+          ['kanban', 'Kanban', SquareKanban],
+        ] as const).map(([key, label, Icon]) => {
+          const on = (key === 'kanban') === showKanban;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => chooseCandView(key)}
+              className={segBtn(on)}
+            >
+              <Icon className="w-3.5 h-3.5" /> {label}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+  const kanbanSearchBox = (
+    <label className="inline-flex items-center gap-2.5 h-10 px-4 bg-[#F4F6FA] border border-[#DCE2EE] rounded-full min-w-0 w-full focus-within:bg-white focus-within:border-blue-500">
+      <Search className="w-4 h-4 text-slate-500 shrink-0" />
+      <input
+        value={kanbanSearch}
+        onChange={(e) => setKanbanSearch(e.target.value)}
+        placeholder="Tìm mã, tên, SĐT…"
+        className="w-full min-w-0 text-sm text-slate-900 outline-none bg-transparent"
+      />
+    </label>
+  );
+
   return (
     <div className="min-h-screen flex bg-[#F5F8FA] text-slate-900">
       {/* Left Sidebar Navigation */}
@@ -578,7 +628,7 @@ export default function App() {
             'bg-[#10205E] text-white'
           }`}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className={`flex items-center gap-2 min-w-0 ${activeTab === 'candidates' ? 'md:flex-1' : ''}`}>
             <button
               type="button"
               onClick={() => (isMobile ? setNavOpen(true) : toggleSidebar())}
@@ -587,10 +637,24 @@ export default function App() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className={`text-sm font-bold whitespace-nowrap min-w-0 truncate lg:shrink-0 text-white`}>
+            <div className={`text-sm font-bold whitespace-nowrap min-w-0 truncate text-white ${activeTab === 'candidates' ? '' : 'lg:shrink-0'}`}>
               {activeTab === 'overview' ? TITLES.overview : <><span className="font-medium text-white/60">Trang chủ</span><span className="mx-1.5 text-white/40">/</span>{navLabel}</>}
+              {/* Màn Ứng viên không có đầu trang riêng: tên tiếng Anh và mô tả nằm luôn ở đây. */}
+              {activeTab === 'candidates' && (
+                <>
+                  {lang !== 'en' && <span className="ml-1.5 font-medium text-white/60" data-no-i18n>/ Candidates</span>}
+                  <div className="hidden xl:block text-[11px] font-normal leading-4 text-white/70 truncate">{PAGE_DESCRIPTIONS.candidates}</div>
+                </>
+              )}
             </div>
           </div>
+
+          {/* Ô tìm của màn Ứng viên (điện thoại: nằm trong thanh công cụ vì thanh này hẹp). */}
+          {activeTab === 'candidates' && !isMobile && (
+            showKanban
+              ? <div className="flex-1 min-w-0 max-w-md">{kanbanSearchBox}</div>
+              : <div ref={setHeroTitleSlotEl} className="flex-1 min-w-0 max-w-md" />
+          )}
 
           <div className="flex items-center gap-3 shrink-0">
             <AlertsBell dark onOpenCandidate={openCandidateById} onGoTasks={() => setActiveTab('tasks')} onGoRehire={user.role === 'admin' ? () => setActiveTab('rehire') : undefined} onGoStuck={() => openStuckList('stuck')} />
@@ -667,59 +731,19 @@ export default function App() {
         <HeroSlotContext.Provider value={heroSlot}>
         <GuideTourProvider userKey={user.username} activeTab={activeTab} onOpenTab={(id) => setActiveTab(id as NavTab)}>
         <main className="app-main flex-1 p-3 md:p-6 overflow-y-auto">
-          {activeTab !== 'overview' && activeTab !== 'follow_wd' && activeTab !== 'targets' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} filled={heroFilled} />}
+          {activeTab !== 'overview' && activeTab !== 'follow_wd' && activeTab !== 'targets' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} filled={heroFilled} compact={activeTab === 'candidates'} />}
           {activeTab === 'overview' ? (
             <OverviewHome user={user} onNavigate={(tab) => setActiveTab(tab)} onOpenCandidate={openCandidateById} onOpenStuck={openStuckList} />
           ) : activeTab === 'users' && (user.role === 'admin' || user.can_create_interns) ? (
             <UserAdminView currentUserId={user.id} limited={user.role !== 'admin'} />
           ) : activeTab === 'candidates' ? (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                {!showKanban && <div ref={setHeroTitleSlotEl} className="w-full min-w-0 lg:w-auto lg:flex-1 lg:max-w-md lg:mr-auto" />}
-                <button
-                  type="button"
-                  onClick={() => setShowApplications(true)}
-                  className="relative inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-700 bg-white border border-blue-200 rounded-lg shadow-sm hover:bg-blue-50"
-                >
-                  <Inbox className="w-3.5 h-3.5" /> Ứng tuyển online
-                  {newApplications > 0 && (
-                    <span className="ml-0.5 min-w-[18px] px-1.5 py-0.5 rounded-full bg-red-600 text-white text-xs leading-none" data-no-i18n>
-                      {newApplications > 99 ? '99+' : newApplications}
-                    </span>
-                  )}
-                </button>
-                {showKanban && (
-                  <label className="inline-flex items-center gap-1.5 h-8 px-2.5 bg-white border border-slate-200 rounded-lg shadow-sm min-w-0 w-full sm:w-auto">
-                    <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    <input
-                      value={kanbanSearch}
-                      onChange={(e) => setKanbanSearch(e.target.value)}
-                      placeholder="Tìm mã, tên, SĐT…"
-                      className="w-full sm:w-56 min-w-0 text-xs outline-none bg-transparent"
-                    />
-                  </label>
-                )}
-                <div role="tablist" aria-label="Kiểu xem danh sách ứng viên" className={SEG}>
-                  {([
-                    ['table', 'Bảng', Table2],
-                    ['kanban', 'Kanban', SquareKanban],
-                  ] as const).map(([key, label, Icon]) => {
-                    const on = (key === 'kanban') === showKanban;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        role="tab"
-                        aria-selected={on}
-                        onClick={() => chooseCandView(key)}
-                        className={segBtn(on)}
-                      >
-                        <Icon className="w-3.5 h-3.5" /> {label}
-                      </button>
-                    );
-                  })}
+              {showKanban && (
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {isMobile && kanbanSearchBox}
+                  {candControls}
                 </div>
-              </div>
+              )}
               {showApplications && (
                 <ApplicationsInbox
                   user={user}
@@ -748,6 +772,7 @@ export default function App() {
                   globalSearch=""
                   onRefreshDropdowns={loadDropdowns}
                   initialStuck={candStuck}
+                  toolbarExtra={candControls}
                   onImportExcel={() => setActiveTab('import_excel')}
                 />
               )}
