@@ -13,6 +13,7 @@ const norm = (s: string) => String(s || '').normalize('NFC').toLowerCase().repla
 
 /** Checked in this order; a header is given to the first key that matches and is still free (more specific first). */
 const RULES: [string, (h: string) => boolean][] = [
+  ['record_code', (h) => h.includes('mã hồ sơ')],
   ['emergency_phone', (h) => h.includes('số điện thoại') && h.includes('báo tin')],
   ['emergency_relation', (h) => h.includes('mối quan hệ')],
   ['emergency_name', (h) => h.includes('người thân') && h.includes('báo tin')],
