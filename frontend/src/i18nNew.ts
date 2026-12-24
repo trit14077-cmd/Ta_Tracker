@@ -383,6 +383,10 @@ export const NEW_EN: Record<string, string> = {
   'Đã lưu bản dịch.': 'Translation saved.',
   'Không lưu được bản dịch.': 'Could not save the translation.',
   // ---- câu trả lời Google Form HR (Edge hr-form op:response, gộp vào form thông tin nhân sự)
+  'Lưu ý: SĐT ứng viên điền khác SĐT trên hồ sơ, hãy hỏi lại số đúng.': 'Note: the phone number in the form differs from the one on the profile, please confirm the right number.',
+  'op phải là link, response hoặc status.': 'op must be link, response or status.',
+  'mã hồ sơ': 'profile code',
+  'Ứng viên đã gửi form, bấm mở để lấy thông tin': 'The candidate has submitted the form, open it to import the answers',
   'Sheet trả lời Google Form chưa có câu trả lời nào.': 'The Google Form answer sheet has no answers yet.',
   'Không đọc được câu trả lời Google Form.': 'Could not read the Google Form answer.',
   'Chưa cấu hình tài khoản Google để đọc sheet trả lời của form.': 'No Google account is set up to read the form answer sheet.',

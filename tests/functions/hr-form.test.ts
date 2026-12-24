@@ -1,6 +1,6 @@
 // hr-form op:"response": tìm câu trả lời Google Form theo SĐT rồi CCCD, lấy lần gửi mới nhất, đặt cột theo tiêu đề.
 import { describe, expect, it } from 'vitest';
-import { findHrAnswer } from '../../supabase/functions/hr-form/logic.ts';
+import { findCodeEntry, findHrAnswer, hrFormCode, personalFormUrl } from '../../supabase/functions/hr-form/logic.ts';
 
 const HEAD = ['Dấu thời gian', 'Họ tên (viết hoa)', 'Số điện thoại', 'Số Căn cước công dân (CCCD)', 'Ngày cấp', 'Số điện thoại người thân để báo tin', 'Ghi chú thêm'];
 const ROWS = [
@@ -24,6 +24,32 @@ describe('findHrAnswer', () => {
     const r = findHrAnswer([HEAD, ...ROWS], '900000000', '079111222333');
     expect(r).toMatchObject({ found: true, match_by: 'cccd', count: 1, row: 3 });
     expect(r.mapped?.full_name).toBe('TRẦN THỊ B');
+  });
+  it('theo mã hồ sơ: gõ sai SĐT vẫn đúng người và có cờ báo; mã người khác thì không ghép theo SĐT', () => {
+    const head = [...HEAD, 'Mã hồ sơ (vui lòng không sửa)'];
+    const rows = [
+      ['05/11/2026 9:00:00', 'A mới', '0999999999', '', '', '', '', ' hs12-abcdef '],
+      ['04/11/2026 10:00:00', 'A cũ', '0901234567', '', '', '', '', 'HS12-ABCDEF'],
+    ];
+    const r = findHrAnswer([head, ...rows], '901234567', '', 'HS12-ABCDEF');
+    expect(r).toMatchObject({ found: true, match_by: 'code', count: 2, submitted_at: '05/11/2026 9:00:00', phone_differs: true });
+    expect(r.mapped).not.toHaveProperty('record_code');
+    expect(findHrAnswer([head, ...rows], '901234567', '', 'HS1-ZZZZZZ')).toMatchObject({ found: false });
+    expect(findHrAnswer([HEAD, ...ROWS], '901234567', '', 'HS1-ZZZZZZ')).toMatchObject({ found: true, match_by: 'phone' });
+  });
+  it('mã ổn định, khác nhau theo hồ sơ và theo khóa', async () => {
+    const a = await hrFormCode(12, 'k');
+    expect(a).toMatch(/^HS12-[A-Z2-9]{6}$/);
+    expect(await hrFormCode(12, 'k')).toBe(a);
+    expect((await hrFormCode(12, 'k2')).slice(5)).not.toBe(a.slice(5));
+    expect((await hrFormCode(13, 'k')).slice(5)).not.toBe(a.slice(5));
+  });
+  it('tìm câu "Mã hồ sơ" trong trang form và tạo link riêng', () => {
+    const page = (t: string) => `<script>var FB_PUBLIC_LOAD_DATA_ = ${JSON.stringify([null, [null, [[1, 'Họ tên', null, 0, [[11]]], [2, t, null, 0, [[22]]]]]])};</script>`;
+    expect(findCodeEntry(page('Mã hồ sơ'))).toBe('22');
+    expect(findCodeEntry(page('Số điện thoại'))).toBe('');
+    expect(findCodeEntry('<html>')).toBe('');
+    expect(personalFormUrl('https://docs.google.com/forms/d/e/x/viewform', '22', 'HS12-ABCDEF')).toBe('https://docs.google.com/forms/d/e/x/viewform?usp=pp_url&entry.22=HS12-ABCDEF');
   });
   it('không khớp gì', () => {
     expect(findHrAnswer([HEAD, ...ROWS], '900000000', '')).toMatchObject({ found: false, reason: 'no_match', searched: { phone: '900000000', cccd: false } });

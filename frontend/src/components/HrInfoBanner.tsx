@@ -1,6 +1,6 @@
 // Chuyển lại từ OLD/src/components/HrInfoBanner.tsx (M6-4). Dữ liệu qua hrService (RPC 0018 + Edge hr-info-save / hr-form).
 // PO 20/11/2026: gộp "Link trả lời" vào "Mở form thông tin nhân sự" – mở form là tự tìm câu trả lời Google Form của ứng viên
-// (theo SĐT rồi CCCD) và điền sẵn các ô còn trống; ô đã có giá trị khác thì chỉ đổi khi người dùng bấm.
+// (theo mã hồ sơ trong link riêng, rồi SĐT, rồi CCCD) và điền sẵn các ô còn trống; ô đã có giá trị khác thì chỉ đổi khi người dùng bấm.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ClipboardList, Link2, X } from 'lucide-react';
 import { BTN } from './ui.tsx';
@@ -53,12 +53,22 @@ export const HrInfoBanner: React.FC<{ candidate: CandidateLike; canEdit: boolean
     if (eligible) refresh();
   }, [eligible, refresh]);
 
+  // Chưa nhập thì hỏi luôn xem ứng viên đã gửi form chưa; lỗi thì bỏ qua, mở form vẫn báo rõ.
+  const [sentAt, setSentAt] = useState('');
+  useEffect(() => {
+    setSentAt('');
+    if (!eligible || status !== 'none') return;
+    let off = false;
+    dataService.hrFormStatus(id).then((r) => { if (!off && r.found) setSentAt(r.submitted_at || '—'); }, () => {});
+    return () => { off = true; };
+  }, [eligible, status, id]);
+
   const copyFormLink = async () => {
     setNote(null);
     try {
       const r = await dataService.hrFormLink(id);
       const ok = await copyText(r.url);
-      setNote({ type: ok ? 'ok' : 'err', text: ok ? `Đã sao chép link form (lần gửi thứ ${r.sends.length}). Gửi cho ứng viên qua Zalo hoặc SMS.` : `Không sao chép tự động được. Link: ${r.url}` });
+      setNote({ type: ok ? 'ok' : 'err', text: ok ? `${r.personal ? 'Đã sao chép link riêng của ứng viên này' : r.personal === false ? 'Đã sao chép link chung (Google Form chưa có câu "Mã hồ sơ", ứng viên phải điền đúng SĐT)' : 'Đã sao chép link form'} (lần gửi thứ ${r.sends.length}). Gửi cho ứng viên qua Zalo hoặc SMS.` : `Không sao chép tự động được. Link: ${r.url}` });
     } catch (e) {
       setNote({ type: 'err', text: e instanceof Error ? e.message : 'Không lấy được link form.' });
     }
@@ -75,6 +85,9 @@ export const HrInfoBanner: React.FC<{ candidate: CandidateLike; canEdit: boolean
         <ClipboardList className="w-4 h-4 text-emerald-700 shrink-0" />
         <span className="text-emerald-900 font-semibold">Ứng viên đã đạt vòng 2 — cần thu thập thông tin nhân sự.</span>
         <ToneChip tone={HR_STATUS_TONE[status] ?? 'other'}>{HR_STATUS_LABELS[status]}</ToneChip>
+        {sentAt && (
+          <span className="font-semibold text-blue-700"><span>Ứng viên đã gửi form, bấm mở để lấy thông tin</span> <span data-no-i18n>({sentAt})</span></span>
+        )}
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -169,11 +182,12 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
                 }
               }
               if (n) setData(next);
-              const many = (res.count || 0) > 1 ? ` Ứng viên đã gửi ${res.count} lần, đang dùng lần mới nhất.` : '';
+              const many = ((res.count || 0) > 1 ? ` Ứng viên đã gửi ${res.count} lần, đang dùng lần mới nhất.` : '')
+                + (res.phone_differs ? ' Lưu ý: SĐT ứng viên điền khác SĐT trên hồ sơ, hãy hỏi lại số đúng.' : '');
               setAnswerNote({
                 type: 'ok',
                 text: n
-                  ? `Đã điền sẵn ${n} ô trống từ Google Form (gửi lúc ${res.submitted_at}, tìm theo ${res.match_by === 'phone' ? 'SĐT' : 'CCCD'}). Chưa lưu – hãy kiểm tra rồi bấm Lưu.${many}`
+                  ? `Đã điền sẵn ${n} ô trống từ Google Form (gửi lúc ${res.submitted_at}, tìm theo ${res.match_by === 'code' ? 'mã hồ sơ' : res.match_by === 'phone' ? 'SĐT' : 'CCCD'}). Chưa lưu – hãy kiểm tra rồi bấm Lưu.${many}`
                   : `Ứng viên đã gửi Google Form lúc ${res.submitted_at}; không có ô trống nào cần điền.${many}`,
               });
             },
