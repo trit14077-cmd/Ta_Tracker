@@ -16,7 +16,8 @@ import {
 } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
-import { obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
+import { autoProbationPeriod, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
+import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
 import { sortWdSteps, wdStepGroup, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { requiredDocuments, visibleDocumentKeys, docFolderName, docFileName } from '../../../shared/documentRules.ts';
@@ -322,6 +323,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         const ob = obStatusForOffer(rawVal, next.ob_status);
         if (ob !== null) next.ob_status = ob;
       }
+      // Có OBD thì điền Probation Period theo Rank (TA sửa tay được).
+      if (['ob_date', 'ob_status', 'offer_status', 'site', 'position', 'rank'].includes(key)) next.probation_period = autoProbationPeriod(prev, next);
       for (const round of Object.keys(REASON_FIELD) as ReasonRound[]) {
         const { status, sub } = REASON_FIELD[round];
         if (key !== status && next[status] === prev[status]) continue;
@@ -851,6 +854,13 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
           canEdit={canEdit}
           onSummary={onWdSummary}
         />
+      )}
+
+      {missingEmpId(values) && (
+        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <p className="font-semibold">Ứng viên đã Joined nhưng chưa có Emp_ID. Điền ở mục 6, phần Thử việc & hợp đồng.</p>
+        </div>
       )}
 
       {!isEditMode && prefill && (
@@ -1470,6 +1480,19 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           </button>
                           <span>{promptCopied || 'Dán prompt vào Claude kèm file CV, kiểm tra kết quả rồi dán vào ô này.'}</span>
                         </div>
+                      )}
+
+                      {field.key === 'emp_id' && missingEmpId(values) && (
+                        <p className="mt-1 text-xs text-amber-700 flex items-start gap-1">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                          <span>Đã Joined nhưng chưa có Emp_ID.</span>
+                        </p>
+                      )}
+
+                      {field.key === 'probation_period' && probationEnd(parseDisplayDateToIso(values.ob_date).iso, values.probation_period) && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          <span>Hết thử việc</span>: <strong data-no-i18n>{probationEnd(parseDisplayDateToIso(values.ob_date).iso, values.probation_period)}</strong>
+                        </p>
                       )}
 
                       {!errText && noticeText && (

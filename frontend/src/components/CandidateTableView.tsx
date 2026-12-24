@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { valueLabel } from '../../../shared/formRules.ts';
+import { missingEmpId, valueLabel } from '../../../shared/formRules.ts';
 import { useHeroTitleSlot } from './PageHero.tsx';
 import { ColumnTools } from './ColumnTools.tsx';
 import { SORT_COLS } from '../services/adminCatalog.ts';
@@ -1194,6 +1194,11 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                               Thiếu giấy tờ
                             </span>
                           )}
+                        {field.key === 'full_name' && missingEmpId(row as unknown as Record<string, unknown>) && (
+                          <span className="ml-2 px-1.5 py-0.5 text-xs font-bold text-amber-800 bg-amber-100 rounded" title="Đã Joined nhưng chưa có Emp_ID.">
+                            Thiếu Emp_ID
+                          </span>
+                        )}
                         {field.key === 'full_name' && (
                           <div className="mt-0.5 flex flex-wrap items-center gap-1">
                             <StageBadge candidate={row as unknown as Record<string, unknown>} />

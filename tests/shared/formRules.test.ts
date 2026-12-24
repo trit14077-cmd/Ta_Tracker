@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart } from '../../shared/fieldCatalog.ts';
-import { obStatusForOffer, openedByR2Pass, valueLabel, wdVisible } from '../../shared/formRules.ts';
+import { autoProbationPeriod, defaultProbationDays, missingEmpId, obStatusForOffer, openedByR2Pass, valueLabel, wdVisible } from '../../shared/formRules.ts';
 
 describe('openedByR2Pass', () => {
   it('R2 Passed mở phần 6, 7, 8, 9, 11', () => {
@@ -11,6 +11,26 @@ describe('openedByR2Pass', () => {
   });
   it('R2 chưa đạt thì không mở', () => {
     for (const st of ['', 'Pending', 'Failed', 'Canceled', 'Noshow', undefined]) expect(openedByR2Pass(7, st)).toBe(false);
+  });
+});
+
+describe('thử việc và mã nhân viên', () => {
+  it('số ngày theo Rank', () => {
+    expect(['3B', '4C', '5C', '6A', '6B', '6C', ''].map(defaultProbationDays)).toEqual(['60', '60', '60', '30', '30', '', '']);
+  });
+  it('tự điền khi có OBD, đổi theo Rank, giữ số TA tự sửa', () => {
+    const base = { ob_date: '', ob_status: '', rank: '6A', probation_period: '' };
+    const ob = { ...base, ob_date: '29/12/2026' };
+    expect(autoProbationPeriod(base, base)).toBe('');
+    expect(autoProbationPeriod(base, ob)).toBe('30');
+    expect(autoProbationPeriod({ ...ob, probation_period: '30' }, { ...ob, rank: '5C', probation_period: '30' })).toBe('60');
+    expect(autoProbationPeriod({ ...ob, probation_period: '45' }, { ...ob, rank: '5C', probation_period: '45' })).toBe('45');
+    expect(autoProbationPeriod(base, { ...ob, ob_status: 'Canceled' })).toBe('');
+  });
+  it('Joined mà thiếu Emp_ID', () => {
+    expect(missingEmpId({ ob_status: 'Joined', emp_id: ' ' })).toBe(true);
+    expect(missingEmpId({ ob_status: 'Joined', emp_id: '123' })).toBe(false);
+    expect(missingEmpId({ ob_status: 'Accepted', emp_id: '' })).toBe(false);
   });
 });
 

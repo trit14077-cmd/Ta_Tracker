@@ -151,5 +151,11 @@ describe('template', () => {
     expect(rankGroup('')).toBe('');
     expect(probationEnd('2026-06-04', '30')).toBe('03/07/2026');
     expect(probationEnd('2026-06-04', '')).toBe('');
+    expect(probationEnd('2026-06-22', '60 ngày')).toBe('20/08/2026');
+    expect(probationEnd('2026-06-22', '2 tháng')).toBe('21/08/2026');
+    expect(probationEnd('2026-06-01', '2 tháng')).toBe('31/07/2026');
+    expect(probationEnd('2026-01-31', '1 tháng')).toBe('28/02/2026');
+    expect(probationEnd('2026-12-29', '30')).toBe('27/01/2027');
+    for (const p of ['30-60', 'không', '0']) expect(probationEnd('2026-06-22', p)).toBe('');
   });
 });

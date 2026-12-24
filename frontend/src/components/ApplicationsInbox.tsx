@@ -138,6 +138,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
   const prefillOf = (a: ApplicationItem) => applicationPrefill(a, {
     positions: (dropdowns.lists.position || []).filter((o) => o.active).map((o) => o.value),
     regionToLocations: dropdowns.regionToLocations || {},
+    locationToSites: dropdowns.locationToSites || {},
     userPic: user.pic_code,
   });
   const afterSaved = async (cand: CandidateRecord) => {

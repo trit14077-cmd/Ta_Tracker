@@ -6,6 +6,11 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  // Thử việc và mã nhân viên
+  'Hết thử việc': 'Probation ends',
+  'Đã Joined nhưng chưa có Emp_ID.': 'Joined but has no Emp_ID yet.',
+  'Ứng viên đã Joined nhưng chưa có Emp_ID. Điền ở mục 6, phần Thử việc & hợp đồng.': 'The candidate has Joined but has no Emp_ID yet. Fill it in section 6, Probation & contract.',
+  'Thiếu Emp_ID': 'Missing Emp_ID',
   // Form hồ sơ: mục đã gộp
   'Lương & phụ cấp': 'Salary & allowances',
   'Thử việc & hợp đồng': 'Probation & contract',

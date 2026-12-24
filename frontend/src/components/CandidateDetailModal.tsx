@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { valueLabel, wdVisible } from '../../../shared/formRules.ts';
+import { missingEmpId, valueLabel, wdVisible } from '../../../shared/formRules.ts';
 import { X, Edit3, FileText, Download, Mail, ClipboardList } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { StageBadge } from './StageBadge.tsx';
 import { dupText } from '../../../shared/dup.ts';
-import { formatVndDisplay } from '../../../shared/validation.ts';
+import { formatVndDisplay, parseDisplayDateToIso } from '../../../shared/validation.ts';
+import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { candidateService, type CandidateRecord } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { RehirePanel } from './RehirePanel.tsx';
@@ -77,6 +78,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
   const [showMail, setShowMail] = useState(false);
   const [showBrief, setShowBrief] = useState(false);
   const needDocs = requiredDocuments(String(candidate.position || ''), String(candidate.rank || ''));
+  const probEnd = probationEnd(parseDisplayDateToIso(String(candidate.ob_date ?? '')).iso, candidate.probation_period);
   const missingDocs = needDocs.filter((k) => !String(candidate[k] || ''));
   const shownDocs = visibleDocumentKeys(String(candidate.position || ''));
 
@@ -279,6 +281,11 @@ export const CandidateDetailModal: React.FC<Props> = ({
                           {missingDocs.map((k) => FIELD_CATALOG.find((f) => f.key === k)?.label).join(', ')}
                         </p>
                       )}
+                      {part === 8 && missingEmpId(candidate) && (
+                        <p className="mb-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                          Đã Joined nhưng chưa có Emp_ID.
+                        </p>
+                      )}
                       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
                         {fields.map((f) => (
                           <div key={f.key} className={f.multiline ? 'sm:col-span-2' : ''}>
@@ -294,6 +301,9 @@ export const CandidateDetailModal: React.FC<Props> = ({
                               }`}
                             >
                               {show(f.key, f.type)}
+                              {f.key === 'probation_period' && probEnd && (
+                                <span className="ml-1 font-normal text-slate-500">(<span>Hết thử việc</span>: <span data-no-i18n>{probEnd}</span>)</span>
+                              )}
                             </dd>
                           </div>
                         ))}

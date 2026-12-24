@@ -36,6 +36,8 @@ export interface FieldDefinition {
   multiline?: boolean;
   /** Only applies to ranks at this level or above: rank 3x and 4x are "up" of 4 (a smaller number = a higher rank). */
   maxRankNumber?: number;
+  /** Chỉ áp dụng cho kho FMCG (tên cũ: TTPP). */
+  fmcgSiteOnly?: boolean;
 }
 
 export interface SectionDefinition {
@@ -444,6 +446,7 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     excelHeader: 'FMCG',
     sectionId: 7,
     type: 'money',
+    fmcgSiteOnly: true,
     width: 130,
   },
   {
@@ -975,6 +978,9 @@ export function rankNumber(rank: string | null | undefined): number {
   return m ? Number(m[1]) : NaN;
 }
 
+/** Kho FMCG, nhận cả tên cũ "TTPP ..." khi chưa đổi tên hết. */
+export const isFmcgSite = (site: unknown): boolean => /^\s*(FMCG|TTPP)(\s|$)/i.test(String(site ?? ''));
+
 /** False when the field is hidden or only applies to a higher rank than the candidate's. An unknown rank shows the field. */
 export function isFieldApplicable(f: FieldDefinition, values: Record<string, unknown>): boolean {
   if (f.hidden) return false;
@@ -982,5 +988,7 @@ export function isFieldApplicable(f: FieldDefinition, values: Record<string, unk
     const n = rankNumber(String(values.rank ?? ''));
     if (!Number.isNaN(n) && n > f.maxRankNumber) return false;
   }
+  // Kho khác mà đã lưu số tiền thì vẫn hiện, để TA thấy và xóa được.
+  if (f.fmcgSiteOnly && !isFmcgSite(values.site) && !(Number(values[f.key]) > 0)) return false;
   return true;
 }
