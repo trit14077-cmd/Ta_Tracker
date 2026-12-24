@@ -135,18 +135,13 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
   const filled = (f: HrField) => Boolean((data[f.key] ?? '').trim()) && !errors[f.key];
   const count = REQUIRED.filter(filled).length;
   const groupDone = (id: string) => REQUIRED.filter((f) => f.group === id).every(filled);
-  const bar = (track: string, fill: string) => (
-    <div role="progressbar" aria-label="Ô bắt buộc đã điền" aria-valuemin={0} aria-valuemax={REQUIRED.length} aria-valuenow={count} className={`h-1.5 overflow-hidden rounded-full ${track}`}>
-      <div className={`h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none ${fill}`} style={{ width: `${(count / REQUIRED.length) * 100}%` }} />
-    </div>
-  );
 
   return (
     <div className="min-h-screen bg-white text-[#0F1A3D] antialiased sm:bg-[#F4F6FB] lg:grid lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)]">
       {/* Cùng ảnh xe container với trang ứng tuyển. Máy tính: cột trái đứng yên, khung dọc để thấy trọn đầu xe; điện thoại: dải ảnh trên cùng */}
       <header className="relative overflow-hidden bg-[#1C2E8C] text-white lg:sticky lg:top-0 lg:h-screen">
         <img src={truckUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-[15%_100%] lg:object-[25%_100%]" />
-        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,26,79,0.94)_0%,rgba(20,34,107,0.86)_50%,rgba(28,46,140,0.15)_100%)] lg:bg-[linear-gradient(180deg,rgba(14,26,79,0.96)_0%,rgba(20,34,107,0.92)_540px,rgba(28,46,140,0.10)_760px)]" />
+        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,26,79,0.94)_0%,rgba(20,34,107,0.86)_50%,rgba(28,46,140,0.15)_100%)] lg:bg-[linear-gradient(180deg,rgba(14,26,79,0.96)_0%,rgba(20,34,107,0.86)_300px,rgba(28,46,140,0.10)_560px)]" />
         <div className="relative px-5 pb-32 pt-5 sm:px-8 sm:pt-8 lg:px-10 lg:pb-10 lg:pt-10">
           <div className="flex items-center gap-3">
             <img src={markUrl} alt="" className="h-9 w-auto brightness-0 invert" />
@@ -154,27 +149,9 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
           </div>
           <h1 className="mt-7 text-3xl font-extrabold leading-tight tracking-[-0.02em] lg:mt-10 lg:text-4xl">Thông tin nhân viên</h1>
           {state === 'ok' && (
-            <>
-              <p className="mt-3 max-w-[520px] text-base leading-relaxed text-[#E4EAFA]">
-                Chào <strong className="text-white">{name}</strong>, vui lòng điền thông tin để công ty làm hồ sơ nhận việc. Nên chuẩn bị sẵn CCCD và số tài khoản ngân hàng.
-              </p>
-              <nav aria-label="Các mục trong form" className="mt-8 hidden lg:block ">
-                <div className="mb-2 flex justify-between text-sm font-semibold"><span>Ô bắt buộc đã điền</span><span className="tabular-nums">{count}/{REQUIRED.length}</span></div>
-                {bar('bg-white/25', 'bg-white')}
-                <ul className="mt-4 [@media(max-height:580px)]:hidden">
-                  {HR_GROUPS.map((g) => (
-                    <li key={g.id}>
-                      <a href={`#hr-g-${g.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 text-[15px] font-medium text-[#E4EAFA] hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white">
-                        {groupDone(g.id)
-                          ? <CircleCheck aria-label="Đã điền đủ" className="h-5 w-5 shrink-0 text-emerald-300" />
-                          : <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-full border-2 border-white/50" />}
-                        {g.title}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            </>
+            <p className="mt-3 max-w-[520px] text-base leading-relaxed text-[#E4EAFA]">
+              Chào <strong className="text-white">{name}</strong>, vui lòng điền thông tin để công ty làm hồ sơ nhận việc. Nên chuẩn bị sẵn CCCD và số tài khoản ngân hàng.
+            </p>
           )}
         </div>
       </header>
@@ -198,10 +175,12 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
           <form onSubmit={submit} noValidate className="sm:space-y-5">
             <div className="sticky top-0 z-20 border-b border-[#E3E8F4] bg-white px-5 py-3 sm:-mx-8 sm:-mt-8 sm:px-8 lg:hidden">
               <div className="mb-2 flex justify-between text-sm font-semibold text-[#0E1A4F]"><span>Ô bắt buộc đã điền</span><span className="tabular-nums">{count}/{REQUIRED.length}</span></div>
-              {bar('bg-[#E3E8F4]', 'bg-[#2F4DB5]')}
+              <div role="progressbar" aria-label="Ô bắt buộc đã điền" aria-valuemin={0} aria-valuemax={REQUIRED.length} aria-valuenow={count} className="h-1.5 overflow-hidden rounded-full bg-[#E3E8F4]">
+                <div className="h-full rounded-full bg-[#2F4DB5] transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${(count / REQUIRED.length) * 100}%` }} />
+              </div>
             </div>
             {HR_GROUPS.map((g) => (
-              <fieldset key={g.id} id={`hr-g-${g.id}`} className={`${SECTION} scroll-mt-16 lg:scroll-mt-10`}>
+              <fieldset key={g.id} className={SECTION}>
                 <legend className="float-left mb-5 flex w-full items-center justify-between gap-3 text-xl font-extrabold text-[#0E1A4F]">
                   {g.title}
                   {groupDone(g.id) && <CircleCheck aria-label="Đã điền đủ" className="h-6 w-6 shrink-0 text-emerald-700" />}
