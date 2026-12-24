@@ -8,6 +8,8 @@ import { POSITION_EN } from '../../shared/positionCatalog.ts';
 export const NEW_EN: Record<string, string> = {
   // Thử việc và mã nhân viên
   'Điền ngày hết thử việc': 'Fill in the probation end date',
+  'Tự điền ngày hết thử việc, bấm Lưu để ghi vào hồ sơ.': 'Probation end date filled in automatically. Click Save to store it.',
+  'Ngày hết thử việc ở #41 vừa được tự điền, chưa lưu.': 'The probation end date in #41 was filled in automatically and is not saved yet.',
   'Đã Joined nhưng chưa có Emp_ID.': 'Joined but has no Emp_ID yet.',
   'Ứng viên đã Joined nhưng chưa có Emp_ID. Điền ở mục 6, phần Thử việc & hợp đồng.': 'The candidate has Joined but has no Emp_ID yet. Fill it in section 6, Probation & contract.',
   'Thiếu Emp_ID': 'Missing Emp_ID',
