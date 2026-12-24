@@ -7,7 +7,7 @@ import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
   // Thử việc và mã nhân viên
-  'Hết thử việc': 'Probation ends',
+  'Điền ngày hết thử việc': 'Fill in the probation end date',
   'Đã Joined nhưng chưa có Emp_ID.': 'Joined but has no Emp_ID yet.',
   'Ứng viên đã Joined nhưng chưa có Emp_ID. Điền ở mục 6, phần Thử việc & hợp đồng.': 'The candidate has Joined but has no Emp_ID yet. Fill it in section 6, Probation & contract.',
   'Thiếu Emp_ID': 'Missing Emp_ID',
@@ -893,7 +893,7 @@ export const NEW_EN: Record<string, string> = {
   "Người giới thiệu – mức chung": "Referrer – default amount",
   "Áp dụng khi DC của ứng viên không có mức riêng bên dưới.": "Applies when the candidate's DC has no specific amount below.",
   "Người giới thiệu – mức riêng theo DC của ứng viên": "Referrer – amount by the candidate's DC",
-  "Ví dụ: DC Hưng Yên có mức riêng 1,500,000 đ.": "Example: DC Hung Yen has its own amount of 1,500,000 VND.",
+  "Ví dụ: Retail Hưng Yên có mức riêng 1,500,000 đ.": "Example: Retail Hung Yen has its own amount of 1,500,000 VND.",
   "Tên DC": "DC name",
   "Xóa dòng": "Delete row",
   "Mỗi ngày TA đi onsite được nhận một khoản cố định. Số ngày onsite nhập ở tab Onsite.": "Each day a TA works onsite earns a fixed amount. Onsite days are entered in the Onsite tab.",

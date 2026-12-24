@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart } from '../../shared/fieldCatalog.ts';
-import { autoProbationPeriod, defaultProbationDays, missingEmpId, obStatusForOffer, openedByR2Pass, valueLabel, wdVisible } from '../../shared/formRules.ts';
+import { autoContractDate, autoProbationPeriod, defaultProbationDays, missingEmpId, obStatusForOffer, openedByR2Pass, valueLabel, wdVisible } from '../../shared/formRules.ts';
 
 describe('openedByR2Pass', () => {
   it('R2 Passed mở phần 6, 7, 8, 9, 11', () => {
@@ -26,6 +26,12 @@ describe('thử việc và mã nhân viên', () => {
     expect(autoProbationPeriod({ ...ob, probation_period: '30' }, { ...ob, rank: '5C', probation_period: '30' })).toBe('60');
     expect(autoProbationPeriod({ ...ob, probation_period: '45' }, { ...ob, rank: '5C', probation_period: '45' })).toBe('45');
     expect(autoProbationPeriod(base, { ...ob, ob_status: 'Canceled' })).toBe('');
+  });
+  it('ngày hết thử việc vào Employment Contract Signed Date, giữ ngày TA tự sửa', () => {
+    expect(autoContractDate('', '', '27/01/2027')).toBe('27/01/2027');
+    expect(autoContractDate('27/01/2027', '27/01/2027', '26/02/2027')).toBe('26/02/2027');
+    expect(autoContractDate('01/02/2027', '27/01/2027', '26/02/2027')).toBe('01/02/2027');
+    expect(autoContractDate('27/01/2027', '27/01/2027', '')).toBe('');
   });
   it('Joined mà thiếu Emp_ID', () => {
     expect(missingEmpId({ ob_status: 'Joined', emp_id: ' ' })).toBe(true);

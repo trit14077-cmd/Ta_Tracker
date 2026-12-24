@@ -108,7 +108,7 @@ export const ReferralSettings: React.FC = () => {
       <Group title="Người giới thiệu – mức chung" hint="Áp dụng khi DC của ứng viên không có mức riêng bên dưới.">
         <div className="max-w-xs"><MoneyInput value={def} onChange={setDef} /></div>
       </Group>
-      <Group title="Người giới thiệu – mức riêng theo DC của ứng viên" hint="Ví dụ: DC Hưng Yên có mức riêng 1,500,000 đ.">
+      <Group title="Người giới thiệu – mức riêng theo DC của ứng viên" hint="Ví dụ: Retail Hưng Yên có mức riêng 1,500,000 đ.">
         <div className="max-w-2xl space-y-2">
           {byDc.map(([k, v], i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-center">

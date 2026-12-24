@@ -32,6 +32,15 @@ export function autoProbationPeriod(prev: Record<string, string>, next: Record<s
   return cur === '' || wasAuto ? defaultProbationDays(next.rank) || cur : next.probation_period;
 }
 
+/**
+ * Employment Contract Signed Date = ngày hết thử việc (đúng với toàn bộ hồ sơ cũ). `prevEnd`/`nextEnd`: ngày hết thử việc trước và
+ * sau khi sửa form. Điền khi ô trống hoặc đang là ngày tự điền; ngày TA tự sửa thì giữ.
+ */
+export function autoContractDate(current: string | undefined, prevEnd: string, nextEnd: string): string {
+  const cur = String(current ?? '').trim();
+  return cur === '' || cur === prevEnd ? nextEnd : cur;
+}
+
 /** OB Status mới khi TA chọn giá trị ở ô offer_status; null = giữ nguyên. */
 export function obStatusForOffer(offer: string, currentObStatus: unknown): string | null {
   const ob = String(currentObStatus ?? '').trim();
