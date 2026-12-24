@@ -2,7 +2,7 @@
 // Giữ chữ/màu/bố cục cũ. Thay dataService (Apps Script) bằng authService (Supabase Auth). Các màn hình chưa chuyển
 // (M4+) vẫn hiện trong menu nhưng bị làm mờ, để người dùng quen vị trí. Bỏ: Workspace (D-09), tìm nhanh (cần M4-3).
 import React, { useState, useEffect, useMemo } from 'react';
-import { LangSwitch, useLang } from './i18n.tsx';
+import { LangSwitch } from './i18n.tsx';
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, ShieldAlert, LogOut, KeyRound,
   ClipboardCheck, ChevronsLeft, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
@@ -222,7 +222,6 @@ export default function App() {
       setActiveTab((SELECTABLE_TABS.find((t) => canSeeTab(user, t.id))?.id ?? 'guide') as NavTab);
     }
   }, [user, activeTab]);
-  const { lang } = useLang();
   // Thẻ số trên đầu trang (PageHero) do màn hình đang mở đưa lên qua useHeroKpis.
   const [heroKpis, setHeroKpis] = useState<HeroKpi[] | undefined>(undefined);
   // Chỗ trống trong đầu trang (vd. 6 thẻ bước tuyển màn Ứng viên đặt lên ảnh nền như Tổng quan).
@@ -639,10 +638,9 @@ export default function App() {
             </button>
             <div className={`text-sm font-bold whitespace-nowrap min-w-0 truncate text-white ${activeTab === 'candidates' ? '' : 'lg:shrink-0'}`}>
               {activeTab === 'overview' ? TITLES.overview : <><span className="font-medium text-white/60">Trang chủ</span><span className="mx-1.5 text-white/40">/</span>{navLabel}</>}
-              {/* Màn Ứng viên không có đầu trang riêng: tên tiếng Anh và mô tả nằm luôn ở đây. */}
+              {/* Màn Ứng viên không có đầu trang riêng: mô tả nằm luôn ở đây. */}
               {activeTab === 'candidates' && (
                 <>
-                  {lang !== 'en' && <span className="ml-1.5 font-medium text-white/60" data-no-i18n>/ Candidates</span>}
                   <div className="hidden xl:block text-[11px] font-normal leading-4 text-white/70 truncate">{PAGE_DESCRIPTIONS.candidates}</div>
                 </>
               )}

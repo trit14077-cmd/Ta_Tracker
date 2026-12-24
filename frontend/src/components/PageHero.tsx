@@ -58,7 +58,7 @@ export const PageHero: React.FC<{
   /** Tên và mô tả đã nằm trên thanh trên cùng (màn Ứng viên): chỉ giữ nền ảnh cho khối thẻ, không có thẻ thì ẩn hẳn. */
   compact?: boolean;
 }> = ({ title, description, kpis, slotRef, filled, compact }) => {
-  // Tiêu đề tiếng Việt, tiếng Anh đi kèm bên cạnh. Chế độ English chỉ hiện tiếng Anh.
+  // Chỉ hiện một ngôn ngữ: tiếng Việt, hoặc tiếng Anh khi chọn English.
   const { lang } = useLang();
   const en = translateAll(title);
   return (
@@ -72,7 +72,7 @@ export const PageHero: React.FC<{
         : `linear-gradient(180deg, rgba(245,248,250,0) 72%, rgba(245,248,250,1) 100%), linear-gradient(180deg, rgba(16,32,94,1) 0%, rgba(16,32,94,0) 30%), linear-gradient(90deg, rgba(16,32,94,.88) 0%, rgba(16,32,94,.6) 45%, rgba(16,32,94,.25) 100%), url(${buildingUrl})`,
     }}
   >
-    {!compact && <h2 className="text-2xl md:text-[28px] font-extrabold leading-tight tracking-[-0.02em]" data-no-i18n>{lang === 'en' ? en : title}{lang !== 'en' && en !== title && <span className="ml-2 text-base md:text-lg font-medium text-white/75">/ {en}</span>}</h2>}
+    {!compact && <h2 className="text-2xl md:text-[28px] font-extrabold leading-tight tracking-[-0.02em]" data-no-i18n>{lang === 'en' ? en : title}</h2>}
     {!compact && description && <p className="mt-1 text-sm text-white/80 max-w-3xl">{description}</p>}
     {kpis && kpis.length > 0 && (
       <div className="mt-4 flex flex-wrap gap-3">
