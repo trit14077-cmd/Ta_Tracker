@@ -7,6 +7,8 @@ import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
   // Lịch: báo kho
+  'Lọc loại:': 'Type:',
+  'Bỏ lọc': 'Clear filters',
   'Một ngày': 'One day',
   'Cả tuần': 'Whole week',
   'Chọn kho ở trên để báo riêng từng kho.': 'Pick a site above to report one site at a time.',

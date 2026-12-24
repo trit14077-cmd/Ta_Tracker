@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { showPhone, sitePeople, siteReport, type CalendarItem } from '../../shared/calendarReport.ts';
+import { filterCalendar, resultGroup, showPhone, sitePeople, siteReport, type CalendarItem } from '../../shared/calendarReport.ts';
 
 const ev = (o: Partial<CalendarItem>): CalendarItem => ({
   id: 'x', kind: 'r1', date: '2026-12-23', time: '09:00', title: '', candidate_id: 1, full_name: 'A', position: 'NV Kho', site: 'Kho 1', ...o,
@@ -23,6 +23,12 @@ describe('calendarReport', () => {
   it('một người hai vòng trong ngày: hai dòng, đếm một người', () => {
     const r = siteReport([ev({ id: 'a' }), ev({ id: 'b', kind: 'r2', time: '10:00' })]);
     expect([r.rows.length, r.people, r.positions[0].people]).toEqual([2, 1, 1]);
+  });
+  it('lọc theo loại và kết quả, chưa chọn gì thì lấy hết', () => {
+    const list = [ev({ id: 'a', status: 'Passed' }), ev({ id: 'b', kind: 'ob', status: 'Noshow' }), ev({ id: 'c', kind: 'r2', status: '' }), ev({ id: 'd', kind: 'event' })];
+    const ids = (k: string[], r: ('pass' | 'fail' | 'wait')[]) => filterCalendar(list, new Set(k), new Set(r)).map((e) => e.id).join('');
+    expect(list.map(resultGroup)).toEqual(['pass', 'fail', 'wait', null]);
+    expect([ids([], []), ids(['r1', 'ob'], []), ids([], ['wait']), ids(['ob'], ['pass'])]).toEqual(['abcd', 'ab', 'c', '']);
   });
   it('thêm lại số 0 đầu cho SĐT 9 chữ số', () => {
     expect([showPhone('987030035'), showPhone('0987030035'), showPhone('')]).toEqual(['0987030035', '0987030035', '']);
