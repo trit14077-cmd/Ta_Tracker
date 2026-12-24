@@ -41,6 +41,12 @@ export function autoContractDate(current: string | undefined, prevEnd: string, n
   return cur === '' || cur === prevEnd ? nextEnd : cur;
 }
 
+/** Mở hồ sơ đã lưu: #41 trống thì điền sẵn ngày hết thử việc, trừ hồ sơ Canceled/Noshow. */
+export function contractDateOnOpen(v: Record<string, string>, end: string): string {
+  const cur = v.contract_signed_date ?? '';
+  return cur.trim() || /^(Canceled|Noshow)$/.test(v.ob_status) ? cur : end;
+}
+
 /** OB Status mới khi TA chọn giá trị ở ô offer_status; null = giữ nguyên. */
 export function obStatusForOffer(offer: string, currentObStatus: unknown): string | null {
   const ob = String(currentObStatus ?? '').trim();

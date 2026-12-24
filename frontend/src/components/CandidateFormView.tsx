@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
-import { autoContractDate, autoProbationPeriod, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
+import { autoContractDate, contractDateOnOpen, autoProbationPeriod, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
 import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
 import { sortWdSteps, wdStepGroup, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
@@ -159,11 +159,20 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       }
       if (prefill) for (const [k, v] of Object.entries(prefill.values)) if (k in base && v) base[k] = v;
     }
+    // Hồ sơ đã lưu còn trống #41: điền sẵn ngày hết thử việc, ghi khi TA bấm Lưu.
+    if (cand && (user.role === 'admin' || canEditPic(user, cand.pic)) && !lockedFieldKeys(base).includes('contract_signed_date')) {
+      base.contract_signed_date = contractDateOnOpen(base, probationEndOf(base));
+    }
     return base;
   };
 
   const [values, setValues] = useState<Record<string, string>>(() =>
     buildInitialValues(editingCandidate)
+  );
+  /** #41 đang là ngày web tự điền, hồ sơ trên server còn trống. */
+  const contractPrefilled = Boolean(
+    editingCandidate && !String(editingCandidate.contract_signed_date ?? '').trim()
+    && values.contract_signed_date && values.contract_signed_date === probationEndOf(values)
   );
   const [rowVersion, setRowVersion] = useState<number>(editingCandidate?.row_version || 1);
   // Checklist WD: khi đã có bước, server tự tính 4 ô WD cũ; form giữ giá trị mới để lần lưu sau không ghi đè bằng số cũ.
@@ -1497,6 +1506,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                         </p>
                       )}
 
+                      {field.key === 'contract_signed_date' && contractPrefilled && (
+                        <p className="mt-1 text-xs text-slate-500">Tự điền ngày hết thử việc, bấm Lưu để ghi vào hồ sơ.</p>
+                      )}
                       {field.key === 'contract_signed_date' && !displayValue && !disabled && probationEndOf(values) && (
                         <button type="button" className="mt-1 self-start text-xs font-semibold text-blue-700 hover:underline"
                           onClick={() => updateField(field.key, probationEndOf(values))}>
@@ -1588,6 +1600,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               <span className="text-amber-700 font-medium">
                 Bạn đang có thay đổi chưa lưu trên biểu mẫu.
               </span>
+            ) : contractPrefilled ? (
+              <span>Ngày hết thử việc ở #41 vừa được tự điền, chưa lưu.</span>
             ) : (
               <span>Tất cả thay đổi đã đồng bộ.</span>
             )}
