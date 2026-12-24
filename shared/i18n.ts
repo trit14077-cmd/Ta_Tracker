@@ -57,12 +57,9 @@ const SECTION_EN: Record<number, [string, string]> = {
   3: ['3. Source', '3 Source'],
   4: ['4. Round 1', '4 Round 1'],
   5: ['5. Round 2', '5 Round 2'],
-  6: ['6. Onboard', '6 Onboard'],
-  7: ['7. Salary & allowances', '7 Salary & allowances'],
-  8: ['8. Probation & contract', '8 Probation & contract'],
-  9: ['9. Documents & procedures', '9 Documents'],
-  10: ['10. Employment status & attrition', '10 Employment & Attrition'],
-  11: ['11. Follow WD', '11 Follow WD'],
+  6: ['6. Onboard, salary & contract', '6 Onboard, salary & contract'],
+  7: ['7. Documents & employment status', '7 Documents & employment'],
+  8: ['8. Follow WD', '8 Follow WD'],
 };
 
 const EXACT: Record<string, string> = {
@@ -147,7 +144,7 @@ const EXACT: Record<string, string> = {
   'Đã từ chối': 'Declined',
   'Chờ phản hồi': 'Awaiting response',
   'Phản hồi thư mời': 'Offer response',
-  'Thiếu giấy tờ bắt buộc (mục 9)': 'Required documents are missing (section 9)',
+  'Thiếu giấy tờ bắt buộc (mục 7)': 'Required documents are missing (section 7)',
   'Nhấp đúp để xem toàn bộ thông tin': 'Double-click to see all information',
   'Mở biểu mẫu chỉnh sửa chi tiết': 'Open the detailed edit form',
   'Xem chi tiết hồ sơ (Chỉ xem)': 'View profile details (read only)',
@@ -187,7 +184,7 @@ const EXACT: Record<string, string> = {
   'Đã lưu trữ': 'Archived',
   // ---- form
   'Quay lại danh sách': 'Back to the list',
-  'Nhập mới hồ sơ ứng viên (76 trường / 11 mục)': 'New candidate profile (all fields / 11 sections)',
+  'Nhập mới hồ sơ ứng viên (76 trường / 8 mục)': 'New candidate profile (all fields / 8 sections)',
   'Điền đủ các trường đánh dấu (*) của mục hiện tại thì mới sang được mục tiếp theo. Mã ứng viên tự động.': 'Fill in all fields marked (*) in the current section to move to the next one. The candidate code is generated automatically.',
   'Lưu và nhập tiếp': 'Save and add another',
   'Chế độ chỉ xem:': 'Read-only mode:',
@@ -219,7 +216,7 @@ const EXACT: Record<string, string> = {
   'DD/MM/YYYY hoặc YYYY (VD: 15/08/1999 hoặc 1999)': 'DD/MM/YYYY or YYYY (e.g. 15/08/1999 or 1999)',
   'https://www.linkedin.com/in/... hoặc link Drive': 'https://www.linkedin.com/in/... or a Drive link',
   '9 chữ số (VD: 854498989)': '9 digits (e.g. 854498989)',
-  'Số nguyên VND (VD: 9500000)': 'Whole VND amount (e.g. 9500000)',
+  'VD: 9,500,000': 'e.g. 9,500,000',
   'Tự động tính toán': 'Calculated automatically',
   '· còn trường bắt buộc chưa điền': '· required fields are still empty',
   'Tất cả thay đổi đã đồng bộ.': 'All changes are synced.',

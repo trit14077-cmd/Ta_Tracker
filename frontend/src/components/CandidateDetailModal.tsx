@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { valueLabel } from '../../../shared/formRules.ts';
+import { missingEmpId, valueLabel, wdVisible } from '../../../shared/formRules.ts';
 import { X, Edit3, FileText, Download, Mail, ClipboardList } from 'lucide-react';
-import { FIELD_CATALOG, SECTIONS, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
+import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { StageBadge } from './StageBadge.tsx';
 import { dupText } from '../../../shared/dup.ts';
-import { formatVndDisplay } from '../../../shared/validation.ts';
+import { formatVndDisplay, parseDisplayDateToIso } from '../../../shared/validation.ts';
+import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { candidateService, type CandidateRecord } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { RehirePanel } from './RehirePanel.tsx';
@@ -77,6 +78,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
   const [showMail, setShowMail] = useState(false);
   const [showBrief, setShowBrief] = useState(false);
   const needDocs = requiredDocuments(String(candidate.position || ''), String(candidate.rank || ''));
+  const probEnd = probationEnd(parseDisplayDateToIso(String(candidate.ob_date ?? '')).iso, candidate.probation_period);
   const missingDocs = needDocs.filter((k) => !String(candidate[k] || ''));
   const shownDocs = visibleDocumentKeys(String(candidate.position || ''));
 
@@ -248,8 +250,8 @@ export const CandidateDetailModal: React.FC<Props> = ({
             canPropose={user.role === 'admin' || canEdit}
             isAdmin={user.role === 'admin'}
           />
-          {/* Workday ở đầu trang để thấy ngay đang vướng đâu. Chỉ có nghĩa sau khi ứng viên Joined; TA chủ hồ sơ sửa, Admin sửa khi cần gấp */}
-          {String(candidate.ob_status || '') === 'Joined' && (
+          {/* Workday ở đầu trang để thấy ngay đang vướng đâu. Hiện từ lúc R2 = Passed; TA chủ hồ sơ sửa, Admin sửa khi cần gấp */}
+          {wdVisible(candidate) && (
             <WdChecklistButton
               candidateId={Number(candidate.id)}
               title={String(candidate.full_name || '')}
@@ -257,46 +259,61 @@ export const CandidateDetailModal: React.FC<Props> = ({
               canEdit={canEdit && !archived && user.role !== 'admin'}
             />
           )}
-          {SECTIONS.map((section) => {
-            const fields = FIELD_CATALOG.filter(
-              (f) =>
-                f.sectionId === section.id &&
-                isFieldApplicable(f, candidate as unknown as Record<string, unknown>) &&
-                (f.type !== 'document' || shownDocs.includes(f.key))
-            );
-            return (
-              <section key={section.id}>
-                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 pb-1 border-b border-slate-200">
-                  {section.title}
-                </h3>
-                {section.id === 9 && missingDocs.length > 0 && (
-                  <p className="mb-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">
-                    Thiếu giấy tờ bắt buộc:{' '}
-                    {missingDocs.map((k) => FIELD_CATALOG.find((f) => f.key === k)?.label).join(', ')}
-                  </p>
-                )}
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
-                  {fields.map((f) => (
-                    <div key={f.key} className={f.multiline ? 'sm:col-span-2' : ''}>
-                      <dt className="text-xs text-slate-500">
-                        <span className="font-mono-tabular mr-1">#{f.index}</span>
-                        {f.label}
-                      </dt>
-                      <dd
-                        className={`text-xs font-medium break-words ${f.multiline ? 'whitespace-pre-wrap' : ''} ${
-                          candidate.dup && (f.key === 'full_name' || f.key === 'phone')
-                            ? 'text-red-700 font-bold'
-                            : 'text-slate-900'
-                        }`}
-                      >
-                        {show(f.key, f.type)}
-                      </dd>
+          {SECTIONS.map((section) => (
+            <section key={section.id}>
+              <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 pb-1 border-b border-slate-200">
+                {section.title}
+              </h3>
+              <div className="space-y-3">
+                {section.parts.map((part) => {
+                  const fields = FIELD_CATALOG.filter(
+                    (f) =>
+                      f.sectionId === part &&
+                      isFieldApplicable(f, candidate as unknown as Record<string, unknown>) &&
+                      (f.type !== 'document' || shownDocs.includes(f.key))
+                  ).sort(byFormOrder);
+                  return (
+                    <div key={part}>
+                      {section.parts.length > 1 && <h4 className="mb-1.5 text-xs font-semibold text-blue-900">{PART_TITLES[part]}</h4>}
+                      {part === 9 && missingDocs.length > 0 && (
+                        <p className="mb-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">
+                          Thiếu giấy tờ bắt buộc:{' '}
+                          {missingDocs.map((k) => FIELD_CATALOG.find((f) => f.key === k)?.label).join(', ')}
+                        </p>
+                      )}
+                      {part === 8 && missingEmpId(candidate) && (
+                        <p className="mb-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                          Đã Joined nhưng chưa có Emp_ID.
+                        </p>
+                      )}
+                      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
+                        {fields.map((f) => (
+                          <div key={f.key} className={f.multiline ? 'sm:col-span-2' : ''}>
+                            <dt className="text-xs text-slate-500">
+                              <span className="font-mono-tabular mr-1">#{f.index}</span>
+                              {f.label}
+                            </dt>
+                            <dd
+                              className={`text-xs font-medium break-words ${f.multiline ? 'whitespace-pre-wrap' : ''} ${
+                                candidate.dup && (f.key === 'full_name' || f.key === 'phone')
+                                  ? 'text-red-700 font-bold'
+                                  : 'text-slate-900'
+                              }`}
+                            >
+                              {show(f.key, f.type)}
+                              {f.key === 'probation_period' && probEnd && (
+                                <span className="ml-1 font-normal text-slate-500">(<span>Hết thử việc</span>: <span data-no-i18n>{probEnd}</span>)</span>
+                              )}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
                     </div>
-                  ))}
-                </dl>
-              </section>
-            );
-          })}
+                  );
+                })}
+              </div>
+            </section>
+          ))}
           {/* M6-1: phỏng vấn, checklist tuyển, công việc của hồ sơ (như hệ cũ) */}
           <CandidateOpsPanel candidate={candidate} user={user} canEdit={canEdit && !archived} />
           {/* M7-2: bản tiếng Anh của ô chữ tự do (như hệ cũ) */}

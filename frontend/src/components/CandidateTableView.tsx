@@ -1,7 +1,8 @@
 import { createPortal } from 'react-dom';
-import { valueLabel } from '../../../shared/formRules.ts';
+import { missingEmpId, valueLabel } from '../../../shared/formRules.ts';
 import { useHeroTitleSlot } from './PageHero.tsx';
 import { ColumnTools } from './ColumnTools.tsx';
+import { SORT_COLS } from '../services/adminCatalog.ts';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { PipelineKpiStrip, type DraggedCandidate } from './PipelineKpiStrip.tsx';
 import { BTN } from './ui.tsx';
@@ -13,11 +14,11 @@ import {
   MessageSquare,
   ChevronLeft,
   ChevronRight,
-  ArrowUpDown,
   Check,
   X,
   Columns,
   AlertTriangle,
+  Save,
   ShieldAlert,
   Hourglass,
   FilterX,
@@ -25,7 +26,7 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import { STUCK_STATE_LABEL, stuckBadge, type StuckState } from '../services/stuckService.ts';
-import { FIELD_CATALOG, VISIBLE_FIELDS, SECTIONS, type FieldDefinition } from '../../../shared/fieldCatalog.ts';
+import { FIELD_CATALOG, VISIBLE_FIELDS, SECTIONS, sectionOfPart, type FieldDefinition } from '../../../shared/fieldCatalog.ts';
 import { StageBadge } from './StageBadge.tsx';
 import { dupText } from '../../../shared/dup.ts';
 import { ColumnCustomizer } from './ColumnCustomizer.tsx';
@@ -59,6 +60,17 @@ import { REASON_GROUP_LABEL } from '../../../shared/reasonRules.ts';
 import { countActive } from '../services/savedFiltersLogic.ts';
 import { EmptyRow } from './EmptyState.tsx';
 
+const NO_WIDTHS: Record<string, number> = {};
+/** Các cột một view sẽ hiện (không tính nhóm cột đang thu gọn tạm). */
+const viewKeys = (v: ColumnPrefs): string[] => {
+  const free = VISIBLE_FIELDS.filter((f) => !f.pinned);
+  if (v.visible === null) return free.map((f) => f.key);
+  const want = new Set(v.visible);
+  const rank = new Map(v.order.map((k, i) => [k, i]));
+  return free.filter((f) => want.has(f.key)).sort((a, b) => (rank.get(a.key) ?? 9999) - (rank.get(b.key) ?? 9999) || a.index - b.index).map((f) => f.key);
+};
+const viewSignature = (keys: string[], widths: Record<string, number> = {}) => JSON.stringify([keys, Object.entries(widths).sort()]);
+
 interface CandidateTableViewProps {
   user: UserProfile;
   dropdowns: DropdownDataResponse;
@@ -68,6 +80,8 @@ interface CandidateTableViewProps {
   initialStuck?: '' | 'stuck' | 'treo';
   /** Task 22: nút "Nhập Excel" ở màn trống (chỉ admin) */
   onImportExcel?: () => void;
+  /** Nút của App đặt chung hàng công cụ (Ứng tuyển online, Bảng / Kanban). */
+  toolbarExtra?: React.ReactNode;
 }
 
 const STATUS_FIELD_KEYS = new Set([
@@ -77,8 +91,13 @@ const STATUS_FIELD_KEYS = new Set([
   'emp_status',
 ]);
 
-/** Cột hiển thị mặc định theo số thứ tự (index) trong danh mục trường; 1 = Mã ứng viên, 4 = Họ và tên đã được ghim. */
-const DEFAULT_COLUMN_INDEXES = new Set([4, 5, 6, 7, 8, 13, 15]);
+/** Ngày tạo: giờ Việt Nam dạng "23/12/2026 17:01"; giá trị không phải ISO thì giữ nguyên. */
+const fmtTimestamp = (v: string): string => {
+  const d = /^\d{4}-\d{2}-\d{2}[T ]/.test(v) ? new Date(v) : null;
+  if (!d || Number.isNaN(d.getTime())) return v;
+  const [day, time] = d.toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).split(' ');
+  return `${day.split('-').reverse().join('/')} ${time.slice(0, 5)}`;
+};
 const TENOR_BUCKETS =['<1D', '<3D', '<7D', '<15D', '<30D', '>30D'];
 
 export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
@@ -88,6 +107,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   onRefreshDropdowns,
   initialStuck = '',
   onImportExcel,
+  toolbarExtra,
 }) => {
   // Popups: the entry form (new / edit) and the read-only detail opened by double-clicking a row.
   const [formModal, setFormModal] = useState<{ candidate: CandidateRecord | null } | null>(null);
@@ -262,13 +282,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     return canEditPic(user, row.pic);
   };
 
-  const handleSort = (fieldKey: string) => {
-    if (sortBy === fieldKey) {
-      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortBy(fieldKey);
-      setSortDir('asc');
-    }
+  const handleSort = (fieldKey: string | null, dir: 'asc' | 'desc') => {
+    setSortBy(fieldKey ?? 'id'); // null = về mặc định: mới nhất trước
+    setSortDir(dir);
     setPage(1);
   };
 
@@ -387,8 +403,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   // Personal column layout (saved on the server per user). When set it replaces the view / group choice.
   const [colPrefs, setColPrefs] = useState<ColumnPrefs>(() => candidateService.peekColumnPrefs() || { visible: null, order: [] });
   const [showCols, setShowCols] = useState(false);
+  const [savedPrefs, setSavedPrefs] = useState<ColumnPrefs>(colPrefs); // view đang lưu trong tài khoản
   useEffect(() => {
-    Promise.resolve(candidateService.getColumnPrefs()).then(setColPrefs).catch(() => undefined);
+    candidateService.getColumnPrefs().then((v) => { setColPrefs(v); setSavedPrefs(v); }).catch(() => undefined);
   }, []);
   const customCols = colPrefs.visible !== null;
   const scrollableFields = useMemo(() => {
@@ -399,16 +416,39 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         (a, b) => (rank.get(a.key) ?? 9999) - (rank.get(b.key) ?? 9999) || a.index - b.index
       );
     }
-    // Mặc định: chỉ các cột số 4, 5, 6, 7, 8, 13, 15 của danh mục (cột 1 và 4 được ghim). TA tự thêm cột khác ở "Tùy chỉnh cột".
-    return VISIBLE_FIELDS.filter((f) => !f.pinned && DEFAULT_COLUMN_INDEXES.has(f.index) && !collapsedGroups[f.sectionId]);
+    // Mặc định: mở hết cột. Ai đã lưu view riêng thì giữ view đó; bớt cột bằng nút ẩn, "Nhóm cột" hoặc "Tùy chỉnh cột".
+    return VISIBLE_FIELDS.filter((f) => !f.pinned && !collapsedGroups[sectionOfPart(f.sectionId).id]);
   }, [collapsedGroups, colPrefs]);
 
-  // Ẩn nhanh từ tiêu đề cột: lưu chung với "Tùy chỉnh cột" (theo tài khoản), có nút hoàn tác.
+  // "Lưu view": cột đang hiện, thứ tự và độ rộng. Ẩn nhanh / kéo cột chỉ là thay đổi tạm cho đến khi bấm lưu.
+  const shownKeys = scrollableFields.map((f) => f.key);
+  const viewDirty = viewSignature(shownKeys, colPrefs.widths) !== viewSignature(viewKeys(savedPrefs), savedPrefs.widths);
+  const [viewState, setViewState] = useState<'' | 'saving' | 'saved'>('');
+  const saveView = async (next: ColumnPrefs) => {
+    const v = await candidateService.saveColumnPrefs(next);
+    setColPrefs(v);
+    setSavedPrefs(v);
+    setHiddenCol(null);
+    setViewState('saved');
+    window.setTimeout(() => setViewState((s) => (s === 'saved' ? '' : s)), 2500);
+  };
+  const handleSaveView = async () => {
+    setViewState('saving');
+    setErrorMsg('');
+    try {
+      await saveView({ visible: shownKeys, order: colPrefs.visible !== null ? colPrefs.order : shownKeys, widths: colPrefs.widths ?? {} });
+    } catch (err: unknown) {
+      setViewState('');
+      setErrorMsg(err instanceof Error ? err.message : 'Không lưu được view.');
+    }
+  };
+
+  // Ẩn nhanh từ tiêu đề cột, có nút hoàn tác.
   const [hiddenCol, setHiddenCol] = useState<{ label: string; before: ColumnPrefs } | null>(null);
   const hideColumn = (key: string) => {
     const shown = scrollableFields.map((f) => f.key).filter((k) => k !== key);
     setHiddenCol({ label: scrollableFields.find((f) => f.key === key)?.label ?? key, before: colPrefs });
-    setColPrefs(candidateService.setColumnPrefs({ visible: shown, order: colPrefs.visible !== null ? colPrefs.order : shown }));
+    setColPrefs({ ...colPrefs, visible: shown, order: colPrefs.visible !== null ? colPrefs.order : shown });
   };
 
   const [exporting, setExporting] = useState<boolean>(false);
@@ -424,7 +464,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     }
   };
 
-  // Ô tìm nằm chung hàng với nút "Ứng tuyển online"; không có chỗ trống đó thì nằm trong thanh công cụ.
+  // Ô tìm nằm trên thanh trên cùng; không có chỗ trống đó (điện thoại) thì nằm trong thanh công cụ.
   const heroTitleSlot = useHeroTitleSlot();
   const searchInHero = heroTitleSlot !== null;
   const quickSearch = (
@@ -478,11 +518,12 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         />
       )}
 
-      {/* Một hàng công cụ dính liền với bảng: bộ lọc + cột | ô tìm | xuất + thêm mới */}
+      {/* Một hàng công cụ dính liền với bảng: bộ lọc + cột | ứng tuyển online + kiểu xem + xuất + thêm mới */}
       <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm">
         <div className="p-2.5">
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-[1fr_minmax(0,28rem)_1fr] lg:items-center">
-            <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {!searchInHero && <div className="w-full min-w-0">{quickSearch}</div>}
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => { setShowFilters((prev) => !prev); setShowGroupBar(false); }}
@@ -506,11 +547,19 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 <Columns className="w-3.5 h-3.5" />
                 <span>Cột</span>
               </button>
+              <button
+                type="button"
+                onClick={handleSaveView}
+                disabled={!viewDirty || viewState === 'saving'}
+                title={viewDirty ? 'Lưu cột đang hiện, thứ tự và độ rộng vào tài khoản của bạn' : 'View hiện tại đã được lưu'}
+                className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${viewDirty ? 'bg-[#10205E] text-white hover:bg-[#1B2F7A]' : 'bg-[#F1F4FA] text-slate-500'}`}
+              >
+                {viewState === 'saved' && !viewDirty ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
+                <span>{viewState === 'saving' ? 'Đang lưu...' : viewState === 'saved' && !viewDirty ? 'Đã lưu view' : 'Lưu view'}</span>
+              </button>
             </div>
-            <div className="col-span-2 order-first lg:col-span-1 lg:order-none min-w-0">
-              {searchInHero ? null : quickSearch}
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-1.5">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+              {toolbarExtra}
               <button
                 type="button"
                 disabled={exporting}
@@ -909,15 +958,17 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
       {hiddenCol && (
         <div className="flex flex-wrap items-center gap-3 px-3 py-1.5 text-xs text-slate-600 border-t border-[#E6EAF1]">
-          <span>{`Đã ẩn cột ${hiddenCol.label}. Hiện lại ở "Tùy chỉnh cột".`}</span>
-          <button type="button" className="text-blue-700 hover:underline" onClick={() => { setColPrefs(candidateService.setColumnPrefs(hiddenCol.before)); setHiddenCol(null); }}>Hoàn tác</button>
+          <span>{`Đã ẩn cột ${hiddenCol.label}. Bấm "Lưu view" để giữ cho lần sau.`}</span>
+          <button type="button" className="text-blue-700 hover:underline" onClick={() => { setColPrefs(hiddenCol.before); setHiddenCol(null); }}>Hoàn tác</button>
           <button type="button" className="text-slate-500 hover:underline" onClick={() => setHiddenCol(null)}>Đóng</button>
         </div>
       )}
       {/* High-Density 61-Column Data Grid with Pinned Code & Name */}
       <div className="border-t border-[#E6EAF1] rounded-b-xl overflow-hidden">
         <div className="overflow-auto relative max-h-[max(360px,calc(100dvh-140px))]">
-<ColumnTools id="candidates" locked={['#0', ...pinnedFields.map((f) => f.key)]} onHide={hideColumn}>
+<ColumnTools id="candidates" locked={['#0', ...pinnedFields.map((f) => f.key)]} onHide={hideColumn}
+  sort={{ by: sortBy, dir: sortDir, columns: SORT_COLS, onSort: handleSort }}
+  widths={colPrefs.widths ?? NO_WIDTHS} onWidths={(widths) => setColPrefs((v) => ({ ...v, widths }))}>
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
@@ -931,8 +982,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                     <th
                       key={pf.key}
                       data-col={pf.key}
-                      onClick={() => handleSort(pf.key)}
-                      className={`sticky top-0 z-20 md:z-30 md:left-[84px] bg-slate-100 py-2.5 px-2 border-r border-slate-200 w-[180px] min-w-[180px] cursor-pointer hover:bg-slate-200/70 select-none`}
+                      className={`sticky top-0 z-20 md:z-30 md:left-[84px] bg-slate-100 py-2.5 px-2 border-r border-slate-200 w-[180px] min-w-[180px]`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="truncate">
@@ -941,7 +991,6 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                           </span>
                           {pf.label}
                         </span>
-                        <ArrowUpDown className="w-3 h-3 text-slate-500 shrink-0" />
                       </div>
                     </th>
                   );
@@ -952,8 +1001,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   <th
                     key={field.key}
                     data-col={field.key}
-                    onClick={() => handleSort(field.key)}
-                    className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 select-none whitespace-nowrap"
+                    className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2 border-r border-slate-200 whitespace-nowrap"
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span>
@@ -962,7 +1010,6 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         </span>
                         {field.label}
                       </span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-500 shrink-0" />
                     </div>
                   </th>
                 ))}
@@ -1014,7 +1061,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   const renderCell = (field: FieldDefinition, isPinnedIdx?: number) => {
                     const isEditingThis =
                       editingCell?.rowId === row.id && editingCell?.fieldKey === field.key;
-                    const rawVal = String(row[field.key] ?? '');
+                    const rawVal = field.type === 'readonly_timestamp' ? fmtTimestamp(String(row[field.key] ?? '')) : String(row[field.key] ?? '');
                     const _isReadonly =
                       field.type === 'readonly_timestamp' ||
                       field.type === 'readonly_computed' ||
@@ -1142,11 +1189,16 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                           requiredDocuments(String(row.position || ''), String(row.rank || '')).some((k) => !String(row[k] || '')) && (
                             <span
                               className="ml-2 px-1.5 py-0.5 text-xs font-bold text-red-700 bg-red-100 rounded"
-                              title="Thiếu giấy tờ bắt buộc (mục 9)"
+                              title="Thiếu giấy tờ bắt buộc (mục 7)"
                             >
                               Thiếu giấy tờ
                             </span>
                           )}
+                        {field.key === 'full_name' && missingEmpId(row as unknown as Record<string, unknown>) && (
+                          <span className="ml-2 px-1.5 py-0.5 text-xs font-bold text-amber-800 bg-amber-100 rounded" title="Đã Joined nhưng chưa có Emp_ID.">
+                            Thiếu Emp_ID
+                          </span>
+                        )}
                         {field.key === 'full_name' && (
                           <div className="mt-0.5 flex flex-wrap items-center gap-1">
                             <StageBadge candidate={row as unknown as Record<string, unknown>} />
@@ -1310,8 +1362,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         <ColumnCustomizer
           fields={VISIBLE_FIELDS.filter((f) => !f.pinned)}
           current={scrollableFields.map((f) => f.key)}
-          onSave={async (visible, order) => setColPrefs(candidateService.setColumnPrefs({ visible, order }))}
-          onReset={async () => setColPrefs(candidateService.setColumnPrefs({ visible: null, order: [] }))}
+          onSave={(visible, order) => saveView({ visible, order, widths: colPrefs.widths ?? {} })}
+          onReset={() => saveView({ visible: null, order: [], widths: {} })}
           onClose={() => setShowCols(false)}
         />
       )}

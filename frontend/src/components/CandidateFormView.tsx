@@ -14,16 +14,17 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { FIELD_CATALOG, SECTIONS, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
+import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
-import { obStatusForOffer, openedByR2Pass, valueLabel } from '../../../shared/formRules.ts';
+import { autoProbationPeriod, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
+import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
 import { sortWdSteps, wdStepGroup, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { requiredDocuments, visibleDocumentKeys, docFolderName, docFileName } from '../../../shared/documentRules.ts';
 import { copyText, summaryPrompt } from '../../../shared/aiPrompts.ts';
 import { FAIL_LABEL, failedStage, lockedFieldKeys } from '../../../shared/pipelineRules.ts';
 
-/** Section that holds each round; every section after it is locked once that round failed. */
+/** Phần (sectionId của trường) chứa mỗi vòng; rớt vòng nào thì mọi phần sau đó bị khóa. */
 const FAIL_SECTION = { r1: 4, r2: 5, ob: 6 } as const;
 
 // Position and Site come first; the fields below them are filled automatically (Hiring Operation).
@@ -47,6 +48,7 @@ import {
 import { canEditPic, type UserProfile } from '../services/authService.ts';
 import { SearchableSelect } from './SearchableSelect.tsx';
 import { DatePickButton } from './DatePickButton.tsx';
+import { MoneyField } from './MoneyField.tsx';
 import { ConflictResolutionModal } from './ConflictResolutionModal.tsx';
 import { ProposeDropdownModal } from './ProposeDropdownModal.tsx';
 import { HrInfoBanner } from './HrInfoBanner.tsx';
@@ -321,6 +323,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         const ob = obStatusForOffer(rawVal, next.ob_status);
         if (ob !== null) next.ob_status = ob;
       }
+      // Có OBD thì điền Probation Period theo Rank (TA sửa tay được).
+      if (['ob_date', 'ob_status', 'offer_status', 'site', 'position', 'rank'].includes(key)) next.probation_period = autoProbationPeriod(prev, next);
       for (const round of Object.keys(REASON_FIELD) as ReasonRound[]) {
         const { status, sub } = REASON_FIELD[round];
         if (key !== status && next[status] === prev[status]) continue;
@@ -504,9 +508,11 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     if (err) setFieldErrors((prev) => ({ ...prev, [key]: err }));
   };
 
-  const stepErrorKeys = (sectionId: number): string[] =>
-    FIELD_CATALOG.filter((f) => f.sectionId === sectionId && liveValidation.errors[f.key]).map((f) => f.key);
-  const stepComplete = (sectionId: number): boolean => stepErrorKeys(sectionId).length === 0;
+  // Mục (step, 1–8) gồm một hoặc nhiều phần (sectionId của trường, 1–11); luật mở / khóa tính theo phần.
+  const partsOf = (stepId: number): number[] => SECTIONS.find((s) => s.id === stepId)?.parts || [];
+  const stepErrorKeys = (stepId: number): string[] =>
+    FIELD_CATALOG.filter((f) => partsOf(stepId).includes(f.sectionId) && liveValidation.errors[f.key]).map((f) => f.key);
+  const stepComplete = (stepId: number): boolean => stepErrorKeys(stepId).length === 0;
 
   const reachableStep = useMemo(() => {
     for (const sec of SECTIONS) {
@@ -515,7 +521,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     return SECTIONS[SECTIONS.length - 1].id;
   }, [liveValidation]);
 
-  const stageMaxSection = useMemo(() => {
+  const stageMaxPart = useMemo(() => {
     const g = (k: string) => String(values[k] ?? '').trim();
     let m = 4;
     if (g('r1_status') === 'Passed' || g('r2_status') || g('r2_date')) m = 5;
@@ -524,16 +530,19 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     if (g('ob_status') === 'Joined') m = 11;
     return m;
   }, [values]);
-  const sectionHasData = (id: number) =>
-    FIELD_CATALOG.some((f) => f.sectionId === id && f.type !== 'readonly_computed' && f.type !== 'readonly_timestamp' && String(values[f.key] ?? '').trim() !== '');
-  const notReached = (id: number) => id > stageMaxSection && !openedByR2Pass(id, values.r2_status) && !sectionHasData(id);
+  const partHasData = (part: number) =>
+    FIELD_CATALOG.some((f) => f.sectionId === part && f.type !== 'readonly_computed' && f.type !== 'readonly_timestamp' && String(values[f.key] ?? '').trim() !== '');
+  const partNotReached = (part: number) => part > stageMaxPart && !openedByR2Pass(part, values.r2_status) && !partHasData(part);
+  const notReached = (stepId: number) => partsOf(stepId).every(partNotReached);
   const NEXT_ROUND_HINT: Record<number, string> = {
     5: 'Chọn R1 = Passed (hoặc nhập lịch R2) để mở Vòng 2.',
     6: 'Chọn R2 = Passed (hoặc nhập ngày Onboard) để mở Onboard.',
-    7: 'Chọn trạng thái Onboard để mở các mục lương, hợp đồng, giấy tờ.',
-    11: 'Follow WD mở khi Onboard = Joined.',
+    7: 'Chọn R2 = Passed (hoặc trạng thái Onboard) để mở lương, hợp đồng, giấy tờ.',
+    10: 'Chọn trạng thái Onboard để mở phần này.',
+    11: 'Follow WD mở khi R2 = Passed.',
   };
-  const hintFor = (id: number) => NEXT_ROUND_HINT[id] || NEXT_ROUND_HINT[id <= 10 && id >= 7 ? 7 : 11];
+  const partHint = (part: number) => NEXT_ROUND_HINT[part] || NEXT_ROUND_HINT[7];
+  const hintFor = (stepId: number) => partHint(partsOf(stepId)[0]);
 
   const goToStep = (target: number) => {
     if (target > reachableStep || notReached(target)) return;
@@ -555,9 +564,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       });
       return;
     }
-    let next = Math.min(SECTIONS.length, step + 1);
-    // R2 đạt: mục 10 còn khóa nhưng mục 11 đã mở, nút Tiếp theo nhảy qua mục 10.
-    if (next === 10 && notReached(10) && !notReached(11)) next = 11;
+    const next = Math.min(SECTIONS.length, step + 1);
     if (next !== step && notReached(next)) {
       setBannerMessage({ type: 'error', text: `Ứng viên chưa tới bước tiếp theo. ${hintFor(next)}` });
       return;
@@ -619,7 +626,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       setFieldErrors(clientValidation.errors);
       const errorKeys = Object.keys(clientValidation.errors);
       const firstBad = Math.min(
-        ...errorKeys.map((k) => FIELD_CATALOG.find((f) => f.key === k)?.sectionId || 1)
+        ...errorKeys.map((k) => sectionOfPart(FIELD_CATALOG.find((f) => f.key === k)?.sectionId || 1).id)
       );
       setStep(firstBad);
       setBannerMessage({
@@ -770,7 +777,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
             <h2 data-tour="form-title" className="text-base font-bold text-slate-900">
               {isEditMode
                 ? `Chỉnh sửa hồ sơ: ${editingCandidate?.candidate_code} — ${editingCandidate?.full_name}`
-                : 'Nhập mới hồ sơ ứng viên (76 trường / 11 mục)'}
+                : 'Nhập mới hồ sơ ứng viên (76 trường / 8 mục)'}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {isEditMode ? (
@@ -839,14 +846,21 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         </div>
       )}
 
-      {/* Workday ở đầu form (hồ sơ đã Joined) để thấy ngay đang vướng đâu; hồ sơ chưa Joined vẫn mở ở mục 11 */}
-      {isEditMode && editingCandidate && String(editingCandidate.ob_status || '') === 'Joined' && (
+      {/* Workday ở đầu form từ lúc R2 = Passed để lấy thông tin sớm và thấy ngay đang vướng đâu */}
+      {isEditMode && editingCandidate && wdVisible(editingCandidate) && (
         <WdChecklistButton
           candidateId={Number(editingCandidate.id)}
           title={String(editingCandidate.full_name || '')}
           canEdit={canEdit}
           onSummary={onWdSummary}
         />
+      )}
+
+      {missingEmpId(values) && (
+        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <p className="font-semibold">Ứng viên đã Joined nhưng chưa có Emp_ID. Điền ở mục 6, phần Thử việc & hợp đồng.</p>
+        </div>
       )}
 
       {!isEditMode && prefill && (
@@ -980,7 +994,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       {/* Step tabs */}
       <div data-tour="form-stepper" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-2 flex flex-wrap gap-1.5">
         {SECTIONS.map((section) => {
-          const failLocked = failedAt !== null && section.id > FAIL_SECTION[failedAt];
+          const failLocked = failedAt !== null && section.parts.every((p) => p > FAIL_SECTION[failedAt]);
           const notYet = !failLocked && notReached(section.id);
           const locked = section.id > reachableStep || notYet;
           const done = section.id < reachableStep && !failLocked && !notYet;
@@ -1016,13 +1030,15 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       <div className="space-y-4">
         {SECTIONS.filter((sec) => sec.id === step).map((section) => {
           const shownDocs = visibleDocumentKeys(values.position);
+          const openParts = section.parts.filter((p) => !partNotReached(p));
           const sectionFields = FIELD_CATALOG.filter(
-            (f) => f.sectionId === section.id && isFieldApplicable(f, values) && (f.type !== 'document' || shownDocs.includes(f.key))
+            (f) => openParts.includes(f.sectionId) && isFieldApplicable(f, values) && (f.type !== 'document' || shownDocs.includes(f.key))
           ).sort(
             (a, b) =>
               (a.type === 'document' ? 1 : 0) - (b.type === 'document' ? 1 : 0) ||
               (FIRST_KEYS.includes(a.key) ? FIRST_KEYS.indexOf(a.key) : 99) -
-                (FIRST_KEYS.includes(b.key) ? FIRST_KEYS.indexOf(b.key) : 99)
+                (FIRST_KEYS.includes(b.key) ? FIRST_KEYS.indexOf(b.key) : 99) ||
+              byFormOrder(a, b)
           );
           const requiredDocKeys = requiredDocuments(values.position, values.rank);
           const sectionErrorCount = sectionFields.filter((f) => Boolean(fieldErrors[f.key])).length;
@@ -1048,8 +1064,19 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 )}
               </div>
 
+              {section.parts.map((part) => {
+                const partFields = sectionFields.filter((f) => f.sectionId === part);
+                return (
+              <div key={part} className="border-t border-blue-100 first:border-t-0">
+              {section.parts.length > 1 && (
+                <h4 className="px-5 pt-4 text-sm font-bold text-[#10205E]">{PART_TITLES[part]}</h4>
+              )}
+              {!openParts.includes(part) && (
+                <p className="px-5 pt-1 pb-4 text-xs text-slate-500 flex items-center gap-1"><Lock className="w-3 h-3 shrink-0" /> <span>{partHint(part)}</span></p>
+              )}
+              {partFields.length > 0 && (
               <div className="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
-                {sectionFields.map((field, fieldIdx) => {
+                {partFields.map((field, fieldIdx) => {
                   const isReadonly =
                     field.type === 'readonly_timestamp' || field.type === 'readonly_computed';
                   const isPicLockedForPicUser =
@@ -1075,7 +1102,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                     displayValue = computedPreview.tenor;
                   }
 
-                  const firstDoc = field.type === 'document' && (fieldIdx === 0 || sectionFields[fieldIdx - 1].type !== 'document');
+                  const firstDoc = field.type === 'document' && (fieldIdx === 0 || partFields[fieldIdx - 1].type !== 'document');
                   return (
                     <React.Fragment key={field.key}>
                     {firstDoc && (
@@ -1362,6 +1389,19 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
                           }`}
                         />
+                      ) : field.type === 'money' ? (
+                        <MoneyField
+                          value={String(displayValue ?? '')}
+                          disabled={disabled}
+                          onChange={(v) => updateField(field.key, v)}
+                          className={`w-full px-3 py-2 text-sm rounded-md border transition-colors font-mono-tabular ${
+                            disabled
+                              ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
+                              : errText
+                              ? 'bg-white border-red-500 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-200'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
+                          }`}
+                        />
                       ) : (
                         <div className="relative">
                         <input
@@ -1390,8 +1430,6 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               ? 'DD/MM/YYYY (VD: 15/11/2026)'
                               : field.type === 'phone'
                               ? '9 chữ số (VD: 854498989)'
-                              : field.type === 'money'
-                              ? 'Số nguyên VND (VD: 9500000)'
                               : field.type === 'percentage'
                               ? '0 - 100 (VD: 85)'
                               : isReadonly
@@ -1401,7 +1439,6 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           className={`w-full px-3 py-2 text-sm rounded-md border transition-colors ${
                             field.type === 'phone' ||
                             field.type === 'date' ||
-                            field.type === 'money' ||
                             field.type === 'percentage' ||
                             field.key === 'candidate_code' ||
                             field.key === 'birth' ||
@@ -1445,6 +1482,19 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                         </div>
                       )}
 
+                      {field.key === 'emp_id' && missingEmpId(values) && (
+                        <p className="mt-1 text-xs text-amber-700 flex items-start gap-1">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                          <span>Đã Joined nhưng chưa có Emp_ID.</span>
+                        </p>
+                      )}
+
+                      {field.key === 'probation_period' && probationEnd(parseDisplayDateToIso(values.ob_date).iso, values.probation_period) && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          <span>Hết thử việc</span>: <strong data-no-i18n>{probationEnd(parseDisplayDateToIso(values.ob_date).iso, values.probation_period)}</strong>
+                        </p>
+                      )}
+
                       {!errText && noticeText && (
                         <p className="mt-1 text-xs text-blue-700 flex items-start gap-1">
                           <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
@@ -1459,8 +1509,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   );
                 })}
               </div>
+              )}
 
-              {section.id === 11 && !(isEditMode && editingCandidate && String(editingCandidate.ob_status || '') === 'Joined') && (
+              {part === 11 && !(isEditMode && editingCandidate && wdVisible(editingCandidate)) && (
                 <div className="px-5 pb-5">
                   {isEditMode && editingCandidate ? (
                     <WdChecklistButton
@@ -1477,7 +1528,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 </div>
               )}
 
-              {section.id === 7 && candidateService.supportsAttachments() && (
+              {part === 7 && openParts.includes(7) && candidateService.supportsAttachments() && (
                 <div className="px-5 pb-5">
                   {isEditMode && editingCandidate ? (
                     <AttachmentsPanel candidateId={Number(editingCandidate.id)} canEdit={canEdit && !lockedSet.has('basic_salary')} />
@@ -1488,6 +1539,10 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   )}
                 </div>
               )}
+
+              </div>
+                );
+              })}
 
               <div className="px-5 py-3 border-t border-blue-100 bg-slate-50 flex items-center justify-between">
                 <button

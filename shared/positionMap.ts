@@ -241,7 +241,7 @@ export const OPERATION_EXTRA_POSITIONS: string[] = [
   "Giám Sát Phân tích Hiệu suất Kho vận"
 ];
 
-const norm = (s: string) => (s || '').normalize('NFC').replace(/s+/g, ' ').trim().toLowerCase();
+const norm = (s: string) => (s || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
 const normSite = (s: string) => norm(renameSite(s || ''));
 const key = (site: string, position: string) => normSite(site) + '||' + norm(position);
 

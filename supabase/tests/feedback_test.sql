@@ -1,5 +1,5 @@
 -- 0074: Help / Góp ý – feedback_submit (kiểm dữ liệu, giới hạn 20/ngày), feedback_list_mine (chỉ của mình),
--- feedback_list_all + feedback_update (chỉ admin), bảng không đọc / ghi trực tiếp.
+-- feedback_list_all + feedback_update (chỉ admin), bảng không đọc / ghi trực tiếp. 0106: feedback_delete (chỉ admin, xóa mềm).
 -- Chạy:  psql -v ON_ERROR_STOP=1 -f supabase/tests/feedback_test.sql   (1 giao dịch, ROLLBACK ở cuối)
 begin;
 do $$
@@ -105,6 +105,26 @@ begin
   assert (select e->>'status' from jsonb_array_elements(js) e where (e->>'id')::bigint = f1) = 'in_progress', 'TA thấy trạng thái mới'; c := c + 1;
   assert (select e->>'admin_note' from jsonb_array_elements(js) e where (e->>'id')::bigint = f1) = 'Đang xem', 'TA thấy ghi chú, đã cắt khoảng trắng'; c := c + 1;
   assert (select e->>'title' from jsonb_array_elements(js) e where (e->>'id')::bigint = f1) = 'Lỗi không lưu được', 'tiêu đề đã cắt khoảng trắng'; c := c + 1;
+
+  -- 0106: TA không xóa được (kể cả phản hồi của mình); admin xóa thì mất khỏi danh sách nhưng bản ghi còn
+  ok := false;
+  begin perform public.feedback_delete(f1); exception when insufficient_privilege then ok := true; end;
+  assert ok, 'TA không xóa được phản hồi'; c := c + 1;
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  perform public.feedback_delete(f1);
+  js := public.feedback_list_all();
+  assert (js->>'total')::int = 20 and jsonb_array_length(js->'items') = 20, 'admin không còn thấy phản hồi đã xóa'; c := c + 1;
+  ok := false;
+  begin perform public.feedback_delete(f1); exception when sqlstate 'PT404' then ok := true; end;
+  assert ok, 'xóa lần hai báo không tìm thấy'; c := c + 1;
+  ok := false;
+  begin perform public.feedback_update(f1, 'done', ''); exception when sqlstate 'PT404' then ok := true; end;
+  assert ok, 'không sửa được phản hồi đã xóa'; c := c + 1;
+  perform set_config('request.jwt.claim.sub', t1::text, true);
+  assert jsonb_array_length(public.feedback_list_mine()) = 19, 'người gửi không còn thấy phản hồi đã xóa'; c := c + 1;
+  execute 'reset role';
+  assert (select deleted_by = a and title = 'Lỗi không lưu được' from public.feedback_reports where id = f1), 'bản ghi vẫn còn, có người xóa'; c := c + 1;
+  execute 'set local role authenticated';
 
   -- người chưa đăng nhập: bị chặn
   perform set_config('request.jwt.claim.sub', '', true);

@@ -5,6 +5,7 @@ import { type CandidateRecord, type DropdownDataResponse } from '../services/can
 import type { UserProfile } from '../services/authService.ts';
 import { applicationsService as dataService, type ApplicationItem } from '../services/applicationsService.ts';
 import { CandidateFormView } from './CandidateFormView.tsx';
+import { applicationPrefill } from '../../../shared/applicationPrefill.ts';
 
 import { BTN } from './ui.tsx';
 // Chép nguyên từ OLD/src/components/ApplicationsInbox.tsx (M7-3). Dữ liệu qua applicationsService (RPC 0024, Edge files).
@@ -134,24 +135,12 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
   // ---------- create the profile from an application
   const [creating, setCreating] = useState<ApplicationItem | null>(null);
   const [createMsg, setCreateMsg] = useState('');
-  const prefillOf = (a: ApplicationItem) => {
-    const values: Record<string, string> = { full_name: a.full_name, phone: a.phone, email: a.email, experience_summary: a.note };
-    if (a.pic) values.pic = a.pic;
-    else if (user.pic_code) values.pic = user.pic_code;
-    // "Khu vực mong muốn" fills Location (and its Region) when it is exactly one of the locations of the list.
-    const area = a.area.trim().toLowerCase();
-    if (area) {
-      for (const [region, locs] of Object.entries(dropdowns.regionToLocations || {})) {
-        const hit = locs.find((l) => l.toLowerCase() === area);
-        if (hit) {
-          values.region = region;
-          values.location = hit;
-          break;
-        }
-      }
-    }
-    return values;
-  };
+  const prefillOf = (a: ApplicationItem) => applicationPrefill(a, {
+    positions: (dropdowns.lists.position || []).filter((o) => o.active).map((o) => o.value),
+    regionToLocations: dropdowns.regionToLocations || {},
+    locationToSites: dropdowns.locationToSites || {},
+    userPic: user.pic_code,
+  });
   const afterSaved = async (cand: CandidateRecord) => {
     const a = creating;
     setCreating(null);
@@ -368,7 +357,8 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                 note: (
                   <>
                     Tạo hồ sơ từ form ứng tuyển online của <strong>{creating.full_name}</strong>
-                    {creating.area ? <> (khu vực mong muốn: <strong>{creating.area}</strong>)</> : null}. Họ tên, SĐT, email và phần giới thiệu đã điền sẵn; hãy chọn vị trí, kho và nguồn.
+                    {creating.position ? <> (vị trí ứng tuyển: <strong data-no-i18n>{creating.position}</strong>)</> : null}
+                    {creating.area ? <> (khu vực mong muốn: <strong>{creating.area}</strong>)</> : null}. Thông tin ứng viên gửi đã điền sẵn; hãy kiểm tra lại, rồi chọn kho và nguồn.
                     {creating.cv_name ? ' CV ứng viên gửi sẽ tự gắn vào hồ sơ sau khi lưu.' : ''}
                   </>
                 ),

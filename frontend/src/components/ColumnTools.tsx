@@ -1,15 +1,17 @@
 // Bọc quanh một bảng có sẵn để: kéo mép phải tiêu đề chỉnh độ rộng cột, bấm nút trên tiêu đề (hoặc chuột phải) để ẩn cột.
+// Có prop sort thì thay nút ẩn bằng nút ▾ sổ menu: sắp xếp, ẩn cột.
 // Vạch kéo luôn hiện; nút ẩn luôn hiện, riêng bảng table-fixed (cột rất hẹp) chỉ hiện khi rê chuột.
 // Không đổi code trong bảng: chỉ thêm CSS theo thứ tự cột. Lưu theo trình duyệt. Tiêu đề phải là MỘT dòng, không gộp ô.
 // Cột nhận diện bằng thuộc tính data-col của <th>, không có thì theo thứ tự.
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { EyeOff } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, EyeOff, X } from 'lucide-react';
 
 interface Layout { widths: Record<string, number>; hidden: { key: string; label: string }[] }
 const EMPTY: Layout = { widths: {}, hidden: [] };
 const MIN_W = 48;
 const EDGE = 10;
+const MENU_W = 200;
 
 function read(key: string): Layout {
   try {
@@ -25,19 +27,44 @@ interface Props {
   children: React.ReactNode;
   /** Có thì việc ẩn do màn hình tự lo (vd. bảng Ứng viên lưu cột theo tài khoản). */
   onHide?: (key: string) => void;
+  /** Có thì độ rộng do màn hình giữ (vd. bảng Ứng viên lưu theo view); onWidths gọi khi thả chuột. */
+  widths?: Record<string, number>;
+  onWidths?: (widths: Record<string, number>) => void;
   /** Cột không cho ẩn. */
   locked?: string[];
+  /** Có thì tiêu đề dùng menu ▾. columns: các cột sắp xếp được; onSort(null) là bỏ sắp xếp. */
+  sort?: { by: string; dir: 'asc' | 'desc'; columns: string[]; onSort: (key: string | null, dir: 'asc' | 'desc') => void };
 }
 
-export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = [] }) => {
+export const ColumnTools: React.FC<Props> = ({ id, children, onHide, widths: outer, onWidths, locked = [], sort }) => {
   const storeKey = `ta_cols_${id}`;
   const scope = useId().replace(/[^a-zA-Z0-9]/g, '');
   const root = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState<Layout>(() => read(storeKey));
+  const [stored, setLayout] = useState<Layout>(() => read(storeKey));
+  const [live, setLive] = useState<Record<string, number> | null>(null); // đang kéo
+  const layout: Layout = { hidden: stored.hidden, widths: live ?? outer ?? stored.widths };
   const [ths, setThs] = useState<{ th: HTMLTableCellElement; key: string; hideable: boolean; always: boolean }[]>([]);
   const keys = ths.map((h) => h.key);
   const [hover, setHover] = useState<{ key: string; label: string; top: number; left: number } | null>(null);
   const dragged = useRef(false);
+  const [menu, setMenu] = useState<{ key: string; label: string; hideable: boolean; top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    const onDownOutside = (e: PointerEvent) => { if (!(e.target as Element | null)?.closest?.('[data-col-menu]')) close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('pointerdown', onDownOutside, true);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('pointerdown', onDownOutside, true);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [menu]);
 
   const heads = useCallback(() => [...(root.current?.querySelectorAll<HTMLTableCellElement>('table > thead > tr:first-child > th') ?? [])], []);
   const keyOf = (th: HTMLTableCellElement, i: number) => th.dataset.col || `#${i}`;
@@ -49,6 +76,9 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
     return () => window.removeEventListener('scroll', off, true);
   }, [hover]);
 
+  const saveWidths = (widths: Record<string, number>) => {
+    if (onWidths) onWidths(widths); else save({ ...layout, widths });
+  };
   const save = (next: Layout) => {
     setLayout(next);
     try { localStorage.setItem(storeKey, JSON.stringify(next)); } catch { /* trình duyệt chặn lưu trữ: chỉ không nhớ */ }
@@ -75,7 +105,16 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
     setThs(next);
   });
 
+  const canSort = (key: string) => !!sort?.columns.includes(key);
+  const openMenu = (btn: HTMLElement, key: string, label: string, hideable: boolean) => {
+    if (menu?.key === key) { setMenu(null); return; }
+    const r = btn.getBoundingClientRect();
+    setMenu({ key, label, hideable, top: r.bottom + 4, left: Math.max(8, Math.min(r.right - MENU_W, window.innerWidth - MENU_W - 8)) });
+  };
+  const pickSort = (key: string | null, dir: 'asc' | 'desc') => { setMenu(null); sort?.onSort(key, dir); };
+
   const hide = (key: string, label: string) => {
+    setMenu(null);
     setHover(null);
     if (onHide) { onHide(key); return; }
     save({ ...layout, hidden: [...layout.hidden.filter((h) => h.key !== key), { key, label }] });
@@ -104,16 +143,17 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
     const x0 = e.clientX;
     const w0 = hit.th.getBoundingClientRect().width;
     dragged.current = true;
-    let next = layout;
+    let next = layout.widths;
     const move = (ev: PointerEvent) => {
-      next = { ...layout, widths: { ...layout.widths, [hit.key]: Math.max(MIN_W, Math.round(w0 + ev.clientX - x0)) } };
-      setLayout(next);
+      next = { ...layout.widths, [hit.key]: Math.max(MIN_W, Math.round(w0 + ev.clientX - x0)) };
+      setLive(next);
     };
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
-      save(next);
+      setLive(null);
+      if (next !== layout.widths) saveWidths(next);
       // Sự kiện click bắn ngay sau pointerup: bỏ qua để không thành bấm sắp xếp.
       window.setTimeout(() => { dragged.current = false; }, 0);
     };
@@ -127,7 +167,7 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
   const t = `[data-ct="${scope}"] table`;
   const css = ths.map(({ key: k, hideable, always }, i) => {
     const n = `:nth-child(${i + 1})`;
-    const pad = hideable && always ? `${t} > thead > tr:first-child > ${n}{padding-right:34px}` : '';
+    const pad = (hideable || canSort(k)) && always ? `${t} > thead > tr:first-child > ${n}{padding-right:34px}` : '';
     if (hiddenHere.some((h) => h.key === k)) return `${t} > * > tr > ${n}:not([colspan]),${t} > colgroup > col${n}{display:none}`;
     const w = layout.widths[k];
     if (!w) return pad;
@@ -137,6 +177,7 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
   }).join('') + (sized ? `${t}:not(.table-fixed){width:max-content!important;min-width:0!important}` : '');
 
   const link = 'text-blue-700 hover:underline';
+  const item = 'w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-slate-100';
   return (
     <div ref={root} data-ct={scope} onPointerMove={onMove} onPointerDown={onDown} onPointerLeave={() => setHover(null)}
       onClickCapture={(e) => { if (dragged.current) { e.preventDefault(); e.stopPropagation(); } }}
@@ -152,13 +193,23 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
             <button key={h.key} type="button" className={link} onClick={() => save({ ...layout, hidden: layout.hidden.filter((x) => x.key !== h.key) })}>{h.label}</button>
           ))}
           {hiddenHere.length > 1 && <button type="button" className={link} onClick={() => save({ ...layout, hidden: [] })}>Hiện tất cả</button>}
-          {sized && <button type="button" className={`${link} ml-auto`} onClick={() => save({ ...layout, widths: {} })}>Độ rộng mặc định</button>}
+          {sized && <button type="button" className={`${link} ml-auto`} onClick={() => saveWidths({})}>Độ rộng mặc định</button>}
         </div>
       )}
       {children}
       {ths.map(({ th, key, hideable, always }) => createPortal(
         <>
-          {hideable && always && (
+          {sort && always && (hideable || canSort(key)) && (
+            <button type="button" data-col-menu title="Tùy chọn cột" aria-label="Tùy chọn cột"
+              aria-haspopup="menu" aria-expanded={menu?.key === key}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => openMenu(e.currentTarget, key, labelOf(th), hideable)}
+              className={`absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded hover:opacity-100 focus-visible:opacity-100 hover:bg-white/20 ${sort.by === key || menu?.key === key ? 'opacity-100 bg-white/20' : 'opacity-70'}`}>
+              {sort.by !== key ? <ChevronDown className="w-3.5 h-3.5" />
+                : sort.dir === 'asc' ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />}
+            </button>
+          )}
+          {!sort && hideable && always && (
             <button type="button" data-col-hide title="Ẩn cột này" aria-label="Ẩn cột này"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => hide(key, labelOf(th))}
@@ -172,6 +223,30 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, locked = []
         </>,
         th, key,
       ))}
+      {menu && sort && createPortal(
+        <div data-col-menu role="menu" aria-label="Tùy chọn cột"
+          style={{ position: 'fixed', top: menu.top, left: menu.left, width: MENU_W, zIndex: 60 }}
+          className="py-1 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs shadow-lg">
+          {canSort(menu.key) && (['asc', 'desc'] as const).map((dir) => {
+            const on = sort.by === menu.key && sort.dir === dir;
+            return (
+              <button key={dir} type="button" role="menuitemradio" aria-checked={on} onClick={() => pickSort(menu.key, dir)}
+                className={`${item} ${on ? 'font-semibold text-blue-700 bg-blue-50' : ''}`}>
+                {dir === 'asc' ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />}
+                {dir === 'asc' ? 'Sắp xếp tăng dần' : 'Sắp xếp giảm dần'}
+              </button>
+            );
+          })}
+          {sort.by === menu.key && (
+            <button type="button" role="menuitem" className={item} onClick={() => pickSort(null, 'desc')}><X className="w-3.5 h-3.5" /> Bỏ sắp xếp</button>
+          )}
+          {menu.hideable && (
+            <button type="button" role="menuitem" className={`${item} ${canSort(menu.key) ? 'border-t border-slate-100' : ''}`}
+              onClick={() => hide(menu.key, menu.label)}><EyeOff className="w-3.5 h-3.5" /> Ẩn cột này</button>
+          )}
+        </div>,
+        document.body,
+      )}
       {hover && (
         <button type="button" data-col-hide title="Ẩn cột này" aria-label="Ẩn cột này"
           style={{ position: 'fixed', top: hover.top, left: hover.left, zIndex: 60 }}
