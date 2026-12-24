@@ -703,5 +703,5 @@ export function formatVndDisplay(val: string | number | null | undefined): strin
   if (!str) return '';
   const num = Number(str);
   if (isNaN(num)) return str;
-  return num.toLocaleString('vi-VN');
+  return num.toLocaleString('en-US');
 }

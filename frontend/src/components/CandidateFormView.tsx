@@ -47,6 +47,7 @@ import {
 import { canEditPic, type UserProfile } from '../services/authService.ts';
 import { SearchableSelect } from './SearchableSelect.tsx';
 import { DatePickButton } from './DatePickButton.tsx';
+import { MoneyField } from './MoneyField.tsx';
 import { ConflictResolutionModal } from './ConflictResolutionModal.tsx';
 import { ProposeDropdownModal } from './ProposeDropdownModal.tsx';
 import { HrInfoBanner } from './HrInfoBanner.tsx';
@@ -1378,6 +1379,19 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
                           }`}
                         />
+                      ) : field.type === 'money' ? (
+                        <MoneyField
+                          value={String(displayValue ?? '')}
+                          disabled={disabled}
+                          onChange={(v) => updateField(field.key, v)}
+                          className={`w-full px-3 py-2 text-sm rounded-md border transition-colors font-mono-tabular ${
+                            disabled
+                              ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
+                              : errText
+                              ? 'bg-white border-red-500 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-200'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
+                          }`}
+                        />
                       ) : (
                         <div className="relative">
                         <input
@@ -1406,8 +1420,6 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               ? 'DD/MM/YYYY (VD: 15/11/2026)'
                               : field.type === 'phone'
                               ? '9 chữ số (VD: 854498989)'
-                              : field.type === 'money'
-                              ? 'Số nguyên VND (VD: 9500000)'
                               : field.type === 'percentage'
                               ? '0 - 100 (VD: 85)'
                               : isReadonly
@@ -1417,7 +1429,6 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           className={`w-full px-3 py-2 text-sm rounded-md border transition-colors ${
                             field.type === 'phone' ||
                             field.type === 'date' ||
-                            field.type === 'money' ||
                             field.type === 'percentage' ||
                             field.key === 'candidate_code' ||
                             field.key === 'birth' ||
