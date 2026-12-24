@@ -23,7 +23,7 @@ const btnGhost = `${btn} border-slate-300 text-slate-700 hover:bg-slate-50`;
 const btnPrimary = `${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`;
 const input = 'w-full border border-slate-300 rounded-md px-2 py-1 text-xs';
 const FILE_ACCEPT = ALLOWED_EXTENSIONS.filter((e) => e !== 'ppt' && e !== 'pptx').map((e) => `.${e}`).join(',');
-const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
+const money = (n: number) => `${n.toLocaleString('en-US')} đ`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 export function CtvView({ user }: { user: UserProfile }) {

@@ -12,7 +12,7 @@ import { FREELANCER_DEFAULT_CONFIG, cleanFreelancerConfig, type FreelancerConfig
 
 type Notice = { ok: boolean; text: string } | null;
 
-const fmtDigits = (s: string) => s.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const fmtDigits = (s: string) => s.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const isNum = (s: string) => s.trim() !== '' && Number.isFinite(Number(s));
 const toNum = (s: string) => Number(s.trim());
 const money = (n: number) => fmtDigits(String(Math.round(n)));
@@ -108,7 +108,7 @@ export const ReferralSettings: React.FC = () => {
       <Group title="Người giới thiệu – mức chung" hint="Áp dụng khi DC của ứng viên không có mức riêng bên dưới.">
         <div className="max-w-xs"><MoneyInput value={def} onChange={setDef} /></div>
       </Group>
-      <Group title="Người giới thiệu – mức riêng theo DC của ứng viên" hint="Ví dụ: DC Hưng Yên có mức riêng 1.500.000 đ.">
+      <Group title="Người giới thiệu – mức riêng theo DC của ứng viên" hint="Ví dụ: DC Hưng Yên có mức riêng 1,500,000 đ.">
         <div className="max-w-2xl space-y-2">
           {byDc.map(([k, v], i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-center">
@@ -357,7 +357,7 @@ export const FreelancerSettings: React.FC = () => {
         <div className="max-w-xs"><NumInput value={minDays} onChange={setMinDays} suffix="ngày" /></div>
       </Group>
 
-      <Group title="Mức thưởng theo số ứng viên của CTV trong kỳ" hint="Ví dụ: có từ 1 đến 3 ứng viên đủ điều kiện thì mỗi ứng viên được 800.000 đ.">
+      <Group title="Mức thưởng theo số ứng viên của CTV trong kỳ" hint="Ví dụ: có từ 1 đến 3 ứng viên đủ điều kiện thì mỗi ứng viên được 800,000 đ.">
         <div className="max-w-2xl space-y-2">
           {tiers.map(([m, a], i) => {
             const last = i === tiers.length - 1;
