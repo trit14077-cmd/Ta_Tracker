@@ -6,6 +6,14 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  // Form hồ sơ: mục đã gộp
+  'Lương & phụ cấp': 'Salary & allowances',
+  'Thử việc & hợp đồng': 'Probation & contract',
+  'Hồ sơ & thủ tục': 'Documents & procedures',
+  'Tình trạng làm việc & nghỉ việc': 'Employment status & attrition',
+  'Chọn R2 = Passed (hoặc trạng thái Onboard) để mở lương, hợp đồng, giấy tờ.': 'Set R2 = Passed (or an Onboard status) to open salary, contract and documents.',
+  'Chọn trạng thái Onboard để mở phần này.': 'Set an Onboard status to open this part.',
+  'Follow WD mở khi R2 = Passed.': 'Follow WD opens when R2 = Passed.',
   // Lịch: báo kho
   'Tất cả loại': 'All types',
   'Tất cả kết quả': 'All results',
@@ -1093,7 +1101,7 @@ export const NEW_EN: Record<string, string> = {
   'Nguồn hồ sơ không phải Freelancer': 'Record source is not Freelancer',
   'minDays: số ngày lịch tối thiểu từ OBD; tiers: khung theo số ứng viên của CTV trong kỳ (max tăng dần, khung cuối max = null), amount = mức / ứng viên áp cho cả lô; pitRate: thuế TNCN khấu trừ (0.1 = 10%).':
     'minDays: minimum calendar days from OBD; tiers: brackets by the freelancer\'s number of candidates in the period (max increasing, last bracket max = null), amount = per-candidate bonus applied to the whole batch; pitRate: personal income tax withheld (0.1 = 10%).',
-  // ---- Checklist Workday (WD) của ứng viên: WdStepsPanel, wdService, FollowWdView, mục 11 của form (migration 0051)
+  // ---- Checklist Workday (WD) của ứng viên: WdStepsPanel, wdService, FollowWdView, mục Follow WD của form (migration 0051)
   'Mở checklist': 'Open checklist',
   'Chưa bắt đầu': 'Not started',
   'Chờ ai?': 'Waiting for whom?',

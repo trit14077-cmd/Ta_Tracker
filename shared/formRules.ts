@@ -1,10 +1,16 @@
 // Quy tắc form ứng viên (16/12/2026): R2 đạt thì mở sớm các mục sau, và ô "Phản hồi thư mời" (offer_status) kéo theo OB Status.
 
-/** Mục mở ngay khi R2 = Passed. Mục 10 (làm việc & nghỉ việc) không nằm trong nhóm này. */
+/** Phần (FieldDefinition.sectionId) mở ngay khi R2 = Passed. Phần 10 (làm việc & nghỉ việc) không nằm trong nhóm này. */
 const R2_PASSED_SECTIONS = [6, 7, 8, 9, 11];
 
 export function openedByR2Pass(sectionId: number, r2Status: unknown): boolean {
   return String(r2Status ?? '').trim() === 'Passed' && R2_PASSED_SECTIONS.includes(sectionId);
+}
+
+/** Checklist Workday hiện từ lúc R2 = Passed để lấy thông tin sớm; không nhận việc (Canceled / Noshow) thì ẩn. */
+export function wdVisible(c: Record<string, unknown>): boolean {
+  const ob = String(c.ob_status ?? '').trim();
+  return ob === 'Joined' || (String(c.r2_status ?? '').trim() === 'Passed' && ob !== 'Canceled' && ob !== 'Noshow');
 }
 
 /** OB Status mới khi TA chọn giá trị ở ô offer_status; null = giữ nguyên. */

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { BTN } from './ui.tsx';
-import { type FieldDefinition, SECTIONS } from '../../../shared/fieldCatalog.ts';
+import { type FieldDefinition, sectionOfPart } from '../../../shared/fieldCatalog.ts';
 
 interface Props {
   /** Every column the user may show (candidate code and name are always shown and not listed). */
@@ -28,7 +28,7 @@ export const ColumnCustomizer: React.FC<Props> = ({ fields, current, onSave, onR
   const [error, setError] = useState('');
 
   const byKey = useMemo(() => new Map(fields.map((f) => [f.key, f])), [fields]);
-  const sectionOf = (f: FieldDefinition) => SECTIONS.find((s) => s.id === f.sectionId)?.shortTitle || '';
+  const sectionOf = (f: FieldDefinition) => sectionOfPart(f.sectionId).shortTitle;
 
   const move = (key: string, dir: -1 | 1) =>
     setOrder((o) => {

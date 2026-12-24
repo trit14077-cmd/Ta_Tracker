@@ -1,4 +1,4 @@
-// Form đầy đủ trên điện thoại: dùng lại đúng form của bản máy tính (đủ 11 mục, đủ vòng, đủ trường),
+// Form đầy đủ trên điện thoại: dùng lại đúng form của bản máy tính (đủ 8 mục, đủ vòng, đủ trường),
 // xếp một cột. Lưu cùng nơi, cùng quy tắc với bản máy tính.
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
