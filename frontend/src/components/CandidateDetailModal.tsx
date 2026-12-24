@@ -4,8 +4,7 @@ import { X, Edit3, FileText, Download, Mail, ClipboardList } from 'lucide-react'
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { StageBadge } from './StageBadge.tsx';
 import { dupText } from '../../../shared/dup.ts';
-import { formatVndDisplay, parseDisplayDateToIso } from '../../../shared/validation.ts';
-import { probationEnd } from '../../../shared/cnbTemplate.ts';
+import { formatVndDisplay } from '../../../shared/validation.ts';
 import { candidateService, type CandidateRecord } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { RehirePanel } from './RehirePanel.tsx';
@@ -78,7 +77,6 @@ export const CandidateDetailModal: React.FC<Props> = ({
   const [showMail, setShowMail] = useState(false);
   const [showBrief, setShowBrief] = useState(false);
   const needDocs = requiredDocuments(String(candidate.position || ''), String(candidate.rank || ''));
-  const probEnd = probationEnd(parseDisplayDateToIso(String(candidate.ob_date ?? '')).iso, candidate.probation_period);
   const missingDocs = needDocs.filter((k) => !String(candidate[k] || ''));
   const shownDocs = visibleDocumentKeys(String(candidate.position || ''));
 
@@ -301,9 +299,6 @@ export const CandidateDetailModal: React.FC<Props> = ({
                               }`}
                             >
                               {show(f.key, f.type)}
-                              {f.key === 'probation_period' && probEnd && (
-                                <span className="ml-1 font-normal text-slate-500">(<span>Hết thử việc</span>: <span data-no-i18n>{probEnd}</span>)</span>
-                              )}
                             </dd>
                           </div>
                         ))}

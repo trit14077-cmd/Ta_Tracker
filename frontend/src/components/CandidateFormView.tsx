@@ -16,13 +16,16 @@ import {
 } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
-import { autoProbationPeriod, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
+import { autoContractDate, autoProbationPeriod, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
 import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
 import { sortWdSteps, wdStepGroup, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { requiredDocuments, visibleDocumentKeys, docFolderName, docFileName } from '../../../shared/documentRules.ts';
 import { copyText, summaryPrompt } from '../../../shared/aiPrompts.ts';
 import { FAIL_LABEL, failedStage, lockedFieldKeys } from '../../../shared/pipelineRules.ts';
+
+/** Ngày hết thử việc (DD/MM/YYYY) theo OBD và Probation Period đang có trên form. */
+const probationEndOf = (v: Record<string, string>): string => probationEnd(parseDisplayDateToIso(v.ob_date).iso, v.probation_period);
 
 /** Phần (sectionId của trường) chứa mỗi vòng; rớt vòng nào thì mọi phần sau đó bị khóa. */
 const FAIL_SECTION = { r1: 4, r2: 5, ob: 6 } as const;
@@ -325,6 +328,11 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       }
       // Có OBD thì điền Probation Period theo Rank (TA sửa tay được).
       if (['ob_date', 'ob_status', 'offer_status', 'site', 'position', 'rank'].includes(key)) next.probation_period = autoProbationPeriod(prev, next);
+      // Ngày hết thử việc điền vào Employment Contract Signed Date.
+      const [prevEnd, nextEnd] = [probationEndOf(prev), probationEndOf(next)];
+      if (key !== 'contract_signed_date' && prevEnd !== nextEnd && !/^(Canceled|Noshow)$/.test(next.ob_status)) {
+        next.contract_signed_date = autoContractDate(next.contract_signed_date, prevEnd, nextEnd);
+      }
       for (const round of Object.keys(REASON_FIELD) as ReasonRound[]) {
         const { status, sub } = REASON_FIELD[round];
         if (key !== status && next[status] === prev[status]) continue;
@@ -1489,10 +1497,11 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                         </p>
                       )}
 
-                      {field.key === 'probation_period' && probationEnd(parseDisplayDateToIso(values.ob_date).iso, values.probation_period) && (
-                        <p className="mt-1 text-xs text-slate-500">
-                          <span>Hết thử việc</span>: <strong data-no-i18n>{probationEnd(parseDisplayDateToIso(values.ob_date).iso, values.probation_period)}</strong>
-                        </p>
+                      {field.key === 'contract_signed_date' && !displayValue && !disabled && probationEndOf(values) && (
+                        <button type="button" className="mt-1 self-start text-xs font-semibold text-blue-700 hover:underline"
+                          onClick={() => updateField(field.key, probationEndOf(values))}>
+                          <span>Điền ngày hết thử việc</span> <span data-no-i18n>{probationEndOf(values)}</span>
+                        </button>
                       )}
 
                       {!errText && noticeText && (
