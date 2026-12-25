@@ -1,12 +1,13 @@
 // Form "Thông tin nhân viên" ứng viên tự điền bằng link riêng (0107). Cùng danh sách ô và cách kiểm với form của TA (shared/hrInfoRules).
-// Chỉ tiếng Việt như trang ứng tuyển. Bản đang điền dở giữ trong sessionStorage của tab này, gửi xong hoặc đóng tab là mất.
+// Chỉ tiếng Việt như trang ứng tuyển. Chia 3 bước trên cùng một trang, chỉ gửi một lần ở bước cuối.
+// Bản đang điền dở giữ trong sessionStorage của tab này. Bấm "Lưu nháp" mới ghi vào localStorage của máy, xóa khi gửi xong hoặc sau 14 ngày (hạn của link).
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarDays, ChevronDown, CircleCheck, LoaderCircle, Lock, Send } from 'lucide-react';
-import { HR_FIELDS, HR_GROUPS, validateHrInfo, type HrField } from '../../../shared/hrInfoRules.ts';
+import { ArrowLeft, ArrowRight, Calendar, ChevronDown, CircleCheck, LoaderCircle, Lock, MapPin, Phone, Send, User, type LucideIcon } from 'lucide-react';
+import { HR_FIELDS, validateHrInfo, type HrField } from '../../../shared/hrInfoRules.ts';
 import { ApiError } from '../services/candidateService.ts';
 import { hrService } from '../services/hrService.ts';
 import markUrl from '../assets/supra-mark.png';
-import truckUrl from '../assets/hr-form-truck.jpg';
+import heroUrl from '../assets/hr-form-hero.jpg';
 
 /** Gõ số tới đâu tự thêm dấu / tới đó: 20102021 -> 20/10/2021. Đang xóa hoặc gõ dấu khác thì để nguyên. */
 function typeDate(v: string, prev: string): string {
@@ -16,13 +17,59 @@ function typeDate(v: string, prev: string): string {
 }
 const NUMERIC = new Set(['date', 'phone', 'cccd', 'cmnd', 'account']);
 const REQUIRED = HR_FIELDS.filter((f) => f.required);
-const SECTION = 'min-w-0 px-5 py-7 sm:px-0 lg:py-8';
-const NOTICE = 'm-5 rounded-2xl border border-[#D3DAEA] bg-white p-6 sm:mx-0 sm:p-8';
+const WRAP = 'mx-auto w-full max-w-[1920px] px-5 sm:px-8 lg:px-14';
+const NOTICE = 'my-8 max-w-2xl rounded-xl border border-[#D5DCE8] bg-white p-6 sm:p-8';
+
+interface Section { title: string; sub: string; desc: string; step: number; fields: HrField[] }
+const ADDRESS = new Set(['address_permanent', 'address_current']);
+const inGroup = (id: string) => HR_FIELDS.filter((f) => f.group === id && !ADDRESS.has(f.key));
+const STEPS = ['Thông tin cá nhân', 'Giấy tờ và học vấn', 'Ngân hàng, thuế và bảo hiểm'];
+const LAST = STEPS.length - 1;
+const SECTIONS: Section[] = [
+  { step: 0, title: 'Thông tin cá nhân', sub: 'Thông tin cơ bản', desc: 'Vui lòng nhập chính xác theo thông tin trên CCCD gắn chip.', fields: inGroup('personal') },
+  { step: 0, title: 'Địa chỉ cư trú', sub: 'Địa chỉ hộ khẩu và hiện tại', desc: 'Cung cấp địa chỉ hiện tại và theo hộ khẩu để làm bảo hiểm, hồ sơ lao động.', fields: HR_FIELDS.filter((f) => ADDRESS.has(f.key)) },
+  { step: 1, title: 'Giấy tờ tùy thân', sub: 'Căn cước công dân', desc: 'Xem số, ngày cấp, ngày hết hạn và nơi cấp trên thẻ CCCD.', fields: inGroup('id') },
+  { step: 1, title: 'Học vấn', sub: 'Trình độ cao nhất', desc: 'Ghi trình độ cao nhất đã học và thời gian học.', fields: inGroup('education') },
+  { step: 2, title: 'Ngân hàng', sub: 'Tài khoản nhận lương', desc: 'Tài khoản phải chính chủ. Kiểm tra kỹ số tài khoản trước khi gửi.', fields: inGroup('bank') },
+  { step: 2, title: 'Người liên hệ khẩn cấp', sub: 'Người thân', desc: 'Người công ty sẽ gọi khi cần báo tin.', fields: inGroup('emergency') },
+  { step: 2, title: 'Thuế', sub: 'Thuế thu nhập cá nhân', desc: 'Dùng để khai thuế và giảm trừ gia cảnh.', fields: inGroup('tax') },
+  { step: 2, title: 'Bảo hiểm', sub: 'BHXH và BHYT', desc: 'Dùng để đăng ký bảo hiểm và nơi khám chữa bệnh.', fields: inGroup('insurance') },
+];
+const stepOf = (key: string) => SECTIONS.find((x) => x.fields.some((f) => f.key === key))?.step ?? 0;
+const ICONS: Partial<Record<string, LucideIcon>> = { full_name: User, phone: Phone, birth_place: MapPin, address_permanent: MapPin, address_current: MapPin, emergency_name: User, emergency_phone: Phone };
+
+const DRAFT = 'hr-form-draft:';
+const DRAFT_MS = 14 * 86_400_000;
+/** Đọc nháp đã lưu trên máy; tiện thể xóa mọi nháp quá 14 ngày để thông tin cá nhân không nằm lại. */
+function readDraft(id: string): Record<string, string> {
+  try {
+    for (const k of Object.keys(localStorage).filter((x) => x.startsWith(DRAFT))) {
+      const at = Number(JSON.parse(localStorage.getItem(k) || '{}').at);
+      if (!(Date.now() - at < DRAFT_MS)) localStorage.removeItem(k);
+    }
+    return JSON.parse(localStorage.getItem(DRAFT + id) || '{}').data ?? {};
+  } catch { return {}; }
+}
 /** Ô ngày đã có DD/MM/YYYY nằm mờ trong ô, không nhắc lại bên dưới. */
 const hint = (f: HrField) => (f.hint === 'DD/MM/YYYY' ? '' : f.hint);
 /** Lời nhắc dài của ô email nằm trong ô khi màn hình đủ rộng, hẹp hơn thì xuống dưới ô để không bị cắt chữ. */
 const HINT_INSIDE = new Set(['email']);
 const toIso = (v: string) => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+/** Ô lẻ cuối hàng (không có ô bên cạnh) kéo hết hàng để không trống một nửa. */
+const FULL_ROW = new Set<string>();
+for (const { fields } of SECTIONS) {
+  let left: HrField | null = null;
+  for (const f of fields) {
+    if (f.type === 'textarea') {
+      FULL_ROW.add(f.key);
+      if (left) FULL_ROW.add(left.key);
+      left = null;
+    } else left = left ? null : f;
+  }
+  if (left) FULL_ROW.add(left.key);
+}
+/** Font thiết kế cho tiếng Việt, chỉ dùng ở trang này: dấu không bị lệch như Plus Jakarta Sans. */
+const FONT = { '--font-sans': "'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif", '--font-display': "'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif", fontFamily: 'var(--font-sans)' } as React.CSSProperties;
 const LINK_CODES = new Set(['BAD_LINK', 'LINK_USED', 'LINK_EXPIRED']);
 
 /** Nút lịch trong ô ngày: mở bộ chọn ngày của trình duyệt, vẫn gõ tay được như cũ. */
@@ -35,39 +82,55 @@ const DatePick: React.FC<{ label: string; value: string; onPick: (v: string) => 
         onChange={(e) => { if (e.target.value) onPick(e.target.value.split('-').reverse().join('/')); }}
         className="pointer-events-none absolute bottom-0 right-0 h-full w-12 opacity-0" />
       <button type="button" onClick={open} aria-label={`Chọn ngày: ${label}`}
-        className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-xl text-[#0B1B5C] hover:bg-[#EDF3FF] focus-visible:outline-2 focus-visible:outline-[#1D5FE0]">
-        <CalendarDays aria-hidden="true" className="h-5 w-5" />
+        className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-lg text-slate-600 hover:bg-[#EDF3FF] focus-visible:outline-2 focus-visible:outline-[#1D5FE0]">
+        <Calendar aria-hidden="true" className="h-5 w-5" />
       </button>
     </>
   );
 };
 
-/** Nền trang: các mảng cong xanh nhạt ở góc phải, đứng yên khi cuộn. */
-const Backdrop = () => (
-  <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 hidden bg-[linear-gradient(100deg,#E6EFFF_30%,#FFFFFF_52%)] lg:block">
-    <svg viewBox="0 0 420 200" className="absolute right-0 top-0 w-[23vw]">
-      <path d="M210 0H420V120C340 165 250 185 160 180C200 140 225 70 210 0Z" fill="#DCE8FF" opacity=".4" />
-      <path d="M340 0H420V90C370 100 320 95 280 80C310 55 330 28 340 0Z" fill="#A9C5FB" opacity=".45" />
-    </svg>
-    <svg viewBox="0 0 150 130" className="absolute bottom-0 right-0 w-[8.5vw]">
-      <path d="M0 130C35 75 85 30 150 0V130Z" fill="#DCE8FF" />
-      <path d="M45 130C75 90 110 62 150 45V130Z" fill="#B5CEFC" />
-    </svg>
-  </div>
-);
-
 export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
-  const draftKey = `hr-form:${token.slice(0, 12)}`;
+  const draftId = token.slice(0, 12);
+  const draftKey = `hr-form:${draftId}`;
   const [state, setState] = useState<'checking' | 'ok' | 'bad' | 'offline' | 'done'>('checking');
   const [linkMsg, setLinkMsg] = useState('');
   const [name, setName] = useState('');
   const [data, setData] = useState<Record<string, string>>(() => {
-    try { return JSON.parse(sessionStorage.getItem(draftKey) || '{}'); } catch { return {}; }
+    const saved = readDraft(draftId);
+    try { return JSON.parse(sessionStorage.getItem(draftKey) || 'null') ?? saved; } catch { return saved; }
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [consent, setConsent] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [step, setStep] = useState(0);
+  const [saved, setSaved] = useState('');
+  const topRef = useRef<HTMLDivElement>(null);
+  const focusId = useRef('');
+
+  const clearDraft = () => {
+    try { sessionStorage.removeItem(draftKey); localStorage.removeItem(DRAFT + draftId); } catch { /* không sao */ }
+  };
+  const saveDraft = () => {
+    setSendError('');
+    try {
+      localStorage.setItem(DRAFT + draftId, JSON.stringify({ at: Date.now(), data }));
+      setSaved('Đã lưu nháp trên máy này. Mở lại link để điền tiếp.');
+    } catch { setSaved('Trình duyệt không cho lưu nháp. Vui lòng điền và gửi trong một lần.'); }
+  };
+  const goStep = (n: number) => {
+    setStep(n);
+    setSendError('');
+    setSaved('');
+    topRef.current?.focus({ preventScroll: true });
+    topRef.current?.scrollIntoView();
+  };
+  // ô lỗi có thể nằm ở bước khác: đổi bước xong mới nhảy tới ô đó
+  useEffect(() => {
+    if (!focusId.current) return;
+    document.getElementById(focusId.current)?.focus();
+    focusId.current = '';
+  });
 
   const check = () => {
     setState('checking');
@@ -79,6 +142,7 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
       },
       (e) => {
         const bad = e instanceof ApiError && LINK_CODES.has(e.code ?? '');
+        if (bad) clearDraft();
         setLinkMsg(e instanceof Error ? e.message : '');
         setState(bad ? 'bad' : 'offline');
       },
@@ -94,6 +158,8 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
       return next;
     });
     setErrors((e) => ({ ...e, [f.key]: '' }));
+    setSaved('');
+    setSendError('');
   };
   const blur = (f: HrField) => {
     const e = validateHrInfo(data, 'draft').errors[f.key];
@@ -102,27 +168,34 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
   const showErrors = (errs: Record<string, string>) => {
     setErrors(errs);
     const first = HR_FIELDS.find((f) => errs[f.key]);
-    if (first) document.getElementById(`hr-${first.key}`)?.focus();
+    if (first) {
+      focusId.current = `hr-${first.key}`;
+      setStep(stepOf(first.key));
+    }
   };
 
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     setSendError('');
     const v = validateHrInfo(data, 'submit');
-    const n = Object.keys(v.errors).length;
+    // chưa tới bước cuối thì chỉ báo lỗi các ô đã đi qua
+    const errs = Object.fromEntries(Object.entries(v.errors).filter(([k]) => stepOf(k) <= step));
+    const n = Object.keys(errs).length;
     if (n) {
       setSendError(`Còn ${n} ô chưa đúng hoặc chưa điền. Vui lòng xem các ô báo đỏ.`);
-      return showErrors(v.errors);
+      return showErrors(errs);
     }
+    if (step < LAST) return goStep(step + 1);
     setSending(true);
     try {
       await hrService.submitLink(token, v.clean, consent);
-      try { sessionStorage.removeItem(draftKey); } catch { /* không sao */ }
+      clearDraft();
       setData({});
       setState('done');
       window.scrollTo(0, 0);
     } catch (e) {
       if (e instanceof ApiError && LINK_CODES.has(e.code ?? '')) {
+        clearDraft();
         setLinkMsg(e.message);
         setState('bad');
       } else {
@@ -136,6 +209,7 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
 
   const control = (f: HrField) => {
     const err = errors[f.key];
+    const Icon = ICONS[f.key];
     const common = {
       id: `hr-${f.key}`,
       name: f.key,
@@ -144,9 +218,10 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
       'aria-describedby': err || hint(f) ? `hr-${f.key}-note` : undefined,
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(f, e.target.value),
       onBlur: () => blur(f),
-      // chữ 16px để iPhone không tự phóng to; scroll-mt chừa chỗ cho nhãn và thanh tiến độ khi nhảy tới ô lỗi
-      className: `block w-full min-h-12 scroll-mt-28 rounded-2xl border px-5 py-3 text-base text-[#0F1A3D] placeholder:text-slate-500 transition-colors focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#1D5FE0]/15 focus:border-[#1D5FE0] ${err ? 'border-red-500 bg-red-50' : 'border-[#C9D1E3] bg-white hover:border-[#8BA2DC]'}`,
+      // chữ 16px trên điện thoại để iPhone không tự phóng to; scroll-m chừa chỗ cho nhãn và thanh nút dưới cùng khi nhảy tới ô
+      className: `block w-full min-h-12 scroll-mb-32 scroll-mt-16 rounded-lg border py-2.5 pr-3.5 text-base text-[#0F172A] placeholder:text-slate-500 transition-colors focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8] sm:min-h-11 sm:text-[15px] ${Icon ? 'pl-11' : 'pl-3.5'} ${err ? 'border-red-500 bg-red-50' : 'border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#94A3B8]'}`,
     };
+    const icon = Icon && <Icon aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3.5 h-[18px] w-[18px] text-slate-500 sm:top-3" />;
     if (f.type === 'select') {
       return (
         <div className="relative">
@@ -154,11 +229,11 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
             <option value="">Chọn</option>
             {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
           </select>
-          <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#0B1B5C]" />
+          <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-600" />
         </div>
       );
     }
-    if (f.type === 'textarea') return <textarea {...common} rows={2} maxLength={500} />;
+    if (f.type === 'textarea') return <div className="relative">{icon}<textarea {...common} className={`${common.className} field-sizing-content resize-none`} rows={1} maxLength={500} /></div>;
     if (f.type === 'date') {
       return (
         <div className="relative">
@@ -169,45 +244,51 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
     }
     const inside = HINT_INSIDE.has(f.key);
     return (
-      <input {...common} className={`${common.className} ${inside ? 'placeholder:text-transparent 2xl:placeholder:text-sm 2xl:placeholder:text-slate-500' : ''}`}
-        maxLength={300} autoComplete="off" type={f.type === 'email' ? 'email' : 'text'}
-        inputMode={NUMERIC.has(f.type) ? 'numeric' : undefined} placeholder={inside ? f.hint : undefined} />
+      <div className="relative">
+        {icon}
+        <input {...common} className={`${common.className} ${inside ? 'placeholder:text-transparent min-[1340px]:placeholder:text-sm min-[1340px]:placeholder:text-slate-500' : ''}`}
+          maxLength={300} autoComplete="off" type={f.type === 'email' ? 'email' : 'text'}
+          inputMode={NUMERIC.has(f.type) ? 'numeric' : undefined} placeholder={inside ? f.hint : f.type === 'phone' ? 'Số điện thoại' : undefined} />
+      </div>
     );
   };
 
   const filled = (f: HrField) => Boolean((data[f.key] ?? '').trim()) && !errors[f.key];
   const count = REQUIRED.filter(filled).length;
-  const groupDone = (id: string) => REQUIRED.filter((f) => f.group === id).every(filled);
+  const pct = Math.round((count / REQUIRED.length) * 100);
+  const button = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-semibold sm:min-h-11';
 
   return (
-    <div className="relative isolate min-h-screen bg-white text-[#0F1A3D] antialiased lg:grid lg:grid-cols-[35vw_minmax(0,1fr)] lg:bg-transparent">
-      <Backdrop />
-      {/* Hai đường cong của cột trái trên máy tính: dải xanh phía sau, ảnh phía trước */}
-      <svg aria-hidden="true" className="absolute h-0 w-0">
-        <clipPath id="hr-band" clipPathUnits="objectBoundingBox"><path d="M0 0H1C.89 .2 .775 .37 .775 .56C.775 .74 .86 .88 .934 1H0Z" /></clipPath>
-        <clipPath id="hr-photo" clipPathUnits="objectBoundingBox"><path d="M0 0H.918C.84 .19 .775 .37 .775 .56C.775 .74 .82 .89 .863 1H0Z" /></clipPath>
-      </svg>
-      <header className="relative overflow-hidden bg-[#0A3FA8] text-white lg:sticky lg:top-0 lg:h-screen lg:bg-transparent">
-        <div aria-hidden="true" className="absolute inset-0 hidden bg-[linear-gradient(180deg,#1D63DF_0%,#7FB0FA_45%,#A9CBFF_100%)] lg:block lg:[clip-path:url(#hr-band)]" />
-        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,#053089_0%,#0A48B0_45%,#2F6FC4_100%)] lg:[clip-path:url(#hr-photo)]">
-          <img src={truckUrl} alt="" className="absolute bottom-0 left-0 h-[300px] w-full select-none object-cover object-bottom [mask-image:linear-gradient(180deg,transparent_0%,#000_45%)] lg:h-auto lg:w-[87%] lg:[mask-image:linear-gradient(180deg,transparent_0%,#000_13%)]" />
+    <div style={FONT} className="flex min-h-dvh flex-col bg-white text-[#0F172A] antialiased">
+      {/* Máy tính: ảnh nằm bên phải, mờ dần vào nền xanh; điện thoại: ảnh nằm dưới phần chữ */}
+      <header className="relative overflow-hidden bg-[#0A1A42] text-white">
+        <div className="absolute inset-x-0 bottom-0 lg:left-auto lg:top-0 lg:w-[min(52%,730px)]">
+          <img src={heroUrl} alt="" className="aspect-[2.65] w-full select-none object-cover object-[50%_80%] [mask-image:linear-gradient(180deg,transparent,#000_30%)] lg:aspect-auto lg:h-full lg:[mask-image:linear-gradient(90deg,transparent,#000_32%)]" />
         </div>
-        <div className="relative px-5 pb-[270px] pt-6 sm:px-8 lg:w-[74%] lg:pb-0 lg:pl-[8%] lg:pr-0 lg:pt-[5.5vh]">
-          <div className="flex items-center gap-3">
-            <img src={markUrl} alt="" className="h-10 w-auto [filter:brightness(0)_invert(1)_drop-shadow(0_0_0_#fff)_drop-shadow(0_0_0_#fff)]" />
-            <span className="text-base font-extrabold">THE SUPRA</span>
+        <div className={`${WRAP} relative pb-[calc(37.7vw+0.5rem)] pt-5 lg:pb-9 lg:pt-8`}>
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <img src={markUrl} alt="" className="h-9 w-auto [filter:brightness(0)_invert(1)_drop-shadow(0_0_0_#fff)_drop-shadow(0_0_0_#fff)]" />
+              <span className="font-semibold">THE SUPRA</span>
+            </div>
+            {state === 'ok' && (
+              <div className="flex flex-col items-end gap-1.5 text-xs font-medium">
+                <span className="hidden rounded-full bg-[#0A1A42]/75 px-3 py-1 tracking-[0.08em] lg:block">ONBOARDING PORTAL</span>
+                <span className="rounded-full bg-[#0A1A42]/75 px-3 py-1.5 tabular-nums ring-1 ring-white/25">Bước {step + 1} / {STEPS.length} · Tiến độ {pct}%</span>
+              </div>
+            )}
           </div>
-          <h1 className="mt-7 text-3xl font-extrabold leading-[1.15] tracking-[-0.02em] lg:mt-[5vh] lg:text-[clamp(2rem,2.9vw,3.5rem)]">Thông tin <br className="hidden lg:block" />nhân viên</h1>
-          <div aria-hidden="true" className="mt-5 h-[3px] w-20 rounded-full bg-[#8DB8FF]" />
+          <h1 className="mt-7 text-[28px] font-bold leading-tight sm:text-4xl lg:mt-10">Thông tin nhân viên</h1>
           {state === 'ok' && (
-            <p className="mt-5 max-w-[520px] text-base leading-relaxed text-white">
-              Chào <strong>{name}</strong>, vui lòng điền thông tin để công ty làm hồ sơ nhận việc. Nên chuẩn bị sẵn CCCD và số tài khoản ngân hàng.
+            <p className="mt-3 max-w-[500px] text-[15px] leading-relaxed text-[#D5DEF2]">
+              Chào {name}, vui lòng điền thông tin để công ty làm hồ sơ nhận việc. Nên chuẩn bị sẵn CCCD và số tài khoản ngân hàng.
             </p>
           )}
         </div>
       </header>
 
-      <main className="w-full pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 lg:max-w-[1060px] lg:py-12 lg:pl-[3.3vw] lg:pr-10">
+      <main ref={topRef} tabIndex={-1} aria-label={state === 'ok' ? `Bước ${step + 1}: ${STEPS[step]}` : undefined} className="flex-1 outline-none">
+        {state !== 'ok' && <div className={WRAP}>
         {state === 'checking' && <p className={`${NOTICE} flex items-center gap-2 text-slate-700`}><LoaderCircle className="h-5 w-5 animate-spin" /> Đang mở form...</p>}
         {(state === 'bad' || state === 'offline') && (
           <div role="alert" className={NOTICE}>
@@ -222,46 +303,66 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
             <p className="mt-2 text-slate-700">THE SUPRA đã nhận được thông tin của bạn. Nếu cần sửa, vui lòng liên hệ chuyên viên tuyển dụng để nhận link mới.</p>
           </div>
         )}
+        </div>}
         {state === 'ok' && (
           <form onSubmit={submit} noValidate>
-            <div className="sticky top-0 z-20 border-b border-[#E3E8F4] bg-white px-5 py-3 sm:-mx-8 sm:px-8 lg:hidden">
-              <div className="mb-2 flex justify-between text-sm font-semibold text-[#0E1A4F]"><span>Ô bắt buộc đã điền</span><span className="tabular-nums">{count}/{REQUIRED.length}</span></div>
-              <div role="progressbar" aria-label="Ô bắt buộc đã điền" aria-valuemin={0} aria-valuemax={REQUIRED.length} aria-valuenow={count} className="h-1.5 overflow-hidden rounded-full bg-[#E3E8F4]">
-                <div className="h-full rounded-full bg-[#1D63DF] transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${(count / REQUIRED.length) * 100}%` }} />
-              </div>
-            </div>
-            {HR_GROUPS.map((g) => (
-              <fieldset key={g.id} className={SECTION}>
-                <legend className="float-left mb-6 flex w-full items-center justify-between gap-3 text-2xl font-extrabold tracking-[-0.01em] text-[#0B1B5C] before:absolute before:-top-4 before:left-0 before:h-1 before:w-20 before:rounded-full before:bg-[#1D63DF] relative mt-4 lg:text-[32px] lg:leading-tight">
-                  {g.title}
-                  {groupDone(g.id) && <CircleCheck aria-label="Đã điền đủ" className="h-6 w-6 shrink-0 text-emerald-700" />}
-                </legend>
-                <div className="clear-both grid grid-cols-1 gap-x-10 gap-y-6 sm:grid-cols-2">
-                  {HR_FIELDS.filter((f) => f.group === g.id).map((f) => (
-                    <div key={f.key} className={f.type === 'textarea' ? 'sm:col-span-2' : ''}>
-                      <label htmlFor={`hr-${f.key}`} className="mb-1.5 block text-base font-bold text-[#0B1B5C]">
-                        {f.label} {f.required && <span className="text-red-600">*</span>}
-                      </label>
-                      {control(f)}
-                      {errors[f.key]
-                        ? <p id={`hr-${f.key}-note`} className="mt-1.5 text-sm font-medium text-red-700">{errors[f.key]}</p>
-                        : hint(f) && <p id={`hr-${f.key}-note`} className={`mt-1.5 text-sm text-slate-600 ${HINT_INSIDE.has(f.key) ? '2xl:hidden' : ''}`}>{f.hint}</p>}
-                    </div>
-                  ))}
+            <div className={WRAP}>
+              {SECTIONS.map((g, i) => g.step === step && (
+                <section key={g.title} aria-labelledby={`sec-${i}`} className="grid gap-x-10 gap-y-6 border-b border-[#E2E8F0] py-8 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.15fr)] lg:py-9">
+                  <div>
+                    <h2 id={`sec-${i}`} className="flex items-center gap-2 text-xl font-semibold text-[#0B1B45]">
+                      {String(i + 1).padStart(2, '0')} / {g.title}
+                      {g.fields.every((f) => !f.required || filled(f)) && <CircleCheck aria-label="Đã điền đủ" className="h-5 w-5 shrink-0 text-emerald-700" />}
+                    </h2>
+                    <p className="mt-1.5 text-xs font-medium uppercase tracking-[0.06em] text-slate-600">{g.sub}</p>
+                    <p className="mt-3 max-w-[290px] text-sm leading-relaxed text-slate-600 max-lg:max-w-none">{g.desc}</p>
+                  </div>
+                  <div className="grid grid-cols-1 content-start gap-x-5 gap-y-5 sm:grid-cols-2">
+                    {g.fields.map((f) => (
+                      <div key={f.key} className={FULL_ROW.has(f.key) ? 'sm:col-span-2' : ''}>
+                        <label htmlFor={`hr-${f.key}`} className="mb-1.5 block text-sm font-medium text-[#0F172A]">
+                          {f.label}{f.required && <span className="text-red-600">{'\u00a0*'}</span>}
+                        </label>
+                        {control(f)}
+                        {errors[f.key]
+                          ? <p id={`hr-${f.key}-note`} className="mt-1.5 text-sm font-medium text-red-700">{errors[f.key]}</p>
+                          : hint(f) && <p id={`hr-${f.key}-note`} className={`mt-1.5 text-[13px] text-slate-600 ${HINT_INSIDE.has(f.key) ? 'min-[1340px]:hidden' : ''}`}>{f.hint}</p>}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+              {step === LAST && (
+                <div className="border-t border-[#E2E8F0] py-8">
+                  <label className="flex cursor-pointer items-start gap-3 text-[15px] leading-relaxed text-slate-800">
+                    <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-[#1D4ED8]" />
+                    Tôi xác nhận thông tin trên là đúng và đồng ý cho THE SUPRA sử dụng để làm hồ sơ nhân sự, trả lương, thuế và bảo hiểm.
+                  </label>
+                  <p className="mt-4 flex items-start gap-2 text-sm text-slate-600"><Lock className="mt-0.5 h-4 w-4 shrink-0" /> Link này chỉ dành cho bạn và chỉ gửi được một lần. Vui lòng không chuyển cho người khác.</p>
                 </div>
-              </fieldset>
-            ))}
-            <div className={SECTION}>
-              <label className="flex cursor-pointer items-start gap-3 text-[15px] leading-relaxed text-slate-800">
-                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-[#1550C4]" />
-                Tôi xác nhận thông tin trên là đúng và đồng ý cho THE SUPRA sử dụng để làm hồ sơ nhân sự, trả lương, thuế và bảo hiểm.
-              </label>
-              {sendError && <p role="alert" className="mt-3 text-[15px] font-semibold text-red-700">{sendError}</p>}
-              <button type="submit" disabled={sending || !consent}
-                className="mt-5 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-[#1550C4] px-8 py-3.5 text-base font-bold text-white hover:bg-[#0B3B9C] disabled:opacity-50 sm:w-auto">
-                {sending ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />} {sending ? 'Đang gửi...' : 'Gửi thông tin'}
-              </button>
-              <p className="mt-3 flex items-start gap-2 text-sm text-slate-600"><Lock className="mt-0.5 h-4 w-4 shrink-0" /> Link này chỉ dành cho bạn và chỉ gửi được một lần. Vui lòng không chuyển cho người khác.</p>
+              )}
+            </div>
+            <div className="sticky bottom-0 z-20 border-t border-[#E2E8F0] bg-white pb-[env(safe-area-inset-bottom)]">
+              <div className={`${WRAP} flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3`}>
+                <div className="min-w-0 text-sm text-slate-600 max-sm:w-full">
+                  {sendError ? <p role="alert" className="font-semibold text-red-700">{sendError}</p>
+                    : saved ? <p role="status" className="font-medium text-slate-800">{saved}</p>
+                      : <p className="max-sm:hidden">Bước {step + 1} / {STEPS.length} · {STEPS[step]}</p>}
+                </div>
+                <div className="flex gap-2.5 max-sm:w-full">
+                  {step > 0 && (
+                    <button type="button" onClick={() => goStep(step - 1)} disabled={sending} aria-label="Quay lại bước trước" className={`${button} text-slate-700 hover:bg-slate-100 disabled:opacity-50`}>
+                      <ArrowLeft className="h-4 w-4" /> <span className="max-sm:hidden">Quay lại</span>
+                    </button>
+                  )}
+                  <button type="button" onClick={saveDraft} disabled={sending} className={`${button} border border-[#CBD5E1] bg-white hover:bg-slate-50 disabled:opacity-50`}>Lưu nháp</button>
+                  <button type="submit" disabled={sending || (step === LAST && !consent)} className={`${button} bg-[#1D4ED8] text-white hover:bg-[#1E40AF] disabled:opacity-50 max-sm:flex-1`}>
+                    {step < LAST ? <>Tiếp tục <ArrowRight className="h-4 w-4" /></>
+                      : sending ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Đang gửi...</>
+                        : <><Send className="h-4 w-4" /> Gửi thông tin</>}
+                  </button>
+                </div>
+              </div>
             </div>
           </form>
         )}
