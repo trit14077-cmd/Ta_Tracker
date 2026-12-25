@@ -25,7 +25,7 @@ export const RecordViewsPanel: React.FC<{ recordId: number; isAdmin: boolean }> 
   if (!isAdmin) return null;
 
   return (
-    <div className="mx-5 mt-4 rounded-xl border border-[#E6EAF1] bg-white px-4 py-3">
+    <div className="mx-5 mt-4 rounded-xl border border-line bg-white px-4 py-3">
       <div className="text-xs font-bold uppercase tracking-wide text-slate-700 mb-2">Lịch sử mở hồ sơ</div>
       {failed ? (
         <p className="text-xs text-red-700">Không tải được lịch sử mở hồ sơ.</p>
@@ -34,7 +34,7 @@ export const RecordViewsPanel: React.FC<{ recordId: number; isAdmin: boolean }> 
       ) : (
         <>
           <p className="text-xs text-slate-600 mb-1.5">
-            Tổng số lượt mở: <b className="text-[#0F1A3D] tabular-nums" data-no-i18n>{views.total}</b>
+            Tổng số lượt mở: <b className="text-ink tabular-nums" data-no-i18n>{views.total}</b>
           </p>
           {views.last.length === 0 ? (
             <p className="text-xs text-slate-500">Chưa có lượt mở nào được ghi.</p>

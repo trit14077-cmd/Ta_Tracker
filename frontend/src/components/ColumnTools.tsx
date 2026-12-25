@@ -218,7 +218,7 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, widths: out
             </button>
           )}
           <span data-col-grip title="Kéo để chỉnh độ rộng cột" className="absolute right-0 inset-y-0 w-2.5 flex items-center justify-end pr-0.5 cursor-col-resize touch-none opacity-60 hover:opacity-100">
-            <span className="block w-[3px] h-4 rounded-full bg-[#8FB4E8]" />
+            <span className="block w-[3px] h-4 rounded-full bg-polo" />
           </span>
         </>,
         th, key,

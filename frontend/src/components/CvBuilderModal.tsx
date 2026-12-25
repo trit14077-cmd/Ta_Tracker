@@ -87,7 +87,7 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
     document.body.appendChild(frame);
   };
 
-  const input = 'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[#10205E]';
+  const input = 'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-brand';
   const area = (label: string, value: string, set: (v: string) => void, rows: number, hint?: string) => (
     <label className="block">
       <span className="text-slate-600">{label}</span>
@@ -110,7 +110,7 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
             <div className="flex items-center gap-2">
               <span className="font-semibold text-slate-700">Ngôn ngữ CV</span>
               {(['vi', 'en'] as CvLang[]).map((l) => (
-                <button key={l} type="button" onClick={() => setLang(l)} className={`px-2.5 py-1 rounded border ${lang === l ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-slate-300 text-slate-700'}`}>
+                <button key={l} type="button" onClick={() => setLang(l)} className={`px-2.5 py-1 rounded border ${lang === l ? 'bg-brand text-white border-brand' : 'border-slate-300 text-slate-700'}`}>
                   {l === 'vi' ? 'Tiếng Việt' : 'English'}
                 </button>
               ))}

@@ -168,10 +168,10 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
         aria-pressed={on}
         title={`${s.hint}. ${on ? 'Bấm lại để hiện tất cả.' : 'Bấm để xem danh sách.'}`}
         onClick={() => onSelectSub(key)}
-        className={`min-w-0 inline-flex items-center gap-1 rounded px-1 text-[11px] leading-5 whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${on ? 'bg-white text-[#10205E]' : 'text-[#E2E8F0] hover:bg-white/10'}`}
+        className={`min-w-0 inline-flex items-center gap-1 rounded px-1 text-[11px] leading-5 whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${on ? 'bg-white text-brand' : 'text-line hover:bg-white/10'}`}
       >
         <span className="truncate">{SHORT[key] ?? s.label}</span>
-        <span className={`font-bold tabular-nums ${on ? 'text-[#10205E]' : red ? 'text-[#FFB27A]' : 'text-white'}`} data-no-i18n>
+        <span className={`font-bold tabular-nums ${on ? 'text-brand' : red ? 'text-[#FFB27A]' : 'text-white'}`} data-no-i18n>
           {n.toLocaleString('vi-VN')}
         </span>
       </button>
@@ -198,7 +198,7 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
           e.preventDefault();
           drop(t);
         }}
-        className={`min-w-0 rounded-xl border backdrop-blur-md text-white px-3 py-2 transition flex flex-col h-full ${on ? 'border-white/80 bg-[#10205E]/70 ring-2 ring-white/60' : 'border-white/20 bg-[#10205E]/45 hover:bg-[#10205E]/60'} ${ok ? '!border-emerald-300 ring-2 ring-emerald-300' : ''} ${refused ? '!border-red-300 ring-2 ring-red-300' : ''} ${busy ? 'opacity-60' : ''}`}
+        className={`min-w-0 rounded-xl border backdrop-blur-md text-white px-3 py-2 transition flex flex-col h-full ${on ? 'border-white/80 bg-brand/70 ring-2 ring-white/60' : 'border-white/20 bg-brand/45 hover:bg-brand/60'} ${ok ? '!border-emerald-300 ring-2 ring-emerald-300' : ''} ${refused ? '!border-red-300 ring-2 ring-red-300' : ''} ${busy ? 'opacity-60' : ''}`}
       >
         <button
           type="button"
@@ -209,7 +209,7 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
         >
           <span className="flex items-center gap-1.5">
             <span className={`h-2 w-2 rounded-full shrink-0 ${t.cls}`} aria-hidden />
-            <span className="text-xs font-semibold whitespace-nowrap text-[#F1F5F9]">{t.label}</span>
+            <span className="text-xs font-semibold whitespace-nowrap text-ice">{t.label}</span>
             {failed > 0 && <span className="min-w-0 truncate text-[11px] font-semibold text-[#FFB27A]">{`${failed} đã rớt`}</span>}
             <span className="ml-auto pl-1 text-2xl font-extrabold leading-none text-white tabular-nums" data-no-i18n>
               {n === null ? '–' : n.toLocaleString('vi-VN')}

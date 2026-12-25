@@ -107,7 +107,7 @@ export function useMobileNotices(user: UserProfile): MobileNoticesState {
 const TONE: Record<NoticeTone, string> = {
   red: 'bg-red-50 text-red-700',
   amber: 'bg-orange-50 text-orange-700',
-  blue: 'bg-blue-50 text-[#2563EB]',
+  blue: 'bg-blue-50 text-brand',
   green: 'bg-green-50 text-green-700',
   slate: 'bg-slate-100 text-slate-600',
 };
@@ -161,7 +161,7 @@ export const MobileNotifications: React.FC<Props> = ({ user, notices, onOpenAcco
         )}
         {unread > 0 && (
           <div className="flex justify-end">
-            <button type="button" onClick={() => markRead(items.map((n) => n.key))} className="h-9 px-1 text-[13px] font-semibold text-[#2563EB]">Đọc hết</button>
+            <button type="button" onClick={() => markRead(items.map((n) => n.key))} className="h-9 px-1 text-[13px] font-semibold text-brand">Đọc hết</button>
           </div>
         )}
         {!loaded && items.length === 0 ? (
@@ -170,12 +170,12 @@ export const MobileNotifications: React.FC<Props> = ({ user, notices, onOpenAcco
           </div>
         ) : items.length === 0 ? (
           !failed && (
-            <div className="rounded-[14px] border border-[#E2E8F0] bg-white">
+            <div className="rounded-[14px] border border-line bg-white">
               <EmptyState icon={BellOff} title="Không có thông báo nào." hint="Việc quá hạn, hồ sơ kẹt và đơn ứng tuyển mới sẽ hiện ở đây." />
             </div>
           )
         ) : (
-          <ul className="overflow-hidden rounded-[14px] border border-[#E2E8F0] bg-white">
+          <ul className="overflow-hidden rounded-[14px] border border-line bg-white">
             {items.map((n) => {
               const Icon = iconOf(n);
               const read = isRead(n.key);
@@ -186,16 +186,16 @@ export const MobileNotifications: React.FC<Props> = ({ user, notices, onOpenAcco
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[14px] leading-snug ${read ? 'font-medium text-slate-700' : 'font-bold text-slate-900'}`} data-no-i18n={n.key.startsWith('task:') ? true : undefined}>{n.title}</span>
                     {n.sub && <span className="mt-0.5 block text-xs text-slate-600">{n.sub}</span>}
-                    {n.action.kind === 'desktop' && <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-[#2563EB]"><Monitor className="h-3.5 w-3.5" />Mở bản máy tính</span>}
+                    {n.action.kind === 'desktop' && <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-brand"><Monitor className="h-3.5 w-3.5" />Mở bản máy tính</span>}
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1.5">
                     {n.time && <span className="text-[11px] text-slate-500">{n.time}</span>}
-                    {!read && <span className="h-2 w-2 rounded-full bg-[#2563EB]" aria-label="Chưa đọc" />}
+                    {!read && <span className="h-2 w-2 rounded-full bg-brand" aria-label="Chưa đọc" />}
                   </span>
                 </>
               );
               return (
-                <li key={n.key} className={`border-t border-[#E2E8F0] first:border-t-0 ${read ? '' : 'bg-[#F5F9FF]'}`}>
+                <li key={n.key} className={`border-t border-line first:border-t-0 ${read ? '' : 'bg-ice'}`}>
                   {clickable ? (
                     <button type="button" onClick={() => open(n)} className="flex w-full items-start gap-3 px-3.5 py-3 text-left active:bg-slate-50">{body}</button>
                   ) : (

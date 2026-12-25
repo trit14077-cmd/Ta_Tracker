@@ -53,7 +53,7 @@ export const EmptyState: React.FC<Props> = ({ kind = 'empty', title, hint, icon,
                 type="button"
                 onClick={a.onClick}
                 className={`inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-md ${
-                  primary ? 'text-white bg-[#10205E] hover:bg-[#1B2F7A]' : 'text-slate-700 bg-white border border-slate-300 hover:bg-slate-50'
+                  primary ? 'text-white bg-brand hover:bg-brand-hover' : 'text-slate-700 bg-white border border-slate-300 hover:bg-slate-50'
                 }`}
               >
                 {A && <A className="w-3.5 h-3.5" />}

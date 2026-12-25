@@ -20,7 +20,7 @@ type Sub = 'send' | 'mine' | 'all';
 
 const STATUS_TONE: Record<FeedbackStatus, Tone> = { new: 'wait', in_progress: 'info', done: 'ok', wont: 'hold' };
 const KIND_TONE: Record<FeedbackKind, Tone> = { bug: 'fail', suggestion: 'info', question: 'other' };
-const input = 'w-full px-2.5 py-2 rounded-lg border border-[#D5DBE6] bg-white text-[13px] text-slate-800 focus:outline-none focus:border-[#10205E]';
+const input = 'w-full px-2.5 py-2 rounded-lg border border-line-strong bg-white text-[13px] text-slate-800 focus:outline-none focus:border-brand';
 
 const when = (iso: string) => {
   const d = new Date(iso);
@@ -73,24 +73,24 @@ const SendForm: React.FC<{ onSent: () => void }> = ({ onSent }) => {
         ))}
       </div>
       <label className="block">
-        <span className="text-xs font-semibold text-[#56607F]">Tiêu đề</span>
+        <span className="text-xs font-semibold text-ink-soft">Tiêu đề</span>
         <input className={`${input} mt-1`} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)}
           placeholder="Ví dụ: Bấm Lưu hồ sơ nhưng không thấy thay đổi" />
       </label>
       <label className="block">
-        <span className="text-xs font-semibold text-[#56607F]">Mô tả</span>
+        <span className="text-xs font-semibold text-ink-soft">Mô tả</span>
         <textarea className={`${input} mt-1`} rows={6} value={body} maxLength={BODY_MAX} onChange={(e) => setBody(e.target.value)}
           placeholder="Bạn đang làm gì, thấy gì xảy ra, mong muốn điều gì. Không ghi mật khẩu hay thông tin cá nhân ứng viên." />
         <span className="text-[11px] text-slate-400">{body.length}/{BODY_MAX}</span>
       </label>
       <div className="grid sm:grid-cols-2 gap-3">
         <label className="block">
-          <span className="text-xs font-semibold text-[#56607F]">Màn hình / chức năng liên quan (không bắt buộc)</span>
+          <span className="text-xs font-semibold text-ink-soft">Màn hình / chức năng liên quan (không bắt buộc)</span>
           <input className={`${input} mt-1`} value={page} maxLength={PAGE_MAX} onChange={(e) => setPage(e.target.value)} placeholder="Ví dụ: Ứng viên, Báo cáo, Bonus" />
         </label>
         {kind === 'bug' && (
           <label className="block">
-            <span className="text-xs font-semibold text-[#56607F]">Mức độ ảnh hưởng</span>
+            <span className="text-xs font-semibold text-ink-soft">Mức độ ảnh hưởng</span>
             <select className={`${input} mt-1 h-10`} value={severity} onChange={(e) => setSeverity(e.target.value as FeedbackSeverity)}>
               {FEEDBACK_SEVERITIES.map((s) => <option key={s} value={s}>{SEVERITY_LABELS[s]}</option>)}
             </select>
@@ -118,12 +118,12 @@ const MineList: React.FC<{ items: FeedbackItem[]; loading: boolean; onSend: () =
             <div className="flex items-center gap-3"><KindChip k={it.kind} /><StatusChip s={it.status} /></div>
             <span className="text-xs text-slate-400">{when(it.created_at)}</span>
           </div>
-          <div className="text-sm font-semibold text-[#0F1A3D]">{it.title}</div>
+          <div className="text-sm font-semibold text-ink">{it.title}</div>
           <p className="text-sm text-slate-600 whitespace-pre-wrap">{it.body}</p>
           {it.page && <div className="text-xs text-slate-400">{`Màn hình: ${it.page}`}</div>}
           {it.admin_note && (
-            <div className="text-sm bg-[#F3F6FB] border border-[#D5DBE6] rounded-lg px-3 py-2">
-              <div className="text-xs font-semibold text-[#56607F] mb-0.5">Trả lời từ nhóm</div>
+            <div className="text-sm bg-ice border border-line-strong rounded-lg px-3 py-2">
+              <div className="text-xs font-semibold text-ink-soft mb-0.5">Trả lời từ nhóm</div>
               <div className="whitespace-pre-wrap text-slate-700">{it.admin_note}</div>
             </div>
           )}
@@ -172,7 +172,7 @@ const DetailModal: React.FC<{ item: FeedbackItem; onClose: () => void; onSaved: 
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/60 p-3 sm:p-6 overflow-y-auto" onClick={onClose}>
       <div className="w-full max-w-2xl bg-white rounded-xl shadow-xl border border-slate-200 p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-base font-bold text-[#0F1A3D]">{item.title}</h3>
+          <h3 className="text-base font-bold text-ink">{item.title}</h3>
           <button className="text-slate-500 hover:text-slate-800" onClick={onClose} aria-label="Đóng"><X className="w-5 h-5" /></button>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
@@ -184,13 +184,13 @@ const DetailModal: React.FC<{ item: FeedbackItem; onClose: () => void; onSaved: 
         <p className="text-sm text-slate-700 whitespace-pre-wrap bg-slate-50 border border-slate-200 rounded-lg p-3">{item.body}</p>
         <div className="grid sm:grid-cols-[200px_1fr] gap-3">
           <label className="block">
-            <span className="text-xs font-semibold text-[#56607F]">Trạng thái</span>
+            <span className="text-xs font-semibold text-ink-soft">Trạng thái</span>
             <select className={`${input} mt-1 h-10`} value={status} onChange={(e) => setStatus(e.target.value as FeedbackStatus)}>
               {FEEDBACK_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-[#56607F]">Trả lời cho người gửi (họ sẽ thấy)</span>
+            <span className="text-xs font-semibold text-ink-soft">Trả lời cho người gửi (họ sẽ thấy)</span>
             <textarea className={`${input} mt-1`} rows={3} value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} />
           </label>
         </div>
@@ -252,7 +252,7 @@ const AllList: React.FC<{ items: FeedbackItem[]; loading: boolean; onChanged: ()
             <thead>
               <tr className="border-b border-slate-200">
                 {['Thời gian', 'Loại', 'Tiêu đề', 'Người gửi', 'Mức độ', 'Trạng thái'].map((h) => (
-                  <th key={h} className="px-3 py-2 font-semibold text-xs text-[#56607F] text-left whitespace-nowrap">{h}</th>
+                  <th key={h} className="px-3 py-2 font-semibold text-xs text-ink-soft text-left whitespace-nowrap">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -261,7 +261,7 @@ const AllList: React.FC<{ items: FeedbackItem[]; loading: boolean; onChanged: ()
                 <tr key={it.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 cursor-pointer" onClick={() => setOpen(it)}>
                   <td className="px-3 py-2 text-xs text-slate-500 whitespace-nowrap">{when(it.created_at)}</td>
                   <td className="px-3 py-2"><KindChip k={it.kind} /></td>
-                  <td className="px-3 py-2 font-medium text-[#0F1A3D] max-w-md truncate">{it.title}</td>
+                  <td className="px-3 py-2 font-medium text-ink max-w-md truncate">{it.title}</td>
                   <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{it.author || it.author_username}</td>
                   <td className="px-3 py-2 text-xs text-slate-500 whitespace-nowrap">{it.kind === 'bug' ? SEVERITY_LABELS[it.severity] : ''}</td>
                   <td className="px-3 py-2"><StatusChip s={it.status} /></td>

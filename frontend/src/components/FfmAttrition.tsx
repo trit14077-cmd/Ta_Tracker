@@ -12,8 +12,8 @@ const REGION_ORDER = ['North', 'South', 'Central'];
 const SUB_COLS = ['Actual Begin', 'Actual End', 'OB', 'Churn', '% Churn'] as const;
 // Màu theo Dept, giữ nguyên dù lọc; toàn quốc dùng màu chữ.
 const LINES = [
-  { name: 'Ambient FMCG', color: '#2a78d6' }, { name: 'Ambient Retail', color: '#eb6834' },
-  { name: 'Cool Chain', color: '#1baf7a' }, { name: 'Head Office', color: '#eda100' }, { name: 'Nation Wide', color: '#1f2937' },
+  { name: 'Ambient FMCG', color: '#4F8ABE' }, { name: 'Ambient Retail', color: '#D98A3D' },
+  { name: 'Cool Chain', color: '#95B9D8' }, { name: 'Head Office', color: '#5E9C8F' }, { name: 'Nation Wide', color: '#00447C' },
 ];
 const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -43,7 +43,7 @@ function Chart({ rows, periods }: { rows: FfmChurnRow[]; periods: Period[] }) {
   const x = (i: number) => left + ((W - left - right) * (i + 0.5)) / periods.length;
   const y = (v: number) => up + (H - up - down) * (1 - v / top);
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
+    <div className="bg-white border border-line rounded-xl shadow-sm p-3">
       <div className="flex flex-wrap gap-3 text-xs text-slate-700">
         {series.map((s) => (
           <span key={s.name} className="flex items-center gap-1">
@@ -56,11 +56,11 @@ function Chart({ rows, periods }: { rows: FfmChurnRow[]; periods: Period[] }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="% Churn" onMouseLeave={() => setHover(null)}>
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
-            <line x1={left} x2={W - right} y1={y(top * f)} y2={y(top * f)} stroke="#e5e7eb" />
-            <text x={left - 6} y={y(top * f) + 3} textAnchor="end" fontSize="10" fill="#64748b">{pct(top * f)}</text>
+            <line x1={left} x2={W - right} y1={y(top * f)} y2={y(top * f)} stroke="#E5EAF0" />
+            <text x={left - 6} y={y(top * f) + 3} textAnchor="end" fontSize="10" fill="#64707F">{pct(top * f)}</text>
           </g>
         ))}
-        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={up} y2={H - down} stroke="#94a3b8" />}
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={up} y2={H - down} stroke="#64707F" />}
         {series.map((s) => (
           <g key={s.name}>
             <polyline fill="none" stroke={s.color} strokeWidth="2"
@@ -70,7 +70,7 @@ function Chart({ rows, periods }: { rows: FfmChurnRow[]; periods: Period[] }) {
         ))}
         {periods.map((p, i) => (
           <g key={p.key}>
-            <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#64748b">{p.label}</text>
+            <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#64707F">{p.label}</text>
             <rect x={x(i) - (W - left - right) / periods.length / 2} y={0} width={(W - left - right) / periods.length} height={H}
               fill="transparent" onMouseEnter={() => setHover(i)} />
           </g>
@@ -103,7 +103,7 @@ function ImportBox({ onDone }: { onDone: (year: number) => void }) {
   };
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-2">
+    <div className="bg-white border border-line rounded-xl shadow-sm p-3 space-y-2">
       <label className="text-xs text-slate-700 block">Tab Rpv2(1) trên Google Sheets (bấm Ctrl+A, Ctrl+C rồi dán vào đây)
         <textarea className="mt-1 w-full h-28 border border-slate-300 rounded p-2 text-xs font-mono bg-white text-black" value={text} onChange={(e) => setText(e.target.value)} />
       </label>

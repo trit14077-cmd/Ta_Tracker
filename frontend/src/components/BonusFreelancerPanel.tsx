@@ -27,7 +27,7 @@ const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md bor
 const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-line rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 const STATE_STYLE: Record<FreelancerState, string> = {
@@ -138,7 +138,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
 
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className="bg-white rounded-xl border border-line shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
         <label className="fl block min-w-[11rem]">
           <span>Kỳ lương</span>
           <select className={input} value={period} onChange={(e) => { setPeriod(e.target.value); setAsof(defaultCutoff(e.target.value)); }}>
@@ -176,7 +176,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
 
       <div className="flex flex-wrap items-center gap-2">
         {([['period', `Theo CTV (${groups.length})`], ['records', `Hồ sơ (${result?.rows.length ?? 0})`], ['freelancers', `Danh sách CTV (${freelancers.length})`]] as [View, string][])
-          .map(([v, l]) => <button key={v} className={`${btn} ${view === v ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setView(v)}>{l}</button>)}
+          .map(([v, l]) => <button key={v} className={`${btn} ${view === v ? 'border-brand text-brand' : 'border-slate-300'}`} onClick={() => setView(v)}>{l}</button>)}
         {view === 'records' && (
           <select className={`${input} ml-2`} value={filter} onChange={(e) => setFilter(e.target.value as RecordFilter)}>
             <option value="open">Chưa trả</option>
@@ -192,7 +192,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
       </div>
 
       {view === 'period' && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
+        <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>{['TA PIC', 'Họ và Tên Cộng tác viên', 'Họ và Tên Ứng viên', 'MSNV (Ứng viên)', 'Kho', 'Vị trí', 'Note', 'Ngày nhận việc', 'Số tiền chi trả cho CTV', 'Khấu trừ TNCN', 'Thực nhận', 'Kỳ lương']
@@ -206,7 +206,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
                   <td className="px-3 py-1.5 whitespace-nowrap">{v.pic}</td>
                   <td className="px-3 py-1.5 whitespace-nowrap">{v.freelancer_name}</td>
                   <td className="px-3 py-1.5 whitespace-nowrap">
-                    {onOpenCandidate && v.record_id ? <button className="text-[#10205E] hover:underline" title={v.candidate_code} onClick={() => onOpenCandidate(v.record_id as number)}>{v.full_name}</button> : v.full_name}
+                    {onOpenCandidate && v.record_id ? <button className="text-brand hover:underline" title={v.candidate_code} onClick={() => onOpenCandidate(v.record_id as number)}>{v.full_name}</button> : v.full_name}
                   </td>
                   <td className="px-3 py-1.5 font-mono">{v.cand_emp_id || '—'}</td>
                   <td className="px-3 py-1.5 whitespace-nowrap">{v.site}</td>
@@ -235,7 +235,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
         </div>
       )}
       {view === 'period' && !loading && groups.length > 0 && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto max-w-2xl">
+        <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto max-w-2xl">
           <div className="px-3 py-2 text-xs font-semibold">{periodLabel(period)}</div>
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
@@ -267,7 +267,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
       )}
 
       {view === 'records' && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
+        <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>{['Mã', 'Ứng viên', 'Site', 'OBD', 'Đủ ngày', 'Trạng thái NV', 'CTV', 'Cờ', 'Tình trạng', 'Lưu ý', 'Ghi chú'].map((h, i) => <th key={i} className="px-2 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}</tr>
@@ -303,7 +303,7 @@ const RecordRow: React.FC<{
   return (
     <tr className="border-t border-slate-100">
       <td className="px-2 py-1 whitespace-nowrap">
-        {onOpenCandidate ? <button className="text-[#10205E] hover:underline" onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
+        {onOpenCandidate ? <button className="text-brand hover:underline" onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
       </td>
       <td className="px-2 py-1">{r.full_name}</td>
       <td className="px-2 py-1">{r.site}</td>
@@ -346,7 +346,7 @@ const FreelancerList: React.FC<{ freelancers: Freelancer[]; isAdmin: boolean; bu
     if (await onSave({ ...edit, name: edit.name.trim(), phone: edit.phone.trim(), note: edit.note.trim() })) setEdit(null);
   };
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-2">
+    <div className="bg-white border border-line rounded-xl shadow-sm p-3 space-y-2">
       <div className="text-xs text-slate-500">CTV không phải PIC, không có Emp ID. Mỗi CTV một dòng để đếm đúng số ứng viên / CTV; tắt CTV thì không còn trong danh sách chọn.</div>
       {isAdmin && !edit && <button className={`${btn} border-slate-300`} onClick={() => setEdit({ ...EMPTY })}><Plus className="w-3.5 h-3.5" /> Thêm CTV</button>}
       {edit && (
@@ -374,7 +374,7 @@ const FreelancerList: React.FC<{ freelancers: Freelancer[]; isAdmin: boolean; bu
               <td className="px-2 py-1">{f.region}</td>
               <td className="px-2 py-1">{f.note}</td>
               <td className="px-2 py-1">{f.active ? '✓' : ''}</td>
-              <td className="px-2 py-1">{isAdmin && <button className="text-[#10205E] hover:underline" onClick={() => setEdit({ ...f })}>Sửa</button>}</td>
+              <td className="px-2 py-1">{isAdmin && <button className="text-brand hover:underline" onClick={() => setEdit({ ...f })}>Sửa</button>}</td>
             </tr>
           ))}
         </tbody>

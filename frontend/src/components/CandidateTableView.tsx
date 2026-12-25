@@ -519,7 +519,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       )}
 
       {/* Một hàng công cụ dính liền với bảng: bộ lọc + cột | ứng tuyển online + kiểu xem + xuất + thêm mới */}
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm">
+      <div className="bg-white border border-line rounded-xl shadow-sm">
         <div className="p-2.5">
           <div className="flex flex-wrap items-center gap-2">
             {!searchInHero && <div className="w-full min-w-0">{quickSearch}</div>}
@@ -528,12 +528,12 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 type="button"
                 onClick={() => { setShowFilters((prev) => !prev); setShowGroupBar(false); }}
                 aria-expanded={showFilters}
-                className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-lg text-[#10205E] transition-colors whitespace-nowrap ${showFilters ? 'bg-[#E8ECF8] ring-1 ring-[#10205E]' : 'bg-[#F1F4FA] hover:bg-[#E8ECF8]'}`}
+                className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-lg text-brand transition-colors whitespace-nowrap ${showFilters ? 'bg-tint ring-1 ring-brand' : 'bg-ice hover:bg-tint'}`}
               >
                 <Filter className="w-3.5 h-3.5" />
                 <span>Bộ lọc</span>
                 {activeFilterCount > 0 && (
-                  <span className="min-w-[1.25rem] h-5 px-1 inline-flex items-center justify-center rounded-full bg-[#10205E] text-white text-[11px]" data-no-i18n>
+                  <span className="min-w-[1.25rem] h-5 px-1 inline-flex items-center justify-center rounded-full bg-brand text-white text-[11px]" data-no-i18n>
                     {activeFilterCount}
                   </span>
                 )}
@@ -542,7 +542,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 type="button"
                 onClick={() => { setShowGroupBar((prev) => !prev); setShowFilters(false); }}
                 aria-expanded={showGroupBar}
-                className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-lg text-[#10205E] transition-colors whitespace-nowrap ${showGroupBar ? 'bg-[#E8ECF8] ring-1 ring-[#10205E]' : 'bg-[#F1F4FA] hover:bg-[#E8ECF8]'}`}
+                className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-lg text-brand transition-colors whitespace-nowrap ${showGroupBar ? 'bg-tint ring-1 ring-brand' : 'bg-ice hover:bg-tint'}`}
               >
                 <Columns className="w-3.5 h-3.5" />
                 <span>Cột</span>
@@ -552,7 +552,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 onClick={handleSaveView}
                 disabled={!viewDirty || viewState === 'saving'}
                 title={viewDirty ? 'Lưu cột đang hiện, thứ tự và độ rộng vào tài khoản của bạn' : 'View hiện tại đã được lưu'}
-                className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${viewDirty ? 'bg-[#10205E] text-white hover:bg-[#1B2F7A]' : 'bg-[#F1F4FA] text-slate-500'}`}
+                className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${viewDirty ? 'bg-brand text-white hover:bg-brand-hover' : 'bg-ice text-slate-500'}`}
               >
                 {viewState === 'saved' && !viewDirty ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
                 <span>{viewState === 'saving' ? 'Đang lưu...' : viewState === 'saved' && !viewDirty ? 'Đã lưu view' : 'Lưu view'}</span>
@@ -564,7 +564,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 type="button"
                 disabled={exporting}
                 onClick={handleExport}
-                className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold text-emerald-700 bg-white border border-[#D5DBE6] rounded-lg hover:bg-emerald-50 disabled:opacity-50 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold text-emerald-700 bg-white border border-line-strong rounded-lg hover:bg-emerald-50 disabled:opacity-50 transition-colors whitespace-nowrap"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 <span>{exporting ? 'Đang xuất...' : 'Xuất Excel'}</span>
@@ -573,7 +573,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 type="button"
                 data-tour="cand-new"
                 onClick={onCreateNew}
-                className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold text-white bg-[#10205E] rounded-lg hover:bg-[#1B2F7A] transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold text-white bg-brand rounded-lg hover:bg-brand-hover transition-colors whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Ứng viên mới</span>
@@ -917,7 +917,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           <button
             type="button"
             onClick={() => setShowCols(true)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded border mr-1 ${customCols ? 'bg-[#10205E] text-white border-[#10205E]' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'
+            className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded border mr-1 ${customCols ? 'bg-brand text-white border-brand' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'
               }`}
             title={customCols ? 'Đang dùng cột tùy chỉnh' : 'Tùy chỉnh cột'}
           >
@@ -957,14 +957,14 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       )}
 
       {hiddenCol && (
-        <div className="flex flex-wrap items-center gap-3 px-3 py-1.5 text-xs text-slate-600 border-t border-[#E6EAF1]">
+        <div className="flex flex-wrap items-center gap-3 px-3 py-1.5 text-xs text-slate-600 border-t border-line">
           <span>{`Đã ẩn cột ${hiddenCol.label}. Bấm "Lưu view" để giữ cho lần sau.`}</span>
           <button type="button" className="text-blue-700 hover:underline" onClick={() => { setColPrefs(hiddenCol.before); setHiddenCol(null); }}>Hoàn tác</button>
           <button type="button" className="text-slate-500 hover:underline" onClick={() => setHiddenCol(null)}>Đóng</button>
         </div>
       )}
       {/* High-Density 61-Column Data Grid with Pinned Code & Name */}
-      <div className="border-t border-[#E6EAF1] rounded-b-xl overflow-hidden">
+      <div className="border-t border-line rounded-b-xl overflow-hidden">
         <div className="overflow-auto relative max-h-[max(360px,calc(100dvh-140px))]">
 <ColumnTools id="candidates" locked={['#0', ...pinnedFields.map((f) => f.key)]} onHide={hideColumn}
   sort={{ by: sortBy, dir: sortDir, columns: SORT_COLS, onSort: handleSort }}
@@ -1016,7 +1016,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[#EEF1F6]">
+            <tbody className="divide-y divide-line">
               {loading ? (
                 Array.from({ length: 6 }).map((_, idx) => (
                   <tr key={idx} className="animate-pulse">
@@ -1076,7 +1076,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                       return (
                         <td
                           key={field.key}
-                          className={`py-1.5 px-2 border-r border-[#EEF1F6] bg-blue-50/50 align-top ${stickyClass}`}
+                          className={`py-1.5 px-2 border-r border-line bg-blue-50/50 align-top ${stickyClass}`}
                         >
                           <div className="space-y-1 min-w-[150px]">
                             {field.type === 'dropdown' ||
@@ -1117,7 +1117,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                                   onClick={() =>
                                     commitInlineEdit(row, field.key, editingCell.value)
                                   }
-                                  className="p-1 text-white bg-[#10205E] rounded hover:bg-[#1B2F7A]"
+                                  className="p-1 text-white bg-brand rounded hover:bg-brand-hover"
                                 >
                                   <Check className="w-3 h-3" />
                                 </button>
@@ -1155,7 +1155,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         key={field.key}
                         title={row.dup && (field.key === 'full_name' || field.key === 'phone') ? dupText(row.dup) : undefined}
                         style={row.dup && (field.key === 'full_name' || field.key === 'phone') ? { backgroundColor: '#fef2f2', color: '#b91c1c', fontWeight: 600 } : undefined}
-                        className={`py-2 px-2 border-r border-[#EEF1F6] whitespace-nowrap ${stickyClass} ${isMono ? 'font-mono-tabular' : ''
+                        className={`py-2 px-2 border-r border-line whitespace-nowrap ${stickyClass} ${isMono ? 'font-mono-tabular' : ''
                           } ${field.type === 'money' || field.type === 'percentage' ? 'text-right' : ''} ${''
                           }`}
                       >
@@ -1266,7 +1266,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                         }`}
                     >
                       {/* Row Action Cell */}
-                      <td className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-2 px-2 border-r border-[#EEF1F6] text-center">
+                      <td className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-2 px-2 border-r border-line text-center">
                         <RowActionsMenu
                           label={`Thao tác với ${String(row.full_name || row.candidate_code)}`}
                           actions={[
@@ -1299,7 +1299,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         </div>
 
         {/* Pagination Footer */}
-        <div className="px-4 py-3 bg-white border-t border-[#EEF1F6] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+        <div className="px-4 py-3 bg-white border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
           <div className="flex items-center gap-2">
             <span>
               Tổng số: <strong className="font-mono-tabular text-slate-900">{total}</strong> ứng viên
@@ -1323,7 +1323,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 setPageSize(Number(e.target.value));
                 setPage(1);
               }}
-              className="h-8 px-2 rounded-md border border-[#D5DBE6] bg-white text-xs text-slate-800 focus:outline-none focus:border-[#10205E]"
+              className="h-8 px-2 rounded-md border border-line-strong bg-white text-xs text-slate-800 focus:outline-none focus:border-brand"
             >
               <option value={25}>25 dòng / trang</option>
               <option value={50}>50 dòng / trang</option>

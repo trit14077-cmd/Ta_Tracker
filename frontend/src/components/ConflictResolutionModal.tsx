@@ -104,7 +104,7 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
           <button
             type="button"
             onClick={() => onForceSaveLocalVersion(serverRow.row_version)}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover transition-colors whitespace-nowrap"
           >
             <Check className="w-3.5 h-3.5" />
             <span>Ghi đè bằng bản của tôi (Lưu lên v{serverRow.row_version + 1})</span>

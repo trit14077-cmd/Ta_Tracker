@@ -46,10 +46,10 @@ const slashBreak = (v: string): string => v.replace(/\//g, '/\u200b');
 
 // Màu ô WD Status như tab Follow WD bên Sheet.
 const STATUS_PILL: Record<string, string> = {
-  'In-Progress': 'bg-[#BFE1F6] text-[#0A53A8]',
+  'In-Progress': 'bg-polo text-brand',
   Done: 'bg-[#11734B] text-white',
-  'Cut-off': 'bg-[#3D3D3D] text-white',
-  [NONE]: 'bg-[#E8EAED] text-slate-600',
+  'Cut-off': 'bg-charcoal text-white',
+  [NONE]: 'bg-ice text-slate-600',
 };
 // Static class names (Tailwind cannot build them from variables).
 const TINT = {
@@ -360,8 +360,8 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   };
 
   // ---------- shared pieces
-  const selectCls = 'h-10 px-3 text-[13px] border border-[#ECEEF2] rounded-xl bg-white text-[#111827] focus:outline-none focus:border-[#10205E]';
-  const card = 'bg-white rounded-2xl border border-[#ECEEF2] shadow-[0_1px_2px_rgba(17,24,39,0.04),0_6px_20px_rgba(17,24,39,0.05)]';
+  const selectCls = 'h-10 px-3 text-[13px] border border-line rounded-xl bg-white text-ink focus:outline-none focus:border-brand';
+  const card = 'bg-white rounded-2xl border border-line shadow-[0_1px_2px_rgba(37,47,59,0.04),0_6px_20px_rgba(37,47,59,0.05)]';
 
   const Filters = (
     <div className={`${card} p-3 flex flex-wrap items-center gap-3`}>
@@ -823,7 +823,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
             key={c.k || 'all'}
             type="button"
             onClick={() => setFStatus(c.k)}
-            className={`inline-flex items-center gap-3 h-11 pl-4 pr-3 rounded-xl border-l-[5px] ${c.stripe} text-[14px] font-extrabold bg-white shadow-[0_1px_3px_rgba(15,23,42,0.08)] ${fStatus === c.k ? 'ring-2 ring-slate-800' : 'hover:bg-slate-50'}`}
+            className={`inline-flex items-center gap-3 h-11 pl-4 pr-3 rounded-xl border-l-[5px] ${c.stripe} text-[14px] font-extrabold bg-white shadow-[0_1px_3px_rgba(37,47,59,0.08)] ${fStatus === c.k ? 'ring-2 ring-slate-800' : 'hover:bg-slate-50'}`}
           >
             {c.label}
             <span className="inline-flex items-center justify-center min-w-[30px] h-6 px-2 rounded-full bg-slate-100 text-slate-700 text-[12px]">{c.n}</span>
@@ -863,7 +863,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
           </colgroup>
           <thead className="sticky top-0 z-10 text-white">
             <tr>
-              <th className="px-1 py-2 bg-[#1C4587]">
+              <th className="px-1 py-2 bg-brand">
                 <input
                   type="checkbox"
                   aria-label="Chọn tất cả hồ sơ của tôi"
@@ -873,7 +873,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                 />
               </th>
               {['Emp ID', 'Name', 'Position', 'Site', 'OBD', 'Emp_STT', 'Attrition_Date', 'TA'].map((h) => (
-                <th key={h} className="text-left px-1 py-2 font-bold bg-[#1C4587]">
+                <th key={h} className="text-left px-1 py-2 font-bold bg-brand">
                   {/* Cột hẹp: chỉ cho ngắt sau dấu gạch dưới, không cắt giữa chữ. */}
                   {h.includes('_') ? <>{h.slice(0, h.indexOf('_') + 1)}<wbr />{h.slice(h.indexOf('_') + 1)}</> : h}
                 </th>
@@ -881,7 +881,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
               {['Tình trạng ký HĐTV', 'Tình trạng chi lương', 'Quy trình', 'Bước', 'WD Status', 'Pending Ai?', 'Deadline', 'Note'].map((h) => (
                 <th key={h} className="text-left px-1 py-2 font-bold bg-[#990000]">{h}</th>
               ))}
-              <th className="text-left px-1 py-2 font-bold bg-[#1C4587]">Checklist WD</th>
+              <th className="text-left px-1 py-2 font-bold bg-brand">Checklist WD</th>
             </tr>
           </thead>
           <tbody>
@@ -960,20 +960,20 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         </datalist>
 
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="mr-2 text-[19px] font-bold text-[#10205E]">Theo dõi WD</h2>
-          <div data-tour="wd-tabs" className="inline-flex gap-0.5 rounded-[10px] bg-[#E8ECF8] p-[3px]">
+          <h2 className="mr-2 text-[19px] font-bold text-brand">Theo dõi WD</h2>
+          <div data-tour="wd-tabs" className="inline-flex gap-0.5 rounded-[10px] bg-tint p-[3px]">
             {tabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setSub(t.id)}
-                className={`px-3.5 h-[30px] text-xs font-semibold rounded-lg transition-colors ${sub === t.id ? 'bg-[#10205E] text-white' : 'text-[#5A6788] hover:text-[#10205E]'}`}
+                className={`px-3.5 h-[30px] text-xs font-semibold rounded-lg transition-colors ${sub === t.id ? 'bg-brand text-white' : 'text-ink-soft hover:text-brand'}`}
               >
                 {t.label}
               </button>
             ))}
           </div>
-          <label className="ml-auto flex h-9 w-full items-center gap-2 rounded-full border border-[#DCE2EE] bg-white px-3.5 focus-within:border-[#10205E] sm:w-64">
+          <label className="ml-auto flex h-9 w-full items-center gap-2 rounded-full border border-line-strong bg-white px-3.5 focus-within:border-brand sm:w-64">
             <Search className="w-4 h-4 shrink-0 text-slate-400" />
             <input
               value={q}
@@ -986,7 +986,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
             value={fPeriod}
             onChange={(e) => setFPeriod(e.target.value)}
             aria-label="Kỳ lương"
-            className={`${btn} text-[#10205E] bg-[#F1F4FA] hover:bg-[#E8ECF8]`}
+            className={`${btn} text-brand bg-ice hover:bg-tint`}
           >
             {periods.map((k) => <option key={k} value={k} data-no-i18n>{payPeriodLabel(k)}</option>)}
             <option value="">Tất cả kỳ lương</option>
@@ -996,22 +996,22 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
             data-tour="wd-filters"
             aria-expanded={showFilters}
             onClick={() => setShowFilters((v) => !v)}
-            className={`${btn} text-[#10205E] ${showFilters ? 'bg-[#E8ECF8] ring-1 ring-[#10205E]' : 'bg-[#F1F4FA] hover:bg-[#E8ECF8]'}`}
+            className={`${btn} text-brand ${showFilters ? 'bg-tint ring-1 ring-brand' : 'bg-ice hover:bg-tint'}`}
           >
             <Filter className="w-3.5 h-3.5" /> Bộ lọc
             {activeFilters > 0 && (
-              <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#10205E] px-1 text-[11px] text-white" data-no-i18n>{activeFilters}</span>
+              <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-brand px-1 text-[11px] text-white" data-no-i18n>{activeFilters}</span>
             )}
           </button>
           {sub === 'overview' && (
-            <button type="button" onClick={() => setShowMore(true)} className={`${btn} text-[#10205E] bg-[#F1F4FA] hover:bg-[#E8ECF8]`}>Xem thêm</button>
+            <button type="button" onClick={() => setShowMore(true)} className={`${btn} text-brand bg-ice hover:bg-tint`}>Xem thêm</button>
           )}
           <button
             type="button"
             onClick={load}
             disabled={loading}
             title={updatedAt ? `Cập nhật ${updatedAt} · ${rows.length} dòng` : undefined}
-            className={`${btn} bg-[#10205E] text-white hover:bg-[#1B2F7A] disabled:opacity-50`}
+            className={`${btn} bg-brand text-white hover:bg-brand-hover disabled:opacity-50`}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Tải lại
           </button>
@@ -1021,9 +1021,9 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         {showFilters && Filters}
         {showMore && (
           <div className="fixed inset-0 z-40 flex items-start justify-center bg-slate-900/40 p-4 overflow-y-auto" onClick={() => setShowMore(false)}>
-            <div className="w-full max-w-6xl bg-[#F5F8FA] rounded-2xl shadow-xl my-6" onClick={(e) => e.stopPropagation()}>
+            <div className="w-full max-w-6xl bg-ice rounded-2xl shadow-xl my-6" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center gap-3 px-5 py-3 border-b border-slate-200">
-                <div className="text-sm font-extrabold text-[#10205E]">Chi tiết Follow WD</div>
+                <div className="text-sm font-extrabold text-brand">Chi tiết Follow WD</div>
                 <button type="button" onClick={() => setShowMore(false)} className="ml-auto p-1.5 rounded-full hover:bg-slate-200" aria-label="Close">
                   <X className="w-4 h-4" />
                 </button>
@@ -1056,7 +1056,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                     {copied === remindPopup.person ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                     {copied === remindPopup.person ? 'Đã copy' : 'Copy lại'}
                   </button>
-                  <button type="button" onClick={() => setRemindPopup(null)} className="h-10 px-4 text-[13px] font-bold rounded-full bg-slate-800 text-white hover:bg-slate-900">Đóng</button>
+                  <button type="button" onClick={() => setRemindPopup(null)} className="h-10 px-4 text-[13px] font-bold rounded-full bg-brand text-white hover:bg-brand-hover">Đóng</button>
                 </div>
               </div>
             </div>

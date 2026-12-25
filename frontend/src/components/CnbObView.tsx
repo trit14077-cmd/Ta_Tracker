@@ -251,7 +251,7 @@ export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../ser
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className="bg-white rounded-xl border border-line shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
         <div className={SEG}>
           {(['preview', 'locked'] as Tab[]).map((t) => (
             <button key={t} type="button" onClick={() => setTab(t)}
@@ -318,7 +318,7 @@ export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../ser
       </div>
 
       {tab === 'preview' ? (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
+        <div className="bg-white border border-line rounded-xl shadow-sm overflow-x-auto">
           <ColumnTools id="cnb_preview">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
@@ -375,7 +375,7 @@ export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../ser
           </ColumnTools>
         </div>
       ) : (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
+        <div className="bg-white border border-line rounded-xl shadow-sm overflow-x-auto">
           {!batch && <div className="px-3 py-4 text-xs text-slate-500">Kỳ {cy.label} chưa chốt.</div>}
           {batch && (
             <ColumnTools id="cnb_locked">

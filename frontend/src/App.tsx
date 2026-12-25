@@ -488,7 +488,7 @@ export default function App() {
     </>
   );
   const kanbanSearchBox = (
-    <label className="inline-flex items-center gap-2.5 h-10 px-4 bg-[#F4F6FA] border border-[#DCE2EE] rounded-full min-w-0 w-full focus-within:bg-white focus-within:border-blue-500">
+    <label className="inline-flex items-center gap-2.5 h-10 px-4 bg-ice border border-line-strong rounded-full min-w-0 w-full focus-within:bg-white focus-within:border-blue-500">
       <Search className="w-4 h-4 text-slate-500 shrink-0" />
       <input
         value={kanbanSearch}
@@ -500,12 +500,12 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F5F8FA] text-slate-900">
+    <div className="min-h-screen flex bg-ice text-slate-900">
       {/* Left Sidebar Navigation */}
       {isMobile && navOpen && <div className="fixed inset-0 z-30 bg-slate-900/40" onClick={() => setNavOpen(false)} aria-hidden="true" />}
       <aside
         style={{ width: isMobile ? 260 : sidebarW }}
-        className={`${collapsed ? 'hidden' : 'flex'} relative shrink-0 bg-[#10205E] text-slate-300 flex-col border-r border-[#1B2F7A] overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl max-md:transition-transform ${
+        className={`${collapsed ? 'hidden' : 'flex'} relative shrink-0 bg-brand text-slate-300 flex-col border-r border-brand-hover overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl max-md:transition-transform ${
           navOpen ? '' : 'max-md:-translate-x-full'
         } ${sidebarDragging ? '' : 'md:transition-[width] md:duration-200 md:ease-out'}`}
       >
@@ -514,14 +514,14 @@ export default function App() {
           {!collapsed && (
             <span className="min-w-0 flex-1 leading-tight">
               <b className="block text-[13px] text-white whitespace-nowrap overflow-hidden text-ellipsis" title="THE SUPRA - RECRUITMENT" data-no-i18n>THE SUPRA</b>
-              <small className="text-xs text-slate-400 whitespace-nowrap">Quản lý tuyển dụng</small>
+              <small className="text-xs text-polo whitespace-nowrap">Quản lý tuyển dụng</small>
             </span>
           )}
           <button
             type="button"
             onClick={toggleSidebar}
             title={collapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
-            className={`max-md:hidden shrink-0 border border-[#1B2F7A] bg-[#1B2F7A] hover:text-sky-300 hover:border-sky-300 flex items-center justify-center shadow-sm ${collapsed ? 'w-10 h-10 rounded-xl text-white' : 'w-6 h-6 rounded-full text-slate-400'}`}
+            className={`max-md:hidden shrink-0 border border-brand-hover bg-brand-hover hover:text-sky-300 hover:border-sky-300 flex items-center justify-center shadow-sm ${collapsed ? 'w-10 h-10 rounded-xl text-white' : 'w-6 h-6 rounded-full text-polo'}`}
           >
             {collapsed ? <Menu className="w-5 h-5" /> : <ChevronsLeft className="w-3.5 h-3.5" />}
           </button>
@@ -534,13 +534,13 @@ export default function App() {
             // Thu gọn sidebar (chỉ icon): luôn hiện hết icon, ngăn nhóm bằng đường kẻ.
             const showItems = collapsed || isOpen;
             return (
-              <div key={group.title} className={gIdx > 0 && collapsed ? 'pt-2 mt-2 border-t border-slate-700' : ''}>
+              <div key={group.title} className={gIdx > 0 && collapsed ? 'pt-2 mt-2 border-t border-white/15' : ''}>
                 {collapsed ? null : (
                   <button
                     type="button"
                     onClick={() => setNavGroupState((prev) => ({ ...prev, [group.title]: !isOpen }))}
                     aria-expanded={isOpen}
-                    className={`w-full flex items-center justify-between px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide rounded-md hover:text-white ${containsActive && !isOpen ? 'text-sky-300' : 'text-slate-400'}`}
+                    className={`w-full flex items-center justify-between px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide rounded-md hover:text-white ${containsActive && !isOpen ? 'text-white' : 'text-polo'}`}
                   >
                     <span className="whitespace-nowrap overflow-hidden text-ellipsis">{group.title}</span>
                     <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${isOpen ? '' : '-rotate-90'}`} />
@@ -563,18 +563,18 @@ export default function App() {
                             collapsed ? 'justify-center py-2.5' : 'gap-2.5 px-3 py-2'
                           } ${
                             isActive
-                              ? 'bg-[#1B2F7A] text-white font-semibold'
-                              : 'text-slate-300 font-medium hover:bg-[#1B2F7A] hover:text-white'
+                              ? 'bg-white text-brand font-semibold'
+                              : 'text-slate-300 font-medium hover:bg-brand-hover hover:text-white'
                           } ${ready ? '' : 'opacity-50'}`}
                         >
-                          <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-sky-300' : 'text-slate-400'}`} />
+                          <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-brand' : 'text-polo'}`} />
                           {!collapsed && <span>{item.label}</span>}
                         </button>
                         {subs.map((t, i) => {
                           const on = bonusTab ? bonusTab === t.id : i === 0;
                           return (
                             <button key={t.id} type="button" aria-current={on ? 'page' : undefined} onClick={() => { setBonusTab(t.id); setNavOpen(false); }}
-                              className={`w-full text-left pl-10 pr-3 py-1.5 rounded-[10px] text-xs whitespace-nowrap ${on ? 'text-white font-semibold' : 'text-slate-400 hover:text-white'}`}>
+                              className={`w-full text-left pl-10 pr-3 py-1.5 rounded-[10px] text-xs whitespace-nowrap ${on ? 'text-white font-semibold' : 'text-polo hover:text-white'}`}>
                               {t.label}
                             </button>
                           );
@@ -591,15 +591,15 @@ export default function App() {
 
         {collapsed ? (
           <div
-            className="p-2 border-t border-[#ECEEF2] flex justify-center"
+            className="p-2 border-t border-line flex justify-center"
             title={`${user.full_name || user.username} · ${user.role}${user.pic_code ? ' · ' + user.pic_code : ''}`}
           >
-            <span className="w-9 h-9 rounded-full bg-[#E3F4FF] text-[#30AFFF] text-xs font-bold flex items-center justify-center uppercase">
+            <span className="w-9 h-9 rounded-full bg-tint text-steel text-xs font-bold flex items-center justify-center uppercase">
               {(user.full_name || user.username).trim().charAt(0)}
             </span>
           </div>
         ) : (
-          <div className="px-5 py-4 border-t border-[#1B2F7A] text-[11.5px] text-slate-400 space-y-0.5 whitespace-nowrap">
+          <div className="px-5 py-4 border-t border-brand-hover text-[11.5px] text-polo space-y-0.5 whitespace-nowrap">
             <div className="text-white text-[13px] font-semibold truncate" data-no-i18n>{user.full_name || user.username}</div>
             <div className="truncate">
               Vai trò: <span className="uppercase font-mono-tabular text-slate-300">{user.role}</span>
@@ -615,16 +615,16 @@ export default function App() {
           onPointerDown={startSidebarDrag}
           onDoubleClick={toggleSidebar}
           title="Kéo để đổi độ rộng, nhấp đúp để thu gọn hoặc mở rộng"
-          className="max-md:hidden absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-[#30AFFF]/60 active:bg-[#30AFFF]"
+          className="max-md:hidden absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-steel/60 active:bg-steel"
         />
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Thanh trên cùng nền xanh royal ở mọi tab, liền với đầu trang ảnh nền (OverviewHome.tsx / PageHero.tsx). */}
+        {/* Thanh trên cùng nền xanh đậm (brand) ở mọi tab, liền với đầu trang ảnh nền (OverviewHome.tsx / PageHero.tsx). */}
         <header
           className={`h-14 px-3 md:px-4 lg:px-6 flex items-center justify-between gap-2 md:gap-3 lg:gap-8 shrink-0 ${
-            'bg-[#10205E] text-white'
+            'bg-brand text-white'
           }`}
         >
           <div className={`flex items-center gap-2 min-w-0 ${activeTab === 'candidates' ? 'md:flex-1' : ''}`}>
@@ -671,7 +671,7 @@ export default function App() {
                   'border-white/25 bg-white/10 text-white/80 hover:bg-white/15'
                 }`}
               >
-                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold uppercase bg-white text-[#10205E]`} data-no-i18n>
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold uppercase bg-white text-brand`} data-no-i18n>
                   {(user.full_name || user.username).trim().charAt(0)}
                 </span>
                 <span className="hidden lg:inline">
@@ -895,7 +895,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={closePasswordModal}
-                    className="px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A]"
+                    className="px-4 py-2 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover"
                   >
                     Đóng
                   </button>
@@ -959,7 +959,7 @@ export default function App() {
                   <button
                     type="submit"
                     disabled={changingPass}
-                    className="px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A]"
+                    className="px-4 py-2 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover"
                   >
                     {changingPass ? 'Đang lưu...' : 'Cập nhật mật khẩu'}
                   </button>

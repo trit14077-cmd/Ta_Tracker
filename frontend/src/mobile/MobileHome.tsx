@@ -105,15 +105,15 @@ export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandida
         </div>
 
         {newApps > 0 && (
-          <button type="button" onClick={onGoApplications} className="flex min-h-[52px] items-center gap-3 rounded-[14px] border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-2.5 text-left">
-            <Inbox className="h-5 w-5 shrink-0 text-[#2563EB]" />
+          <button type="button" onClick={onGoApplications} className="flex min-h-[52px] items-center gap-3 rounded-[14px] border border-polo bg-tint px-3.5 py-2.5 text-left">
+            <Inbox className="h-5 w-5 shrink-0 text-brand" />
             <span className="min-w-0 flex-1 text-[14px] font-semibold text-slate-900">{`${newApps} đơn ứng tuyển online mới`}</span>
             <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
           </button>
         )}
         {wdOpen > 0 && (
-          <button type="button" onClick={onGoFollowWd} className="flex min-h-[52px] items-center gap-3 rounded-[14px] border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-left">
-            <ClipboardList className="h-5 w-5 shrink-0 text-[#0284C7]" />
+          <button type="button" onClick={onGoFollowWd} className="flex min-h-[52px] items-center gap-3 rounded-[14px] border border-line bg-white px-3.5 py-2.5 text-left">
+            <ClipboardList className="h-5 w-5 shrink-0 text-steel" />
             <span className="min-w-0 flex-1 text-[14px] font-semibold text-slate-900">{`${wdOpen} hồ sơ còn bước WD đang làm`}</span>
             <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
           </button>
@@ -121,18 +121,18 @@ export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandida
 
         <div className="flex items-center justify-between">
           <h2 className="text-[13px] font-bold tracking-[0.2px]">Việc hôm nay</h2>
-          <button type="button" onClick={onGoCalendar} className="h-9 px-1 text-[13px] font-semibold text-[#2563EB]">Xem lịch</button>
+          <button type="button" onClick={onGoCalendar} className="h-9 px-1 text-[13px] font-semibold text-brand">Xem lịch</button>
         </div>
         {!data ? (
           <Skeleton />
         ) : data.items.length === 0 ? (
-          <div className="rounded-[14px] border border-[#E2E8F0] bg-white">
+          <div className="rounded-[14px] border border-line bg-white">
             <EmptyState compact icon={CalendarClock} title="Hôm nay chưa có việc nào." hint="Việc quá hạn và lịch phỏng vấn trong ngày sẽ hiện ở đây." />
           </div>
         ) : (
           <ul className="flex flex-col gap-2">
             {data.items.map((it) => (
-              <li key={it.key} className="flex items-center gap-3 rounded-[14px] border border-[#E2E8F0] bg-white py-2.5 pl-3.5 pr-2">
+              <li key={it.key} className="flex items-center gap-3 rounded-[14px] border border-line bg-white py-2.5 pl-3.5 pr-2">
                 <span className="w-[52px] shrink-0 text-[13px]">
                   {it.late ? <span className="font-bold text-[#B91C1C]">{t(lateLabel(it.when, data.today))}</span> : <span className="font-semibold text-slate-700">{it.when || '—'}</span>}
                 </span>
@@ -143,7 +143,7 @@ export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandida
                   </span>
                 </button>
                 {it.task_id ? (
-                  <button type="button" onClick={() => markDone(it)} disabled={busy === it.task_id} aria-label="Đánh dấu xong" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB] disabled:opacity-50">
+                  <button type="button" onClick={() => markDone(it)} disabled={busy === it.task_id} aria-label="Đánh dấu xong" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-tint text-brand disabled:opacity-50">
                     <Check className="h-5 w-5" />
                   </button>
                 ) : (
@@ -156,23 +156,23 @@ export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandida
 
         <div className="flex items-center justify-between">
           <h2 className="text-[13px] font-bold tracking-[0.2px]">Hồ sơ kẹt lâu nhất</h2>
-          {!!data?.stuckCount && <button type="button" onClick={onGoStuck} className="h-9 px-1 text-[13px] font-semibold text-[#2563EB]">{`Xem tất cả ${data.stuckCount}`}</button>}
+          {!!data?.stuckCount && <button type="button" onClick={onGoStuck} className="h-9 px-1 text-[13px] font-semibold text-brand">{`Xem tất cả ${data.stuckCount}`}</button>}
         </div>
         {!data ? (
           <Skeleton />
         ) : data.stuckItems.length === 0 ? (
-          <div className="rounded-[14px] border border-[#E2E8F0] bg-white">
+          <div className="rounded-[14px] border border-line bg-white">
             <EmptyState compact title="Không có hồ sơ nào bị kẹt." />
           </div>
         ) : (
           <ul className="flex flex-col gap-2">
             {data.stuckItems.map((s) => (
               <li key={s.candidate_id}>
-                <button type="button" onClick={() => onOpenCandidate(s.candidate_id)} className="flex w-full items-center gap-3 rounded-[14px] border border-[#E2E8F0] bg-white px-3.5 py-3 text-left">
+                <button type="button" onClick={() => onOpenCandidate(s.candidate_id)} className="flex w-full items-center gap-3 rounded-[14px] border border-line bg-white px-3.5 py-3 text-left">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold" data-no-i18n>{s.full_name} <span className="font-normal text-slate-500">· {s.candidate_code}</span></span>
                     <span className="mt-1.5 flex flex-wrap gap-1.5">
-                      <span className="inline-flex h-6 items-center rounded-full bg-[#EFF6FF] px-2.5 text-[11.5px] font-semibold text-[#1D4ED8]">{STUCK_STATE_LABEL[s.state]}</span>
+                      <span className="inline-flex h-6 items-center rounded-full bg-tint px-2.5 text-[11.5px] font-semibold text-brand">{STUCK_STATE_LABEL[s.state]}</span>
                       <span className="inline-flex h-6 items-center rounded-full bg-[#FFF7ED] px-2.5 text-[11.5px] font-semibold text-[#C2410C]">{`Kẹt ${s.days} ngày`}</span>
                     </span>
                   </span>
@@ -187,14 +187,14 @@ export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandida
   );
 };
 
-const Kpi: React.FC<{ value?: number; label: string; color?: string; onClick?: () => void }> = ({ value, label, color = '#0F172A', onClick }) => {
+const Kpi: React.FC<{ value?: number; label: string; color?: string; onClick?: () => void }> = ({ value, label, color = '#263445', onClick }) => {
   const body = (
     <>
       <span className="block text-[22px] font-bold" style={{ color }}>{value ?? '–'}</span>
       <span className="block text-xs text-slate-600">{label}</span>
     </>
   );
-  const cls = 'rounded-[14px] border border-[#E2E8F0] bg-white px-3 py-2.5 text-left';
+  const cls = 'rounded-[14px] border border-line bg-white px-3 py-2.5 text-left';
   return onClick ? <button type="button" onClick={onClick} className={cls}>{body}</button> : <div className={cls}>{body}</div>;
 };
 

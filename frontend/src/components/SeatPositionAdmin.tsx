@@ -51,7 +51,7 @@ const AddForm: React.FC<{ all: SeatPositionRow[]; onCancel: () => void; onSaved:
         <span className="block text-xs text-slate-600 mb-0.5">Ranking *</span>
         <div className="flex flex-wrap gap-1.5">
           {SEAT_RANKING_CODES.map((r) => (
-            <label key={r} className={`px-2 py-0.5 rounded border text-xs cursor-pointer ${picked.has(r) ? 'bg-[#10205E] border-[#10205E] text-white' : 'border-slate-300 text-slate-700'}`}>
+            <label key={r} className={`px-2 py-0.5 rounded border text-xs cursor-pointer ${picked.has(r) ? 'bg-brand border-brand text-white' : 'border-slate-300 text-slate-700'}`}>
               <input type="checkbox" className="sr-only" checked={picked.has(r)} onChange={() => toggle(r)} />
               {r}
             </label>

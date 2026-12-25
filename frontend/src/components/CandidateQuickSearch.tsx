@@ -36,7 +36,7 @@ export const CandidateQuickSearch: React.FC<{
 
   return (
     <div className="relative w-full min-w-0">
-      <div className="flex items-center gap-2.5 h-10 px-4 bg-[#F4F6FA] border border-[#DCE2EE] focus-within:bg-white rounded-full focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+      <div className="flex items-center gap-2.5 h-10 px-4 bg-ice border border-line-strong focus-within:bg-white rounded-full focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
         <Search className="w-4 h-4 text-slate-500 shrink-0" />
         <input
           ref={input}
@@ -57,14 +57,14 @@ export const CandidateQuickSearch: React.FC<{
         )}
       </div>
       {open && q.length >= 2 && items && (
-        <ul role="listbox" className="absolute left-0 right-0 top-full mt-1 z-40 max-h-96 overflow-y-auto bg-white border border-[#E6EAF1] rounded-xl shadow-lg py-1">
+        <ul role="listbox" className="absolute left-0 right-0 top-full mt-1 z-40 max-h-96 overflow-y-auto bg-white border border-line rounded-xl shadow-lg py-1">
           {items.length === 0 && <li className="px-4 py-3 text-xs text-slate-500">Không tìm thấy ứng viên nào</li>}
           {items.map((s, i) => (
             <li key={s.id} role="option" aria-selected={i === active}
               // mousedown: chạy trước blur của ô nhập, không thì danh sách đóng trước khi kịp bấm
               onMouseDown={(e) => { e.preventDefault(); pick(s); }}
               onMouseEnter={() => setActive(i)}
-              className={`flex items-center gap-3 px-4 py-2 cursor-pointer ${i === active ? 'bg-[#F1F4FA]' : ''}`}>
+              className={`flex items-center gap-3 px-4 py-2 cursor-pointer ${i === active ? 'bg-ice' : ''}`}>
               <UserRound className="w-5 h-5 text-slate-600 shrink-0" />
               <div className="min-w-0" data-no-i18n>
                 <div className="text-sm font-semibold text-slate-900 truncate">{s.full_name || s.candidate_code}</div>

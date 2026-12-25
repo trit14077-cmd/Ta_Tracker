@@ -75,7 +75,7 @@ export const BonusSummaryPanel: React.FC = () => {
   ]);
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className="bg-white rounded-xl border border-line shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
         <label className="fl block min-w-[11rem]">
           <span>Kỳ lương</span>
           <select className={input} value={period} onChange={(e) => setPeriod(e.target.value)}>
@@ -104,7 +104,7 @@ export const BonusSummaryPanel: React.FC = () => {
           sub={summary.totals.pit ? `Freelancer PIT ${fmtVnd(summary.totals.pit)} · net ${fmtVnd(summary.totals.total - summary.totals.pit)}` : undefined} />
       </div>
 
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
+      <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
         <table className="min-w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr>{['No', 'Người nhận', 'Region', 'Title/Scope', 'Employee ID', '(2) TA Credit', '(3) Onsite', '(4) Freelancer', '(1) Total'].map((h, i) => (
@@ -143,7 +143,7 @@ export const BonusSummaryPanel: React.FC = () => {
       </div>
 
       {mom.length > 0 && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto max-w-3xl">
+        <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto max-w-3xl">
           <div className="px-3 py-2 text-xs font-semibold bg-slate-50">MoM – các kỳ đã chốt</div>
           <table className="min-w-full text-xs">
             <thead className="text-slate-600">

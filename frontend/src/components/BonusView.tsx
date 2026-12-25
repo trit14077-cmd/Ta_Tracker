@@ -67,7 +67,7 @@ const MyBonusPanel: React.FC = () => {
   if (err) return <div className="text-xs text-red-600">{err}</div>;
   if (!groups.length) {
     return (
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm">
+      <div className="bg-white border border-line rounded-xl shadow-sm">
         <EmptyState icon={Gift} title="Chưa có bonus nào được chốt cho bạn." hint="Bonus TA Credit, Onsite, Recruitment sẽ hiện ở đây sau khi Admin chốt kỳ." />
       </div>
     );
@@ -77,7 +77,7 @@ const MyBonusPanel: React.FC = () => {
       {groups.map(([k, ls]) => {
         const total = ls.reduce((s, l) => s + l.net, 0);
         return (
-          <div key={k} className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
+          <div key={k} className="bg-white border border-line rounded-xl shadow-sm overflow-x-auto">
             <div className="px-3 py-2 bg-slate-50 flex justify-between text-xs font-semibold">
               <span>{k ? periodLabel(k) : '—'}</span><span className="tabular-nums">{`${fmtVnd(total)} đ`}</span>
             </div>

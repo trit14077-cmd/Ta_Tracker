@@ -86,9 +86,9 @@ export const ChangeRoundSheet: React.FC<Props> = ({ candidate, round, onClose, o
             {roundStatuses(round).map((st) => (
               <label
                 key={st}
-                className={`flex min-h-12 items-center gap-2.5 rounded-xl border px-3 text-[14px] font-semibold ${d.status === st ? 'border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]' : 'border-[#E2E8F0] text-slate-700'} ${st.length > 12 ? 'col-span-2' : ''}`}
+                className={`flex min-h-12 items-center gap-2.5 rounded-xl border px-3 text-[14px] font-semibold ${d.status === st ? 'border-brand bg-tint text-brand' : 'border-line text-slate-700'} ${st.length > 12 ? 'col-span-2' : ''}`}
               >
-                <input type="radio" name="round-status" value={st} checked={d.status === st} onChange={() => setD((x) => changeStatus(round, x, st))} className="h-[18px] w-[18px] accent-[#2563EB]" />
+                <input type="radio" name="round-status" value={st} checked={d.status === st} onChange={() => setD((x) => changeStatus(round, x, st))} className="h-[18px] w-[18px] accent-brand" />
                 <span data-no-i18n>{st}</span>
               </label>
             ))}
@@ -103,7 +103,7 @@ export const ChangeRoundSheet: React.FC<Props> = ({ candidate, round, onClose, o
               value={d.reason}
               onChange={(e) => setD((x) => ({ ...x, reason: e.target.value }))}
               aria-invalid={tried && needReason && !d.reason}
-              className={`mt-1.5 h-12 w-full rounded-xl border bg-white px-3 text-[15px] ${tried && needReason && !d.reason ? 'border-red-400' : 'border-[#E2E8F0]'}`}
+              className={`mt-1.5 h-12 w-full rounded-xl border bg-white px-3 text-[15px] ${tried && needReason && !d.reason ? 'border-red-400' : 'border-line'}`}
             >
               <option value="">— Chọn lý do —</option>
               {reasons.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -119,7 +119,7 @@ export const ChangeRoundSheet: React.FC<Props> = ({ candidate, round, onClose, o
             onChange={(e) => setD((x) => ({ ...x, note: e.target.value }))}
             rows={3}
             placeholder="Thêm ghi chú (không bắt buộc)"
-            className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] px-3 py-2.5 text-[15px]"
+            className="mt-1.5 w-full rounded-xl border border-line px-3 py-2.5 text-[15px]"
           />
         </label>
 
@@ -131,13 +131,13 @@ export const ChangeRoundSheet: React.FC<Props> = ({ candidate, round, onClose, o
         )}
 
         <div className="mt-4 flex gap-2">
-          <button type="button" onClick={onClose} disabled={saving} className="h-12 flex-1 rounded-xl border border-[#E2E8F0] text-[15px] font-semibold text-slate-700">Hủy</button>
+          <button type="button" onClick={onClose} disabled={saving} className="h-12 flex-1 rounded-xl border border-line text-[15px] font-semibold text-slate-700">Hủy</button>
           {rehire ? (
             <button type="button" onClick={() => save(true)} disabled={saving} className="h-12 flex-[2] rounded-xl bg-[#C2410C] text-[15px] font-bold text-white disabled:opacity-60">
               {saving ? 'Đang lưu...' : 'Đã xem cảnh báo, vẫn lưu'}
             </button>
           ) : (
-            <button type="button" onClick={() => save(false)} disabled={saving || nothing} className="h-12 flex-[2] rounded-xl bg-[#2563EB] text-[15px] font-bold text-white disabled:opacity-50">
+            <button type="button" onClick={() => save(false)} disabled={saving || nothing} className="h-12 flex-[2] rounded-xl bg-brand text-[15px] font-bold text-white disabled:opacity-50">
               {saving ? 'Đang lưu...' : 'Lưu kết quả'}
             </button>
           )}

@@ -53,11 +53,11 @@ export const MobileFullForm: React.FC<Props> = ({ user, id, onClose, onSaved, in
   const ready = dropdowns && (id === null || candidate);
 
   return (
-    <div className={inline ? undefined : 'fixed inset-0 z-50 overflow-y-auto bg-[#F5F7FB] text-slate-900'}>
+    <div className={inline ? undefined : 'fixed inset-0 z-50 overflow-y-auto bg-ice text-slate-900'}>
       {inline ? (
         <TopBar title="Thêm ứng viên" sub="Điền theo từng mục, mục sau mở khi xong mục trước" user={user} onOpenAccount={inline.onOpenAccount} onBack={inline.onBack} />
       ) : (
-      <header className="sticky top-0 z-20 flex items-center gap-2 bg-[#10205E] pb-3 pl-1.5 pr-[18px] text-white" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
+      <header className="sticky top-0 z-20 flex items-center gap-2 bg-brand pb-3 pl-1.5 pr-[18px] text-white" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
         <button type="button" onClick={close} aria-label="Quay lại" className="flex h-11 w-11 shrink-0 items-center justify-center"><ArrowLeft className="h-[22px] w-[22px]" /></button>
         <h1 className="min-w-0 flex-1 truncate text-lg font-bold leading-tight">{id === null ? 'Nhập đầy đủ hồ sơ' : 'Sửa đủ các trường'}</h1>
       </header>

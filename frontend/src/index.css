@@ -1,5 +1,60 @@
 @import "tailwindcss";
 
+/* ---- Bảng màu xanh Masan Group (25/12) ----
+   Nguồn màu duy nhất của app: dùng bg-brand, text-ink, border-line...; không viết mã hex trong màn hình.
+   Đỏ / cam / xanh lá chỉ dùng theo nghĩa (lỗi, cảnh báo, đạt), không làm màu thương hiệu. */
+@theme {
+  --color-brand: #00447c;
+  --color-brand-hover: #1a5a91;
+  --color-brand-dark: #003865;
+  --color-steel: #4f8abe;
+  --color-polo: #95b9d8;
+  --color-tint: #e6eff7;
+  --color-ice: #f3f6f9;
+  --color-charcoal: #252f3b;
+  --color-ink: #263445;
+  --color-ink-soft: #55626f;
+  --color-muted: #64707F;
+  --color-line: #e5eaf0;
+  --color-line-strong: #cdd6e0;
+
+  /* Thang slate / blue / sky có sẵn của Tailwind quy về cùng bảng màu. */
+  --color-slate-50: #f3f6f9;
+  --color-slate-100: #ebf0f5;
+  --color-slate-200: #e5eaf0;
+  --color-slate-300: #cdd6e0;
+  --color-slate-400: #9aa6b3;
+  --color-slate-500: #64707F;
+  --color-slate-600: #55626f;
+  --color-slate-700: #3b4858;
+  --color-slate-800: #263445;
+  --color-slate-900: #263445;
+  --color-slate-950: #252f3b;
+
+  --color-blue-50: #edf4f9;
+  --color-blue-100: #deeaf4;
+  --color-blue-200: #c3d8e9;
+  --color-blue-300: #95b9d8;
+  --color-blue-400: #6fa1cb;
+  --color-blue-500: #4f8abe;
+  --color-blue-600: #1a5a91;
+  --color-blue-700: #00447c;
+  --color-blue-800: #003865;
+  --color-blue-900: #002b4f;
+  --color-blue-950: #001f3a;
+  --color-sky-50: #edf4f9;
+  --color-sky-100: #deeaf4;
+  --color-sky-200: #c3d8e9;
+  --color-sky-300: #95b9d8;
+  --color-sky-400: #6fa1cb;
+  --color-sky-500: #4f8abe;
+  --color-sky-600: #1a5a91;
+  --color-sky-700: #00447c;
+  --color-sky-800: #003865;
+  --color-sky-900: #002b4f;
+  --color-sky-950: #001f3a;
+}
+
 @layer base {
   :root {
     --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -9,8 +64,8 @@
 
   body {
     font-family: var(--font-sans);
-    color: #0f172a;
-    background-color: #F5F8FA;
+    color: var(--color-ink);
+    background-color: var(--color-ice);
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -31,20 +86,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- Giao diện mới (PR1, 04/12): xanh royal #10205E ----
+/* ---- Giao diện mới (PR1, 04/12): màu lấy từ @theme ở trên ----
    Để ngoài @layer để thắng class Tailwind có sẵn trên từng bảng / ô lọc, khỏi sửa từng màn hình. */
 
-/* Tiêu đề bảng trong vùng nội dung: nền xanh royal, chữ trắng. Ô nhập trong tiêu đề giữ màu riêng. */
+/* Tiêu đề bảng trong vùng nội dung: nền xanh đậm, chữ trắng. Ô nhập trong tiêu đề giữ màu riêng. */
 .app-main thead th {
-  background-color: #10205e;
+  background-color: var(--color-brand);
   color: #fff;
-  border-color: #1b2f7a;
+  border-color: var(--color-brand-hover);
 }
 .app-main thead th :where(:not(input, select, textarea, option)) {
   color: inherit;
 }
 .app-main thead th.cursor-pointer:hover {
-  background-color: #1b2f7a;
+  background-color: var(--color-brand-hover);
 }
 
 /* Ô lọc "nhãn nằm trên viền": thêm class fl vào khung bọc <label> + ô nhập. */
@@ -64,7 +119,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   background: #fff;
-  color: #10205e;
+  color: var(--color-brand);
   font-size: 11px;
   line-height: 1rem;
   font-weight: 600;
@@ -73,13 +128,13 @@
 .app-main .fl :is(select, input:not([type='checkbox'])) {
   height: 2.5rem;
   border-radius: 0.5rem;
-  border-color: #d5dbe6;
+  border-color: var(--color-line-strong);
   font-size: 0.8125rem;
 }
 .app-main .fl :is(select, input):focus {
   outline: none;
-  border-color: #10205e;
-  box-shadow: 0 0 0 1px #10205e;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 1px var(--color-brand);
 }
 .app-main .fl > label:first-child + label {
   min-height: 2.5rem;

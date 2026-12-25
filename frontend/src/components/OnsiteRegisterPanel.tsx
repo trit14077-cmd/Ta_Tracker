@@ -59,7 +59,7 @@ export const OnsiteRegisterPanel: React.FC<{ pic: string }> = ({ pic }) => {
 
   if (!pic) return <div className="text-xs text-slate-600">Tài khoản chưa gắn mã PIC nên không đăng ký onsite được.</div>;
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 space-y-3 max-w-xl">
+    <div className="bg-white border border-line rounded-xl shadow-sm p-4 space-y-3 max-w-xl">
       <div className="flex flex-wrap items-center gap-3">
         <select aria-label="Tháng" className="px-3 h-10 text-sm border border-slate-300 rounded-lg bg-white" value={month} disabled={busy}
           onChange={(e) => {
@@ -84,7 +84,7 @@ export const OnsiteRegisterPanel: React.FC<{ pic: string }> = ({ pic }) => {
           return (
             <button key={d} type="button" aria-pressed={on} disabled={loading || busy} onClick={() => toggle(d)}
               className={`h-11 rounded-lg border text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-300 ${
-                on ? 'bg-[#10205E] border-[#10205E] text-white font-semibold'
+                on ? 'bg-brand border-brand text-white font-semibold'
                   : `${isWeekend(d) ? 'bg-slate-50 text-slate-500' : 'bg-white text-slate-800'} border-slate-200 hover:border-blue-300`
               } ${d === today && !on ? 'border-blue-500' : ''}`}>
               {Number(d.slice(8))}

@@ -31,7 +31,7 @@ export const BriefAiCard: React.FC = () => {
   };
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 mt-4">
+    <div className="bg-white border border-line rounded-xl shadow-sm p-4 mt-4">
       <h3 className="text-sm font-bold text-slate-900">AI viết brief ứng viên (Gemini)</h3>
       <p className="text-xs text-slate-600 mt-1">
         TA chọn CV, app che họ tên, số điện thoại, email, địa chỉ, CCCD trước khi gửi; Gemini viết 2 dòng kinh nghiệm theo đoạn mẫu dưới đây.
@@ -64,7 +64,7 @@ export const BriefAiCard: React.FC = () => {
       </label>
       <div className="mt-3 flex items-center gap-3">
         <button type="button" disabled={busy || Boolean(err)} onClick={save}
-          className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50">
+          className="px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded hover:bg-brand-hover disabled:opacity-50">
           Lưu
         </button>
         <button type="button" disabled={busy} onClick={() => setS({ ...DEFAULT_BRIEF_AI })}

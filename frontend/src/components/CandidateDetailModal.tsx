@@ -178,7 +178,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
                 data-tour="detail-edit"
                 onClick={onEdit}
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover disabled:opacity-50"
               >
                 <Edit3 className="w-3.5 h-3.5" /> Sửa
               </button>

@@ -226,7 +226,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                       className="flex-1 min-w-[220px] px-3 py-1.5 text-xs border border-slate-300 rounded-md bg-white"
                       data-no-i18n
                     />
-                    <button type="button" disabled={savingUrl} onClick={savePageUrl} className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-800 rounded-md hover:bg-slate-900 disabled:opacity-50">
+                    <button type="button" disabled={savingUrl} onClick={savePageUrl} className="px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover disabled:opacity-50">
                       {savingUrl ? 'Đang lưu...' : 'Lưu'}
                     </button>
                   </div>
@@ -248,7 +248,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                 role="tab"
                 aria-selected={status === k}
                 onClick={() => setStatus(k)}
-                className={`px-3 py-2 text-xs font-semibold border-b-2 -mb-px ${status === k ? 'border-[#10205E] text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+                className={`px-3 py-2 text-xs font-semibold border-b-2 -mb-px ${status === k ? 'border-brand text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
               >
                 {label}
                 {counts[k] !== undefined && <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs" data-no-i18n>{counts[k]}</span>}

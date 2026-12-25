@@ -72,11 +72,11 @@ export const MobileCandidate: React.FC<Props> = ({ id, user, onBack, onChanged, 
   const where = c ? [c.position, c.site].map(s).filter(Boolean).join(' · ') : '';
   return (
     <>
-      <header className="sticky top-0 z-20 flex items-center gap-1 bg-[#10205E] pb-3 pl-1.5 pr-[18px] text-white" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
+      <header className="sticky top-0 z-20 flex items-center gap-1 bg-brand pb-3 pl-1.5 pr-[18px] text-white" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
         <button type="button" onClick={onBack} aria-label="Quay lại" className="flex h-11 w-11 shrink-0 items-center justify-center"><ArrowLeft className="h-[22px] w-[22px]" /></button>
         <div className="min-w-0 flex-1" data-no-i18n>
           <h1 className="truncate text-lg font-bold leading-tight">{c ? s(c.full_name) || s(c.candidate_code) : '…'}</h1>
-          {c && <p className="mt-0.5 truncate text-xs text-[#CBD5E1]">{[s(c.candidate_code), where].filter(Boolean).join(' · ')}</p>}
+          {c && <p className="mt-0.5 truncate text-xs text-line-strong">{[s(c.candidate_code), where].filter(Boolean).join(' · ')}</p>}
         </div>
       </header>
 
@@ -116,7 +116,7 @@ export const MobileCandidate: React.FC<Props> = ({ id, user, onBack, onChanged, 
 
 const STEP_DOT: Record<StepState, string> = {
   done: 'bg-[#047857] text-white',
-  current: 'bg-[#2563EB] text-white',
+  current: 'bg-brand text-white',
   failed: 'bg-[#DC2626] text-white',
   todo: 'bg-slate-200 text-slate-500',
 };
@@ -136,7 +136,7 @@ const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onEditFull?: () =
   const note = s(c[REASON_FIELD[round].note]);
   const contact = 'flex h-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold';
   const off = 'bg-slate-100 text-slate-400 pointer-events-none';
-  const on = 'bg-[#EFF6FF] text-[#1D4ED8]';
+  const on = 'bg-tint text-brand';
 
   const rows: [string, string][] = [
     ['SĐT', phone],
@@ -156,7 +156,7 @@ const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onEditFull?: () =
         <a href={email ? `mailto:${email}` : undefined} aria-disabled={!email} className={`${contact} ${email ? on : off}`}><Mail className="h-5 w-5" />Email</a>
       </div>
 
-      <ol className="flex items-start rounded-[14px] border border-[#E2E8F0] bg-white px-3 py-3">
+      <ol className="flex items-start rounded-[14px] border border-line bg-white px-3 py-3">
         {steps.map((st, i) => (
           <li key={st.round} className="flex flex-1 items-start">
             <span className="flex flex-1 flex-col items-center gap-1 text-center">
@@ -171,7 +171,7 @@ const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onEditFull?: () =
         ))}
       </ol>
 
-      <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-3.5">
+      <section className="rounded-[14px] border border-line bg-white p-3.5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[13px] font-bold">{`Vòng hiện tại: ${ROUND_NAME[round]}`}</h2>
           <span className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-semibold ${status ? TONE_CLASS[chip.tone] : TONE_CLASS.gray}`}>
@@ -185,14 +185,14 @@ const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onEditFull?: () =
           </p>
         )}
         {reason && <p className="mt-2 text-[13px]"><span className="text-slate-500">Lý do: </span><span data-no-i18n>{reason}</span></p>}
-        <button type="button" onClick={onEdit} className="mt-3 h-12 w-full rounded-xl bg-[#2563EB] text-[15px] font-bold text-white">
+        <button type="button" onClick={onEdit} className="mt-3 h-12 w-full rounded-xl bg-brand text-[15px] font-bold text-white">
           {`Cập nhật kết quả ${ROUND_NAME[round]}`}
         </button>
       </section>
 
       {wd && (
-        <button type="button" onClick={onOpenWd} className="flex min-h-[56px] items-center gap-3 rounded-[14px] border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-left">
-          <ClipboardList className="h-5 w-5 shrink-0 text-[#0284C7]" />
+        <button type="button" onClick={onOpenWd} className="flex min-h-[56px] items-center gap-3 rounded-[14px] border border-line bg-white px-3.5 py-2.5 text-left">
+          <ClipboardList className="h-5 w-5 shrink-0 text-steel" />
           <span className="min-w-0 flex-1">
             <span className="block text-[14px] font-bold">{`Checklist WD ${wd.done + wd.cutOff}/${wd.total}`}</span>
             <span className="block truncate text-[12.5px] text-slate-600">
@@ -203,7 +203,7 @@ const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onEditFull?: () =
         </button>
       )}
 
-      <dl className="rounded-[14px] border border-[#E2E8F0] bg-white px-3.5">
+      <dl className="rounded-[14px] border border-line bg-white px-3.5">
         {rows.filter(([, v]) => v).map(([k, v]) => (
           <div key={k} className="flex gap-3 border-b border-slate-100 py-2.5 text-sm last:border-0">
             <dt className="w-[118px] shrink-0 text-slate-500">{k}</dt>
@@ -219,11 +219,11 @@ const Body: React.FC<{ c: CandidateRecord; onEdit: () => void; onEditFull?: () =
       </dl>
 
       {onEditFull && (
-        <button type="button" onClick={onEditFull} className="h-12 w-full rounded-xl border border-[#E2E8F0] bg-white text-[15px] font-bold text-[#10205E]">Sửa đủ các trường</button>
+        <button type="button" onClick={onEditFull} className="h-12 w-full rounded-xl border border-line bg-white text-[15px] font-bold text-brand">Sửa đủ các trường</button>
       )}
       <p className="px-1 text-[12.5px] leading-relaxed text-slate-500">
         Đính kèm file CV, giấy tờ: dùng bản máy tính.{' '}
-        <button type="button" onClick={onUseDesktop} className="inline-flex h-9 items-center gap-1 font-semibold text-[#2563EB]"><Monitor className="h-4 w-4" />Xem bản máy tính</button>
+        <button type="button" onClick={onUseDesktop} className="inline-flex h-9 items-center gap-1 font-semibold text-brand"><Monitor className="h-4 w-4" />Xem bản máy tính</button>
       </p>
     </div>
   );

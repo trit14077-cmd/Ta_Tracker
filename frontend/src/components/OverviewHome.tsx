@@ -62,10 +62,10 @@ interface Data {
 }
 
 const WARN = '#FFB27A';
-const PENDING_ACCENT = '#7DD3FC';
+const PENDING_ACCENT = '#95B9D8';
 const settled = <T,>(r: PromiseSettledResult<T>, fallback: T): T => (r.status === 'fulfilled' ? r.value : fallback);
-const HEAD_BTN = (on: boolean) => `h-9 rounded-lg px-3 text-[13px] font-semibold whitespace-nowrap transition ${on ? 'bg-white text-[#10205E]' : 'text-white hover:bg-white/15'}`;
-const LINK = 'inline-flex items-center gap-1 text-xs font-semibold text-[#1C2E8C] hover:underline';
+const HEAD_BTN = (on: boolean) => `h-9 rounded-lg px-3 text-[13px] font-semibold whitespace-nowrap transition ${on ? 'bg-white text-brand' : 'text-white hover:bg-white/15'}`;
+const LINK = 'inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline';
 
 export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidate, onOpenStuck }) => {
   const { t } = useLang();
@@ -256,10 +256,10 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
   const tasksCard = (cls: string) => (
     <Card id="ov-tasks" className={cls} title={kind === 'staff' ? 'Việc của tôi' : isAdmin ? 'Việc của cả team' : 'Việc của nhóm'}
       right={(
-        <div role="tablist" aria-label="Lọc việc" className="flex flex-wrap gap-1 rounded-[10px] bg-[#F1F3F9] p-[3px]">
+        <div role="tablist" aria-label="Lọc việc" className="flex flex-wrap gap-1 rounded-[10px] bg-ice p-[3px]">
           {TABS.map((tb) => (
             <button key={tb.key} type="button" role="tab" aria-selected={filter === tb.key} onClick={() => setFilter(tb.key)}
-              className={`h-8 rounded-lg px-3 text-xs font-semibold transition ${filter === tb.key ? 'bg-white text-[#0F1A3D] shadow-sm' : 'text-[#56607F] hover:text-[#0F1A3D]'}`}>
+              className={`h-8 rounded-lg px-3 text-xs font-semibold transition ${filter === tb.key ? 'bg-white text-ink shadow-sm' : 'text-ink-soft hover:text-ink'}`}>
               <span>{tb.label}</span> <span data-no-i18n>{v ? v.counts[tb.key] : ''}</span>
             </button>
           ))}
@@ -277,7 +277,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       right={onOpenStuck && (v?.stuckTotal ?? 0) > 0 ? <button type="button" onClick={() => onOpenStuck('stuck')} className={LINK}>Xem tất cả <ArrowRight className="h-3.5 w-3.5" /></button> : undefined}>
       <StuckRows {...list} items={v?.stuck ?? []} />
       {onOpenStuck && treo > 0 && !region && !who && (
-        <button type="button" onClick={() => onOpenStuck('treo')} className="mt-2 w-full border-t border-[#EEF1F6] pt-2 text-left text-xs text-[#56607F] hover:text-[#1C2E8C]">
+        <button type="button" onClick={() => onOpenStuck('treo')} className="mt-2 w-full border-t border-line pt-2 text-left text-xs text-ink-soft hover:text-brand">
           <span data-no-i18n>{treo}</span> hồ sơ treo (chờ quá <span data-no-i18n>{data!.stuckSummary!.rules.stale_after}</span> ngày) không còn cảnh báo. Bấm để xem và dọn.
         </button>
       )}
@@ -300,12 +300,12 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
     : kind === 'manager' ? { label: 'Chọn thành viên', all: 'Cả nhóm', items: members.map((m) => ({ key: m, label: shortPic(m) })), cur: who, set: setWho } : null;
 
   return (
-    <div className="space-y-5 text-[#0F1A3D]">
+    <div className="space-y-5 text-ink">
       <section
-        // Tràn sát header và sidebar: bù lại padding p-3 md:p-6 của <main> (App.tsx). Phủ #10205E đậm ở mép trên và bên trái để chữ luôn đọc được.
+        // Tràn sát header và sidebar: bù lại padding p-3 md:p-6 của <main> (App.tsx). Phủ #00447C đậm ở mép trên và bên trái để chữ luôn đọc được.
         className="-mx-3 -mt-3 md:-mx-6 md:-mt-6 px-3 py-5 md:px-6 md:py-6 text-white bg-cover bg-[center_38%] flex flex-col gap-5"
         style={{
-          backgroundImage: `linear-gradient(180deg, rgba(16,32,94,1) 0%, rgba(16,32,94,0) 26%), linear-gradient(90deg, rgba(16,32,94,.84) 0%, rgba(16,32,94,.55) 45%, rgba(16,32,94,.2) 100%), url(${buildingUrl})`,
+          backgroundImage: `linear-gradient(180deg, rgba(0,68,124,1) 0%, rgba(0,68,124,0) 26%), linear-gradient(90deg, rgba(0,68,124,.84) 0%, rgba(0,68,124,.55) 45%, rgba(0,68,124,.2) 100%), url(${buildingUrl})`,
         }}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -314,7 +314,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
               <span>{t(greetingByHour(new Date()))}</span>
               <span data-no-i18n>, {user.full_name || user.username}</span>
             </h2>
-            <p className="mt-1.5 text-sm text-[#E2E8F0]">
+            <p className="mt-1.5 text-sm text-line">
               <span data-no-i18n>{WEEKDAY[new Date().getDay()]} {ddmm(localIso())}/{localIso().slice(0, 4)}</span>
               {isAdmin && lockIn >= 0 && lockIn <= 7 && (
                 <><span> · </span><span>Ngày chốt OB</span> <b data-no-i18n>{ddmm(cycleOf(cycle).lockDate)}</b><span>, số ngày còn lại</span>: <b data-no-i18n>{lockIn}</b></>
@@ -325,12 +325,12 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
           </div>
           <div className="flex max-w-full items-start gap-2">
             {picker && (
-              <div role="group" aria-label={picker.label} className="flex flex-wrap gap-1 rounded-xl border border-white/20 bg-[#10205E]/60 p-1 backdrop-blur-md">
+              <div role="group" aria-label={picker.label} className="flex flex-wrap gap-1 rounded-xl border border-white/20 bg-brand/60 p-1 backdrop-blur-md">
                 <button type="button" aria-pressed={!picker.cur} onClick={() => picker.set('')} className={HEAD_BTN(!picker.cur)}>{picker.all}</button>
                 {picker.items.map((x) => <button key={x.key} type="button" aria-pressed={picker.cur === x.key} onClick={() => picker.set(x.key)} className={HEAD_BTN(picker.cur === x.key)} {...(isAdmin ? {} : { 'data-no-i18n': true })}>{x.label}</button>)}
               </div>
             )}
-            <button type="button" onClick={() => void load()} disabled={loading} aria-label="Tải lại" title="Tải lại" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-[#10205E]/60 backdrop-blur-md hover:bg-[#10205E]/80">
+            <button type="button" onClick={() => void load()} disabled={loading} aria-label="Tải lại" title="Tải lại" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-brand/60 backdrop-blur-md hover:bg-brand/80">
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
@@ -339,20 +339,20 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
         <div className="flex flex-wrap items-stretch gap-5">
           <div data-tour="ov-cards" className="grid flex-[3_1_520px] min-w-0 grid-cols-2 gap-3 lg:grid-cols-3">
             {kpis.map((s) => (
-              <button key={s.key} type="button" onClick={() => jump(s.to)} className="rounded-2xl border border-white/20 bg-[#10205E]/60 px-4 py-3 text-left backdrop-blur-md transition hover:bg-[#10205E]/75">
-                <span className="block text-xs font-semibold text-[#F1F5F9]">{s.label}</span>
+              <button key={s.key} type="button" onClick={() => jump(s.to)} className="rounded-2xl border border-white/20 bg-brand/60 px-4 py-3 text-left backdrop-blur-md transition hover:bg-brand/75">
+                <span className="block text-xs font-semibold text-ice">{s.label}</span>
                 <span className="mt-1.5 block text-3xl font-extrabold leading-none tabular-nums" style={s.warn ? { color: WARN } : undefined} data-no-i18n>{s.value}</span>
-                <span className="mt-1.5 flex flex-wrap gap-1 text-xs text-[#E2E8F0]"><span>{s.sub}</span>{s.subN !== undefined && <span data-no-i18n>: {s.subN}</span>}</span>
+                <span className="mt-1.5 flex flex-wrap gap-1 text-xs text-line"><span>{s.sub}</span>{s.subN !== undefined && <span data-no-i18n>: {s.subN}</span>}</span>
               </button>
             ))}
           </div>
-          <aside data-tour="ov-todo" className="flex flex-[2_1_300px] min-w-0 flex-col gap-2 rounded-2xl border border-white/20 bg-[#10205E]/60 p-4 backdrop-blur-md">
+          <aside data-tour="ov-todo" className="flex flex-[2_1_300px] min-w-0 flex-col gap-2 rounded-2xl border border-white/20 bg-brand/60 p-4 backdrop-blur-md">
             <div className="flex items-center justify-between">
               <h3 className="text-[15px] font-bold">Chờ bạn xử lý</h3>
-              {pendingTotal > 0 && <span className="rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0B1747]" style={{ backgroundColor: WARN }} data-no-i18n>{pendingTotal}</span>}
+              {pendingTotal > 0 && <span className="rounded-full px-2.5 py-0.5 text-xs font-bold text-brand" style={{ backgroundColor: WARN }} data-no-i18n>{pendingTotal}</span>}
             </div>
             {pending.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center text-sm text-[#E2E8F0]">
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center text-sm text-line">
                 {loading ? <ClipboardList className="h-8 w-8" style={{ color: PENDING_ACCENT }} /> : <CheckCircle2 className="h-8 w-8" style={{ color: PENDING_ACCENT }} />}
                 <span>{loading ? 'Đang tải...' : 'Không có việc nào đang chờ.'}</span>
               </div>
@@ -363,7 +363,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
                   <Icon className="h-4 w-4 shrink-0" style={{ color: PENDING_ACCENT }} />
                   <span className="min-w-0 flex-1 text-[13px]">{p.title}</span>
                   <b className="tabular-nums" data-no-i18n>{p.n}</b>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#CBD5E1]" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-line-strong" />
                 </button>
               );
             })}
@@ -382,7 +382,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
             {stuckCard('xl:col-span-4')}{todayCard('xl:col-span-4')}{obCard('xl:col-span-4')}
             {tasksCard('xl:col-span-7')}
             <div className="grid content-start gap-5 xl:col-span-5">{weeksCard('')}{missingCard('')}</div>
-            {data && <div className="min-w-0 xl:col-span-12"><LossReasonsChart from={`${data.today.slice(0, 7)}-01`} to={data.today} filters={lossFilters} reloadKey={reloadKey} cardClass="rounded-2xl border border-[#E5E9F3] bg-white" /></div>}
+            {data && <div className="min-w-0 xl:col-span-12"><LossReasonsChart from={`${data.today.slice(0, 7)}-01`} to={data.today} filters={lossFilters} reloadKey={reloadKey} cardClass="rounded-2xl border border-line bg-white" /></div>}
           </>
         )}
         {kind === 'manager' && (

@@ -189,9 +189,9 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
     }
   };
 
-  const input = 'w-full px-3.5 py-2.5 text-[15px] text-slate-900 border rounded-2xl bg-[#EEF2F9] placeholder:text-[#6B7593] focus:outline-none focus:ring-4 focus:ring-[#1C2E8C]/15 focus:border-[#1C2E8C] focus:bg-white transition-colors';
-  const border = (k: keyof Errors) => (errors[k] ? 'border-red-400' : 'border-[#DDE4F2]');
-  const label = 'block text-[13px] font-semibold text-[#0E1A4F] mb-1';
+  const input = 'w-full px-3.5 py-2.5 text-[15px] text-slate-900 border rounded-2xl bg-ice placeholder:text-muted focus:outline-none focus:ring-4 focus:ring-brand/15 focus:border-brand focus:bg-white transition-colors';
+  const border = (k: keyof Errors) => (errors[k] ? 'border-red-400' : 'border-line');
+  const label = 'block text-[13px] font-semibold text-brand mb-1';
   const err = (k: keyof Errors) => (errors[k] ? <p className="mt-1.5 text-xs text-red-600">{errors[k]}</p> : null);
   const allLocations = regions.flatMap((r) => r.locations);
   const year = new Date().getFullYear();
@@ -202,7 +202,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
       ref={formRef}
       id="ung-tuyen"
       aria-labelledby="ap-form-title"
-      className="scroll-mt-20 rounded-3xl border border-white bg-white text-slate-900 shadow-[0_24px_60px_rgba(28,46,140,0.14)]"
+      className="scroll-mt-20 rounded-3xl border border-white bg-white text-slate-900 shadow-[0_24px_60px_rgba(0,68,124,0.14)]"
     >
       {/* The form shows at once; the link is checked in the background and only a bad link replaces it. */}
       {linkState === 'bad' ? (
@@ -215,7 +215,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
           <div className="mx-auto w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center">
             <CircleCheck className="w-8 h-8 text-emerald-600" />
           </div>
-          <h2 id="ap-form-title" className="mt-5 text-2xl font-extrabold tracking-tight text-[#0E1A4F]">Đã gửi hồ sơ thành công</h2>
+          <h2 id="ap-form-title" className="mt-5 text-2xl font-extrabold tracking-tight text-brand">Đã gửi hồ sơ thành công</h2>
           <p className="mt-3 text-[15px] leading-relaxed text-slate-600 max-w-sm mx-auto">
             Cảm ơn <strong className="text-slate-900">{form.full_name.trim()}</strong> đã quan tâm đến THE SUPRA. Chuyên viên tuyển dụng sẽ gọi cho bạn qua số{' '}
             <strong className="text-slate-900 whitespace-nowrap">{form.phone.trim()}</strong> khi có vị trí phù hợp.
@@ -225,7 +225,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
       ) : (
         <>
           <div className="px-6 sm:px-6 pt-5 pb-3 border-b border-slate-100">
-            <h2 id="ap-form-title" className="text-xl font-extrabold tracking-tight text-[#0E1A4F]">Thông tin ứng tuyển</h2>
+            <h2 id="ap-form-title" className="text-xl font-extrabold tracking-tight text-brand">Thông tin ứng tuyển</h2>
             <p className="mt-1 text-sm text-slate-500">Các mục có dấu <span className="text-red-600">*</span> là bắt buộc.</p>
           </div>
           <form onSubmit={submit} noValidate className="px-6 py-4 space-y-3">
@@ -261,8 +261,8 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
             <div>
               <span className={label}>CV <span className="text-red-600">*</span> <span className="font-normal text-slate-500">(PDF, DOC, DOCX, JPG, PNG · tối đa 5 MB)</span></span>
               {file ? (
-                <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl border border-[#1C2E8C]/40 bg-blue-50/60">
-                  <FileText className="w-5 h-5 text-[#1C2E8C] shrink-0" />
+                <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl border border-brand/40 bg-blue-50/60">
+                  <FileText className="w-5 h-5 text-brand shrink-0" />
                   <span className="flex-1 min-w-0 truncate text-sm font-medium text-slate-800">{file.name}</span>
                   <span className="text-xs text-slate-500 shrink-0">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
                   <button type="button" onClick={() => setFile(null)} aria-label="Bỏ file CV" className="p-1 text-slate-500 hover:text-slate-900 rounded">
@@ -284,11 +284,11 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
                     pickFile(e.dataTransfer.files?.[0]);
                   }}
                   className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl border-[1.5px] border-dashed text-left text-sm transition-colors ${
-                    dragOver ? 'border-[#1C2E8C] bg-[#E4EAF6]' : errors.cv ? 'border-red-300 bg-red-50/40' : 'border-[#C5CFE6] bg-[#EEF2F9] hover:border-[#1C2E8C] hover:bg-[#E4EAF6]'
+                    dragOver ? 'border-brand bg-tint' : errors.cv ? 'border-red-300 bg-red-50/40' : 'border-line-strong bg-ice hover:border-brand hover:bg-tint'
                   }`}
                 >
-                  <Upload className="w-5 h-5 text-[#1C2E8C] shrink-0" />
-                  <span className="text-slate-600"><span className="font-semibold text-[#1C2E8C]">Nhấn để chọn file CV</span> hoặc kéo thả vào đây</span>
+                  <Upload className="w-5 h-5 text-brand shrink-0" />
+                  <span className="text-slate-600"><span className="font-semibold text-brand">Nhấn để chọn file CV</span> hoặc kéo thả vào đây</span>
                 </button>
               )}
               <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -311,7 +311,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
 
             <div>
               <label className="flex items-start gap-3 text-sm leading-relaxed text-slate-700 cursor-pointer">
-                <input id="ap-consent" type="checkbox" checked={form.consent} onChange={(e) => set('consent', e.target.checked)} className="mt-0.5 w-[18px] h-[18px] rounded border-slate-300 accent-[#1C2E8C] shrink-0" />
+                <input id="ap-consent" type="checkbox" checked={form.consent} onChange={(e) => set('consent', e.target.checked)} className="mt-0.5 w-[18px] h-[18px] rounded border-slate-300 accent-brand shrink-0" />
                 <span>Tôi đồng ý để THE SUPRA lưu trữ và sử dụng thông tin này cho mục đích tuyển dụng. <span className="text-red-600">*</span></span>
               </label>
               {err('consent')}
@@ -322,7 +322,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
             <button
               type="submit"
               disabled={sending || !form.consent}
-              className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-gradient-to-r from-[#1C2E8C] via-[#2F4DB5] to-[#4F6FD0] hover:brightness-110 text-white text-base font-semibold shadow-[0_10px_24px_rgba(28,46,140,0.28)] transition-all disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1C2E8C]/30"
+              className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-brand hover:bg-brand-hover text-white text-base font-semibold shadow-[0_10px_24px_rgba(0,68,124,0.28)] transition-all disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
             >
               {sending ? <LoaderCircle className="w-4 h-4 animate-spin" /> : null}
               {sending ? (retrying ? 'Đang đông người gửi, đang thử lại...' : 'Đang gửi hồ sơ...') : 'Gửi hồ sơ ứng tuyển'}
@@ -339,13 +339,13 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
 
   // ---------------------------------------------------------------- page
   return (
-    <div className="min-h-screen bg-[#F4F6FB] text-[#0F1A3D] antialiased">
+    <div className="min-h-screen bg-ice text-ink antialiased">
       {/* Màn đầu: cùng nền, vòng tròn như trang đăng nhập, ảnh xe container ở góc */}
-      <div className="relative overflow-hidden bg-[#1C2E8C]">
+      <div className="relative overflow-hidden bg-brand">
         <img src={truckUrl} alt="" aria-hidden="true" className="pointer-events-none select-none absolute inset-x-0 top-0 h-[440px] w-full object-cover object-[12%_85%] lg:inset-0 lg:h-full lg:object-center" />
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[440px] bg-[linear-gradient(180deg,rgba(14,26,79,0.80)_0%,rgba(22,36,110,0.78)_55%,#1C2E8C_100%)] lg:inset-0 lg:h-auto lg:bg-[linear-gradient(90deg,rgba(14,26,79,0.94)_0%,rgba(28,46,140,0.78)_40%,rgba(47,77,181,0.18)_72%,rgba(47,77,181,0)_100%)]" />
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[440px] bg-[linear-gradient(180deg,rgba(0,68,124,0.80)_0%,rgba(0,68,124,0.78)_55%,#00447C_100%)] lg:inset-0 lg:h-auto lg:bg-[linear-gradient(90deg,rgba(0,68,124,0.94)_0%,rgba(0,68,124,0.78)_40%,rgba(0,68,124,0.18)_72%,rgba(0,68,124,0)_100%)]" />
 
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-[#1C2E8C]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-brand" />
 
         <header className="relative z-10 flex items-center gap-3 px-5 pt-5 md:px-16 md:pt-8">
           <img src={markUrl} alt="" className="h-11 w-auto brightness-0 invert" />
@@ -355,16 +355,16 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
         <div className="relative z-10 mx-auto flex w-full max-w-[1180px] flex-col items-center gap-10 px-5 pt-8 pb-14 md:px-16 lg:flex-row lg:items-start lg:justify-between lg:gap-12">
           <div className="w-full max-w-[520px] text-center lg:pt-14 lg:text-left">
             <span className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold tracking-[0.04em] text-white">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#8BA2DC]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-polo" />
               THE SUPRA – TUYỂN DỤNG
             </span>
             <h1 className="mt-6 text-4xl md:text-[56px] font-extrabold leading-[1.1] tracking-[-0.025em] text-white">
-              Gia nhập <span className="bg-gradient-to-r from-[#AFC3F5] to-[#7F9DEB] bg-clip-text text-transparent">đội ngũ</span>
+              Gia nhập <span className="text-polo">đội ngũ</span>
             </h1>
-            <p className="mt-3.5 text-base md:text-lg leading-relaxed text-[#DCE4F8]">
+            <p className="mt-3.5 text-base md:text-lg leading-relaxed text-tint">
               Để lại thông tin trong khoảng 2 phút, bộ phận tuyển dụng sẽ liên hệ với bạn.
             </p>
-            <div className="mx-auto mt-6 h-[3px] w-[110px] rounded-full bg-gradient-to-r from-[#AFC3F5] to-[#4F6FD0] lg:mx-0" />
+            <div className="mx-auto mt-6 h-[3px] w-[110px] rounded-full bg-polo lg:mx-0" />
             <ul className="mt-6 flex flex-wrap justify-center gap-2 lg:justify-start">
               {[
                 { icon: FileText, t: 'Nộp hồ sơ khoảng 2 phút' },
@@ -372,7 +372,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
                 { icon: ShieldCheck, t: 'Bảo mật thông tin' },
               ].map(({ icon: Icon, t }) => (
                 <li key={t} className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[13px] font-semibold text-white">
-                  <Icon className="w-3.5 h-3.5 text-[#AFC3F5]" /> {t}
+                  <Icon className="w-3.5 h-3.5 text-polo" /> {t}
                 </li>
               ))}
             </ul>
@@ -382,21 +382,21 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
       </div>
 
       {/* How it works */}
-      <section aria-labelledby="steps-title" className="pt-12 pb-8 lg:pt-16 lg:pb-8 bg-[linear-gradient(180deg,#1C2E8C_0%,#2F4DB5_45%,#A9BDEB_80%,#F4F6FB_100%)]">
+      <section aria-labelledby="steps-title" className="pt-12 pb-8 lg:pt-16 lg:pb-8 bg-brand">
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
-          <p className="text-lg font-bold uppercase tracking-[0.14em] text-[#C9D7F5]">Quy trình</p>
+          <p className="text-lg font-bold uppercase tracking-[0.14em] text-tint">Quy trình</p>
           <h2 id="steps-title" className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-white">4 bước để bắt đầu công việc</h2>
           <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_340px] items-stretch">
           <ol className="grid gap-3 sm:grid-cols-2">
             {STEPS.map(({ icon: Icon, title, text }, i) => (
-              <li key={title} className="flex items-start gap-3.5 rounded-2xl bg-white p-4 shadow-[0_10px_24px_rgba(28,46,140,0.12)]">
-                <span className="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-[#1C2E8C] to-[#4F6FD0] text-white flex items-center justify-center">
+              <li key={title} className="flex items-start gap-3.5 rounded-2xl bg-white p-4 shadow-[0_10px_24px_rgba(0,68,124,0.12)]">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-brand text-white flex items-center justify-center">
                   <Icon className="w-[18px] h-[18px]" />
                 </span>
                 <div>
-                  <h3 className="text-[15px] font-bold text-[#0E1A4F]">
+                  <h3 className="text-[15px] font-bold text-brand">
                     <span className="sr-only">Bước {i + 1}: </span>
-                    <span className="mr-1.5 text-[#4F6FD0] tabular-nums" aria-hidden="true">{i + 1}.</span>
+                    <span className="mr-1.5 text-steel tabular-nums" aria-hidden="true">{i + 1}.</span>
                     {title}
                   </h3>
                   <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{text}</p>
@@ -404,7 +404,7 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
               </li>
             ))}
           </ol>
-          <img src={workerUrl} alt="Nhân viên kho đang kiểm tra hàng hóa" loading="lazy" className="hidden lg:block w-full h-0 min-h-full object-cover rounded-2xl border-4 border-white shadow-[0_24px_60px_rgba(28,46,140,0.18)]" />
+          <img src={workerUrl} alt="Nhân viên kho đang kiểm tra hàng hóa" loading="lazy" className="hidden lg:block w-full h-0 min-h-full object-cover rounded-2xl border-4 border-white shadow-[0_24px_60px_rgba(0,68,124,0.18)]" />
           </div>
         </div>
       </section>
@@ -413,14 +413,14 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
       {regions.length > 0 && (
         <section aria-labelledby="areas-title" className="py-12 lg:py-16">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <p className="text-sm font-semibold text-[#1C2E8C]">Địa điểm làm việc</p>
-            <h2 id="areas-title" className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0E1A4F]">Khu vực đang tuyển dụng</h2>
+            <p className="text-sm font-semibold text-brand">Địa điểm làm việc</p>
+            <h2 id="areas-title" className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-brand">Khu vực đang tuyển dụng</h2>
             <p className="mt-3 text-slate-600 max-w-2xl">Chọn nơi thuận tiện nhất với bạn ở ô "Khu vực mong muốn làm việc".</p>
             <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {regions.map((r) => (
-                <div key={r.region} className="rounded-3xl bg-white border border-[#DDE4F2] p-6 shadow-[0_10px_30px_rgba(28,46,140,0.07)]">
+                <div key={r.region} className="rounded-3xl bg-white border border-line p-6 shadow-[0_10px_30px_rgba(0,68,124,0.07)]">
                   <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                    <MapPin className="w-4 h-4 text-[#1C2E8C]" /> {r.region}
+                    <MapPin className="w-4 h-4 text-brand" /> {r.region}
                   </h3>
                   <ul className="mt-4 flex flex-wrap gap-2">
                     {r.locations.map((l) => (
@@ -437,11 +437,11 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
       {/* FAQ */}
       <section aria-labelledby="faq-title" className="py-12 lg:py-16">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
-          <p className="text-sm font-semibold text-[#1C2E8C] text-center">Câu hỏi thường gặp</p>
-          <h2 id="faq-title" className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0E1A4F] text-center">Bạn cần biết trước khi ứng tuyển</h2>
+          <p className="text-sm font-semibold text-brand text-center">Câu hỏi thường gặp</p>
+          <h2 id="faq-title" className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-brand text-center">Bạn cần biết trước khi ứng tuyển</h2>
           <div className="mt-10 space-y-3">
             {FAQ.map(({ q, a }) => (
-              <details key={q} className="group rounded-2xl border border-white bg-white/90 px-5 py-4 shadow-[0_8px_24px_rgba(28,46,140,0.07)]">
+              <details key={q} className="group rounded-2xl border border-white bg-white/90 px-5 py-4 shadow-[0_8px_24px_rgba(0,68,124,0.07)]">
                 <summary className="flex items-center justify-between gap-4 cursor-pointer list-none text-base font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
                   {q}
                   <ChevronDown className="w-5 h-5 text-slate-500 shrink-0 transition-transform group-open:rotate-180" />
@@ -455,22 +455,22 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
 
       {/* Final call to action */}
       {linkState !== 'bad' && !done && (
-        <section className="relative overflow-hidden text-white" style={{ backgroundColor: '#1C2E8C', backgroundImage: `url(${patternUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+        <section className="relative overflow-hidden text-white" style={{ backgroundColor: '#00447C', backgroundImage: `url(${patternUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-14 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
               <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Sẵn sàng bắt đầu cùng THE SUPRA?</h2>
               <p className="mt-2 text-blue-100/85">Chỉ mất khoảng 2 phút. Chuyên viên tuyển dụng sẽ gọi cho bạn.</p>
             </div>
-            <button type="button" onClick={goToForm} className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-white text-[#1C2E8C] font-bold hover:bg-[#EEF2F9] transition-colors">
+            <button type="button" onClick={goToForm} className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-white text-brand font-bold hover:bg-ice transition-colors">
               Ứng tuyển ngay <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         </section>
       )}
 
-      <footer className="border-t border-[#DDE4F2]">
+      <footer className="border-t border-line">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-sm text-slate-500">
-          <span className="flex items-center gap-2.5 self-start font-extrabold tracking-wide text-[#1C2E8C]"><img src={markUrl} alt="" className="h-9 w-auto" />THE SUPRA</span>
+          <span className="flex items-center gap-2.5 self-start font-extrabold tracking-wide text-brand"><img src={markUrl} alt="" className="h-9 w-auto" />THE SUPRA</span>
           <p className="max-w-xl sm:text-right">
             © {year} THE SUPRA. THE SUPRA không thu phí tuyển dụng dưới bất kỳ hình thức nào. Hãy cảnh giác với các lời mời nộp tiền để được nhận việc.
           </p>

@@ -31,7 +31,7 @@ const SeatSummaryPanel: React.FC<{ rows: SeatSummaryRow[] }> = ({ rows }) => {
   }, [rows]);
   const sum = (s?: SeatStatus) => groups.reduce((n, g) => n + (s ? g.by[s] ?? 0 : g.total), 0);
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
+    <div className="bg-white border border-line rounded-xl shadow-sm overflow-x-auto">
       <div className="px-3 pt-3 text-xs font-semibold text-slate-700">Tổng hợp số ghế theo tháng gửi</div>
       <table className="min-w-full text-xs mt-2">
         <thead className="bg-slate-50 text-slate-600">
@@ -242,7 +242,7 @@ export const SeatRequestsView: React.FC<{ user: UserProfile; dropdowns?: import(
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className="bg-white rounded-xl border border-line shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
         <FilterField label="Trạng thái" className="w-56">
           <select className={FIELD} value={filter} onChange={(e) => setFilter(e.target.value as 'all' | SeatStatus)}>
             <option value="all">Tất cả trạng thái ({rows.length})</option>

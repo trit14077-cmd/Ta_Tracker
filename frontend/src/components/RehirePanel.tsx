@@ -42,7 +42,7 @@ export const RehireProposeModal: React.FC<{
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div className="w-full max-w-md bg-white rounded-lg shadow-xl overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 bg-[#10205E] text-white">
+        <div className="flex items-center justify-between px-4 py-3 bg-brand text-white">
           <span className="font-bold text-sm">Đề xuất không tuyển lại</span>
           <button type="button" onClick={onClose} disabled={busy} className="p-1 rounded hover:bg-white/10" aria-label="Đóng"><X className="w-4 h-4" /></button>
         </div>

@@ -30,7 +30,7 @@ const nv = (v: FfmWeekValues, k: FfmWeekField): number | null => {
   const x = v[k];
   return typeof x === 'number' ? x : null;
 };
-const card = 'bg-white border border-[#E6EAF1] rounded-xl shadow-sm';
+const card = 'bg-white border border-line rounded-xl shadow-sm';
 // Ô có màu riêng dùng tdBase: hai lớp màu chữ cùng lúc thì lớp mặc định đè mất.
 const tdBase = 'px-2 py-1.5 text-xs border-b border-slate-100 whitespace-nowrap';
 const td = `${tdBase} text-slate-800`;
@@ -375,7 +375,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
     bucket.push(p);
     const posCommit = (field: PositionField) => (raw: string) => onEdit(p, positionPatch(field, raw));
     out.push(
-      <tr key={`${p.dept}|${p.region}|${p.site}|${p.position}|${p.pic}`} className={`hover:bg-slate-50 ${newGroup && !groupTotals ? '[&>td]:border-t-2 [&>td]:border-t-[#9FC5E8]' : ''}`}>
+      <tr key={`${p.dept}|${p.region}|${p.site}|${p.position}|${p.pic}`} className={`hover:bg-slate-50 ${newGroup && !groupTotals ? '[&>td]:border-t-2 [&>td]:border-t-polo' : ''}`}>
         <td className={`${td} ${FZ[0]} bg-white z-[1]`}>{p.dept}</td>
         <td className={`${td} ${FZ[1]} bg-white z-[1]`}>{p.region}</td>
         <EditCell className={`${td} ${FZ[2]} bg-white z-[1]`} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
@@ -393,9 +393,9 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
   // Phần đầu bảng như Sheet: dải tiêu đề, một dòng tổng toàn bảng, rồi tên cột; mỗi tuần một khối cột.
   const first = totalsForWeek(rows, week);
   const pctCell = (v: number | null) => <th className={`${tdBase} text-right bg-white ${toneClass[ffmTone(v)]}`}>{pct(v)}</th>;
-  const totalCell = (v: React.ReactNode) => <th className={`${tdBase} text-right font-bold bg-[#CFE2F3] text-[#0000FF]`}>{v}</th>;
+  const totalCell = (v: React.ReactNode) => <th className={`${tdBase} text-right font-bold bg-tint text-[#0000FF]`}>{v}</th>;
   const heads = ['Request', 'Actual Begin', 'Actual End', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Chuyển đến', 'Chuyển đi', 'Status', 'Needs', 'OB', 'Incoming', 'GAP/Needs', 'Remark'];
-  const headCls = 'px-1.5 py-1.5 text-left text-xs font-bold bg-[#0B5394] text-[#FFD966] border-b border-slate-200';
+  const headCls = 'px-1.5 py-1.5 text-left text-xs font-bold bg-brand text-[#FFD966] border-b border-slate-200';
   const navBtn = 'px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed';
   return (
     <div className="space-y-1">
@@ -414,12 +414,12 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
       <table className="min-w-full border-separate border-spacing-0">
         <thead className="sticky top-0 z-20">
           <tr>
-            <th className="sticky left-0 z-30 bg-[#3C78D8] text-[#FFE599] text-left text-base font-bold px-2 py-1.5 whitespace-nowrap" colSpan={6}>FULFILLMENT UPDATE</th>
-            <th data-frozen-end className={`${FZ[6]} z-30 bg-[#073763] text-[#FFD966] text-sm font-bold px-2 text-right`}>{first.ap}</th>
+            <th className="sticky left-0 z-30 bg-steel text-[#FFE599] text-left text-base font-bold px-2 py-1.5 whitespace-nowrap" colSpan={6}>FULFILLMENT UPDATE</th>
+            <th data-frozen-end className={`${FZ[6]} z-30 bg-brand-dark text-[#FFD966] text-sm font-bold px-2 text-right`}>{first.ap}</th>
             {shownWeeks.map((w) => {
               const range = isoWeekRange(year, Number(w));
               return (
-                <th key={w} data-week-head={w} className="bg-[#0B5394] text-[#FFD966] text-xs font-bold px-2 text-left whitespace-nowrap border-l-2 border-l-white" colSpan={heads.length}>
+                <th key={w} data-week-head={w} className="bg-brand text-[#FFD966] text-xs font-bold px-2 text-left whitespace-nowrap border-l-2 border-l-white" colSpan={heads.length}>
                   Week {w} · From {range.from} To {range.to}
                 </th>
               );
@@ -465,7 +465,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
 }
 
 function TotalRow({ label, list, weeks }: { label: string; list: FfmPosition[]; weeks: string[] }) {
-  const c = `${tdBase} bg-[#CFE2F3] text-[#1C4587]`;
+  const c = `${tdBase} bg-tint text-brand`;
   const ap = totalsForWeek(list, weeks[weeks.length - 1]).ap;
   return (
     <tr className="font-bold">

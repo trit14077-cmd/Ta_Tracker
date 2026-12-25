@@ -77,7 +77,7 @@ export function FfmTransferPanel({ positions, transfers, onChanged }: {
   };
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-2">
+    <div className="bg-white border border-line rounded-xl shadow-sm p-3 space-y-2">
       <div className="grid md:grid-cols-2 gap-2">
         <PositionSelect title="Đi từ" value={from} onChange={setFrom} positions={positions} />
         <PositionSelect title="Đến" value={to} onChange={setTo} positions={positions} />

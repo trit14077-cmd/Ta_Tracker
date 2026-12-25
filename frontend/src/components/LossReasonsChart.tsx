@@ -8,10 +8,10 @@ import { buildLossSummary, type LossGroup, type LossReasonRow } from './lossReas
 import type { ReasonRound } from '../../../shared/reasonRules.ts';
 
 const GROUP_COLOR: Record<LossGroup, string> = {
-  company: '#6366F1',
-  candidate: '#0EA5E9',
-  contact: '#14B8A6',
-  other: '#94A3B8',
+  company: '#00447C',
+  candidate: '#D98A3D',
+  contact: '#5E9C8F',
+  other: '#64707F',
 };
 const STAGE_OPACITY: Record<ReasonRound, number> = { r1: 1, r2: 0.68, ob: 0.4 };
 const STAGE_LABEL: Record<ReasonRound, string> = { r1: 'Vòng 1', r2: 'Vòng 2', ob: 'Nhận việc' };

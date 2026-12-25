@@ -31,7 +31,7 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 );
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-line rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 // Bốn cột của mỗi mốc, theo đúng tên cột trong sheet Sign-on.
@@ -72,7 +72,7 @@ const CalcTable: React.FC<{ keys: string[]; people: CalcPerson[]; totals: Record
   const td = 'px-3 py-1.5 whitespace-nowrap';
   const tdR = 'px-3 py-1.5 text-right tabular-nums whitespace-nowrap';
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
+    <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
       <table className="min-w-full text-xs">
         <thead className="bg-slate-50 text-slate-600">
           <tr>
@@ -134,7 +134,7 @@ const MomTable: React.FC<{ rows: MomRow[] }> = ({ rows }) => {
   const retained = sum((r) => r.retained);
   const bonus = sum((r) => r.bonus ?? 0);
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
+    <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
       <table className="min-w-full text-xs">
         <thead className="bg-slate-50 text-slate-600">
           <tr>
@@ -184,7 +184,7 @@ const MomDcTable: React.FC<{ keys: string[]; rows: MomDcRow[] }> = ({ keys, rows
   const retained = sum((r) => r.retained);
   const bonus = sum((r) => r.bonus);
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
+    <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
       <table className="min-w-full text-xs">
         <thead className="bg-slate-50 text-slate-600">
           <tr>
@@ -484,12 +484,12 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
   const list = base.filter((r) => !needle
     || [r.candidate_code, r.full_name, r.emp_id, r.dc, r.scheme].some((t) => String(t ?? '').toLowerCase().includes(needle)));
   const tab = (id: Show, label: string) => (
-    <button className={`${btn} ${show === id ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setShow(id)}>{label}</button>
+    <button className={`${btn} ${show === id ? 'border-brand text-brand' : 'border-slate-300'}`} onClick={() => setShow(id)}>{label}</button>
   );
 
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className="bg-white rounded-xl border border-line shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
         <label className="fl block min-w-[11rem]">
           <span>Kỳ lương</span>
           <select className="border border-slate-300 rounded px-2 py-1 text-xs" value={period}
@@ -537,11 +537,11 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
       <div className="space-y-6">
       <div className="flex gap-2">
         {([['data', 'Ghi dữ liệu'], ['calc', 'Tính toán']] as const).map(([id, label]) => (
-          <button key={id} className={`${btn} ${sub === id ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setSub(id)}>{label}</button>
+          <button key={id} className={`${btn} ${sub === id ? 'border-brand text-brand' : 'border-slate-300'}`} onClick={() => setSub(id)}>{label}</button>
         ))}
       </div>
       {sub === 'data' && <section className="min-w-0 w-full space-y-2">
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
+      <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
         <table className="min-w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr className="border-b border-slate-200">
@@ -563,7 +563,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
             {!loading && list.map((r) => (
               <tr key={r.record_id} className="border-t border-slate-100 align-top">
                 <td className="px-3 py-1.5 whitespace-nowrap">
-                  {onOpenCandidate ? <button className="text-[#10205E] hover:underline" onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
+                  {onOpenCandidate ? <button className="text-brand hover:underline" onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
                 </td>
                 <td className="px-3 py-1.5 whitespace-nowrap">{r.full_name}</td>
                 <td className="px-3 py-1.5 font-mono">{r.emp_id || '—'}</td>
@@ -575,7 +575,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
                 {Array.from({ length: n }, (_, i) => <MilestoneCells key={i} m={r.milestones[i]} />)}
                 <td className="px-3 py-1.5 text-amber-700 border-l border-slate-200">{r.warnings.map((w) => SIGNON_WARNING_LABELS[w]).join('; ')}</td>
                 <td className="px-3 py-1.5">
-                  {isAdmin && !locked && <button className="p-1 text-slate-500 hover:text-[#10205E]" title="Sửa" onClick={() => setEditing(r)}><Pencil className="w-3.5 h-3.5" /></button>}
+                  {isAdmin && !locked && <button className="p-1 text-slate-500 hover:text-brand" title="Sửa" onClick={() => setEditing(r)}><Pencil className="w-3.5 h-3.5" /></button>}
                 </td>
               </tr>
             ))}
@@ -713,7 +713,7 @@ export const SignonSchemeSettings: React.FC = () => {
               <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{`${displayDateVn(s.effective_from)} → ${s.effective_to ? displayDateVn(s.effective_to) : '…'}`}</td>
               <td className="px-2 py-1.5 tabular-nums">{s.milestones.map((m) => `Ngày +${m.days}: ${m.amount == null ? 'không áp dụng' : fmtVnd(m.amount)}`).join(' · ')}</td>
               <td className="px-2 py-1.5">
-                <button className="p-1 text-slate-500 hover:text-[#10205E]" title="Sửa" onClick={() => setForm(toForm(s))}><Pencil className="w-3.5 h-3.5" /></button>
+                <button className="p-1 text-slate-500 hover:text-brand" title="Sửa" onClick={() => setForm(toForm(s))}><Pencil className="w-3.5 h-3.5" /></button>
               </td>
             </tr>
           ))}

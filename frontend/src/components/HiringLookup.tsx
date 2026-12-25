@@ -24,7 +24,7 @@ const TONE_PILL: Record<RankTone, string> = {
 };
 
 const act = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
-const actPrimary = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]';
+const actPrimary = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-brand bg-brand text-white hover:bg-brand-hover';
 
 const CopyBtn: React.FC<{ text: string; label?: string; className?: string }> = ({ text, label = 'Copy', className = '' }) => {
   const [done, setDone] = useState(false);
@@ -62,7 +62,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
   );
 
   if (list.length === 0) {
-    return <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-6 text-center text-xs text-slate-600">Không có vị trí nào khớp bộ lọc.</div>;
+    return <div className="bg-white border border-line rounded-xl shadow-sm p-6 text-center text-xs text-slate-600">Không có vị trí nào khớp bộ lọc.</div>;
   }
 
   const r = selected;
@@ -74,7 +74,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
 
   return (
     <div className="grid md:grid-cols-[minmax(280px,340px)_1fr] gap-4 items-start">
-      <div className={`bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-y-auto md:max-h-[calc(100vh-14rem)] ${mobileOpen ? 'hidden md:block' : ''}`}>
+      <div className={`bg-white border border-line rounded-xl shadow-sm overflow-y-auto md:max-h-[calc(100vh-14rem)] ${mobileOpen ? 'hidden md:block' : ''}`}>
         {groups.map((g) => (
           <section key={g.site}>
             <h3 className="sticky top-0 z-10 bg-white px-4 pt-3 pb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{g.site}</h3>
@@ -85,7 +85,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
                 return (
                   <li key={x.id}>
                     <button type="button" onClick={() => { onSelect(x.id); setMobileOpen(true); }}
-                      className={`w-full text-left px-4 py-2.5 border-l-[3px] ${on ? 'border-[#10205E] bg-blue-50' : 'border-transparent hover:bg-slate-50'} ${x.active ? '' : 'opacity-50'}`}>
+                      className={`w-full text-left px-4 py-2.5 border-l-[3px] ${on ? 'border-brand bg-blue-50' : 'border-transparent hover:bg-slate-50'} ${x.active ? '' : 'opacity-50'}`}>
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-[13px]" data-no-i18n><span className="font-semibold text-slate-800">{x.position}</span>{positionEnTitle(x.position) && <span className="text-xs text-slate-500"> / {positionEnTitle(x.position)}</span>}</span>
                         <span className={`shrink-0 text-xs font-bold ${TONE_TEXT[rankTone(x.ranking)]}`}>{x.ranking}</span>
@@ -104,7 +104,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
       </div>
 
       {r && (
-        <article className={`bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-5 md:p-6 space-y-6 md:max-h-[calc(100vh-14rem)] md:overflow-y-auto ${mobileOpen ? '' : 'hidden md:block'}`}>
+        <article className={`bg-white border border-line rounded-xl shadow-sm p-5 md:p-6 space-y-6 md:max-h-[calc(100vh-14rem)] md:overflow-y-auto ${mobileOpen ? '' : 'hidden md:block'}`}>
           <button type="button" onClick={() => setMobileOpen(false)} className="md:hidden inline-flex items-center gap-1 text-xs text-blue-700">
             <ArrowLeft className="w-3.5 h-3.5" /> Danh sách
           </button>
@@ -165,7 +165,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
               <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {steps.map((s, i) => (
                   <li key={i} className="rounded-lg border border-slate-200 p-3">
-                    <span className="inline-flex w-6 h-6 items-center justify-center rounded-full bg-[#10205E] text-white text-xs font-semibold mb-2">{i + 1}</span>
+                    <span className="inline-flex w-6 h-6 items-center justify-center rounded-full bg-brand text-white text-xs font-semibold mb-2">{i + 1}</span>
                     <div className="text-sm font-semibold text-slate-800">{s.title}</div>
                     {s.detail && <div className="text-sm text-slate-600 whitespace-pre-line">{s.detail}</div>}
                   </li>

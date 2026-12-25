@@ -9,7 +9,7 @@ import { dcHubService, type DcAdminRequest } from '../services/dcHubService.ts';
 import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab } from './ui.tsx';
 
 type Sub = 'hubs' | 'staff' | 'moves' | 'requests';
-const card = 'bg-white rounded-xl border border-[#E6EAF1] shadow-sm';
+const card = 'bg-white rounded-xl border border-line shadow-sm';
 const th = 'px-2 py-2 text-left text-xs font-semibold whitespace-nowrap';
 const td = 'px-2 py-1.5 text-xs border-b border-slate-100 whitespace-nowrap';
 
@@ -135,7 +135,7 @@ function HubsPanel({ hubs, staff, busy, run, accounts, sites }: PanelProps & { a
           <tr key={h.id}>
             <td className={`${td} font-semibold`}>{h.name}</td>
             <td className={td}>{h.code}</td>
-            <td className={td} data-no-i18n><a className="underline text-[#10205E]" href={dcHubUrl(h.subdomain)} target="_blank" rel="noreferrer">{dcHubUrl(h.subdomain).slice(8)}</a></td>
+            <td className={td} data-no-i18n><a className="underline text-brand" href={dcHubUrl(h.subdomain)} target="_blank" rel="noreferrer">{dcHubUrl(h.subdomain).slice(8)}</a></td>
             <td className={td}>{h.ffm_site || '—'}</td>
             <td className={`${td} tabular-nums`}>{staff.filter((s) => s.hub_id === h.id && !s.end_date).length}</td>
             <td className={td}>{h.enabled ? 'Đang bật' : 'Đang tắt'}</td>
@@ -315,7 +315,7 @@ function StaffPanel({ hub, staff, busy, run }: PanelProps & { hub: DcHub }) {
       {mode === 'paste' && (
         <div className={`${card} p-4 space-y-2`}>
           <div className="text-xs text-slate-600">Dán các cột theo thứ tự: Mã NV, Họ tên, Vị trí, Rank, Ngày vào (ngày/tháng/năm).</div>
-          <textarea className="w-full h-40 p-2 rounded-lg border border-[#D5DBE6] text-xs font-mono" value={text} onChange={(e) => setText(e.target.value)} aria-label="Danh sách dán" />
+          <textarea className="w-full h-40 p-2 rounded-lg border border-line-strong text-xs font-mono" value={text} onChange={(e) => setText(e.target.value)} aria-label="Danh sách dán" />
           {parsed.errors.slice(0, 10).map((e) => (
             <div key={e.line} className="text-xs text-red-700"><span>Dòng lỗi:</span> {e.line} · <span>{e.message}</span></div>
           ))}
