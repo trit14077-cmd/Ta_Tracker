@@ -95,7 +95,7 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
     sendDate: 'Ngày gửi',
   };
 
-  const input = 'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[#10205E]';
+  const input = 'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-brand';
   const btn = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md';
 
   return (
@@ -111,7 +111,7 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
           <div className="p-4 space-y-3 overflow-y-auto border-r border-slate-200 text-xs">
             <div className="flex flex-wrap gap-1.5">
               {(['rank6', 'rank5up'] as EmailFlow[]).map((f) => (
-                <button key={f} type="button" onClick={() => pickFlow(f)} className={`px-2.5 py-1 rounded border ${flow === f ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-slate-300 text-slate-700'}`}>
+                <button key={f} type="button" onClick={() => pickFlow(f)} className={`px-2.5 py-1 rounded border ${flow === f ? 'bg-brand text-white border-brand' : 'border-slate-300 text-slate-700'}`}>
                   {FLOW_LABEL[f]}
                 </button>
               ))}
@@ -125,7 +125,7 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
                   key={t.id}
                   type="button"
                   onClick={() => setTplId(t.id)}
-                  className={`w-full text-left px-2.5 py-1.5 rounded border ${tplId === t.id ? 'border-[#10205E] bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
+                  className={`w-full text-left px-2.5 py-1.5 rounded border ${tplId === t.id ? 'border-brand bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
                 >
                   <div>
                     <span className="font-semibold">Bước {t.step}.</span> {t.label}

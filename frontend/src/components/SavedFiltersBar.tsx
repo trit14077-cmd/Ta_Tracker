@@ -143,7 +143,7 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
                 onClick={() => onApply(expandFilters(f.filters), f.sortBy, f.sortDir)}
                 title={`${countActive(f.filters)} ô lọc${f.shared ? ' – dùng chung cho cả team' : ''}${store.default === f.key ? ' – mặc định khi mở bảng' : ''}`}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border transition-colors whitespace-nowrap ${on
-                  ? 'bg-[#10205E] text-white border-[#10205E]'
+                  ? 'bg-brand text-white border-brand'
                   : f.shared ? 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}`}
               >
                 {f.shared && <Users className="w-3 h-3" />}
@@ -201,7 +201,7 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
             </label>
           )}
           <button type="button" disabled={busy} onClick={() => void submit()}
-            className="px-3 py-1 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-60">
+            className="px-3 py-1 text-xs font-semibold text-white bg-brand rounded hover:bg-brand-hover disabled:opacity-60">
             {mode.kind === 'save' ? 'Lưu' : 'Đổi tên'}
           </button>
           <button type="button" onClick={() => setMode(null)} className="p-1 text-slate-500 hover:text-slate-800" title="Hủy">

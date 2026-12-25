@@ -8,7 +8,7 @@ import { emptyCtv, filterCtv, validateCtv, type Ctv } from '../../../shared/ctv.
 
 const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
 const btnGhost = `${btn} border-slate-300 text-slate-700 hover:bg-slate-50`;
-const btnPrimary = `${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`;
+const btnPrimary = `${btn} border-brand bg-brand text-white hover:bg-brand-hover`;
 const input = 'w-full border border-slate-300 rounded-md px-2 py-1 text-xs';
 
 interface Props {

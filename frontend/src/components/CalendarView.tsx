@@ -194,7 +194,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] table-fixed border-collapse text-sm text-center text-slate-900">
           <thead>
-            <tr className="bg-[#10205E] text-white">
+            <tr className="bg-brand text-white">
               <th className={`${cell} w-[18%]`}>Họ tên</th>
               <th className={`${cell} w-[11%]`}>SĐT</th>
               <th className={cell}>Vị trí</th>
@@ -264,16 +264,16 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
   };
 
   const title = mode === 'month' ? `Tháng ${anchor.slice(5, 7)}/${anchor.slice(0, 4)}` : span === 'day' ? `${WEEKDAYS[weekday(anchor)]} ${fmt(anchor)}` : `${fmt(from)} – ${fmt(to)}`;
-  const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
+  const input = 'h-9 px-2.5 text-sm border border-line-strong rounded-lg bg-white';
   const pics = (dropdowns.lists['pic'] || []).filter((o) => o.active).map((o) => o.value);
 
   return (
     <div className="space-y-3">
-      <div data-tour="cal-toolbar" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setAnchor(step(span, anchor, -1))} className="h-9 w-9 inline-flex items-center justify-center border border-[#D5DBE6] rounded-lg text-[#10205E] hover:bg-slate-50" aria-label="Trước"><ChevronLeft className="w-4 h-4" /></button>
-        <button type="button" onClick={() => setAnchor(today)} className="h-9 px-3.5 text-sm font-medium border border-[#D5DBE6] rounded-lg text-[#10205E] hover:bg-slate-50">Hôm nay</button>
-        <button type="button" onClick={() => setAnchor(step(span, anchor, 1))} className="h-9 w-9 inline-flex items-center justify-center border border-[#D5DBE6] rounded-lg text-[#10205E] hover:bg-slate-50" aria-label="Sau"><ChevronRight className="w-4 h-4" /></button>
-        <span className="text-base font-bold text-[#10205E] ml-1" data-no-i18n>{title}</span>
+      <div data-tour="cal-toolbar" className="bg-white border border-line rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setAnchor(step(span, anchor, -1))} className="h-9 w-9 inline-flex items-center justify-center border border-line-strong rounded-lg text-brand hover:bg-slate-50" aria-label="Trước"><ChevronLeft className="w-4 h-4" /></button>
+        <button type="button" onClick={() => setAnchor(today)} className="h-9 px-3.5 text-sm font-medium border border-line-strong rounded-lg text-brand hover:bg-slate-50">Hôm nay</button>
+        <button type="button" onClick={() => setAnchor(step(span, anchor, 1))} className="h-9 w-9 inline-flex items-center justify-center border border-line-strong rounded-lg text-brand hover:bg-slate-50" aria-label="Sau"><ChevronRight className="w-4 h-4" /></button>
+        <span className="text-base font-bold text-brand ml-1" data-no-i18n>{title}</span>
         {loading && <span className="text-xs text-slate-500">Đang tải...</span>}
         {user.role === 'admin' && (
           <select value={pic} onChange={(e) => setPic(e.target.value)} className={`${input} ml-2`} title="Lọc theo TA">
@@ -325,7 +325,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
       )}
 
       {mode === 'month' && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white border border-line rounded-xl shadow-sm overflow-hidden">
           <div className="grid grid-cols-7 bg-slate-50 text-xs font-semibold text-slate-600">
             {WEEKDAYS.map((d) => <div key={d} className="px-1 sm:px-2 py-1.5 text-center sm:text-left">{d}</div>)}
           </div>
@@ -335,7 +335,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
               const other = d.slice(0, 7) !== anchor.slice(0, 7);
               return (
                 <button key={d} type="button" onClick={() => openDay(d)} className={`min-h-[84px] min-w-0 flex flex-col items-start justify-start text-left border-t border-l border-slate-100 p-0.5 sm:p-1 hover:bg-blue-50/40 ${other ? 'bg-slate-50/60' : ''}`} title="Bấm để xem lịch trong ngày">
-                  <span className={`inline-block text-xs font-semibold mb-0.5 ${d === today ? 'bg-[#10205E] text-white rounded-full px-1.5' : other ? 'text-slate-300' : 'text-slate-600'}`} data-no-i18n>{Number(d.slice(8))}</span>
+                  <span className={`inline-block text-xs font-semibold mb-0.5 ${d === today ? 'bg-brand text-white rounded-full px-1.5' : other ? 'text-slate-300' : 'text-slate-600'}`} data-no-i18n>{Number(d.slice(8))}</span>
                   {list.length > 0 && <div className="hidden sm:block text-xs text-slate-500 mb-0.5" data-no-i18n>{list.length} lịch</div>}
                   {counters(list)}
                 </button>
@@ -361,10 +361,10 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
         </div>
       )}
 
-      {mode === 'day' && <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">{byDay[anchor]?.length ? table(byDay[anchor]) : <p className="text-xs text-slate-500">Không có lịch.</p>}</div>}
+      {mode === 'day' && <div className="bg-white border border-line rounded-xl shadow-sm p-3">{byDay[anchor]?.length ? table(byDay[anchor]) : <p className="text-xs text-slate-500">Không có lịch.</p>}</div>}
 
       {mode === 'agenda' && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-4">
+        <div className="bg-white border border-line rounded-xl shadow-sm p-3 space-y-4">
           {Object.keys(byDay).length === 0 && <p className="text-xs text-slate-500">Không có lịch trong khoảng này.</p>}
           {Object.keys(byDay).sort().map((d) => (
             <div key={d}>
@@ -377,7 +377,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
         </div>
       )}
 
-      <div data-tour="cal-form" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
+      <div data-tour="cal-form" className="bg-white border border-line rounded-xl shadow-sm p-3">
         <h3 className="text-sm font-bold text-slate-900 mb-2">Thêm sự kiện</h3>
         <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
           <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Tiêu đề" className={`${input} md:col-span-2`} data-no-i18n />

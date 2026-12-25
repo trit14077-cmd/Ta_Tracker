@@ -46,13 +46,13 @@ const Chip: React.FC<{ s: HrStatus }> = ({ s }) => <ToneChip tone={TONE[s]}>{HR_
 const ddmm = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '–');
 const num = (n: number) => (n ? n.toLocaleString('vi-VN') : '–');
 const days = (n: number | null) => (n === null ? '–' : `${n} ngày`);
-const input = 'w-full h-9 px-2.5 rounded-lg border border-[#D5DBE6] bg-white text-[13px] text-slate-800 focus:outline-none focus:border-[#10205E]';
+const input = 'w-full h-9 px-2.5 rounded-lg border border-line-strong bg-white text-[13px] text-slate-800 focus:outline-none focus:border-brand';
 
 const Modal: React.FC<{ title: string; wide?: boolean; onClose: () => void; children: React.ReactNode }> = ({ title, wide, onClose, children }) => (
   <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/60 p-3 sm:p-6 overflow-y-auto" onClick={onClose}>
     <div className={`w-full ${wide ? 'max-w-5xl' : 'max-w-2xl'} bg-white rounded-xl shadow-xl border border-slate-200 p-5 space-y-4`} onClick={(e) => e.stopPropagation()}>
       <div className="flex items-start justify-between gap-3">
-        <h3 className="text-base font-bold text-[#0F1A3D]">{title}</h3>
+        <h3 className="text-base font-bold text-ink">{title}</h3>
         <button className="text-slate-500 hover:text-slate-800" onClick={onClose} aria-label="Đóng"><X className="w-5 h-5" /></button>
       </div>
       {children}
@@ -242,9 +242,9 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
       {view.remarks && <p className="text-sm text-slate-700 whitespace-pre-line bg-slate-50 rounded-lg px-3 py-2">{view.remarks}</p>}
       <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 text-center">
         {([['CV', s.cvs], ['R1', s.r1], ['R2', s.r2], ['Offer', s.offer], ['Nhận việc', s.joined], ['Chờ OB', s.waiting_ob], ['Từ chối offer', s.offer_rejected], ['Còn thiếu', view.gap]] as const).map(([l, n]) => (
-          <div key={l} className="rounded-lg border border-[#E6EAF1] py-2">
+          <div key={l} className="rounded-lg border border-line py-2">
             <div className="text-[11px] text-slate-500">{l}</div>
-            <div className="text-lg font-extrabold text-[#0F1A3D] tabular-nums" data-no-i18n>{n}</div>
+            <div className="text-lg font-extrabold text-ink tabular-nums" data-no-i18n>{n}</div>
           </div>
         ))}
       </div>
@@ -253,18 +253,18 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
       </div>
 
       <section className="space-y-2">
-        <h4 className="text-sm font-bold text-[#0F1A3D]">Hồ sơ đã gắn</h4>
+        <h4 className="text-sm font-bold text-ink">Hồ sơ đã gắn</h4>
         {linked === null ? (
           <div className="text-sm text-slate-500">Đang tải...</div>
         ) : linked.length === 0 && hidden === 0 ? (
           <div className="text-sm text-slate-500">Chưa gắn hồ sơ nào. Tìm hồ sơ ở phần dưới để gắn.</div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-[#E6EAF1]">
+          <div className="overflow-x-auto rounded-lg border border-line">
             <table className="w-full text-sm">
               <thead><tr><th className="px-3 py-2 text-left">Mã</th><th className="px-3 py-2 text-left">Họ tên</th><th className="px-3 py-2 text-left">TA</th><th className="px-3 py-2 text-left">Vị trí</th><th className="px-3 py-2 text-left">Bước</th><th className="px-3 py-2" /></tr></thead>
               <tbody>
                 {linked.map((c) => (
-                  <tr key={c.id} className="border-t border-[#EEF1F6]">
+                  <tr key={c.id} className="border-t border-line">
                     <td className="px-3 py-1.5 font-mono text-xs" data-no-i18n>{c.candidate_code}</td>
                     <td className="px-3 py-1.5" data-no-i18n>{c.full_name}</td>
                     <td className="px-3 py-1.5" data-no-i18n>{c.pic}</td>
@@ -277,13 +277,13 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
                 ))}
               </tbody>
             </table>
-            {hidden > 0 && <div className="px-3 py-2 text-xs text-slate-500 border-t border-[#EEF1F6]">Và {hidden} hồ sơ của TA khác (bạn không xem được chi tiết).</div>}
+            {hidden > 0 && <div className="px-3 py-2 text-xs text-slate-500 border-t border-line">Và {hidden} hồ sơ của TA khác (bạn không xem được chi tiết).</div>}
           </div>
         )}
       </section>
 
       <section className="space-y-2">
-        <h4 className="text-sm font-bold text-[#0F1A3D]">Gắn thêm hồ sơ (cấp 3–5, hồ sơ bạn xem được)</h4>
+        <h4 className="text-sm font-bold text-ink">Gắn thêm hồ sơ (cấp 3–5, hồ sơ bạn xem được)</h4>
         <div className="flex gap-2">
           <input className={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void search()} placeholder="Tên, mã hồ sơ hoặc vị trí" />
           <button className={BTN.outline} disabled={busy || q.trim().length < 2} onClick={() => void search()}><Search className="w-4 h-4" />Tìm</button>
@@ -292,11 +292,11 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
         {found && (candidates.length === 0 ? (
           <div className="text-sm text-slate-500">Không có hồ sơ nào khớp.</div>
         ) : (
-          <div className="max-h-72 overflow-y-auto rounded-lg border border-[#E6EAF1]">
+          <div className="max-h-72 overflow-y-auto rounded-lg border border-line">
             <table className="w-full text-sm">
               <tbody>
                 {candidates.map((c) => (
-                  <tr key={c.id} className="border-t border-[#EEF1F6] first:border-t-0 hover:bg-slate-50 cursor-pointer" onClick={() => setPick((p) => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}>
+                  <tr key={c.id} className="border-t border-line first:border-t-0 hover:bg-slate-50 cursor-pointer" onClick={() => setPick((p) => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}>
                     <td className="px-3 py-1.5 w-8"><input type="checkbox" readOnly checked={pick.has(c.id)} aria-label={`Chọn ${c.candidate_code}`} /></td>
                     <td className="px-3 py-1.5 font-mono text-xs" data-no-i18n>{c.candidate_code}</td>
                     <td className="px-3 py-1.5" data-no-i18n>{c.full_name}</td>
@@ -318,7 +318,7 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
 
 // ============ bảng ============
 const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrView) => void; emptyHint?: string }> = ({ views, total, onOpen, emptyHint }) => (
-  <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm overflow-x-auto">
+  <div className="bg-white rounded-xl border border-line shadow-sm overflow-x-auto">
     <table className="w-full text-sm">
       <thead>
         <tr>
@@ -328,7 +328,7 @@ const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrVie
         </tr>
       </thead>
       <tbody>
-        <tr className="bg-[#F5F7FB] font-bold text-[#0F1A3D]">
+        <tr className="bg-ice font-bold text-ink">
           <td className="px-3 py-2" colSpan={6}>Tổng {total.requests} yêu cầu</td>
           <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{num(total.hc)}</td>
           <td colSpan={2} />
@@ -341,14 +341,14 @@ const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrVie
           <td />
         </tr>
         {emptyHint && (
-          <tr className="border-t border-[#EEF1F6]"><td className="px-3 py-6 text-center text-slate-500" colSpan={17}>{emptyHint}</td></tr>
+          <tr className="border-t border-line"><td className="px-3 py-6 text-center text-slate-500" colSpan={17}>{emptyHint}</td></tr>
         )}
         {views.map((v) => (
-          <tr key={v.id} className="border-t border-[#EEF1F6] hover:bg-slate-50 cursor-pointer" onClick={() => onOpen(v)}>
+          <tr key={v.id} className="border-t border-line hover:bg-slate-50 cursor-pointer" onClick={() => onOpen(v)}>
             <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{v.dept || '–'}</td>
             <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{v.region || '–'}</td>
             <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{v.site || '–'}</td>
-            <td className="px-3 py-2 font-semibold text-[#0F1A3D] min-w-[180px]" data-no-i18n>{v.position}</td>
+            <td className="px-3 py-2 font-semibold text-ink min-w-[180px]" data-no-i18n>{v.position}</td>
             <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{v.rank || '–'}</td>
             <td className="px-3 py-2"><Chip s={v.status} /></td>
             <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{v.hc}</td>
@@ -368,7 +368,7 @@ const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrVie
 
 const DeptTable: React.FC<{ rows: HrSummary[]; total: HrSummary }> = ({ rows, total }) => {
   const line = (s: HrSummary, isTotal = false) => (
-    <tr key={s.key || '__total'} className={isTotal ? 'bg-[#F5F7FB] font-bold text-[#0F1A3D] border-t-2 border-[#D5DBE6]' : 'border-t border-[#EEF1F6]'}>
+    <tr key={s.key || '__total'} className={isTotal ? 'bg-ice font-bold text-ink border-t-2 border-line-strong' : 'border-t border-line'}>
       <td className="px-3 py-2 font-semibold" data-no-i18n={!isTotal || undefined}>{isTotal ? 'Tổng' : s.key}</td>
       {[s.requests, s.open, s.hc, s.joined, s.waiting_ob, s.gap].map((n, i) => (
         <td key={i} className="px-3 py-2 text-right tabular-nums" data-no-i18n>{num(n)}</td>
@@ -379,7 +379,7 @@ const DeptTable: React.FC<{ rows: HrSummary[]; total: HrSummary }> = ({ rows, to
     </tr>
   );
   return (
-    <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm overflow-x-auto">
+    <div className="bg-white rounded-xl border border-line shadow-sm overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr>
@@ -393,7 +393,7 @@ const DeptTable: React.FC<{ rows: HrSummary[]; total: HrSummary }> = ({ rows, to
           {line(total, true)}
         </tbody>
       </table>
-      <p className="px-3 py-2 text-xs text-slate-500 border-t border-[#EEF1F6]">
+      <p className="px-3 py-2 text-xs text-slate-500 border-t border-line">
         On time rate = yêu cầu đủ người trong hạn ÷ yêu cầu đã tới hạn hoặc đã đủ người (số nhỏ = số yêu cầu được tính; không tính Tạm dừng, Đã hủy, chưa ghi hạn).
         Time to fill = số ngày trung bình từ ngày yêu cầu tới ngày người cuối cùng nhận việc. Accept offer rate = nhận việc ÷ (nhận việc + từ chối offer); offer = đạt R2.
       </p>
@@ -514,7 +514,7 @@ export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) =>
         <div className={`text-sm rounded-lg px-3 py-2 border ${notice.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-700'}`}>{notice.text}</div>
       )}
 
-      <div className="flex gap-2 border-b border-[#E6EAF1]">
+      <div className="flex gap-2 border-b border-line">
         <button className={subTab(tab === 'list')} onClick={() => setTab('list')}>Danh sách yêu cầu</button>
         <button className={subTab(tab === 'dept')} onClick={() => setTab('dept')}>Theo phòng ban</button>
       </div>

@@ -6,8 +6,8 @@ import { card } from './HubTable.tsx';
 
 const W = 720, H = 220, L = 36, R = 12, T = 14, B = 26;
 const LINES = [
-  { key: 'request', label: 'Request', color: '#94A3B8' },
-  { key: 'actual', label: 'Actual End', color: '#10205E' },
+  { key: 'request', label: 'Request', color: '#64707F' },
+  { key: 'actual', label: 'Actual End', color: '#00447C' },
 ] as const;
 
 export const FfmChart: React.FC<{ positions: FfmPosition[] }> = ({ positions }) => {
@@ -28,11 +28,11 @@ export const FfmChart: React.FC<{ positions: FfmPosition[] }> = ({ positions }) 
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="FFM">
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
-            <line x1={L} x2={W - R} y1={y(max * f)} y2={y(max * f)} stroke="#E2E8F0" />
-            <text x={L - 6} y={y(max * f) + 3} textAnchor="end" fontSize="10" fill="#64748B">{Math.round(max * f)}</text>
+            <line x1={L} x2={W - R} y1={y(max * f)} y2={y(max * f)} stroke="#E5EAF0" />
+            <text x={L - 6} y={y(max * f) + 3} textAnchor="end" fontSize="10" fill="#64707F">{Math.round(max * f)}</text>
           </g>
         ))}
-        {data.map((d, i) => <text key={d.week} x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#64748B">{`W${d.week}`}</text>)}
+        {data.map((d, i) => <text key={d.week} x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#64707F">{`W${d.week}`}</text>)}
         {LINES.map((l) => (
           <g key={l.key}>
             <polyline fill="none" stroke={l.color} strokeWidth="2" strokeLinejoin="round" points={data.map((d, i) => `${x(i)},${y(d[l.key])}`).join(' ')} />

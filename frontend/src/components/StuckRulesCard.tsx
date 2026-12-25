@@ -52,7 +52,7 @@ export const StuckRulesCard: React.FC = () => {
   );
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 mt-4">
+    <div className="bg-white border border-line rounded-xl shadow-sm p-4 mt-4">
       <h3 className="text-sm font-bold text-slate-900">Ngưỡng hồ sơ kẹt</h3>
       <p className="text-xs text-slate-600 mt-1">
         Hồ sơ nằm ở một bước chờ quá số ngày dưới đây thì hiện cờ cam "Kẹt", vào chuông và trang chủ. Chờ quá số ngày "treo" thì
@@ -67,7 +67,7 @@ export const StuckRulesCard: React.FC = () => {
           type="button"
           disabled={busy || Boolean(err)}
           onClick={save}
-          className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50"
+          className="px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded hover:bg-brand-hover disabled:opacity-50"
         >
           Lưu
         </button>

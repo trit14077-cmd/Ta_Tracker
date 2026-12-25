@@ -39,7 +39,7 @@ export const AuditPurgeCard: React.FC = () => {
   };
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div className="bg-white border border-line rounded-xl shadow-sm p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
       <div>
         <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
           <Archive className="w-4 h-4 text-slate-600" /> Lưu trữ nhật ký cũ (chỉ Admin)
@@ -54,7 +54,7 @@ export const AuditPurgeCard: React.FC = () => {
         type="button"
         disabled={busy || !info || info.count === 0}
         onClick={run}
-        className="inline-flex items-center gap-1.5 px-3 py-2 font-semibold text-white bg-slate-800 rounded-md hover:bg-slate-900 disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 px-3 py-2 font-semibold text-white bg-brand rounded-md hover:bg-brand-hover disabled:opacity-50"
       >
         {busy && <LoaderCircle className="w-3.5 h-3.5 animate-spin" />} Xuất ra Drive và xóa
       </button>

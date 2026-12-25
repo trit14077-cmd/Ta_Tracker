@@ -42,14 +42,14 @@ interface FlowData { steps: FlowStep[]; edges: FlowEdge[]; matrix: MatrixRow[]; 
 
 const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
 const btnGhost = `${btn} border-slate-300 text-slate-700 hover:bg-slate-50`;
-const btnPrimary = `${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`;
+const btnPrimary = `${btn} border-brand bg-brand text-white hover:bg-brand-hover`;
 const input = 'w-full border border-slate-300 rounded-md px-2 py-1 text-xs';
 
 const NoticeBar: React.FC<{ n: Notice }> = ({ n }) =>
   n ? <div className={`text-xs rounded-md px-3 py-2 ${n.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{n.text}</div> : null;
 
 // ------------------------------------------------------------------ Màn chọn luồng
-const FLOW_ACCENT: Record<string, string> = { VH: '#1034A6', BO: '#EA6A12' };
+const FLOW_ACCENT: Record<string, string> = { VH: '#00447C', BO: '#EA6A12' };
 
 const FlowHome: React.FC<{ data: FlowData; onOpen: (flow: string, tab: Tab) => void }> = ({ data, onOpen }) => (
   <div className="max-w-4xl mx-auto space-y-5 py-2">
@@ -59,7 +59,7 @@ const FlowHome: React.FC<{ data: FlowData; onOpen: (flow: string, tab: Tab) => v
         const steps = data.steps.filter((s) => s.flow === code && s.active);
         const nSteps = steps.length;
         const nRows = data.matrix.filter((r) => r.flow === code && r.active).length;
-        const accent = FLOW_ACCENT[code] ?? '#475569';
+        const accent = FLOW_ACCENT[code] ?? '#55626F';
         const phases = ([...PHASE_KEYS, ''] as PhaseKey[])
           .map((k) => ({ k, n: steps.filter((s) => s.phase === k).length }))
           .filter((p) => p.n > 0);
@@ -282,13 +282,13 @@ const FlowTab: React.FC<{
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-3 items-start">
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-2 overflow-x-auto">
+        <div className="bg-white border border-line rounded-xl shadow-sm p-2 overflow-x-auto">
           {layout.nodes.length === 0
             ? <div className="text-xs text-slate-500 p-4">Luồng này chưa có bước nào.</div>
             : <InterviewSwimlane layout={layout} selectedId={selected} onSelect={setSelected} />}
         </div>
 
-        <aside data-tour="flow-aside" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-3 lg:sticky lg:top-2">
+        <aside data-tour="flow-aside" className="bg-white border border-line rounded-xl shadow-sm p-3 space-y-3 lg:sticky lg:top-2">
           {!sel ? (
             <div className="text-xs text-slate-500">Chọn một bước trên sơ đồ để xem chi tiết.</div>
           ) : (
@@ -667,7 +667,7 @@ const MatrixTab: React.FC<{
           onDone={(msg) => { setReplacing(false); setNotice({ ok: true, text: msg }); void onChanged(); }} />
       )}
       {rows.length === 0 ? (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm">
+        <div className="bg-white border border-line rounded-xl shadow-sm">
           <EmptyState
             kind={isAdmin ? 'empty' : 'no_access'}
             icon={Workflow}
@@ -677,7 +677,7 @@ const MatrixTab: React.FC<{
           />
         </div>
       ) : (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
+        <div className="bg-white border border-line rounded-xl shadow-sm overflow-x-auto">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
@@ -765,7 +765,7 @@ export const InterviewFlowView: React.FC<{ user: UserProfile }> = ({ user }) => 
   const tabBtn = (id: Tab, label: string) => (
     <button
       onClick={() => setTab(id)}
-      className={`px-3 py-1.5 text-xs rounded-md border ${tab === id ? 'bg-[#10205E] border-[#10205E] text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
+      className={`px-3 py-1.5 text-xs rounded-md border ${tab === id ? 'bg-brand border-brand text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
     >
       {label}
     </button>

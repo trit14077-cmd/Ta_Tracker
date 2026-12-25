@@ -100,7 +100,7 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
       ) : !loading && !error && shown.length === 0 ? (
         <EmptyState kind="filtered" title="Không có hồ sơ nào khớp bộ lọc" />
       ) : (
-        <div data-tour="hrp-table" className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm overflow-x-auto">
+        <div data-tour="hrp-table" className="bg-white rounded-xl border border-line shadow-sm overflow-x-auto">
 <ColumnTools id="hr_profiles">
           <table className="w-full text-sm">
             <thead>
@@ -122,9 +122,9 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
               {shown.map((r) => {
                 const missing = r.missing_keys.map((k) => HR_FIELD_BY_KEY[k]?.label ?? k);
                 return (
-                  <tr key={r.record_id} className="border-t border-[#EEF1F6]">
+                  <tr key={r.record_id} className="border-t border-line">
                     <td className="px-3 py-2 whitespace-nowrap font-mono-tabular text-xs" data-no-i18n>{r.candidate_code}</td>
-                    <td className="px-3 py-2 font-semibold text-[#0F1A3D]" data-no-i18n>{r.full_name || '–'}</td>
+                    <td className="px-3 py-2 font-semibold text-ink" data-no-i18n>{r.full_name || '–'}</td>
                     <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{r.position || '–'}</td>
                     <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{r.site || '–'}</td>
                     <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{r.pic || '–'}</td>
@@ -186,9 +186,9 @@ const MissingFieldsModal: React.FC<{ row: HrProfileRow; onClose: () => void }> =
         className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-[#EEF1F6]">
+        <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-line">
           <div>
-            <h3 className="font-semibold text-[#0F1A3D]">Thông tin nhân sự còn thiếu</h3>
+            <h3 className="font-semibold text-ink">Thông tin nhân sự còn thiếu</h3>
             <p className="text-xs text-slate-600 mt-0.5" data-no-i18n>
               {row.full_name || '–'} · {row.candidate_code} · {row.missing_keys.length}/{HR_FIELDS.filter((f) => f.required).length}
             </p>
@@ -200,7 +200,7 @@ const MissingFieldsModal: React.FC<{ row: HrProfileRow; onClose: () => void }> =
         <div className="overflow-y-auto px-4 py-3 space-y-3">
           {groups.map((g) => (
             <div key={g.id}>
-              <div className="text-xs font-semibold uppercase tracking-wide text-[#10205E] mb-1">{g.title}</div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-brand mb-1">{g.title}</div>
               <ul className="space-y-0.5">
                 {g.fields.map((f) => (
                   <li key={f.key} className="text-sm text-[#B45309] flex gap-2">
@@ -217,7 +217,7 @@ const MissingFieldsModal: React.FC<{ row: HrProfileRow; onClose: () => void }> =
             </ul>
           )}
         </div>
-        <div className="px-4 py-3 border-t border-[#EEF1F6] flex justify-end">
+        <div className="px-4 py-3 border-t border-line flex justify-end">
           <button type="button" className={BTN.outline} onClick={onClose}>Đóng</button>
         </div>
       </div>

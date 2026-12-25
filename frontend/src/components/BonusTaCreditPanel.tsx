@@ -27,7 +27,7 @@ const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md bor
 const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-line rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 const TIER_NAMES = ['Base', 'Target', 'Outperformance', 'Outstanding'];
@@ -174,7 +174,7 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
   const COLS = 9;
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className="bg-white rounded-xl border border-line shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
         <label className="fl block min-w-[11rem]">
           <span>Kỳ lương</span>
           <select className={input} value={period} onChange={(e) => { setPeriod(e.target.value); setAsof(defaultCutoff(e.target.value, today)); }}>
@@ -212,13 +212,13 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
 
       {!locked && (
         <div className="flex items-center gap-2">
-          <button className={`${btn} ${show === 'tas' ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setShow('tas')}>{`Theo TA (${result?.rows.length ?? 0})`}</button>
-          <button className={`${btn} ${show === 'skipped' ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setShow('skipped')}>{`OB không được tính (${result?.skipped.length ?? 0})`}</button>
+          <button className={`${btn} ${show === 'tas' ? 'border-brand text-brand' : 'border-slate-300'}`} onClick={() => setShow('tas')}>{`Theo TA (${result?.rows.length ?? 0})`}</button>
+          <button className={`${btn} ${show === 'skipped' ? 'border-brand text-brand' : 'border-slate-300'}`} onClick={() => setShow('skipped')}>{`OB không được tính (${result?.skipped.length ?? 0})`}</button>
         </div>
       )}
 
       {(locked || show === 'tas') && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
+        <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
@@ -249,7 +249,7 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
                       <td className="px-3 py-1.5 text-right tabular-nums">{r.onboarded}</td>
                       <td className="px-3 py-1.5 text-right tabular-nums">{r.eligible}</td>
                       <td className="px-3 py-1.5 text-right tabular-nums">{r.credits.toFixed(1)}</td>
-                      <td className="px-3 py-1.5 text-right tabular-nums font-semibold bg-[#EAF1FB]">{fmtVnd(r.amount)}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums font-semibold bg-tint">{fmtVnd(r.amount)}</td>
                     </tr>
                     {open.has(r.pic) && <ObDetail row={r} colSpan={COLS} />}
                   </Fragment>
@@ -272,7 +272,7 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
       )}
 
       {!locked && show === 'skipped' && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
+        <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>{['Mã UV', 'Họ tên', 'PIC', 'Rank', 'Site', 'OBD', 'Ngày nghỉ', 'Số ngày', 'Lý do'].map((h) => <th key={h} className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}</tr>

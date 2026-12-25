@@ -56,7 +56,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
   };
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm text-xs">
+    <div className="bg-white border border-line rounded-xl shadow-sm text-xs">
       <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center gap-3">
         <ShieldAlert className="w-5 h-5 text-red-600" />
         <div className="flex-1 min-w-[200px]">
@@ -66,7 +66,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
         <form onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }} className="flex items-center gap-1.5">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-2.5 top-3 text-slate-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, mã UV hoặc SĐT" className="h-10 pl-8 pr-2 w-60 border border-[#D5DBE6] rounded-lg focus:outline-none focus:border-[#10205E]" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, mã UV hoặc SĐT" className="h-10 pl-8 pr-2 w-60 border border-line-strong rounded-lg focus:outline-none focus:border-brand" />
           </div>
           <button type="submit" className={BTN.primary}>Tìm</button>
         </form>

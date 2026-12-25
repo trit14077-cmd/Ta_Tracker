@@ -29,14 +29,14 @@ import {
 const nf = new Intl.NumberFormat('vi-VN');
 const fmtN = (v: number | null | undefined) => (v === null || v === undefined || Number.isNaN(v) ? '–' : nf.format(Math.round(v)));
 const fmtP0 = (v: number | null) => (v === null || Number.isNaN(v) ? '–' : `${Math.round(v * 100)}%`);
-const card = 'bg-white border border-[#ECEEF2] rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.04),0_6px_20px_rgba(17,24,39,0.05)]';
+const card = 'bg-white border border-line rounded-2xl shadow-[0_1px_2px_rgba(37,47,59,0.04),0_6px_20px_rgba(37,47,59,0.05)]';
 
 const LINES: { key: 'leads' | 'r1' | 'lu' | 'su' | 'r2'; label: string; color: string }[] = [
-  { key: 'leads', label: 'Lead', color: '#6366F1' },
-  { key: 'r1', label: 'R1', color: '#10B981' },
-  { key: 'lu', label: 'LU', color: '#F59E0B' },
-  { key: 'su', label: 'SU', color: '#EC4899' },
-  { key: 'r2', label: 'R2', color: '#8B5CF6' },
+  { key: 'leads', label: 'Lead', color: '#00447C' },
+  { key: 'r1', label: 'R1', color: '#4F8ABE' },
+  { key: 'lu', label: 'LU', color: '#D98A3D' },
+  { key: 'su', label: 'SU', color: '#5E9C8F' },
+  { key: 'r2', label: 'R2', color: '#95B9D8' },
 ];
 
 function GranToggle({ gran, set }: { gran: Gran; set: (g: Gran) => void }) {
@@ -87,9 +87,9 @@ function Combo({ labels, bars, lines, rightPct, fixedMax }: ComboProps) {
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[300px]">
       {[0, 0.25, 0.5, 0.75, 1].map((f) => (
         <g key={f}>
-          <line x1={L} x2={W - R} y1={T + ph * f} y2={T + ph * f} stroke="#ECEEF2" />
-          <text x={L - 6} y={T + ph * f + 3} textAnchor="end" fontSize="10" fill="#9CA3AF">{Math.round(maxL * (1 - f))}</text>
-          <text x={W - R + 6} y={T + ph * f + 3} fontSize="10" fill="#9CA3AF">{rightPct ? `${Math.round(maxR * (1 - f) * 100)}%` : Math.round(maxR * (1 - f))}</text>
+          <line x1={L} x2={W - R} y1={T + ph * f} y2={T + ph * f} stroke="#E5EAF0" />
+          <text x={L - 6} y={T + ph * f + 3} textAnchor="end" fontSize="10" fill="#64707F">{Math.round(maxL * (1 - f))}</text>
+          <text x={W - R + 6} y={T + ph * f + 3} fontSize="10" fill="#64707F">{rightPct ? `${Math.round(maxR * (1 - f) * 100)}%` : Math.round(maxR * (1 - f))}</text>
         </g>
       ))}
       {labels.map((lb, i) => {
@@ -100,10 +100,10 @@ function Combo({ labels, bars, lines, rightPct, fixedMax }: ComboProps) {
             {bars.map((b, k) => (
               <g key={b.name}>
                 <rect x={x0 + k * bw} y={yl(b.vals[i])} width={bw - 3} height={Math.max(0, T + ph - yl(b.vals[i]))} rx="3" fill={b.color}>{b.tip && <title>{b.tip[i]}</title>}</rect>
-                {b.vals[i] > 0 && <text x={x0 + k * bw + (bw - 3) / 2} y={yl(b.vals[i]) - 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0B5CA8">{fmtN(b.vals[i])}</text>}
+                {b.vals[i] > 0 && <text x={x0 + k * bw + (bw - 3) / 2} y={yl(b.vals[i]) - 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="#1A5A91">{fmtN(b.vals[i])}</text>}
               </g>
             ))}
-            <text x={cx} y={H - 12} textAnchor="middle" fontSize="11" fill="#6B7280">{lb}</text>
+            <text x={cx} y={H - 12} textAnchor="middle" fontSize="11" fill="#64707F">{lb}</text>
           </g>
         );
       })}
@@ -216,22 +216,22 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
           <div className="ml-auto"><GranToggle gran={gS} set={setGS} /></div>
         </div>
         <div className="flex items-center gap-4 text-[12px] text-slate-500 mb-1">
-          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#0A3D75' }} />OB</span>
+          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#00447C' }} />OB</span>
           <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#F59E0B' }} />Churn</span>
           <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#16A34A' }} />%ER</span>
-          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#DB2777' }} />%ER30</span>
-          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#8B5CF6' }} />%ER60</span>
+          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#D98A3D' }} />%ER30</span>
+          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#263445' }} />%ER60</span>
         </div>
         <Combo
           labels={serS.map((s) => s.p.label)}
           bars={[
-            { name: 'OB', color: '#0A3D75', vals: serS.map((s) => s.ob), tip: serS.map((s) => tipOf(s.p.label, 'OB', s.ob, s.bySource.map((x) => [x.name, x.ob]))) },
+            { name: 'OB', color: '#00447C', vals: serS.map((s) => s.ob), tip: serS.map((s) => tipOf(s.p.label, 'OB', s.ob, s.bySource.map((x) => [x.name, x.ob]))) },
             { name: 'Churn', color: '#F59E0B', vals: serS.map((s) => s.churn), tip: serS.map((s) => tipOf(s.p.label, 'Churn', s.churn, s.bySource.map((x) => [x.name, x.churn]))) },
           ]}
           lines={[
             { name: '%ER', color: '#16A34A', vals: serS.map((s) => s.er), fmt: fmtP0, tip: serS.map((s) => `%ER: ${s.n.er}/${s.n.ob} OB`) },
-            { name: '%ER30', color: '#DB2777', vals: serS.map((s) => s.er30), fmt: fmtP0, tip: serS.map((s) => `%ER30: ${s.n.s30}/${s.n.e30} OB đủ 30 ngày`) },
-            { name: '%ER60', color: '#8B5CF6', vals: serS.map((s) => s.er60), fmt: fmtP0, tip: serS.map((s) => `%ER60: ${s.n.s60}/${s.n.e60} OB đủ 60 ngày`) },
+            { name: '%ER30', color: '#D98A3D', vals: serS.map((s) => s.er30), fmt: fmtP0, tip: serS.map((s) => `%ER30: ${s.n.s30}/${s.n.e30} OB đủ 30 ngày`) },
+            { name: '%ER60', color: '#263445', vals: serS.map((s) => s.er60), fmt: fmtP0, tip: serS.map((s) => `%ER60: ${s.n.s60}/${s.n.e60} OB đủ 60 ngày`) },
           ]}
           rightPct fixedMax={1}
         />
@@ -252,7 +252,7 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
                   onChange={(e) => setDraft(e.target.value)}
                   onBlur={saveTarget}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                  className="w-20 h-8 px-2 border border-[#ECEEF2] rounded-lg text-[13px] text-right"
+                  className="w-20 h-8 px-2 border border-line rounded-lg text-[13px] text-right"
                 />
               ) : <b className="text-[13px] text-slate-900">{target || '–'}</b>}
               {tgtMsg && <span className="text-xs text-emerald-600">{tgtMsg}</span>}
@@ -261,8 +261,8 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
           </div>
         </div>
         <div className="flex items-center gap-4 text-[12px] text-slate-500 mb-1">
-          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#0B7BD1' }} />OB</span>
-          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#C6EBFF' }} />Target</span>
+          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#4F8ABE' }} />OB</span>
+          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#95B9D8' }} />Target</span>
           <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#F59E0B' }} />% Achievement</span>
           <span className="ml-auto text-xs text-slate-500">
             {isAdmin ? 'Target do Admin nhập, dùng chung cả team' : 'Target do Admin đặt'} · 12 kỳ gần nhất
@@ -271,8 +271,8 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
         <Combo
           labels={serA.map((s) => s.p.label)}
           bars={[
-            { name: 'OB', color: '#0B7BD1', vals: serA.map((s) => s.t.ob) },
-            ...(tg > 0 ? [{ name: 'Target', color: '#C6EBFF', vals: serA.map(() => tg) }] : []),
+            { name: 'OB', color: '#4F8ABE', vals: serA.map((s) => s.t.ob) },
+            ...(tg > 0 ? [{ name: 'Target', color: '#95B9D8', vals: serA.map(() => tg) }] : []),
           ]}
           lines={tg > 0 ? [{ name: '% Achievement', color: '#F59E0B', vals: serA.map((s) => s.t.ob / tg), fmt: (v) => fmtP0(v) }] : []}
           rightPct
@@ -291,7 +291,7 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
                 <button key={k} type="button" onClick={() => { setDim(k); setPick(''); }} className={segBtn(dim === k)}>{l}</button>
               ))}
             </div>
-            <select value={pick} onChange={(e) => setPick(e.target.value)} className="h-8 px-2 border border-[#ECEEF2] rounded-lg text-[12.5px] bg-white max-w-[190px]">
+            <select value={pick} onChange={(e) => setPick(e.target.value)} className="h-8 px-2 border border-line rounded-lg text-[12.5px] bg-white max-w-[190px]">
               <option value="">Tất cả</option>
               {choices.map((c) => <option key={c}>{c}</option>)}
             </select>
@@ -299,18 +299,18 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap mb-1 text-[12px]">
-          <span className="text-slate-500"><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#0B7BD1' }} />OB (cột)</span>
+          <span className="text-slate-500"><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#4F8ABE' }} />OB (cột)</span>
           {LINES.map((l) => (
             <button
               key={l.key} type="button" onClick={() => setOn((o) => ({ ...o, [l.key]: !o[l.key] }))}
-              className={`px-2.5 h-6 rounded-full border font-semibold ${on[l.key] ? 'text-white border-transparent' : 'text-slate-500 bg-white border-[#ECEEF2]'}`}
+              className={`px-2.5 h-6 rounded-full border font-semibold ${on[l.key] ? 'text-white border-transparent' : 'text-slate-500 bg-white border-line'}`}
               style={on[l.key] ? { background: l.color } : undefined}
             >{l.label}</button>
           ))}
         </div>
         <Combo
           labels={serB.map((s) => s.p.label)}
-          bars={[{ name: 'OB', color: '#0B7BD1', vals: serB.map((s) => s.t.ob) }]}
+          bars={[{ name: 'OB', color: '#4F8ABE', vals: serB.map((s) => s.t.ob) }]}
           lines={LINES.filter((l) => on[l.key]).map((l) => ({ name: l.label, color: l.color, vals: serB.map((s) => s.t[l.key]) }))}
         />
       </div>
@@ -359,7 +359,7 @@ function ConversionTable({ ser }: { ser: PeriodTotals[] }) {
   ];
   const rate = (s: Stage, t: Totals) => (s.den(t) >= MIN_SAMPLE ? s.cnt(t) / s.den(t) : null);
   return (
-    <div className="overflow-auto max-h-[520px] rounded-xl border border-[#ECEEF2]">
+    <div className="overflow-auto max-h-[520px] rounded-xl border border-line">
       <table className="w-full text-[12.5px]">
         <thead className="sticky top-0 z-[1]">
           <tr className="text-xs bg-slate-50 text-slate-500">

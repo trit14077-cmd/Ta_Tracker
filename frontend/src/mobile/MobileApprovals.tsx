@@ -83,7 +83,7 @@ export const MobileApprovals: React.FC<Props> = ({ user, onOpenAccount, onOpenCa
     <>
       <TopBar title="Chờ duyệt" sub={loading ? undefined : total > 0 ? `${total} mục cần xử lý` : 'Không có mục nào'} user={user} onOpenAccount={onOpenAccount} />
       <div className="flex flex-col gap-3 p-4">
-        <div role="tablist" aria-label="Loại đề xuất" className="grid grid-cols-2 gap-1 rounded-xl bg-[#E2E8F0] p-1">
+        <div role="tablist" aria-label="Loại đề xuất" className="grid grid-cols-2 gap-1 rounded-xl bg-ice p-1">
           {(['dd', 'rehire'] as const).map((k) => {
             const n = k === 'dd' ? dd?.length || 0 : rh?.length || 0;
             const label = k === 'dd' ? 'Drop-list' : 'Không tuyển lại';
@@ -113,7 +113,7 @@ export const MobileApprovals: React.FC<Props> = ({ user, onOpenAccount, onOpenCa
           ) : (
             <ul className="flex flex-col gap-2">
               {dd!.map((r) => (
-                <li key={r.id} className="rounded-[14px] border border-[#E2E8F0] bg-white p-3.5">
+                <li key={r.id} className="rounded-[14px] border border-line bg-white p-3.5">
                   <div className="flex items-baseline justify-between gap-2 text-xs text-slate-600">
                     <span className="font-semibold uppercase tracking-wide">{listLabel(r.list_key)}</span>
                     <span data-no-i18n>{[r.requested_by, shortDay(r.created_at)].filter(Boolean).join(' · ')}</span>
@@ -122,8 +122,8 @@ export const MobileApprovals: React.FC<Props> = ({ user, onOpenAccount, onOpenCa
                   <p className="mt-0.5 text-[13px] text-slate-600">{requestTarget(r)}</p>
                   {r.reason && <p className="mt-1 text-[13px] text-slate-700" data-no-i18n>{r.reason}</p>}
                   <div className="mt-3 flex gap-2">
-                    <button type="button" disabled={!!busyId} onClick={() => act(`dd${r.id}`, () => adminService.reviewDropdownRequest(r.id, 'rejected'), 'Đã từ chối đề xuất.')} className="h-11 flex-1 rounded-xl border border-[#E2E8F0] text-sm font-semibold text-slate-700 disabled:opacity-60">Từ chối</button>
-                    <button type="button" disabled={!!busyId} onClick={() => act(`dd${r.id}`, () => adminService.reviewDropdownRequest(r.id, 'approved'), 'Đã duyệt, giá trị mới đã có trong Drop-list.')} className="h-11 flex-1 rounded-xl bg-[#2563EB] text-sm font-semibold text-white disabled:opacity-60">Duyệt</button>
+                    <button type="button" disabled={!!busyId} onClick={() => act(`dd${r.id}`, () => adminService.reviewDropdownRequest(r.id, 'rejected'), 'Đã từ chối đề xuất.')} className="h-11 flex-1 rounded-xl border border-line text-sm font-semibold text-slate-700 disabled:opacity-60">Từ chối</button>
+                    <button type="button" disabled={!!busyId} onClick={() => act(`dd${r.id}`, () => adminService.reviewDropdownRequest(r.id, 'approved'), 'Đã duyệt, giá trị mới đã có trong Drop-list.')} className="h-11 flex-1 rounded-xl bg-brand text-sm font-semibold text-white disabled:opacity-60">Duyệt</button>
                   </div>
                 </li>
               ))}
@@ -136,13 +136,13 @@ export const MobileApprovals: React.FC<Props> = ({ user, onOpenAccount, onOpenCa
             {rh!.map((d) => {
               const note = notes[d.id] ?? '';
               return (
-                <li key={d.id} className="rounded-[14px] border border-[#E2E8F0] bg-white p-3.5">
+                <li key={d.id} className="rounded-[14px] border border-line bg-white p-3.5">
                   <div className="flex items-baseline justify-between gap-2 text-xs text-slate-600">
                     <span className="font-semibold text-red-800">{d.reason_group}</span>
                     <span data-no-i18n>{[d.proposed_by, shortDay(d.proposed_at)].filter(Boolean).join(' · ')}</span>
                   </div>
                   {d.record_id ? (
-                    <button type="button" onClick={() => onOpenCandidate(d.record_id!)} className="mt-1 block min-h-[28px] text-left text-[15px] font-bold text-[#2563EB]" data-no-i18n>
+                    <button type="button" onClick={() => onOpenCandidate(d.record_id!)} className="mt-1 block min-h-[28px] text-left text-[15px] font-bold text-brand" data-no-i18n>
                       {d.full_name}{d.candidate_code ? ` · ${d.candidate_code}` : ''}
                     </button>
                   ) : (
@@ -151,17 +151,17 @@ export const MobileApprovals: React.FC<Props> = ({ user, onOpenAccount, onOpenCa
                   {d.note && <p className="mt-0.5 whitespace-pre-wrap text-[13px] text-slate-700" data-no-i18n>{d.note}</p>}
                   <label className="mt-3 block">
                     <span className="sr-only">Ghi chú</span>
-                    <input value={note} onChange={(e) => setNotes((n) => ({ ...n, [d.id]: e.target.value }))} placeholder="Ghi chú (bắt buộc khi từ chối)" className="h-11 w-full rounded-xl border border-[#E2E8F0] px-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-[#2563EB]/15" />
+                    <input value={note} onChange={(e) => setNotes((n) => ({ ...n, [d.id]: e.target.value }))} placeholder="Ghi chú (bắt buộc khi từ chối)" className="h-11 w-full rounded-xl border border-line px-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-brand/15" />
                   </label>
                   <div className="mt-2 flex gap-2" role="radiogroup" aria-label="Thời hạn">
                     {([false, true] as const).map((p) => (
-                      <button key={String(p)} type="button" role="radio" aria-checked={Boolean(perm[d.id]) === p} onClick={() => setPerm((x) => ({ ...x, [d.id]: p }))} className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold ${Boolean(perm[d.id]) === p ? 'border-[#10205E] bg-[#10205E] text-white' : 'border-[#E2E8F0] bg-white text-slate-700'}`}>
+                      <button key={String(p)} type="button" role="radio" aria-checked={Boolean(perm[d.id]) === p} onClick={() => setPerm((x) => ({ ...x, [d.id]: p }))} className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold ${Boolean(perm[d.id]) === p ? 'border-brand bg-brand text-white' : 'border-line bg-white text-slate-700'}`}>
                         {p ? 'Vĩnh viễn' : '12 tháng'}
                       </button>
                     ))}
                   </div>
                   <div className="mt-3 flex gap-2">
-                    <button type="button" disabled={!!busyId || !note.trim()} onClick={() => act(`rh${d.id}`, () => rehireService.review(d.id, false, note), 'Đã từ chối đề xuất.')} className="h-11 flex-1 rounded-xl border border-[#E2E8F0] text-sm font-semibold text-slate-700 disabled:opacity-50">Từ chối</button>
+                    <button type="button" disabled={!!busyId || !note.trim()} onClick={() => act(`rh${d.id}`, () => rehireService.review(d.id, false, note), 'Đã từ chối đề xuất.')} className="h-11 flex-1 rounded-xl border border-line text-sm font-semibold text-slate-700 disabled:opacity-50">Từ chối</button>
                     <button type="button" disabled={!!busyId} onClick={() => act(`rh${d.id}`, () => rehireService.review(d.id, true, note, Boolean(perm[d.id])), 'Đã duyệt, hồ sơ vào danh sách không tuyển lại.')} className="h-11 flex-1 rounded-xl bg-red-600 text-sm font-semibold text-white disabled:opacity-60">Duyệt</button>
                   </div>
                 </li>
@@ -176,7 +176,7 @@ export const MobileApprovals: React.FC<Props> = ({ user, onOpenAccount, onOpenCa
 };
 
 const Empty: React.FC<{ title: string }> = ({ title }) => (
-  <div className="rounded-[14px] border border-[#E2E8F0] bg-white">
+  <div className="rounded-[14px] border border-line bg-white">
     <EmptyState icon={ClipboardCheck} title={title} />
   </div>
 );

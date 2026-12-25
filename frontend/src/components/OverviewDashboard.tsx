@@ -37,11 +37,11 @@ import {
  */
 
 const CARD_COLORS: [string, string][] = [
-  ['#0A3D75', '#fff'], ['#0B5CA8', '#fff'], ['#0B7BD1', '#fff'], ['#2E94E0', '#fff'],
-  ['#30AFFF', '#06304F'], ['#6CC6FF', '#06304F'], ['#9ADBFF', '#06304F'], ['#C6EBFF', '#06304F'],
+  ['#003865', '#fff'], ['#00447C', '#fff'], ['#1A5A91', '#fff'], ['#3A73A6', '#fff'],
+  ['#6FA1CB', '#002B4F'], ['#95B9D8', '#002B4F'], ['#B5CFE4', '#002B4F'], ['#D5E4F0', '#002B4F'],
 ];
-const PASS_COLOR = '#30AFFF';
-const NON_COLOR = '#C7CCD6';
+const PASS_COLOR = '#4F8ABE';
+const NON_COLOR = '#CDD6E0';
 
 const nf = new Intl.NumberFormat('vi-VN');
 const fmtN = (v: number | null | undefined) => (v === null || v === undefined || Number.isNaN(v) ? '–' : nf.format(Math.round(v)));
@@ -82,7 +82,7 @@ const Donut: React.FC<{ pass: number; total: number }> = ({ pass, total }) => {
           strokeDasharray={`${passLen} ${C}`} transform={`rotate(${-90 + (gap / 2 / C) * 360} 60 60)`} />
       )}
       {total > 0 && frac === 0 && <circle cx="60" cy="60" r={r} fill="none" stroke={NON_COLOR} strokeWidth={sw} />}
-      <text x="60" y="66" textAnchor="middle" fontSize="20" fontWeight="700" fill="#111827">{fmtP0(total ? pass / total : null)}</text>
+      <text x="60" y="66" textAnchor="middle" fontSize="20" fontWeight="700" fill="#263445">{fmtP0(total ? pass / total : null)}</text>
     </svg>
   );
 };
@@ -308,7 +308,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
     const rr = rates(t);
     const er30Low = rr.er30 !== null && rr.er30 < THRESH.er30;
     return (
-      <tr key={name} className={isTot ? 'bg-slate-50 font-extrabold border-t border-[#E6EAF1]' : 'border-t border-[#EEF1F6] hover:bg-slate-50'}>
+      <tr key={name} className={isTot ? 'bg-slate-50 font-extrabold border-t border-line' : 'border-t border-line hover:bg-slate-50'}>
         <td className="px-3 py-2 text-left whitespace-nowrap font-semibold">{name}</td>
         {[t.leads, t.r1, t.lu, t.su, t.r2, t.ob].map((v, i) => <td key={i} className="px-2 py-2 text-center">{fmtN(v)}</td>)}
         <td className="px-2 py-2 text-center border-l border-slate-200">{fmtN(t.er)}</td>
@@ -349,9 +349,9 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto min-w-[720px]">
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
-            <line x1={L} x2={W - Rr} y1={Tt + (H - Tt - B) * f} y2={Tt + (H - Tt - B) * f} stroke="#ECEEF2" />
-            <text x={L - 6} y={Tt + (H - Tt - B) * f + 3} textAnchor="end" fontSize="10" fill="#9CA3AF">{Math.round(maxC * (1 - f))}</text>
-            <text x={W - Rr + 6} y={Tt + (H - Tt - B) * f + 3} fontSize="10" fill="#9CA3AF">{Math.round(maxP * (1 - f) * 100)}%</text>
+            <line x1={L} x2={W - Rr} y1={Tt + (H - Tt - B) * f} y2={Tt + (H - Tt - B) * f} stroke="#E5EAF0" />
+            <text x={L - 6} y={Tt + (H - Tt - B) * f + 3} textAnchor="end" fontSize="10" fill="#64707F">{Math.round(maxC * (1 - f))}</text>
+            <text x={W - Rr + 6} y={Tt + (H - Tt - B) * f + 3} fontSize="10" fill="#64707F">{Math.round(maxP * (1 - f) * 100)}%</text>
           </g>
         ))}
         {trendPts.map((p, i) => {
@@ -359,11 +359,11 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
           const bw = gw * 0.3;
           return (
             <g key={p.month}>
-              <rect x={x0} y={y(p.ob)} width={bw} height={Tt + (H - Tt - B) - y(p.ob)} rx="3" fill="#0B7BD1" />
+              <rect x={x0} y={y(p.ob)} width={bw} height={Tt + (H - Tt - B) - y(p.ob)} rx="3" fill="#4F8ABE" />
               <rect x={x0 + bw + 3} y={y(p.att)} width={bw} height={Tt + (H - Tt - B) - y(p.att)} rx="3" fill="#F59E0B" />
-              <text x={x0 + bw / 2} y={y(p.ob) - 4} textAnchor="middle" fontSize="10" fill="#0B5CA8" fontWeight="700">{p.ob || ''}</text>
+              <text x={x0 + bw / 2} y={y(p.ob) - 4} textAnchor="middle" fontSize="10" fill="#1A5A91" fontWeight="700">{p.ob || ''}</text>
               <text x={x0 + bw * 1.5 + 3} y={y(p.att) - 4} textAnchor="middle" fontSize="10" fill="#B45309" fontWeight="700">{p.att || ''}</text>
-              <text x={L + gw * i + gw / 2} y={H - 14} textAnchor="middle" fontSize="11" fill="#6B7280">{monthLabel(p.month)}</text>
+              <text x={L + gw * i + gw / 2} y={H - 14} textAnchor="middle" fontSize="11" fill="#64707F">{monthLabel(p.month)}</text>
             </g>
           );
         })}
@@ -379,9 +379,9 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
     );
   };
 
-  const box = 'bg-white border border-[#ECEEF2] rounded-xl px-3 h-10 flex items-center gap-1.5 min-w-0';
+  const box = 'bg-white border border-line rounded-xl px-3 h-10 flex items-center gap-1.5 min-w-0';
   const sel = 'bg-transparent outline-none text-[13px] text-slate-900 min-w-0 flex-1';
-  const card = 'bg-white border border-[#ECEEF2] rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.04),0_6px_20px_rgba(17,24,39,0.05)]';
+  const card = 'bg-white border border-line rounded-2xl shadow-[0_1px_2px_rgba(37,47,59,0.04),0_6px_20px_rgba(37,47,59,0.05)]';
   const clearAll = () => {
     setPreset('ytd'); setCFrom(''); setCTo(''); setFPic(''); setFSite(''); setFSource('');
     setFRegion(''); setFDept(''); setFPos(''); setFSub('');
@@ -408,7 +408,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
         .flip3d .fin{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
         .flip3d.pin .fin{transform:rotateY(180deg)}
         .flip3d .face{position:absolute;inset:0;border-radius:14px;padding:10px 12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;overflow:hidden;min-width:0}
-        .flip3d .back{transform:rotateY(180deg);background:#fff;border:1px solid #ECEEF2;overflow-y:auto}
+        .flip3d .back{transform:rotateY(180deg);background:#fff;border:1px solid #E5EAF0;overflow-y:auto}
         .dflip3d{perspective:900px;height:218px;min-width:0}
         .dflip3d .fin{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
         .dflip3d.pin .fin{transform:rotateY(180deg)}
@@ -417,9 +417,9 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
       `}</style>
       <div className="space-y-4">
         {/* Filter bar */}
-        <div data-tour="rep-filters" className="pb-3 border-b border-[#ECEEF2] space-y-3">
+        <div data-tour="rep-filters" className="pb-3 border-b border-line space-y-3">
           <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_auto]">
-            <div className="bg-white border border-[#ECEEF2] rounded-xl px-3 min-h-10 py-1 flex flex-wrap items-center gap-1.5 min-w-0 sm:col-span-2 xl:col-span-1">
+            <div className="bg-white border border-line rounded-xl px-3 min-h-10 py-1 flex flex-wrap items-center gap-1.5 min-w-0 sm:col-span-2 xl:col-span-1">
               <b className="text-slate-500 font-medium whitespace-nowrap text-[13px]">Thời gian:</b>
               <select className="bg-transparent outline-none text-[13px] text-slate-900 w-[112px] flex-none" value={preset} onChange={(e) => setPreset(e.target.value as Preset)}>
                 {PRESET_LABELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -449,10 +449,10 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
               </select></div>
             <div className="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-1">
               <button type="button" onClick={() => setMore((m) => !m)} className={more ? BTN.outlineOn : BTN.outline}>
-                <SlidersHorizontal className="w-4 h-4" /> Lọc thêm {activeFilters > 0 && <span className="bg-[#10205E] text-white rounded-full text-xs px-1.5">{activeFilters}</span>}
+                <SlidersHorizontal className="w-4 h-4" /> Lọc thêm {activeFilters > 0 && <span className="bg-brand text-white rounded-full text-xs px-1.5">{activeFilters}</span>}
               </button>
               <button type="button" onClick={() => setPicking((v) => !v)} className={picking ? BTN.outlineOn : BTN.outline} aria-expanded={picking}>
-                <LayoutGrid className="w-4 h-4" /> Chọn chỉ số {rp.hidden.length > 0 && <span className="bg-[#10205E] text-white rounded-full text-xs px-1.5" title="Số mục đang ẩn" data-no-i18n>−{rp.hidden.length}</span>}
+                <LayoutGrid className="w-4 h-4" /> Chọn chỉ số {rp.hidden.length > 0 && <span className="bg-brand text-white rounded-full text-xs px-1.5" title="Số mục đang ẩn" data-no-i18n>−{rp.hidden.length}</span>}
               </button>
               <button type="button" onClick={clearAll} className={BTN.outline}>Xóa bộ lọc</button>
               <button type="button" onClick={load} disabled={loading} className={BTN.outline}>
@@ -473,19 +473,19 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
             </div>
           )}
           {picking && (
-            <div className="rounded-xl border border-[#E6EAF1] bg-slate-50/60 p-3 space-y-3">
+            <div className="rounded-xl border border-line bg-slate-50/60 p-3 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[13px] font-semibold text-[#0F1A3D]">Chọn chỉ số muốn xem</span>
+                <span className="text-[13px] font-semibold text-ink">Chọn chỉ số muốn xem</span>
                 <span className="text-xs text-slate-500">Lưu theo tài khoản của bạn, đổi máy vẫn giữ.</span>
                 <button type="button" className={`${BTN.outlineSm} ml-auto`} onClick={() => saveRp(DEFAULT_REPORT_PREFS)} disabled={rp.hidden.length === 0}>Hiện tất cả</button>
               </div>
               {([['Thẻ chỉ số', REPORT_CARDS], ['Biểu đồ và bảng', REPORT_SECTIONS]] as const).map(([title, items]) => (
                 <div key={title}>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-[#10205E] mb-1.5">{title}</div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-brand mb-1.5">{title}</div>
                   <div className="flex flex-wrap gap-x-5 gap-y-1.5">
                     {items.map((it) => (
                       <label key={it.id} className="inline-flex items-center gap-2 text-[13px] text-slate-700 cursor-pointer">
-                        <input type="checkbox" className="w-4 h-4 accent-[#10205E]" checked={show(it.id)} onChange={() => saveRp(toggleReportItem(rp, it.id))} />
+                        <input type="checkbox" className="w-4 h-4 accent-brand" checked={show(it.id)} onChange={() => saveRp(toggleReportItem(rp, it.id))} />
                         {it.label}
                       </label>
                     ))}
@@ -545,8 +545,8 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
                   <div key={d.key} className={`dflip3d ${pinned['d_' + d.key] ? 'pin' : ''}`} style={{ cursor: canFlip ? 'pointer' : 'default' }} onClick={() => canFlip && setPinned((p) => ({ ...p, ['d_' + d.key]: !p['d_' + d.key] }))}>
                     <div className="fin">
                       <div className={`face ${card} px-4 pt-3.5 pb-3`}>
-                        {canFlip && <span className="absolute top-2.5 right-3 z-[2] text-[10.5px] font-semibold text-[#0B5CA8] bg-[#EAF4FF] border border-[#CFE6FF] rounded-full px-2.5 py-[3px] whitespace-nowrap">Lý do ↻</span>}
-                        <div className={`font-semibold text-[12.5px] leading-tight text-[#111827] ${canFlip ? 'pr-16' : ''}`}>{d.title}<small className="ml-2 font-medium text-[#9CA3AF] text-[10.5px]">{d.sub}</small></div>
+                        {canFlip && <span className="absolute top-2.5 right-3 z-[2] text-[10.5px] font-semibold text-brand-hover bg-tint border border-polo rounded-full px-2.5 py-[3px] whitespace-nowrap">Lý do ↻</span>}
+                        <div className={`font-semibold text-[12.5px] leading-tight text-ink ${canFlip ? 'pr-16' : ''}`}>{d.title}<small className="ml-2 font-medium text-muted text-[10.5px]">{d.sub}</small></div>
                         <div className="my-2"><Donut pass={d.pass} total={tot} /></div>
                         <div className="text-xs text-slate-600 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 mt-auto">
                           <div className="flex items-center gap-1 whitespace-nowrap"><i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: PASS_COLOR }} />Passed <b>{fmtN(d.pass)}</b> <span className="text-slate-500">{fmtP0(tot ? d.pass / tot : null)}</span></div>
@@ -584,7 +584,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
               <div className="flex items-center gap-3 mb-1">
                 <h3 className="font-bold text-[15px]">Onboard, nghỉ việc &amp; % churn theo tháng</h3>
                 <span className="flex items-center gap-3 text-[12px] text-slate-500 ml-auto">
-                  <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#0B7BD1' }} />Onboard</span>
+                  <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#4F8ABE' }} />Onboard</span>
                   <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#F59E0B' }} />Nghỉ việc</span>
                   <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#EF4444' }} />% churn</span>
                 </span>
@@ -615,7 +615,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
               {perfList.length === 0 ? (
                 <ReportEmpty />
               ) : (
-                <div className="overflow-auto max-h-[560px] rounded-xl border border-[#E6EAF1]">
+                <div className="overflow-auto max-h-[560px] rounded-xl border border-line">
                   <table className="w-full text-[12.5px]">
                     <thead className="sticky top-0 z-[1]">
                       <tr className="text-xs text-slate-500 bg-slate-50">

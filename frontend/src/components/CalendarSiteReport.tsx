@@ -33,8 +33,8 @@ export const CalendarSiteReport: React.FC<Props> = ({ events, site, from, to, sp
       {loading ? (
         <p className="text-sm text-slate-500">Đang tải...</p>
       ) : failed && !r.rows.length ? null : (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 overflow-x-auto">
-          <h3 className="text-lg font-bold text-[#10205E]">
+        <div className="bg-white border border-line rounded-xl shadow-sm p-4 overflow-x-auto">
+          <h3 className="text-lg font-bold text-brand">
             <span>Lịch phỏng vấn</span> <span data-no-i18n>· {site ? `${site} · ` : ''}{from === to ? fmt(from) : `${fmt(from)} – ${fmt(to)}`}</span>
           </h3>
           {r.rows.length === 0 ? (
@@ -49,7 +49,7 @@ export const CalendarSiteReport: React.FC<Props> = ({ events, site, from, to, sp
               </div>
               <table className="w-full border-collapse text-sm text-center text-slate-900">
                 <thead>
-                  <tr className="bg-[#10205E] text-white">
+                  <tr className="bg-brand text-white">
                     <th className={cell}>Họ tên</th>
                     <th className={cell}>SĐT</th>
                     <th className={cell}>Vị trí</th>

@@ -20,7 +20,7 @@ const SECTIONS: { id: Section; label: string; icon: React.ElementType }[] = [
   { id: 'faq', label: 'Hỏi đáp', icon: HelpCircle },
 ];
 
-const CARD = 'bg-white rounded-xl border border-[#E6EAF1] shadow-sm';
+const CARD = 'bg-white rounded-xl border border-line shadow-sm';
 const KIND_LABEL = { article: 'Bài viết', tour: 'Hướng dẫn', faq: 'Hỏi đáp', tab: 'Tab' } as const;
 
 const scrollTop = () => {
@@ -33,13 +33,13 @@ const BlockView: React.FC<{ block: Block; anchor?: string }> = ({ block, anchor 
     case 'p':
       return <p className="text-sm leading-relaxed text-slate-700">{block.text}</p>;
     case 'h2':
-      return <h2 id={anchor} className="pt-3 text-base font-bold text-[#10205E] scroll-mt-4">{block.text}</h2>;
+      return <h2 id={anchor} className="pt-3 text-base font-bold text-brand scroll-mt-4">{block.text}</h2>;
     case 'steps':
       return (
         <ol className="space-y-2">
           {block.items.map((it, i) => (
             <li key={i} className="flex gap-3 text-sm leading-relaxed text-slate-700">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E8ECF8] text-[11px] font-bold text-[#10205E]">{i + 1}</span>
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-tint text-[11px] font-bold text-brand">{i + 1}</span>
               <span>{it}</span>
             </li>
           ))}
@@ -48,19 +48,19 @@ const BlockView: React.FC<{ block: Block; anchor?: string }> = ({ block, anchor 
     case 'note':
       return <p className="rounded-md border-l-4 border-amber-400 bg-amber-50 px-3 py-2 text-[13px] leading-relaxed text-amber-950">{block.text}</p>;
     case 'info':
-      return <p className="rounded-md border-l-4 border-[#10205E] bg-[#F1F4FB] px-3 py-2 text-[13px] leading-relaxed text-slate-800">{block.text}</p>;
+      return <p className="rounded-md border-l-4 border-brand bg-ice px-3 py-2 text-[13px] leading-relaxed text-slate-800">{block.text}</p>;
     case 'table':
       return (
-        <div className="overflow-x-auto rounded-lg border border-[#E6EAF1]">
+        <div className="overflow-x-auto rounded-lg border border-line">
           <table className="w-full text-[13px]">
             <thead>
               <tr className="bg-slate-50">
-                {block.rows[0].map((h, i) => <th key={i} className="px-3 py-2 text-left text-xs font-semibold text-[#56607F]">{h}</th>)}
+                {block.rows[0].map((h, i) => <th key={i} className="px-3 py-2 text-left text-xs font-semibold text-ink-soft">{h}</th>)}
               </tr>
             </thead>
             <tbody>
               {block.rows.slice(1).map((r, i) => (
-                <tr key={i} className="border-t border-[#EEF1F6] align-top">
+                <tr key={i} className="border-t border-line align-top">
                   {r.map((c, j) => <td key={j} className={`px-3 py-2 text-slate-700 ${j === 0 ? 'font-semibold text-slate-900' : ''}`}>{c}</td>)}
                 </tr>
               ))}
@@ -125,16 +125,16 @@ export const GuideView: React.FC<{
             onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
             placeholder="Tìm: nhập ứng viên, lưu không được, bước tuyển..."
             aria-label="Tìm hướng dẫn"
-            className="h-10 w-full rounded-lg border border-[#D5DBE6] bg-white pl-9 pr-3 text-[13px] focus:border-[#10205E] focus:outline-none"
+            className="h-10 w-full rounded-lg border border-line-strong bg-white pl-9 pr-3 text-[13px] focus:border-brand focus:outline-none"
           />
           {query.trim() !== '' && (
-            <div className="absolute left-0 right-0 top-11 z-20 overflow-hidden rounded-lg border border-[#D5DBE6] bg-white shadow-lg">
+            <div className="absolute left-0 right-0 top-11 z-20 overflow-hidden rounded-lg border border-line-strong bg-white shadow-lg">
               {hits.length === 0 ? (
                 <div className="px-3 py-3 text-[13px] text-slate-500">Không thấy kết quả. Thử từ khác, hoặc gửi câu hỏi ở tab Help / Góp ý.</div>
               ) : (
                 hits.map((h) => (
-                  <button key={`${h.kind}:${h.id}`} type="button" onClick={() => onHit(h.kind, h.id)} className="flex w-full items-start gap-3 border-b border-[#EEF1F6] px-3 py-2 text-left last:border-0 hover:bg-slate-50">
-                    <span className="mt-0.5 shrink-0 rounded bg-[#E8ECF8] px-1.5 py-0.5 text-[10px] font-bold text-[#10205E]">{KIND_LABEL[h.kind]}</span>
+                  <button key={`${h.kind}:${h.id}`} type="button" onClick={() => onHit(h.kind, h.id)} className="flex w-full items-start gap-3 border-b border-line px-3 py-2 text-left last:border-0 hover:bg-slate-50">
+                    <span className="mt-0.5 shrink-0 rounded bg-tint px-1.5 py-0.5 text-[10px] font-bold text-brand">{KIND_LABEL[h.kind]}</span>
                     <span className="min-w-0">
                       <span className="block truncate text-[13px] font-semibold text-slate-900">{h.title}</span>
                       <span className="block truncate text-xs text-slate-500">{h.hint}</span>
@@ -163,12 +163,12 @@ export const GuideView: React.FC<{
                 <h3 className="text-base font-bold text-slate-900">Mới dùng TA Tracker? Làm lần lượt 5 việc này</h3>
                 <p className="mt-0.5 text-[13px] text-slate-500">Mỗi việc chỉ vài phút. Tiến độ được nhớ trên trình duyệt này.</p>
               </div>
-              <div className="shrink-0 text-xs font-semibold tabular-nums text-[#10205E]">{doneCount}/{CHECKLIST.length}</div>
+              <div className="shrink-0 text-xs font-semibold tabular-nums text-brand">{doneCount}/{CHECKLIST.length}</div>
             </div>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-              <div className="h-full rounded-full bg-[#10205E] transition-all" style={{ width: `${(doneCount / CHECKLIST.length) * 100}%` }} />
+              <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(doneCount / CHECKLIST.length) * 100}%` }} />
             </div>
-            <ul className="mt-4 divide-y divide-[#EEF1F6]">
+            <ul className="mt-4 divide-y divide-line">
               {CHECKLIST.map((c) => {
                 const done = checkDone(c);
                 return (
@@ -179,7 +179,7 @@ export const GuideView: React.FC<{
                       aria-checked={done}
                       aria-label={c.text}
                       onClick={() => toggleChecked(user.username, c.id)}
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${done ? 'border-[#10205E] bg-[#10205E] text-white' : 'border-[#B8C1D6] bg-white'}`}
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${done ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white'}`}
                     >
                       {done && <Check className="h-3.5 w-3.5" />}
                     </button>
@@ -206,13 +206,13 @@ export const GuideView: React.FC<{
               <h3 className="text-base font-bold text-slate-900">Việc hay làm</h3>
               <div className="mt-2 flex flex-col gap-1.5">
                 {['create', 'edit', 'stage'].map((id) => (
-                  <button key={id} type="button" onClick={() => runTour(id)} className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] font-semibold text-[#10205E] hover:bg-slate-50">
+                  <button key={id} type="button" onClick={() => runTour(id)} className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] font-semibold text-brand hover:bg-slate-50">
                     {tourById(id)?.title}
                     <PlayCircle className="h-4 w-4" />
                   </button>
                 ))}
                 {labels.help && (
-                  <button type="button" onClick={() => onOpenTab('help')} className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] font-semibold text-[#10205E] hover:bg-slate-50">
+                  <button type="button" onClick={() => onOpenTab('help')} className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] font-semibold text-brand hover:bg-slate-50">
                     Báo lỗi hoặc góp ý
                     <LifeBuoy className="h-4 w-4" />
                   </button>
@@ -236,10 +236,10 @@ export const GuideView: React.FC<{
                 <div className="flex items-center justify-between gap-2">
                   <button type="button" aria-expanded={isOpen} onClick={() => setOpenTabs((o) => (o.includes(tab) ? o.filter((x) => x !== tab) : [...o, tab]))} className="flex flex-1 items-center gap-2 rounded-md px-1 py-1.5 text-left hover:bg-slate-50">
                     <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform ${isOpen ? '' : '-rotate-90'}`} />
-                    <span className="text-sm font-bold text-[#10205E]">{tabLabel(tab)}</span>
+                    <span className="text-sm font-bold text-brand">{tabLabel(tab)}</span>
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{list.length}</span>
                   </button>
-                  <button type="button" className="shrink-0 text-xs font-semibold text-slate-500 underline-offset-2 hover:text-[#10205E] hover:underline" onClick={() => open('kb', null, tab)}>Xem hướng dẫn tab</button>
+                  <button type="button" className="shrink-0 text-xs font-semibold text-slate-500 underline-offset-2 hover:text-brand hover:underline" onClick={() => open('kb', null, tab)}>Xem hướng dẫn tab</button>
                 </div>
                 {isOpen && (
                 <div className="mt-2 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
@@ -261,7 +261,7 @@ export const GuideView: React.FC<{
                           <span className="text-xs text-slate-500">{t.steps.length} bước · {t.minutes} phút</span>
                           <div className="flex items-center gap-2">
                             {t.article && (
-                              <button type="button" className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-[#10205E] hover:underline" onClick={() => open('kb', t.article!)}>Đọc bài</button>
+                              <button type="button" className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-brand hover:underline" onClick={() => open('kb', t.article!)}>Đọc bài</button>
                             )}
                             {resuming && <button type="button" className={BTN.outlineSm} onClick={() => runTour(t.id, true)}>Từ đầu</button>}
                             <button type="button" className={BTN.primarySm} onClick={() => runTour(t.id)}>{resuming ? 'Tiếp tục' : p?.done ? 'Làm lại' : 'Bắt đầu'}</button>
@@ -295,8 +295,8 @@ export const GuideView: React.FC<{
         <div className="space-y-4">
           {FAQS.map((g) => (
             <div key={g.group} className={`${CARD} p-5`}>
-              <h3 className="text-sm font-bold text-[#10205E]">{g.group}</h3>
-              <div className="mt-2 divide-y divide-[#EEF1F6]">
+              <h3 className="text-sm font-bold text-brand">{g.group}</h3>
+              <div className="mt-2 divide-y divide-line">
                 {g.items.map((it, i) => {
                   const k = `${g.group}#${i}`;
                   return (
@@ -307,7 +307,7 @@ export const GuideView: React.FC<{
                       </summary>
                       <p className="mt-2 text-[13px] leading-relaxed text-slate-700">{it.a}</p>
                       {it.article && articleById(it.article) && (
-                        <button type="button" className="mt-2 text-xs font-semibold text-[#10205E] underline" onClick={() => open('kb', it.article!)}>
+                        <button type="button" className="mt-2 text-xs font-semibold text-brand underline" onClick={() => open('kb', it.article!)}>
                           Đọc bài: {articleById(it.article)!.title}
                         </button>
                       )}
@@ -345,16 +345,16 @@ const KnowledgeBase: React.FC<{
   return (
     <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
       <nav className={`${CARD} h-fit p-3 text-[13px]`} aria-label="Danh mục bài viết">
-        <button type="button" onClick={() => onOpen('kb')} className={`mb-2 w-full rounded-md px-2 py-1.5 text-left font-semibold ${!article && !tabGuide ? 'bg-[#E8ECF8] text-[#10205E]' : 'text-slate-700 hover:bg-slate-50'}`}>Tất cả bài viết</button>
+        <button type="button" onClick={() => onOpen('kb')} className={`mb-2 w-full rounded-md px-2 py-1.5 text-left font-semibold ${!article && !tabGuide ? 'bg-tint text-brand' : 'text-slate-700 hover:bg-slate-50'}`}>Tất cả bài viết</button>
         {CATEGORIES.map((c) => (
           <div key={c.id} className="mb-2">
-            <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-[#56607F]">{c.name}</div>
+            <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-ink-soft">{c.name}</div>
             {ARTICLES.filter((a) => a.cat === c.id).map((a) => (
-              <button key={a.id} type="button" onClick={() => onOpen('kb', a.id)} className={`block w-full rounded-md px-2 py-1.5 text-left ${a.id === articleId ? 'bg-[#E8ECF8] font-semibold text-[#10205E]' : 'text-slate-700 hover:bg-slate-50'}`}>{a.title}</button>
+              <button key={a.id} type="button" onClick={() => onOpen('kb', a.id)} className={`block w-full rounded-md px-2 py-1.5 text-left ${a.id === articleId ? 'bg-tint font-semibold text-brand' : 'text-slate-700 hover:bg-slate-50'}`}>{a.title}</button>
             ))}
           </div>
         ))}
-        <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-[#56607F]">Từng tab trong app</div>
+        <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-ink-soft">Từng tab trong app</div>
         {TAB_GROUPS.map((g, gi) => {
           const items = visibleTabs.filter((t) => t.group === gi);
           if (!items.length) return null;
@@ -362,7 +362,7 @@ const KnowledgeBase: React.FC<{
             <div key={g} className="mb-1">
               <div className="px-2 pt-1 text-[11px] text-slate-400">{g}</div>
               {items.map((t) => (
-                <button key={t.id} type="button" onClick={() => onOpen('kb', null, t.id)} className={`block w-full rounded-md px-2 py-1.5 text-left ${t.id === tabGuideId ? 'bg-[#E8ECF8] font-semibold text-[#10205E]' : 'text-slate-700 hover:bg-slate-50'}`}>{labels[t.id]}</button>
+                <button key={t.id} type="button" onClick={() => onOpen('kb', null, t.id)} className={`block w-full rounded-md px-2 py-1.5 text-left ${t.id === tabGuideId ? 'bg-tint font-semibold text-brand' : 'text-slate-700 hover:bg-slate-50'}`}>{labels[t.id]}</button>
               ))}
             </div>
           );
@@ -377,8 +377,8 @@ const KnowledgeBase: React.FC<{
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {ARTICLES.map((a) => (
-              <button key={a.id} type="button" onClick={() => onOpen('kb', a.id)} className={`${CARD} p-4 text-left hover:border-[#10205E]`}>
-                <div className="text-[11px] font-bold uppercase tracking-wide text-[#56607F]">{CATEGORIES.find((c) => c.id === a.cat)?.name}</div>
+              <button key={a.id} type="button" onClick={() => onOpen('kb', a.id)} className={`${CARD} p-4 text-left hover:border-brand`}>
+                <div className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">{CATEGORIES.find((c) => c.id === a.cat)?.name}</div>
                 <div className="mt-0.5 text-sm font-bold text-slate-900">{a.title}</div>
                 <div className="mt-1 text-[13px] text-slate-600">{a.summary}</div>
               </button>
@@ -416,29 +416,29 @@ const ArticleView: React.FC<{
         </div>
         <h2 className="text-xl font-extrabold tracking-tight text-slate-900">{article.title}</h2>
         {article.tour && tourById(article.tour) && (
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#D5DBE6] bg-[#F1F4FB] px-3 py-2.5">
-            <PlayCircle className="h-5 w-5 shrink-0 text-[#10205E]" />
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line-strong bg-ice px-3 py-2.5">
+            <PlayCircle className="h-5 w-5 shrink-0 text-brand" />
             <span className="flex-1 text-[13px] text-slate-800">Muốn làm thử trên màn hình thật? Có hướng dẫn tương tác cho bài này.</span>
             <button type="button" className={BTN.primarySm} onClick={() => onTour(article.tour!)}>Làm thử</button>
           </div>
         )}
         {article.blocks.map((b, i) => <BlockView key={i} block={b} anchor={`art-h2-${i}`} />)}
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#EEF1F6] pt-4 text-[13px] text-slate-700">
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-[13px] text-slate-700">
           <span className="font-semibold">Bài này có giúp ích không?</span>
-          <button type="button" className={vote === 'yes' ? `${BTN.outlineSm} !border-[#10205E] !bg-[#E8ECF8]` : BTN.outlineSm} onClick={() => setVote(user.username, article.id, 'yes')}>Có</button>
-          <button type="button" className={vote === 'no' ? `${BTN.outlineSm} !border-[#10205E] !bg-[#E8ECF8]` : BTN.outlineSm} onClick={() => setVote(user.username, article.id, 'no')}>Chưa rõ</button>
+          <button type="button" className={vote === 'yes' ? `${BTN.outlineSm} !border-brand !bg-tint` : BTN.outlineSm} onClick={() => setVote(user.username, article.id, 'yes')}>Có</button>
+          <button type="button" className={vote === 'no' ? `${BTN.outlineSm} !border-brand !bg-tint` : BTN.outlineSm} onClick={() => setVote(user.username, article.id, 'no')}>Chưa rõ</button>
           {vote === 'yes' && <span className="text-emerald-700">Cảm ơn bạn!</span>}
           {vote === 'no' && (
             <span>
-              Hãy hỏi ở <button type="button" className="font-semibold text-[#10205E] underline" onClick={() => onOpenTab('help')}>Help / Góp ý</button> để chúng tôi sửa bài.
+              Hãy hỏi ở <button type="button" className="font-semibold text-brand underline" onClick={() => onOpenTab('help')}>Help / Góp ý</button> để chúng tôi sửa bài.
             </span>
           )}
         </div>
 
         {article.related.length > 0 && (
           <div className="pt-2">
-            <div className="text-xs font-bold uppercase tracking-wide text-[#56607F]">Bài liên quan</div>
+            <div className="text-xs font-bold uppercase tracking-wide text-ink-soft">Bài liên quan</div>
             <div className="mt-1.5 flex flex-wrap gap-2">
               {article.related.map((id) => articleById(id)).filter((a): a is Article => Boolean(a)).map((a) => (
                 <button key={a.id} type="button" className={BTN.outlineSm} onClick={() => onOpen('kb', a.id)}>{a.title}</button>
@@ -456,7 +456,7 @@ const ArticleView: React.FC<{
       {h2s.length > 1 && (
         <aside className="hidden xl:block">
           <div className={`${CARD} sticky top-4 p-3 text-[13px]`}>
-            <div className="px-1 pb-1 text-[11px] font-bold uppercase tracking-wide text-[#56607F]">Trong bài này</div>
+            <div className="px-1 pb-1 text-[11px] font-bold uppercase tracking-wide text-ink-soft">Trong bài này</div>
             {h2s.map(({ b, i }) => (
               <button key={i} type="button" className="block w-full rounded px-1 py-1 text-left text-slate-700 hover:bg-slate-50" onClick={() => document.getElementById(`art-h2-${i}`)?.scrollIntoView({ behavior: 'smooth' })}>
                 {(b as { text: string }).text}
@@ -482,7 +482,7 @@ const TabGuideView: React.FC<{ guide: TabGuide; title: string; onOpenTab: (id: s
       {guide.id !== 'guide' && <button type="button" className={BTN.primarySm} onClick={() => onOpenTab(guide.id)}>Mở tab</button>}
     </div>
     <div>
-      <h3 className="text-sm font-bold text-[#10205E]">Làm được những việc gì</h3>
+      <h3 className="text-sm font-bold text-brand">Làm được những việc gì</h3>
       <ul className="mt-2 space-y-3">
         {guide.jobs.map((j) => (
           <li key={j.title}>
@@ -495,8 +495,8 @@ const TabGuideView: React.FC<{ guide: TabGuide; title: string; onOpenTab: (id: s
       </ul>
     </div>
     <div>
-      <h3 className="text-sm font-bold text-[#10205E]">Dữ liệu đi từ đâu đến đâu</h3>
-      <dl className="mt-2 divide-y divide-[#EEF1F6] rounded-lg border border-[#E6EAF1] text-[13px]">
+      <h3 className="text-sm font-bold text-brand">Dữ liệu đi từ đâu đến đâu</h3>
+      <dl className="mt-2 divide-y divide-line rounded-lg border border-line text-[13px]">
         {FLOW_LABELS.map((l, i) => (
           <div key={l} className="grid grid-cols-[130px_1fr] gap-3 px-3 py-2">
             <dt className="font-semibold text-slate-900">{l}</dt>

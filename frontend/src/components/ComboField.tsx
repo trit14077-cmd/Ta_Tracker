@@ -86,7 +86,7 @@ export function ComboField({ id, value, options, onChange, className, invalid, p
         aria-label={listLabel}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setOpen((o) => !o)}
-        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-[#4C5678]"
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-soft"
       >
         <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -94,7 +94,7 @@ export function ComboField({ id, value, options, onChange, className, invalid, p
         <ul
           id={listId}
           role="listbox"
-          className="absolute z-30 mt-1.5 max-h-60 w-full overflow-auto rounded-2xl border border-[#DDE4F2] bg-white py-1.5 shadow-[0_18px_40px_rgba(28,46,140,0.18)]"
+          className="absolute z-30 mt-1.5 max-h-60 w-full overflow-auto rounded-2xl border border-line bg-white py-1.5 shadow-[0_18px_40px_rgba(0,68,124,0.18)]"
         >
           {shown.length === 0 ? (
             <li className="px-4 py-2.5 text-sm text-slate-500">Không có gợi ý phù hợp</li>
@@ -107,7 +107,7 @@ export function ComboField({ id, value, options, onChange, className, invalid, p
                 aria-selected={o === value}
                 onMouseDown={(e) => { e.preventDefault(); pick(o); }}
                 onMouseEnter={() => setActive(i)}
-                className={`cursor-pointer px-4 py-2.5 text-[15px] ${i === active ? 'bg-[#EEF2F9]' : ''} ${o === value ? 'font-semibold text-[#1C2E8C]' : 'text-[#0F1A3D]'}`}
+                className={`cursor-pointer px-4 py-2.5 text-[15px] ${i === active ? 'bg-ice' : ''} ${o === value ? 'font-semibold text-brand' : 'text-ink'}`}
               >
                 {o}
               </li>

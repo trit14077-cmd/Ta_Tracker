@@ -10,8 +10,8 @@ import { isoWeekKey } from '../../../shared/opsRules.ts';
 import { weekNumberOf } from '../../../shared/targetSplit.ts';
 import { actionStatus, needsOfWeek, splitWeek, withActuals, STAGES, type SplitRow, type SplitSettings } from '../../../shared/taSplit.ts';
 
-const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
-const card = 'bg-white border border-[#E6EAF1] rounded-xl shadow-sm';
+const input = 'h-9 px-2.5 text-sm border border-line-strong rounded-lg bg-white';
+const card = 'bg-white border border-line rounded-xl shadow-sm';
 
 /** Thứ Hai và Chủ nhật của tuần ISO. */
 function weekRange(year: number, week: number): [string, string] {
@@ -188,7 +188,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
                 {funnelCells(r.target, r.actual)}
                 <td className="px-2 py-1.5 whitespace-nowrap">{actionStatus(planOf(r.target), r.actual)}</td>
                 <td className="px-2 py-1.5 text-right">
-                  {canSplit(r.region) && <button type="button" className="text-[#10205E] hover:underline" onClick={() => openEdit(r)}>Chia tay</button>}
+                  {canSplit(r.region) && <button type="button" className="text-brand hover:underline" onClick={() => openEdit(r)}>Chia tay</button>}
                 </td>
               </tr>
             ))}
@@ -241,7 +241,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
                 <button type="button" className={`${BTN.outline} mr-auto`} disabled={busy} onClick={() => void run(() => taSplitService.setManual(year, week, edit.site, edit.position, []), () => setEdit(null))}>Về chia tự động</button>
               )}
               <button type="button" className={BTN.outline} onClick={() => setEdit(null)}>Hủy</button>
-              <button type="button" className="h-9 px-3 text-sm rounded-lg bg-[#10205E] text-white disabled:opacity-50" disabled={busy} onClick={saveEdit}>Lưu</button>
+              <button type="button" className="h-9 px-3 text-sm rounded-lg bg-brand text-white disabled:opacity-50" disabled={busy} onClick={saveEdit}>Lưu</button>
             </div>
           </div>
         </div>
@@ -342,7 +342,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
             {error && <p className="text-xs text-red-700">{error}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" className={BTN.outline} onClick={() => setCfg(null)}>Hủy</button>
-              <button type="button" className="h-9 px-3 text-sm rounded-lg bg-[#10205E] text-white disabled:opacity-50" disabled={busy} onClick={() => void run(() => taSplitService.saveSettings(cfg), () => setCfg(null))}>Lưu cấu hình</button>
+              <button type="button" className="h-9 px-3 text-sm rounded-lg bg-brand text-white disabled:opacity-50" disabled={busy} onClick={() => void run(() => taSplitService.saveSettings(cfg), () => setCfg(null))}>Lưu cấu hình</button>
             </div>
           </div>
         </div>

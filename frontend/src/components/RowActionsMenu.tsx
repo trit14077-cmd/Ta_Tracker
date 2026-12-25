@@ -55,7 +55,7 @@ export const RowActionsMenu: React.FC<{ actions: RowAction[]; label: string }> =
         aria-expanded={Boolean(pos)}
         aria-label={label}
         title={label}
-        className="inline-flex items-center gap-0.5 h-7 px-2 rounded-md bg-[#10205E] text-white hover:bg-[#1B2F7A]"
+        className="inline-flex items-center gap-0.5 h-7 px-2 rounded-md bg-brand text-white hover:bg-brand-hover"
       >
         <Menu className="w-3.5 h-3.5" />
         <ChevronDown className="w-3 h-3 opacity-80" />
@@ -74,7 +74,7 @@ export const RowActionsMenu: React.FC<{ actions: RowAction[]; label: string }> =
                   setPos(null);
                   a.onClick();
                 }}
-                className="w-full flex items-center gap-2 px-3 h-9 text-xs text-slate-700 hover:bg-slate-50 hover:text-[#10205E]"
+                className="w-full flex items-center gap-2 px-3 h-9 text-xs text-slate-700 hover:bg-slate-50 hover:text-brand"
               >
                 {a.icon}
                 {a.label}

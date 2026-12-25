@@ -18,7 +18,7 @@ function typeDate(v: string, prev: string): string {
 const NUMERIC = new Set(['date', 'phone', 'cccd', 'cmnd', 'account']);
 const REQUIRED = HR_FIELDS.filter((f) => f.required);
 const WRAP = 'mx-auto w-full max-w-[1920px] px-5 sm:px-8 lg:px-14';
-const NOTICE = 'my-8 max-w-2xl rounded-xl border border-[#D5DCE8] bg-white p-6 sm:p-8';
+const NOTICE = 'my-8 max-w-2xl rounded-xl border border-line-strong bg-white p-6 sm:p-8';
 
 interface Section { title: string; sub: string; desc: string; step: number; fields: HrField[] }
 const ADDRESS = new Set(['address_permanent', 'address_current']);
@@ -82,7 +82,7 @@ const DatePick: React.FC<{ label: string; value: string; onPick: (v: string) => 
         onChange={(e) => { if (e.target.value) onPick(e.target.value.split('-').reverse().join('/')); }}
         className="pointer-events-none absolute bottom-0 right-0 h-full w-12 opacity-0" />
       <button type="button" onClick={open} aria-label={`Chọn ngày: ${label}`}
-        className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-lg text-slate-600 hover:bg-[#EDF3FF] focus-visible:outline-2 focus-visible:outline-[#1D5FE0]">
+        className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-lg text-slate-600 hover:bg-tint focus-visible:outline-2 focus-visible:outline-brand">
         <Calendar aria-hidden="true" className="h-5 w-5" />
       </button>
     </>
@@ -219,7 +219,7 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(f, e.target.value),
       onBlur: () => blur(f),
       // chữ 16px trên điện thoại để iPhone không tự phóng to; scroll-m chừa chỗ cho nhãn và thanh nút dưới cùng khi nhảy tới ô
-      className: `block w-full min-h-12 scroll-mb-32 scroll-mt-16 rounded-lg border py-2.5 pr-3.5 text-base text-[#0F172A] placeholder:text-slate-500 transition-colors focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8] sm:min-h-11 sm:text-[15px] ${Icon ? 'pl-11' : 'pl-3.5'} ${err ? 'border-red-500 bg-red-50' : 'border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#94A3B8]'}`,
+      className: `block w-full min-h-12 scroll-mb-32 scroll-mt-16 rounded-lg border py-2.5 pr-3.5 text-base text-ink placeholder:text-slate-500 transition-colors focus:bg-white focus:outline-none focus:ring-3 focus:ring-brand/20 focus:border-brand sm:min-h-11 sm:text-[15px] ${Icon ? 'pl-11' : 'pl-3.5'} ${err ? 'border-red-500 bg-red-50' : 'border-line-strong bg-ice hover:border-muted'}`,
     };
     const icon = Icon && <Icon aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3.5 h-[18px] w-[18px] text-slate-500 sm:top-3" />;
     if (f.type === 'select') {
@@ -259,9 +259,9 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
   const button = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-semibold sm:min-h-11';
 
   return (
-    <div style={FONT} className="flex min-h-dvh flex-col bg-white text-[#0F172A] antialiased">
+    <div style={FONT} className="flex min-h-dvh flex-col bg-white text-ink antialiased">
       {/* Máy tính: ảnh nằm bên phải, mờ dần vào nền xanh; điện thoại: ảnh nằm dưới phần chữ */}
-      <header className="relative overflow-hidden bg-[#0A1A42] text-white">
+      <header className="relative overflow-hidden bg-brand text-white">
         <div className="absolute inset-x-0 bottom-0 lg:left-auto lg:top-0 lg:w-[min(52%,730px)]">
           <img src={heroUrl} alt="" className="aspect-[2.65] w-full select-none object-cover object-[50%_80%] [mask-image:linear-gradient(180deg,transparent,#000_30%)] lg:aspect-auto lg:h-full lg:[mask-image:linear-gradient(90deg,transparent,#000_32%)]" />
         </div>
@@ -273,14 +273,14 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
             </div>
             {state === 'ok' && (
               <div className="flex flex-col items-end gap-1.5 text-xs font-medium">
-                <span className="hidden rounded-full bg-[#0A1A42]/75 px-3 py-1 tracking-[0.08em] lg:block">ONBOARDING PORTAL</span>
-                <span className="rounded-full bg-[#0A1A42]/75 px-3 py-1.5 tabular-nums ring-1 ring-white/25">Bước {step + 1} / {STEPS.length} · Tiến độ {pct}%</span>
+                <span className="hidden rounded-full bg-brand/75 px-3 py-1 tracking-[0.08em] lg:block">ONBOARDING PORTAL</span>
+                <span className="rounded-full bg-brand/75 px-3 py-1.5 tabular-nums ring-1 ring-white/25">Bước {step + 1} / {STEPS.length} · Tiến độ {pct}%</span>
               </div>
             )}
           </div>
           <h1 className="mt-7 text-[28px] font-bold leading-tight sm:text-4xl lg:mt-10">Thông tin nhân viên</h1>
           {state === 'ok' && (
-            <p className="mt-3 max-w-[500px] text-[15px] leading-relaxed text-[#D5DEF2]">
+            <p className="mt-3 max-w-[500px] text-[15px] leading-relaxed text-tint">
               Chào {name}, vui lòng điền thông tin để công ty làm hồ sơ nhận việc. Nên chuẩn bị sẵn CCCD và số tài khoản ngân hàng.
             </p>
           )}
@@ -294,7 +294,7 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
           <div role="alert" className={NOTICE}>
             <h2 className="text-lg font-bold">{state === 'bad' ? 'Không mở được form' : 'Chưa kết nối được'}</h2>
             <p className="mt-2 text-slate-700">{state === 'bad' ? linkMsg : 'Vui lòng kiểm tra mạng rồi thử lại.'}</p>
-            {state === 'offline' && <button type="button" onClick={check} className="mt-5 min-h-12 w-full rounded-2xl bg-[#1550C4] px-6 font-bold text-white sm:w-auto">Thử lại</button>}
+            {state === 'offline' && <button type="button" onClick={check} className="mt-5 min-h-12 w-full rounded-2xl bg-brand px-6 font-bold text-white sm:w-auto">Thử lại</button>}
           </div>
         )}
         {state === 'done' && (
@@ -308,9 +308,9 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
           <form onSubmit={submit} noValidate>
             <div className={WRAP}>
               {SECTIONS.map((g, i) => g.step === step && (
-                <section key={g.title} aria-labelledby={`sec-${i}`} className="grid gap-x-10 gap-y-6 border-b border-[#E2E8F0] py-8 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.15fr)] lg:py-9">
+                <section key={g.title} aria-labelledby={`sec-${i}`} className="grid gap-x-10 gap-y-6 border-b border-line py-8 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.15fr)] lg:py-9">
                   <div>
-                    <h2 id={`sec-${i}`} className="flex items-center gap-2 text-xl font-semibold text-[#0B1B45]">
+                    <h2 id={`sec-${i}`} className="flex items-center gap-2 text-xl font-semibold text-brand">
                       {String(i + 1).padStart(2, '0')} / {g.title}
                       {g.fields.every((f) => !f.required || filled(f)) && <CircleCheck aria-label="Đã điền đủ" className="h-5 w-5 shrink-0 text-emerald-700" />}
                     </h2>
@@ -320,7 +320,7 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
                   <div className="grid grid-cols-1 content-start gap-x-5 gap-y-5 sm:grid-cols-2">
                     {g.fields.map((f) => (
                       <div key={f.key} className={FULL_ROW.has(f.key) ? 'sm:col-span-2' : ''}>
-                        <label htmlFor={`hr-${f.key}`} className="mb-1.5 block text-sm font-medium text-[#0F172A]">
+                        <label htmlFor={`hr-${f.key}`} className="mb-1.5 block text-sm font-medium text-ink">
                           {f.label}{f.required && <span className="text-red-600">{'\u00a0*'}</span>}
                         </label>
                         {control(f)}
@@ -333,16 +333,16 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
                 </section>
               ))}
               {step === LAST && (
-                <div className="border-t border-[#E2E8F0] py-8">
+                <div className="border-t border-line py-8">
                   <label className="flex cursor-pointer items-start gap-3 text-[15px] leading-relaxed text-slate-800">
-                    <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-[#1D4ED8]" />
+                    <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-brand" />
                     Tôi xác nhận thông tin trên là đúng và đồng ý cho THE SUPRA sử dụng để làm hồ sơ nhân sự, trả lương, thuế và bảo hiểm.
                   </label>
                   <p className="mt-4 flex items-start gap-2 text-sm text-slate-600"><Lock className="mt-0.5 h-4 w-4 shrink-0" /> Link này chỉ dành cho bạn và chỉ gửi được một lần. Vui lòng không chuyển cho người khác.</p>
                 </div>
               )}
             </div>
-            <div className="sticky bottom-0 z-20 border-t border-[#E2E8F0] bg-white pb-[env(safe-area-inset-bottom)]">
+            <div className="sticky bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
               <div className={`${WRAP} flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3`}>
                 <div className="min-w-0 text-sm text-slate-600 max-sm:w-full">
                   {sendError ? <p role="alert" className="font-semibold text-red-700">{sendError}</p>
@@ -355,8 +355,8 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
                       <ArrowLeft className="h-4 w-4" /> <span className="max-sm:hidden">Quay lại</span>
                     </button>
                   )}
-                  <button type="button" onClick={saveDraft} disabled={sending} className={`${button} border border-[#CBD5E1] bg-white hover:bg-slate-50 disabled:opacity-50`}>Lưu nháp</button>
-                  <button type="submit" disabled={sending || (step === LAST && !consent)} className={`${button} bg-[#1D4ED8] text-white hover:bg-[#1E40AF] disabled:opacity-50 max-sm:flex-1`}>
+                  <button type="button" onClick={saveDraft} disabled={sending} className={`${button} border border-line-strong bg-white hover:bg-slate-50 disabled:opacity-50`}>Lưu nháp</button>
+                  <button type="submit" disabled={sending || (step === LAST && !consent)} className={`${button} bg-brand text-white hover:bg-brand-dark disabled:opacity-50 max-sm:flex-1`}>
                     {step < LAST ? <>Tiếp tục <ArrowRight className="h-4 w-4" /></>
                       : sending ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Đang gửi...</>
                         : <><Send className="h-4 w-4" /> Gửi thông tin</>}

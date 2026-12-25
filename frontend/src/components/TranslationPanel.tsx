@@ -102,7 +102,7 @@ export const TranslationPanel: React.FC<{ candidateId: number; canEdit: boolean;
                       setBusy('');
                     }
                   }}
-                  className="px-2.5 py-1 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50"
+                  className="px-2.5 py-1 text-xs font-semibold text-white bg-brand rounded hover:bg-brand-hover disabled:opacity-50"
                 >
                   Lưu bản dịch
                 </button>

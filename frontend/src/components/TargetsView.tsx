@@ -117,7 +117,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   // Tổng target đã giao cho từng người (dòng riêng từng PIC, chưa chia theo vị trí/phòng ban) = dòng đã lưu + dòng tự tính.
   const assigned = rows.filter((r) => r.pic && !r.position && !r.dept).reduce((s, r) => s + r.value, 0) + auto.reduce((s, a) => s + a.value, 0);
   const positions = (dropdowns.lists['position'] || []).filter((o) => o.active).map((o) => o.value);
-  const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
+  const input = 'h-9 px-2.5 text-sm border border-line-strong rounded-lg bg-white';
 
   const modeSwitch = (
     <div className={`${SEG} w-fit`}>
@@ -134,7 +134,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   return (
     <div className="space-y-4">
       {modeSwitch}
-      <div data-tour="tgt-period" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
+      <div data-tour="tgt-period" className="bg-white border border-line rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
         <div className={SEG}>
           {TYPES.map((t) => (
             <button key={t.key} type="button" onClick={() => { setType(t.key); setKey(currentKey(t.key)); }} className={segBtn(type === t.key)}>{t.label}</button>
@@ -156,7 +156,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
         </div>
       )}
 
-      <div data-tour="tgt-table" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
+      <div data-tour="tgt-table" className="bg-white border border-line rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
@@ -232,7 +232,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
       </div>
 
       {canWrite && (
-        <div id="target-form" data-tour="tgt-form" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
+        <div id="target-form" data-tour="tgt-form" className="bg-white border border-line rounded-xl shadow-sm p-3">
           <h3 className="text-sm font-bold text-slate-900 mb-2">Đặt target cho kỳ đang xem</h3>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
             <select value={form.pic} onChange={(e) => setForm({ ...form, pic: e.target.value })} className={input}>

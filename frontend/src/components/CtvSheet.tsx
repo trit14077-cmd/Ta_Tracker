@@ -10,7 +10,7 @@ import { maskAccount, type Ctv, type CtvCandidate, type CtvPerformance } from '.
 
 const th = 'text-left px-3 py-2 whitespace-nowrap font-semibold';
 const td = 'px-3 py-1.5 whitespace-nowrap';
-const box = 'bg-white border border-[#E6EAF1] rounded-xl shadow-sm';
+const box = 'bg-white border border-line rounded-xl shadow-sm';
 const dmy = (d: string | null) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
 
 async function exportRows(name: string, head: string[], body: (string | number)[][], fail: (m: string) => void) {

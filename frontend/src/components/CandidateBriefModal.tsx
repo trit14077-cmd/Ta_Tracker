@@ -10,7 +10,7 @@ const input = 'w-full rounded-md border border-slate-200 px-3 py-2 text-sm text-
 const label = 'text-xs text-slate-500 block mb-1';
 const heading = 'text-sm font-semibold text-slate-800 mb-2';
 const btn = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-40';
-const primary = 'inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-md text-white bg-[#10205E] hover:bg-[#1B2F7A] disabled:opacity-40';
+const primary = 'inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-md text-white bg-brand hover:bg-brand-hover disabled:opacity-40';
 
 /**
  * Task #13 + 31: brief ứng viên gửi Hiring Manager, một cột từ trên xuống: CV → nhận xét → thông tin → viết → brief.

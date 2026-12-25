@@ -68,7 +68,7 @@ export const HubPage: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
         <form onSubmit={(e) => void login(e)} className={`${card} w-full max-w-sm p-6 space-y-4`}>
           <div className="flex items-center justify-between gap-3">
-            <div className="text-lg font-bold text-[#10205E]">DC Hub | THE SUPRA</div>
+            <div className="text-lg font-bold text-brand">DC Hub | THE SUPRA</div>
             <LangSwitch />
           </div>
           <FilterField label="Tên đăng nhập" className="w-full"><input className={FIELD} value={username} autoComplete="username" onChange={(e) => setUsername(e.target.value)} /></FilterField>
@@ -94,7 +94,7 @@ export const HubPage: React.FC = () => {
   ];
   return (
     <div className="min-h-screen bg-slate-100">
-      <header className="bg-[#10205E] text-white px-4 py-3 flex items-center justify-between gap-3">
+      <header className="bg-brand text-white px-4 py-3 flex items-center justify-between gap-3">
         <div className="font-bold" data-no-i18n>{data.hub.name}</div>
         <div className="flex items-center gap-2">
           <LangSwitch className="bg-white text-slate-700" />

@@ -778,7 +778,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Top Toolbar */}
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-line rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           {onCancel && (
             <button
@@ -817,7 +817,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 disabled={saving}
                 data-tour="form-save"
                 onClick={() => handleSave(false)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover disabled:opacity-50 transition-colors whitespace-nowrap"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{saving ? 'Đang lưu...' : 'Lưu'}</span>
@@ -1009,7 +1009,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       </datalist>
 
       {/* Step tabs */}
-      <div data-tour="form-stepper" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-2 flex flex-wrap gap-1.5">
+      <div data-tour="form-stepper" className="bg-white border border-line rounded-xl shadow-sm p-2 flex flex-wrap gap-1.5">
         {SECTIONS.map((section) => {
           const failLocked = failedAt !== null && section.parts.every((p) => p > FAIL_SECTION[failedAt]);
           const notYet = !failLocked && notReached(section.id);
@@ -1026,7 +1026,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               title={failLocked ? `Đã khóa vì ứng viên rớt ở ${FAIL_LABEL[failedAt!]} (vẫn mở xem được)` : notYet ? `Ứng viên chưa tới bước này. ${hintFor(section.id)}` : locked ? 'Điền đủ các mục phía trước để mở mục này' : section.title}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border transition-colors ${
                 current
-                  ? `bg-[#10205E] text-white border-[#10205E] shadow-sm ${failLocked ? 'opacity-50' : ''}`
+                  ? `bg-brand text-white border-brand shadow-sm ${failLocked ? 'opacity-50' : ''}`
                   : failLocked
                   ? 'bg-slate-50 text-slate-500 border-slate-200 opacity-50 hover:opacity-70'
                   : locked
@@ -1086,7 +1086,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 return (
               <div key={part} className="border-t border-blue-100 first:border-t-0">
               {section.parts.length > 1 && (
-                <h4 className="px-5 pt-4 text-sm font-bold text-[#10205E]">{PART_TITLES[part]}</h4>
+                <h4 className="px-5 pt-4 text-sm font-bold text-brand">{PART_TITLES[part]}</h4>
               )}
               {!openParts.includes(part) && (
                 <p className="px-5 pt-1 pb-4 text-xs text-slate-500 flex items-center gap-1"><Lock className="w-3 h-3 shrink-0" /> <span>{partHint(part)}</span></p>
@@ -1403,7 +1403,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           className={`w-full px-3 py-2 text-sm rounded-md border transition-colors resize-y ${
                             disabled
                               ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
-                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
                           }`}
                         />
                       ) : field.type === 'money' ? (
@@ -1416,7 +1416,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
                               : errText
                               ? 'bg-white border-red-500 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-200'
-                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
                           }`}
                         />
                       ) : (
@@ -1467,7 +1467,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
                               : errText
                               ? 'bg-white border-red-500 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-200'
-                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
                           } ${field.type === 'date' && !disabled ? 'pr-9' : ''}`}
                         />
                         {field.type === 'date' && (
@@ -1582,7 +1582,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   type="button"
                   disabled={step >= SECTIONS.length}
                   onClick={handleNext}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover disabled:opacity-40"
                 >
                   Mục tiếp theo <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -1594,7 +1594,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
 
       {/* Bottom Sticky Action Bar */}
       {canEdit && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white border border-line rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-slate-600">
             {isDirty ? (
               <span className="text-amber-700 font-medium">
@@ -1620,7 +1620,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               type="button"
               disabled={saving}
               onClick={() => handleSave(false)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover disabled:opacity-50 transition-colors"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{saving ? 'Đang lưu...' : 'Lưu'}</span>

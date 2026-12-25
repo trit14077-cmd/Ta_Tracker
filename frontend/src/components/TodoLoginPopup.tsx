@@ -58,7 +58,7 @@ export const TodoLoginPopup: React.FC<{ userId: string; onGoTasks: () => void }>
           <button
             type="button"
             onClick={() => { close(); onGoTasks(); }}
-            className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A]"
+            className="px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover"
           >
             Xem trong Công việc
           </button>

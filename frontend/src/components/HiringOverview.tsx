@@ -17,7 +17,7 @@ export const HiringOverview: React.FC<{ list: HoRow[]; onOpen: (r: HoRow) => voi
   const fam = groups.find((g) => g.id === famId) ?? null;
 
   if (!list.length) {
-    return <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-6 text-center text-xs text-slate-600">Không có vị trí nào khớp bộ lọc.</div>;
+    return <div className="bg-white border border-line rounded-xl shadow-sm p-6 text-center text-xs text-slate-600">Không có vị trí nào khớp bộ lọc.</div>;
   }
 
   if (!fam) {
@@ -25,7 +25,7 @@ export const HiringOverview: React.FC<{ list: HoRow[]; onOpen: (r: HoRow) => voi
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {groups.map((g) => (
           <button key={g.id} type="button" onClick={() => setFamId(g.id)}
-            className="text-left bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 hover:border-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-300">
+            className="text-left bg-white border border-line rounded-xl shadow-sm p-4 hover:border-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-300">
             <span className="flex items-start justify-between gap-2">
               <Title vi={g.vi} en={g.en} className="text-sm" />
               <ChevronRight className="w-4 h-4 shrink-0 text-slate-400" />
@@ -47,7 +47,7 @@ export const HiringOverview: React.FC<{ list: HoRow[]; onOpen: (r: HoRow) => voi
         <Title vi={fam.vi} en={fam.en} className="text-sm" />
       </div>
       {fam.positions.map((p) => (
-        <section key={p.position} className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
+        <section key={p.position} className="bg-white border border-line rounded-xl shadow-sm overflow-hidden">
           <h3 className="px-4 py-2.5 text-[13px] flex flex-wrap items-baseline justify-between gap-2 bg-slate-50">
             <Title vi={p.position} en={p.en} />
             {p.ranks.length > 0 && <span className="text-xs text-slate-500">{`Rank ${p.ranks.join(', ')}`}</span>}

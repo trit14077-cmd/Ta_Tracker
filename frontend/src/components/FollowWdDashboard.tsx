@@ -5,11 +5,10 @@ import { WD_STAGES, WD_STEP_BY_KEY } from '../../../shared/wdFlow.ts';
 import type { CandidateRecord } from '../services/candidateService.ts';
 import type { WdOpenStep } from '../services/wdService.ts';
 
-const NAVY = '#10205E';
-const ROYAL = '#2B4AA8';
-const LIGHT = '#8FA6EA';
+const NAVY = '#00447C';
+const LIGHT = '#95B9D8';
 const RED = '#E5484D';
-const GREY = '#CBD3E3';
+const GREY = '#CDD6E0';
 const LATE_DAYS = 7;
 
 type StageId = (typeof WD_STAGES)[number]['id'];
@@ -34,9 +33,9 @@ function monthKey(v: string): string {
 }
 
 const Card: React.FC<{ title: string; span: string; legend?: [string, string][]; children: React.ReactNode }> = ({ title, span, legend, children }) => (
-  <section className={`${span} flex min-h-[230px] min-w-0 flex-col rounded-xl border border-[#E6EAF1] bg-white px-3.5 py-3 shadow-sm xl:min-h-0`}>
+  <section className={`${span} flex min-h-[230px] min-w-0 flex-col rounded-xl border border-line bg-white px-3.5 py-3 shadow-sm xl:min-h-0`}>
     <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-      <h3 className="text-[12.5px] font-bold text-[#10205E]">{title}</h3>
+      <h3 className="text-[12.5px] font-bold text-brand">{title}</h3>
       {legend && (
         <span className="ml-auto flex items-center gap-2.5 text-[10px] font-medium text-slate-500">
           {legend.map(([label, color]) => (
@@ -84,13 +83,13 @@ const LineChart: React.FC<{ points: { label: string; joined: number; done: numbe
             const v = Math.round(max * f);
             return (
               <g key={f}>
-                <line x1={L} x2={w - R} y1={Y(v)} y2={Y(v)} stroke="#EEF1F7" />
-                <text x={2} y={Y(v) + 4} fontSize="10" fill="#9AA4BA">{v}</text>
+                <line x1={L} x2={w - R} y1={Y(v)} y2={Y(v)} stroke="#E5EAF0" />
+                <text x={2} y={Y(v) + 4} fontSize="10" fill="#64707F">{v}</text>
               </g>
             );
           })}
           {points.length > 1 && <polygon points={`${X(0)},${Y(0)} ${line('joined')} ${X(points.length - 1)},${Y(0)}`} fill="url(#wd-line-fill)" />}
-          {([['joined', NAVY], ['done', '#5B7FE0']] as const).map(([k, color]) => (
+          {([['joined', NAVY], ['done', '#4F8ABE']] as const).map(([k, color]) => (
             <g key={k}>
               <polyline points={line(k)} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
               {points.map((p, i) => (
@@ -101,7 +100,7 @@ const LineChart: React.FC<{ points: { label: string; joined: number; done: numbe
             </g>
           ))}
           {points.map((p, i) => (
-            <text key={p.label} x={X(i)} y={h - 6} fontSize="10" textAnchor={i === 0 && points.length > 1 ? 'start' : i === points.length - 1 && points.length > 1 ? 'end' : 'middle'} fill="#7A859E">{p.label}</text>
+            <text key={p.label} x={X(i)} y={h - 6} fontSize="10" textAnchor={i === 0 && points.length > 1 ? 'start' : i === points.length - 1 && points.length > 1 ? 'end' : 'middle'} fill="#64707F">{p.label}</text>
           ))}
         </svg>
       )}
@@ -113,10 +112,10 @@ const LineChart: React.FC<{ points: { label: string; joined: number; done: numbe
 const Bar: React.FC<{ label: string; parts: [number, string][]; max: number }> = ({ label, parts, max }) => (
   <div className="flex items-center gap-2.5 text-xs">
     <span className="w-[92px] shrink-0 truncate" title={label} data-no-i18n>{label}</span>
-    <div className="flex h-2.5 flex-1 overflow-hidden rounded-full bg-[#F1F4FA]">
+    <div className="flex h-2.5 flex-1 overflow-hidden rounded-full bg-ice">
       {parts.map(([n, bg], i) => <i key={i} className="h-full" style={{ width: `${(n / max) * 100}%`, background: bg }} />)}
     </div>
-    <b className="w-7 text-right text-[#10205E]" data-no-i18n>{parts.reduce((a, [n]) => a + n, 0)}</b>
+    <b className="w-7 text-right text-brand" data-no-i18n>{parts.reduce((a, [n]) => a + n, 0)}</b>
   </div>
 );
 
@@ -174,16 +173,16 @@ export const FollowWdDashboard: React.FC<Props> = ({ rows, openSteps, stageN, st
   let acc = 0;
   const donut = total
     ? `conic-gradient(${slices.map(([, n, c]) => { const from = acc; acc += (n / total) * 100; return `${c} ${from}% ${acc}%`; }).join(', ')})`
-    : '#EEF1F7';
+    : '#E5EAF0';
 
   return (
     <div className="flex flex-col gap-3 xl:h-full xl:min-h-0">
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {kpis.map(([label, n, sub]) => (
-          <div key={label} className="grid grid-cols-[1fr_auto] items-center gap-x-2 rounded-xl px-4 py-2.5 text-white" style={{ background: `linear-gradient(120deg, ${NAVY}, ${ROYAL})` }}>
+          <div key={label} className="grid grid-cols-[1fr_auto] items-center gap-x-2 rounded-xl px-4 py-2.5 text-white" style={{ background: NAVY }}>
             <span className="text-xs font-semibold">{label}</span>
             <b className="row-span-2 text-[27px] font-extrabold leading-none tabular-nums" data-no-i18n>{n.toLocaleString('vi-VN')}</b>
-            <em className="text-[10.5px] not-italic text-[#C9D4F5]">{sub}</em>
+            <em className="text-[10.5px] not-italic text-tint">{sub}</em>
           </div>
         ))}
       </div>
@@ -191,7 +190,7 @@ export const FollowWdDashboard: React.FC<Props> = ({ rows, openSteps, stageN, st
         <Card title="Tình trạng hồ sơ" span="xl:col-span-3">
           <div className="mx-auto flex aspect-square w-[124px] items-center justify-center rounded-full" style={{ background: donut }}>
             <div className="flex h-[90px] w-[90px] flex-col items-center justify-center rounded-full bg-white">
-              <b className="text-[22px] leading-tight text-[#10205E]" data-no-i18n>{pctOf(count.Done, total)}%</b>
+              <b className="text-[22px] leading-tight text-brand" data-no-i18n>{pctOf(count.Done, total)}%</b>
               <span className="text-[10px] text-slate-500">hoàn tất</span>
             </div>
           </div>
@@ -200,12 +199,12 @@ export const FollowWdDashboard: React.FC<Props> = ({ rows, openSteps, stageN, st
               <span key={label} className="flex min-w-0 items-center gap-1.5">
                 <i className="h-2 w-2 shrink-0 rounded-[3px]" style={{ background: color }} />
                 <span className="truncate">{label}</span>
-                <b className="ml-auto text-[#10205E]" data-no-i18n>{n}</b>
+                <b className="ml-auto text-brand" data-no-i18n>{n}</b>
               </span>
             ))}
           </div>
         </Card>
-        <Card title="Joined và hoàn tất WD theo tháng" span="xl:col-span-6" legend={[['Joined', NAVY], ['Hoàn tất', '#5B7FE0']]}>
+        <Card title="Joined và hoàn tất WD theo tháng" span="xl:col-span-6" legend={[['Joined', NAVY], ['Hoàn tất', '#4F8ABE']]}>
           <LineChart points={points} />
         </Card>
         <Card title="Tiến độ theo giai đoạn" span="xl:col-span-3">
@@ -215,8 +214,8 @@ export const FollowWdDashboard: React.FC<Props> = ({ rows, openSteps, stageN, st
               const p = pctOf(b.done, b.inProgress + b.done + b.cutOff);
               return (
                 <div key={g.id} className="flex min-w-0 flex-col items-center gap-1" title={`${g.name}\nIn-Progress: ${b.inProgress} · Done: ${b.done} · Cut-off: ${b.cutOff}`}>
-                  <div className="flex h-[74px] w-[74px] items-center justify-center rounded-full" style={{ background: `conic-gradient(${NAVY} ${p}%, #E8ECF8 0)` }}>
-                    <span className="flex h-[56px] w-[56px] items-center justify-center rounded-full bg-white text-[13px] font-bold text-[#10205E]" data-no-i18n>{p}%</span>
+                  <div className="flex h-[74px] w-[74px] items-center justify-center rounded-full" style={{ background: `conic-gradient(${NAVY} ${p}%, #E6EFF7 0)` }}>
+                    <span className="flex h-[56px] w-[56px] items-center justify-center rounded-full bg-white text-[13px] font-bold text-brand" data-no-i18n>{p}%</span>
                   </div>
                   <b className="w-full truncate text-center text-[10.5px]">{g.name}</b>
                 </div>
@@ -225,7 +224,7 @@ export const FollowWdDashboard: React.FC<Props> = ({ rows, openSteps, stageN, st
           </div>
         </Card>
         <Card title="Đang pending ở ai" span="xl:col-span-4">
-          {pendingTop.map((p) => <Bar key={p.name} label={p.name} max={pendingTop[0].n} parts={[[p.n, `linear-gradient(90deg, ${NAVY}, ${ROYAL})`]]} />)}
+          {pendingTop.map((p) => <Bar key={p.name} label={p.name} max={pendingTop[0].n} parts={[[p.n, NAVY]]} />)}
           {pendingTop.length === 0 && <Empty />}
         </Card>
         <Card title="TA đang tồn nhiều task" span="xl:col-span-4" legend={[['Đang xử lý', LIGHT], ['Trên 7 ngày', RED]]}>
@@ -237,14 +236,14 @@ export const FollowWdDashboard: React.FC<Props> = ({ rows, openSteps, stageN, st
             <div key={st.key} className="flex items-center gap-2 text-xs">
               <span className="min-w-0 flex-1 truncate" title={WD_STEP_BY_KEY[st.key].step}>{WD_STEP_BY_KEY[st.key].step}</span>
               <span className="whitespace-nowrap text-slate-500">{`${st.people} người`}</span>
-              <span className={`min-w-[56px] whitespace-nowrap rounded-full px-1.5 py-0.5 text-center text-[10.5px] font-semibold ${st.maxDays !== null && st.maxDays > LATE_DAYS ? 'bg-red-50 text-red-700' : st.maxDays !== null && st.maxDays >= 4 ? 'bg-amber-50 text-amber-800' : 'bg-[#E8ECF8] text-slate-600'}`}>
+              <span className={`min-w-[56px] whitespace-nowrap rounded-full px-1.5 py-0.5 text-center text-[10.5px] font-semibold ${st.maxDays !== null && st.maxDays > LATE_DAYS ? 'bg-red-50 text-red-700' : st.maxDays !== null && st.maxDays >= 4 ? 'bg-amber-50 text-amber-800' : 'bg-tint text-slate-600'}`}>
                 {st.maxDays === null ? '–' : `${st.maxDays} ngày`}
               </span>
             </div>
           ))}
           {stepRows.length === 0 && <Empty />}
           {stepRows.length > 5 && (
-            <button type="button" onClick={onShowAll} className="self-start text-[11px] font-semibold text-[#2B4AA8] hover:underline">Xem tất cả</button>
+            <button type="button" onClick={onShowAll} className="self-start text-[11px] font-semibold text-brand-hover hover:underline">Xem tất cả</button>
           )}
         </Card>
       </div>

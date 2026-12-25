@@ -19,9 +19,9 @@ interface Props {
 }
 
 const BTN: { status: WdStepStatus; label: string; on: string }[] = [
-  { status: 'In-Progress', label: 'Đang làm', on: 'border-[#0284C7] bg-[#0284C7] text-white' },
+  { status: 'In-Progress', label: 'Đang làm', on: 'border-steel bg-steel text-white' },
   { status: 'Done', label: 'Xong', on: 'border-[#16A34A] bg-[#16A34A] text-white' },
-  { status: 'Cut-off', label: 'Cut-off', on: 'border-[#475569] bg-[#475569] text-white' },
+  { status: 'Cut-off', label: 'Cut-off', on: 'border-ink-soft bg-ink-soft text-white' },
 ];
 const s = (v: unknown) => String(v ?? '').trim();
 const dm = (iso: string) => (iso.length >= 10 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
@@ -125,11 +125,11 @@ export const MobileWdChecklist: React.FC<Props> = ({ id, user, onBack, onChanged
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex items-center gap-1 bg-[#10205E] pb-3 pl-1.5 pr-[18px] text-white" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
+      <header className="sticky top-0 z-20 flex items-center gap-1 bg-brand pb-3 pl-1.5 pr-[18px] text-white" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
         <button type="button" onClick={onBack} aria-label="Quay lại" className="flex h-11 w-11 shrink-0 items-center justify-center"><ArrowLeft className="h-[22px] w-[22px]" /></button>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-bold leading-tight">Checklist WD</h1>
-          {sub && <p className="mt-0.5 truncate text-xs text-[#CBD5E1]" data-no-i18n>{sub}</p>}
+          {sub && <p className="mt-0.5 truncate text-xs text-line-strong" data-no-i18n>{sub}</p>}
         </div>
       </header>
 
@@ -144,7 +144,7 @@ export const MobileWdChecklist: React.FC<Props> = ({ id, user, onBack, onChanged
         <div className="flex flex-col gap-3 p-4" aria-hidden="true">{[0, 1, 2, 3].map((i) => <div key={i} className="h-[64px] animate-pulse rounded-[14px] bg-white" />)}</div>
       ) : (
         <div className="flex flex-col gap-2.5 p-4">
-          <section className="rounded-[14px] border border-[#E2E8F0] bg-white px-3.5 py-3">
+          <section className="rounded-[14px] border border-line bg-white px-3.5 py-3">
             <div className="flex items-baseline justify-between">
               <h2 className="text-[13px] font-bold">Tiến độ</h2>
               <span className="text-[13px] font-bold">{`${finished}/${sum.total} bước`}</span>
@@ -167,9 +167,9 @@ export const MobileWdChecklist: React.FC<Props> = ({ id, user, onBack, onChanged
           {views.map((v) => {
             const expanded = open === v.id;
             return (
-              <section key={v.id} className="overflow-hidden rounded-[14px] border border-[#E2E8F0] bg-white">
-                <button type="button" onClick={() => setOpen(expanded ? null : v.id)} aria-expanded={expanded} className={`flex min-h-[52px] w-full items-center gap-2.5 px-3.5 text-left ${expanded ? 'border-b border-[#E2E8F0]' : ''}`}>
-                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${v.complete ? 'bg-[#DCFCE7] text-[#15803D]' : v.inProgress ? 'bg-[#E0F2FE] text-[#0369A1]' : 'bg-slate-100 text-slate-600'}`}>
+              <section key={v.id} className="overflow-hidden rounded-[14px] border border-line bg-white">
+                <button type="button" onClick={() => setOpen(expanded ? null : v.id)} aria-expanded={expanded} className={`flex min-h-[52px] w-full items-center gap-2.5 px-3.5 text-left ${expanded ? 'border-b border-line' : ''}`}>
+                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${v.complete ? 'bg-[#DCFCE7] text-[#15803D]' : v.inProgress ? 'bg-tint text-brand' : 'bg-slate-100 text-slate-600'}`}>
                     {v.complete ? <Check className="h-4 w-4" /> : v.id}
                   </span>
                   <span className="min-w-0 flex-1 text-[14px] font-bold">{v.name}</span>
@@ -182,7 +182,7 @@ export const MobileWdChecklist: React.FC<Props> = ({ id, user, onBack, onChanged
                       {WD_STEPS.filter((d) => d.stage === v.id).map((d, i) => {
                         const row = rows[d.key];
                         return (
-                          <li key={d.key} className={`px-3.5 pb-3 pt-2.5 ${i ? 'border-t border-slate-100' : ''} ${row?.status === 'In-Progress' ? 'bg-[#F0F9FF]' : ''}`}>
+                          <li key={d.key} className={`px-3.5 pb-3 pt-2.5 ${i ? 'border-t border-slate-100' : ''} ${row?.status === 'In-Progress' ? 'bg-ice' : ''}`}>
                             <div className="text-[13.5px] font-semibold">{d.step}</div>
                             <div className="text-xs text-slate-600">{t('Bên xử lý')}: <span data-no-i18n>{d.owner}</span></div>
                             <div className="mt-2 flex gap-1.5">
@@ -195,7 +195,7 @@ export const MobileWdChecklist: React.FC<Props> = ({ id, user, onBack, onChanged
                                     disabled={!canEdit || Boolean(busy)}
                                     aria-pressed={on}
                                     onClick={() => setStatus(d.key, b.status)}
-                                    className={`flex h-11 flex-1 items-center justify-center gap-1 rounded-[10px] border text-[13px] font-semibold ${on ? b.on : 'border-[#E2E8F0] bg-white text-slate-700'} ${canEdit ? 'disabled:opacity-60' : 'cursor-default'}`}
+                                    className={`flex h-11 flex-1 items-center justify-center gap-1 rounded-[10px] border text-[13px] font-semibold ${on ? b.on : 'border-line bg-white text-slate-700'} ${canEdit ? 'disabled:opacity-60' : 'cursor-default'}`}
                                   >
                                     {on && b.status === 'Done' && <Check className="h-4 w-4" />}
                                     {b.label}
@@ -204,7 +204,7 @@ export const MobileWdChecklist: React.FC<Props> = ({ id, user, onBack, onChanged
                               })}
                             </div>
                             {row?.status === 'In-Progress' && (
-                              <label className="mt-2 flex h-11 items-center gap-1.5 rounded-[10px] border border-[#E2E8F0] bg-white px-2.5 text-[13.5px]">
+                              <label className="mt-2 flex h-11 items-center gap-1.5 rounded-[10px] border border-line bg-white px-2.5 text-[13.5px]">
                                 <span className="shrink-0 text-slate-600">Chờ ai:</span>
                                 <input
                                   key={row.pending_at}

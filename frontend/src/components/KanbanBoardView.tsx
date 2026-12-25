@@ -343,7 +343,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
   return (
     <div className="space-y-3">
       {/* Filters */}
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap gap-2.5 items-end">
+      <div className="bg-white border border-line rounded-xl shadow-sm p-3 flex flex-wrap gap-2.5 items-end">
         {isAdmin && (
           <div className="flex-1 min-w-[160px]">
             <label className="block text-xs font-semibold text-slate-600 mb-1">PIC phụ trách</label>
@@ -679,7 +679,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                 autoFocus
                 disabled={moving}
                 onClick={confirmMove}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover disabled:opacity-60"
               >
                 {moving && <LoaderCircle className="w-3.5 h-3.5 animate-spin" />}
                 {moving ? 'Đang lưu...' : 'Xác nhận chuyển'}

@@ -117,7 +117,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             : error
             ? 'border-red-500 focus:ring-2 focus:ring-red-200 cursor-pointer'
             : open
-            ? 'border-[#10205E] ring-2 ring-blue-100 cursor-pointer'
+            ? 'border-brand ring-2 ring-blue-100 cursor-pointer'
             : 'border-slate-300 hover:border-slate-400 cursor-pointer'
         }`}
       >

@@ -23,7 +23,7 @@ export const HrFormConfigCard: React.FC = () => {
   };
   if (!hrCfg) return null;
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 mt-4">
+    <div className="bg-white border border-line rounded-xl shadow-sm p-4 mt-4">
       <h3 className="text-sm font-bold text-slate-900">Form thông tin nhân viên (Google Form của công ty)</h3>
       <p className="text-xs text-slate-600 mt-1">
         Nút “Link form” trong hồ sơ nay tạo link riêng trên web cho từng ứng viên, không dùng Google Form. Phần dưới chỉ còn để đọc câu trả lời của người đã nhận link Google Form cũ (tìm theo SĐT, rồi CCCD). Sheet phải được chia sẻ (quyền xem) cho tài khoản Google chạy hệ thống.
@@ -42,7 +42,7 @@ export const HrFormConfigCard: React.FC = () => {
                 return 'Đã lưu cấu hình form thông tin nhân viên.';
               })
             }
-            className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50"
+            className="px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded hover:bg-brand-hover disabled:opacity-50"
           >
             Lưu
           </button>

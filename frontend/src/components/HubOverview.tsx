@@ -9,7 +9,7 @@ import { Boxes, card, num, Table, td, todayVn, viDate } from './HubTable.tsx';
 const pct = (v: unknown) => (typeof v === 'number' ? `${Math.round(v * 1000) / 10}%` : '—');
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <section className="space-y-2 min-w-0">
-    <h2 className="text-sm font-bold text-[#10205E]">{title}</h2>
+    <h2 className="text-sm font-bold text-brand">{title}</h2>
     {children}
   </section>
 );

@@ -72,7 +72,7 @@ export const ImportBatchesPanel: React.FC<{ refreshKey?: number; onChanged?: () 
   };
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm">
+    <div className="bg-white border border-line rounded-xl shadow-sm">
       <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">

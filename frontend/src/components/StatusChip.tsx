@@ -3,7 +3,7 @@ import React from 'react';
 // Giao diện mới (PR3): trạng thái hiện bằng chấm màu + chữ cùng màu, không khung.
 const TONES = {
   ok: { dot: 'bg-emerald-500', text: 'text-emerald-700' },
-  joined: { dot: 'bg-[#10205E]', text: 'text-[#10205E]' },
+  joined: { dot: 'bg-brand', text: 'text-brand' },
   fail: { dot: 'bg-red-500', text: 'text-red-700' },
   left: { dot: 'bg-rose-400', text: 'text-rose-700' },
   wait: { dot: 'bg-amber-500', text: 'text-amber-700' },

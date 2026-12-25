@@ -61,7 +61,7 @@ export const CandidateTodoPanel: React.FC<{ onOpenCandidate: (id: number) => voi
     <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+          <span className="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center">
             <ClipboardList className="w-4 h-4" />
           </span>
           <div>
@@ -75,7 +75,7 @@ export const CandidateTodoPanel: React.FC<{ onOpenCandidate: (id: number) => voi
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Tìm mã hoặc tên ứng viên..."
-            className="w-64 pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-[#10205E]"
+            className="w-64 pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-brand"
           />
         </div>
       </div>

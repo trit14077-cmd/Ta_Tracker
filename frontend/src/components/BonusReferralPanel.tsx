@@ -35,14 +35,14 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 );
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-line rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 type EditState = Pick<ReferralSource, 'referrer_name' | 'referrer_emp_id' | 'referrer_rank' | 'referrer_dc' | 'referrer_status' | 'referrer_last_day'
   | 'disciplinary' | 'candidate_eligible' | 'referrer_eligible' | 'note'>;
 
 const th = 'px-3 py-2 font-medium whitespace-nowrap bg-slate-50 text-slate-600';
-const box = 'bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto';
+const box = 'bg-white border border-line rounded-xl shadow-sm overflow-auto';
 
 type PersonRow = { emp: string; name: string; dc: string; amount: number };
 const People: React.FC<{ title: string; head: string; nameHead: string; rows: PersonRow[]; total: number }> = ({ title, head, nameHead, rows, total }) => (
@@ -306,7 +306,7 @@ export const BonusReferralPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: 
 
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className="bg-white rounded-xl border border-line shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
         <label className="fl block min-w-[11rem]">
           <span>Kỳ lương</span>
           <select className="border border-slate-300 rounded px-2 py-1 text-xs" value={period} onChange={(e) => setPeriod(e.target.value)}>
@@ -344,14 +344,14 @@ export const BonusReferralPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: 
       </div>
 
       <div className="flex items-center gap-2">
-        <button className={`${btn} ${show === 'period' ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setShow('period')}>
+        <button className={`${btn} ${show === 'period' ? 'border-brand text-brand' : 'border-slate-300'}`} onClick={() => setShow('period')}>
           {`Vào kỳ (${result.rows.length})`}
         </button>
-        <button className={`${btn} ${show === 'calc' ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setShow('calc')}>
+        <button className={`${btn} ${show === 'calc' ? 'border-brand text-brand' : 'border-slate-300'}`} onClick={() => setShow('calc')}>
           Tính toán
         </button>
         {!locked && (
-          <button className={`${btn} ${show === 'pending' ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setShow('pending')}>
+          <button className={`${btn} ${show === 'pending' ? 'border-brand text-brand' : 'border-slate-300'}`} onClick={() => setShow('pending')}>
             {`Chờ xác nhận Eligible (${result.pending.length})`}
           </button>
         )}
@@ -359,7 +359,7 @@ export const BonusReferralPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: 
       </div>
 
       {show === 'calc' && <ReferralCalc lines={result.lines} period={period} periods={periods} allLines={lines} />}
-      <div className={`bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto ${show === 'calc' ? 'hidden' : ''}`}>
+      <div className={`bg-white border border-line rounded-xl shadow-sm overflow-auto ${show === 'calc' ? 'hidden' : ''}`}>
         <table className="min-w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr className="border-b border-slate-200">
@@ -389,7 +389,7 @@ export const BonusReferralPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: 
                   <td className="px-3 py-1.5 whitespace-nowrap">{r.region}</td>
                   <td className="px-3 py-1.5 whitespace-nowrap">{r.dc}</td>
                   <td className="px-3 py-1.5 whitespace-nowrap border-l border-slate-100">
-                    {onOpenCandidate ? <button className="text-[#10205E] hover:underline" title={r.candidate_code} onClick={() => onOpenCandidate(r.record_id)}>{r.full_name}</button> : r.full_name}
+                    {onOpenCandidate ? <button className="text-brand hover:underline" title={r.candidate_code} onClick={() => onOpenCandidate(r.record_id)}>{r.full_name}</button> : r.full_name}
                   </td>
                   <td className="px-3 py-1.5 font-mono">{r.emp_id || '—'}</td>
                   <td className="px-3 py-1.5 whitespace-nowrap">{r.rank}</td>
@@ -413,7 +413,7 @@ export const BonusReferralPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: 
                   <td className="px-3 py-1.5">{r.note}</td>
                   <td className="px-3 py-1.5 text-amber-700">{r.warnings.map((w) => REFERRAL_WARNING_LABELS[w]).join('; ')}</td>
                   <td className="px-3 py-1.5">
-                    {isAdmin && !locked && <button className="p-1 text-slate-500 hover:text-[#10205E]" title="Sửa" onClick={() => setEditing(r)}><Pencil className="w-3.5 h-3.5" /></button>}
+                    {isAdmin && !locked && <button className="p-1 text-slate-500 hover:text-brand" title="Sửa" onClick={() => setEditing(r)}><Pencil className="w-3.5 h-3.5" /></button>}
                   </td>
                 </tr>
               );

@@ -22,7 +22,7 @@ import {
 const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className="bg-white border border-line rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 function defaultCutoff(period: string, today: string): string {
@@ -147,7 +147,7 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
 
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className="bg-white rounded-xl border border-line shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
         <label className="fl block min-w-[11rem]">
           <span>Kỳ lương</span>
           <select className={input} value={period} onChange={(e) => changePeriod(e.target.value)}>
@@ -190,7 +190,7 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
         Tick ngày TA đi onsite trong tháng của kỳ lương rồi bấm Lưu. Cột = TA có hồ sơ bonus bật cờ Onsite (tab Cấu hình). Kỳ đã chốt thì không sửa được ngày.
       </div>
 
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto max-h-[70vh]">
+      <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto max-h-[70vh]">
         {loading && <div className="px-3 py-6 text-center text-xs text-slate-500">Đang tải…</div>}
         {!loading && !result.rows.length && (
           <div className="px-3 py-6 text-center text-xs text-slate-500">

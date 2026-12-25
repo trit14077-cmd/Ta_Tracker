@@ -18,11 +18,11 @@ export type SheetRow =
 
 const ROW = {
   data: 'bg-white text-black',
-  region: 'bg-[#CFE2F3] text-[#1C4587]',
-  dept: 'bg-[#073763] text-white',
+  region: 'bg-tint text-brand',
+  dept: 'bg-brand-dark text-white',
   grand: 'bg-black text-white',
 };
-const HEAD = 'bg-[#073763] text-white font-bold text-left whitespace-nowrap';
+const HEAD = 'bg-brand-dark text-white font-bold text-left whitespace-nowrap';
 // Sheet dùng Montserrat cỡ 10pt (≈13px); ô phần trăm ở dòng tổng cỡ 12pt (≈16px) đậm.
 const CELL = 'px-2 py-1 text-[13px] font-[Montserrat,sans-serif] whitespace-nowrap border-b border-r border-slate-200';
 
@@ -46,7 +46,7 @@ export function FfmSheetTable({ title, cols, periods, subCols, rows, tailHead }:
   };
 
   return (
-    <div ref={box} className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
+    <div ref={box} className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
       <table className="min-w-full border-separate border-spacing-0">
         <thead>
           <tr>
