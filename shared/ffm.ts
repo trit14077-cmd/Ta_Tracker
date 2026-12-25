@@ -242,7 +242,7 @@ export function weekDelta(cur: number | null, prev: number | null): number | nul
   return cur - prev;
 }
 
-/** Màu theo tỷ lệ FFM: dưới 80% đỏ, 80–95% vàng, từ 95% xanh; null thì trung tính. */
+/** Màu theo tỷ lệ FFM: dưới 90% đỏ, 90–95% vàng, từ 95% xanh; null thì trung tính. */
 export function ffmTone(v: number | null): 'bad' | 'warn' | 'good' | 'none' {
   if (v === null) return 'none';
   if (v < 0.9) return 'bad';

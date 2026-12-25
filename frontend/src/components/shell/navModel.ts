@@ -40,9 +40,9 @@ export function searchScreens(groups: NavGroup[], query: string): ScreenHit[] {
   return hits.sort((a, b) => a.rank - b.rank).map(({ rank: _rank, ...h }) => h);
 }
 
-/** '#/bonus/referral' → { tab: 'bonus', child: 'referral' }. Không đúng dạng (vd. token đăng nhập) thì null. */
+/** '#/bonus/referral?x=1' → { tab: 'bonus', child: 'referral' } (phần sau ? do màn hình tự đọc). Không đúng dạng (vd. token đăng nhập) thì null. */
 export function parseRoute(hash: string): { tab: string; child?: string } | null {
-  const m = /^#\/([a-z_]+)(?:\/([a-z_]+))?$/.exec(hash);
+  const m = /^#\/([a-z_]+)(?:\/([a-z_]+))?(?:\?.*)?$/.exec(hash);
   return m ? { tab: m[1], child: m[2] } : null;
 }
 export const routeOf = (tab: string, child?: string): string => `#/${tab}${child ? `/${child}` : ''}`;
