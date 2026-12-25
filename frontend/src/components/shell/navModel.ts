@@ -1,10 +1,11 @@
 // Cấu trúc menu và địa chỉ màn hình (#/candidates, #/bonus/referral). Logic thuần, không phụ thuộc React để test được.
-import type { ComponentType } from 'react';
 
 export interface NavEntry {
   id: string;
   label: string;
-  icon: ComponentType<{ className?: string }>;
+  /** Component icon. Không import kiểu của React: CI kiểm kiểu file này khi chưa cài thư viện frontend. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  icon: (props: { className?: string }) => any;
   /** Tên đầy đủ và từ khóa để tìm ở ô tìm nhanh. */
   keywords?: string;
   /** Số việc chờ, hiện cạnh tên mục. */
