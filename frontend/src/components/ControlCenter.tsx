@@ -1,7 +1,7 @@
 // Trung tâm điều hành: mở tab Tổng quan là thấy ngay đang chậm ở đâu và việc cần làm tiếp.
 // Một bộ lọc (kỳ, kho, phòng ban, TA) áp cho mọi khối và nằm trên địa chỉ. Công thức giữ nguyên của Báo cáo (RPC report_*),
 // tab FFM và target tuần; xem docs/CHI_SO_DASHBOARD.md. Phạm vi hồ sơ do RLS quyết theo quyền hiện có.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowRight, RefreshCw } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
 import type { DropdownDataResponse } from '../services/candidateService.ts';
@@ -26,7 +26,7 @@ import {
 } from '../../../shared/controlCenter.ts';
 import { ffmTone } from '../../../shared/ffm.ts';
 import { canSeeTab } from '../lib/navTabs.ts';
-import { lastQuery, queryOfHash, writeQuery } from '../lib/routeQuery.ts';
+import { useRouteState } from '../lib/useRouteState.ts';
 import { countDropdownPending, countSeatOpen, mondayOf } from './overviewCalc.ts';
 import { funnelOf, overviewKind } from './overviewRoles.ts';
 import { DateRangeField } from './DateRangeField.tsx';
@@ -62,19 +62,7 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
   /* ---------- bộ lọc trên địa chỉ ---------- */
   // TA dán địa chỉ của người khác: bỏ mã TA ngoài phạm vi của mình.
   const read = (query: string) => { const got = parseCenterQuery(query); return isAdmin || !got.pic || members.includes(got.pic) ? got : { ...got, pic: '' }; };
-  const [f, setF] = useState<CenterFilters>(() => read(queryOfHash(window.location.hash) || lastQuery()));
-  useEffect(() => { writeQuery(centerQuery(f)); }, [f]);
-  // Dán địa chỉ khác hoặc bấm Back khi đang ở màn này. Đang mở ngăn kéo thì Back chỉ đóng ngăn kéo (App.tsx lo).
-  const readRef = useRef(read);
-  readRef.current = read;
-  useEffect(() => {
-    const onRoute = () => {
-      if (/^#\/overview(\?|$)/.test(window.location.hash) && !document.querySelector('[role="dialog"][aria-modal="true"]')) setF(readRef.current(queryOfHash(window.location.hash)));
-    };
-    window.addEventListener('popstate', onRoute);
-    return () => window.removeEventListener('popstate', onRoute);
-  }, []);
-  const put = (p: Partial<CenterFilters>) => setF((o) => ({ ...o, ...p }));
+  const [f, put] = useRouteState<CenterFilters>('#/overview', read, centerQuery);
   const [customOpen, setCustomOpen] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [open, setOpen] = useState<Open | null>(null);
@@ -230,7 +218,7 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
         {picks.length > 1 && <FilterField label="TA" className="w-48"><SearchableSelect value={f.pic} options={picks} placeholder="Tất cả TA" onChange={(v) => put({ pic: v })} /></FilterField>}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted tabular-nums" data-no-i18n>{from && `${dmy(from)} – ${dmy(to)}`}</span>
-          {dirty && <button type="button" className={BTN.outline} onClick={() => { setCustomOpen(false); setF(parseCenterQuery('')); }}>Xóa lọc</button>}
+          {dirty && <button type="button" className={BTN.outline} onClick={() => { setCustomOpen(false); put(parseCenterQuery('')); }}>Xóa lọc</button>}
           <button type="button" className={BTN.outline} onClick={() => setRefresh((n) => n + 1)}><RefreshCw className="h-4 w-4" aria-hidden /><span>Tải lại</span></button>
         </div>
       </div>
@@ -329,7 +317,7 @@ const Watch: React.FC<{ title: string; n: number; block: Block<unknown>; empty: 
     </div>
   );
 };
-const DOT = { bad: 'bg-red-600', warn: 'bg-amber-500', none: 'bg-steel' } as const;
+const DOT = { bad: 'bg-bad-fill', warn: 'bg-warn-fill', none: 'bg-steel' } as const;
 const WatchRow: React.FC<{ label: string; sub?: string; raw?: boolean; tone: keyof typeof DOT; n: number; unit: string; onClick: () => void }> = ({ label, sub, raw, tone, n, unit, onClick }) => (
   <li>
     <button type="button" onClick={onClick} className="flex w-full items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left text-sm hover:bg-ice">
@@ -376,7 +364,7 @@ const PerfPanel: React.FC<{
   const maxOb = Math.max(1, ...rows.map((r) => r.t?.ob ?? 0)), maxLeads = Math.max(1, ...rows.map((r) => r.t?.leads ?? 0));
   const th = (k: PerfKey, label: string, right = true) => <SortTh key={k} k={k} sort={sort} toggle={toggle} right={right} className="px-3 py-2 text-xs">{label}</SortTh>;
   const td = 'px-3 py-2 text-right tabular-nums';
-  const low = (v: number | string | null, tg: number) => (typeof v === 'number' && v < tg ? 'text-red-700 font-semibold' : '');
+  const low = (v: number | string | null, tg: number) => (typeof v === 'number' && v < tg ? 'text-bad font-semibold' : '');
   return (
     <Panel title={title} hint={<><span>Bấm tiêu đề cột để sắp xếp, bấm số để xem hồ sơ. Tỷ lệ tính trên dưới 10 người không tô màu.</span></>}>
       <BlockBody block={block} empty={rows.length === 0} emptyText="Chưa có hồ sơ nào trong kỳ này.">
@@ -404,7 +392,7 @@ const PerfPanel: React.FC<{
                       </>
                     )}
                     <td className={td}><span className="ml-auto flex w-28 items-center gap-2"><Bar part={(r.t?.ob ?? 0) / maxOb} /><span className="w-10 shrink-0 font-bold">{num('ob', 'Nhận việc')}</span></span></td>
-                    {mode === 'pic' && <td className={td} data-no-i18n>{r.target ? <><b className={typeof done === 'number' && done < 1 ? 'text-red-700' : 'text-emerald-700'}>{Math.round(Number(done) * 100)}%</b> <span className="text-xs text-muted">/ {fmt(r.target)}</span></> : '–'}</td>}
+                    {mode === 'pic' && <td className={td} data-no-i18n>{r.target ? <><b className={typeof done === 'number' && done < 1 ? 'text-bad' : 'text-good'}>{Math.round(Number(done) * 100)}%</b> <span className="text-xs text-muted">/ {fmt(r.target)}</span></> : '–'}</td>}
                     <td className={td}><span className="ml-auto flex w-28 items-center gap-2"><Bar part={(r.t?.leads ?? 0) / maxLeads} /><span className="w-12 shrink-0">{num('leads', 'Leads')}</span></span></td>
                     <td className={td}>{num('r1', 'R1 đạt')}</td><td className={td}>{num('r2', 'R2 đạt')}</td>
                     <td className={`${td} ${(r.t?.leads ?? 0) >= MIN_SAMPLE ? low(v('cr'), THRESH.cr) : ''}`} data-no-i18n>{pct1(v('cr') as number | null)}</td>

@@ -6,7 +6,7 @@ import { monthLabel, type TrendPoint } from '../../../shared/dashboardCalc.ts';
 import type { DrillRow, FfmLine, FunnelStep, StageKey } from '../../../shared/controlCenter.ts';
 import type { TeamTask } from '../services/overviewService.ts';
 import { Drawer } from './overlay.tsx';
-import { BTN, Banner, CARD, H, LINK_BTN, Loading, rowAction } from './ui.tsx';
+import { BTN, Banner, CARD, H, LINK_BTN, Loading, rowAction, TONE_FILL, TONE_TEXT } from './ui.tsx';
 import { ddmm } from './overviewCalc.ts';
 
 /* ---------- tải số theo khối ---------- */
@@ -56,8 +56,8 @@ export const Panel: React.FC<{ title: string; hint?: React.ReactNode; actions?: 
 const nf = new Intl.NumberFormat('vi-VN');
 export const fmt = (v: number | null | undefined) => (v === null || v === undefined || Number.isNaN(v) ? '–' : nf.format(v));
 export const pct1 = (v: number | null | undefined) => (v === null || v === undefined || Number.isNaN(v) ? '–' : `${(v * 100).toFixed(1).replace('.', ',')}%`);
-const TEXT = { bad: 'text-red-700', warn: 'text-amber-700', good: 'text-emerald-700', none: 'text-muted' } as const;
-const FILL = { bad: 'bg-red-600', warn: 'bg-amber-500', good: 'bg-emerald-600', none: 'bg-slate-300' } as const;
+const TEXT = TONE_TEXT;
+const FILL = TONE_FILL;
 export const ffmText = (v: number | null) => TEXT[ffmTone(v)];
 
 /** Con số bấm được: mở hồ sơ đằng sau. Số 0 hoặc chưa có thì không có gì để mở. */
@@ -86,7 +86,7 @@ const Delta: React.FC<{ d: KpiCell['delta'] }> = ({ d }) => {
   const flat = Math.abs(d.v) < 0.05;
   const good = d.v > 0 === d.goodUp;
   return (
-    <span><b className={`tabular-nums ${flat ? 'text-ink-soft' : good ? 'text-emerald-700' : 'text-red-700'}`} data-no-i18n>{flat ? '=' : d.v > 0 ? '▲' : '▼'} {Math.abs(d.v).toFixed(1).replace('.', ',')}{d.unit === '%' ? '%' : ''}</b>{d.unit === 'điểm' && <span> điểm %</span>} <span>so kỳ trước</span></span>
+    <span><b className={`tabular-nums ${flat ? 'text-ink-soft' : good ? 'text-good' : 'text-bad'}`} data-no-i18n>{flat ? '=' : d.v > 0 ? '▲' : '▼'} {Math.abs(d.v).toFixed(1).replace('.', ',')}{d.unit === '%' ? '%' : ''}</b>{d.unit === 'điểm' && <span> điểm %</span>} <span>so kỳ trước</span></span>
   );
 };
 export const KpiStrip: React.FC<{ cells: KpiCell[] }> = ({ cells }) => (
@@ -95,7 +95,7 @@ export const KpiStrip: React.FC<{ cells: KpiCell[] }> = ({ cells }) => (
       <div key={c.key} className="-ml-px -mt-px min-w-0 border-l border-t border-line px-4 py-3">
         <div className="text-xs font-semibold text-ink-soft">{c.label}</div>
         {c.block.error ? (
-          <div className="mt-1 text-xs text-red-700"><span>{c.block.error}</span> <button type="button" className={LINK_BTN} onClick={c.block.reload}>Thử lại</button></div>
+          <div className="mt-1 text-xs text-bad"><span>{c.block.error}</span> <button type="button" className={LINK_BTN} onClick={c.block.reload}>Thử lại</button></div>
         ) : c.block.loading && !c.block.data ? (
           <div className="mt-2 h-12 animate-pulse rounded-sm bg-slate-100" role="status" aria-label="Đang tải..." />
         ) : (
@@ -103,7 +103,7 @@ export const KpiStrip: React.FC<{ cells: KpiCell[] }> = ({ cells }) => (
             <Num v={c.onOpen ? 1 : 0} text={c.value} label={c.label} onOpen={c.onOpen} className="mt-0.5 block text-2xl font-extrabold leading-tight text-ink" />
             <div className="mt-1 text-xs text-ink-soft">
               {c.target ? (
-                <><span>Target</span> <b className="tabular-nums" data-no-i18n>{c.target.text}</b>{c.target.ok !== null && <> · <b className={c.target.ok ? 'text-emerald-700' : 'text-red-700'}>{c.target.ok ? 'Đạt' : 'Chưa đạt'}</b></>}{c.target.gap && <span data-no-i18n> ({c.target.gap})</span>}</>
+                <><span>Target</span> <b className="tabular-nums" data-no-i18n>{c.target.text}</b>{c.target.ok !== null && <> · <b className={c.target.ok ? 'text-good' : 'text-bad'}>{c.target.ok ? 'Đạt' : 'Chưa đạt'}</b></>}{c.target.gap && <span data-no-i18n> ({c.target.gap})</span>}</>
               ) : <span>Chưa đặt target</span>}
             </div>
             <div className="mt-0.5 text-xs text-muted"><Delta d={c.delta} /></div>
@@ -151,7 +151,7 @@ export const FunnelSteps: React.FC<{ steps: FunnelStep[]; onOpen: (k: StageKey, 
           <Num v={s.n} label={s.label} onOpen={() => onOpen(s.key, s.label)} className="text-right font-bold" />
           <span className="text-right text-xs text-ink-soft">
             {i === 0 ? <span>Từ bước trước</span> : (
-              <><b className={`tabular-nums ${s.low ? 'text-red-700' : 'text-ink'}`} data-no-i18n>{pct1(s.rate)}</b> <span className="text-muted" data-no-i18n>/ {s.threshold === null ? '–' : `${Math.round(s.threshold * 100)}%`}</span></>
+              <><b className={`tabular-nums ${s.low ? 'text-bad' : 'text-ink'}`} data-no-i18n>{pct1(s.rate)}</b> <span className="text-muted" data-no-i18n>/ {s.threshold === null ? '–' : `${Math.round(s.threshold * 100)}%`}</span></>
             )}
           </span>
         </li>
@@ -197,7 +197,7 @@ export const ChurnLine: React.FC<{ points: TrendPoint[]; onOpen: (p: TrendPoint)
 /* ---------- ngăn kéo: hồ sơ / vị trí / việc đằng sau một con số ---------- */
 const DATE_OF: Record<string, [keyof DrillRow, string]> = {
   leads: ['created_at', 'Ngày lead'], r1: ['r1_date', 'Ngày R1'], lu: ['r2_date', 'Ngày R2'], su: ['r2_date', 'Ngày R2'], r2: ['r2_date', 'Ngày R2'],
-  ob: ['ob_date', 'Ngày OB'], er: ['ob_date', 'Ngày OB'], er30: ['ob_date', 'Ngày OB'], left: ['attrition_date', 'Ngày nghỉ'],
+  ob: ['ob_date', 'Ngày OB'], er: ['ob_date', 'Ngày OB'], er30: ['ob_date', 'Ngày OB'], att: ['ob_date', 'Ngày OB'], left: ['attrition_date', 'Ngày nghỉ'],
 };
 const vnDay = (r: DrillRow, metric: string) => {
   const raw = metric === 'leads' ? r.r1_date || new Date(Date.parse(r.created_at) + 7 * 3600000).toISOString() : String(r[DATE_OF[metric][0]] ?? '');
@@ -264,7 +264,7 @@ export const TasksDrawer: React.FC<{ title: string; tasks: TeamTask[]; onOpen: (
           <li key={k.id}>
             <button type="button" disabled={!k.candidate_id} onClick={() => onOpen(k.candidate_id)} className="flex w-full items-start justify-between gap-3 rounded-md px-1 py-2.5 text-left text-sm enabled:hover:bg-ice">
               <span className="min-w-0" data-no-i18n><b className="block font-semibold">{k.title}</b><span className="text-xs text-muted">{[k.full_name, k.candidate_code, k.owner_pic].filter(Boolean).join(' · ')}</span></span>
-              <b className="shrink-0 tabular-nums text-red-700" data-no-i18n>{ddmm(k.due)}</b>
+              <b className="shrink-0 tabular-nums text-bad" data-no-i18n>{ddmm(k.due)}</b>
             </button>
           </li>
         ))}

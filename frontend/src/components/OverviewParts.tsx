@@ -11,7 +11,7 @@ import { shortPic, statusOf, weakest, type Funnel, type PersonRow, type RegionCa
 import { BTN, LINK_BTN, H } from './ui.tsx';
 
 const TONE: Record<Tone, string> = {
-  good: 'bg-emerald-50 text-emerald-800', warn: 'bg-orange-50 text-orange-800', bad: 'bg-red-50 text-red-800', none: 'bg-slate-100 text-slate-600',
+  good: 'bg-good-soft text-good', warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad', none: 'bg-slate-100 text-slate-600',
 };
 export const Tag: React.FC<{ tone: Tone; children: React.ReactNode; raw?: boolean }> = ({ tone, children, raw }) => (
   <span className={`inline-block shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${TONE[tone]}`} {...(raw ? { 'data-no-i18n': true } : {})}>{children}</span>
@@ -68,7 +68,7 @@ export const FunnelBars: React.FC<{ f: Funnel; loading: boolean }> = ({ f, loadi
             <React.Fragment key={s}>
               <span className="leading-tight"><b data-no-i18n>{s}</b><span className="block text-xs text-ink-soft">{STAGE_HINT[i]}</span></span>
               <span className="h-5 overflow-hidden rounded-sm bg-ice">
-                <span className={`block h-full rounded-sm ${pct >= 80 ? 'bg-brand' : 'bg-[#E0752D]'}`} style={{ width: `${Math.min(100, pct)}%` }} />
+                <span className={`block h-full rounded-sm ${pct >= 80 ? 'bg-brand' : 'bg-chart-orange'}`} style={{ width: `${Math.min(100, pct)}%` }} />
               </span>
               <span className="text-right tabular-nums" data-no-i18n>{f.actual[i]} / {plan}</span>
               <span className="w-11 text-right font-semibold tabular-nums" data-no-i18n>{pct}%</span>
@@ -77,7 +77,7 @@ export const FunnelBars: React.FC<{ f: Funnel; loading: boolean }> = ({ f, loadi
         })}
       </div>
       {w && (
-        <p className="mt-3 rounded-lg bg-orange-50 px-3 py-2 text-sm text-orange-900">
+        <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
           <span>Yếu nhất ở bước</span> <b data-no-i18n>{w.stage}</b><span>, còn thiếu</span> <b data-no-i18n>{w.missing}</b> <span>để đúng kế hoạch tuần.</span>
         </p>
       )}
@@ -132,8 +132,8 @@ export const PeopleTable: React.FC<PeopleProps> = ({ people, total, extra, showR
                   <td className={`${NUM} font-bold`} data-no-i18n>{p.target}</td>
                   {p.actual.map((n, i) => <td key={STAGES[i]} className={NUM} data-no-i18n>{n}</td>)}
                   <td className={NUM} data-no-i18n>{e.interviews}</td>
-                  <td className={`${NUM} ${e.overdue ? 'font-bold text-red-700' : ''}`} data-no-i18n>{e.overdue}</td>
-                  <td className={`${NUM} ${e.stuck ? 'font-bold text-red-700' : ''}`} data-no-i18n>{e.stuck}</td>
+                  <td className={`${NUM} ${e.overdue ? 'font-bold text-bad' : ''}`} data-no-i18n>{e.overdue}</td>
+                  <td className={`${NUM} ${e.stuck ? 'font-bold text-bad' : ''}`} data-no-i18n>{e.stuck}</td>
                   <td className="px-2 py-1.5">{state(p)}</td>
                   {nudge && (
                     <td className="px-2 py-1.5 text-right">
@@ -247,7 +247,7 @@ export const SitesTable: React.FC<{ sites: SiteRow[]; owners: Map<string, string
                 <td className="px-2 py-1.5 font-semibold" data-no-i18n>{s.site}</td>
                 <td className={NUM} data-no-i18n>{s.request}</td>
                 <td className={NUM} data-no-i18n>{s.actual}</td>
-                <td className={`${NUM} ${s.gap > 0 ? 'font-bold text-red-700' : ''}`} data-no-i18n>{s.gap > 0 ? `-${s.gap}` : s.gap === 0 ? 0 : `+${-s.gap}`}</td>
+                <td className={`${NUM} ${s.gap > 0 ? 'font-bold text-bad' : ''}`} data-no-i18n>{s.gap > 0 ? `-${s.gap}` : s.gap === 0 ? 0 : `+${-s.gap}`}</td>
                 <td className={NUM}><Tag raw tone={ffmTone(s.ffmRq ?? 0)}>{Math.round((s.ffmRq ?? 0) * 100)}%</Tag></td>
                 <td className="px-2 py-1.5" data-no-i18n>{(owners.get(s.site) ?? []).map(shortPic).join(', ') || '–'}</td>
               </tr>
@@ -326,7 +326,7 @@ export const ObRows: React.FC<ListProps & { events: CalendarEvent[]; missing: Ma
         <span className="w-11 shrink-0 text-sm font-bold tabular-nums" data-no-i18n>{ddmm(e.date)}</span>
         <div className="min-w-0 flex-1">
           <button type="button" onClick={() => onOpen(e.candidate_id)} className="block max-w-full truncate text-left text-sm font-semibold hover:text-brand hover:underline" data-no-i18n>{nameOf(e)}</button>
-          <div className="text-xs text-ink-soft"><Who show={who} pic={e.pic} />{m ? <span className="text-orange-800">{m}</span> : <span data-no-i18n>{e.candidate_code}</span>}</div>
+          <div className="text-xs text-ink-soft"><Who show={who} pic={e.pic} />{m ? <span className="text-warn">{m}</span> : <span data-no-i18n>{e.candidate_code}</span>}</div>
         </div>
         {m && <Tag tone="warn">Thiếu hồ sơ</Tag>}
       </li>
@@ -348,7 +348,7 @@ export const MissingRows: React.FC<ListProps & { items: MissingItem[] }> = ({ it
 ));
 
 /* ---------- lịch 2 tuần ---------- */
-const CHART = { r1: '#95B9D8', r2: '#00447C', ob: '#1FA463' };
+const CHART = { r1: 'var(--color-polo)', r2: 'var(--color-brand)', ob: 'var(--color-good-fill)' };
 export const TwoWeeks: React.FC<{ bars: DayBar[]; max: number; today: string }> = ({ bars, max, today }) => (
   <>
     <div className="grid h-32 grid-cols-10 items-end gap-1.5" data-no-i18n>

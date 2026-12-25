@@ -2509,6 +2509,18 @@ export const NEW_EN: Record<string, string> = {
   'Bạn chỉ nhắc được người trong nhóm của mình.': 'You can only remind people in your team.',
   'Người này chưa có tài khoản đang hoạt động nên không nhận được nhắc việc.': 'This person has no active account, so they cannot receive reminders.',
   'Không cập nhật được nhắc việc.': 'Could not update the reminder.',
+  'Thử chọn ngày khác hoặc "Cả tuần".': 'Try another day or the whole week.',
+  'Bấm "Dán từ Sheets" để nạp số.': 'Use "Paste from Sheets" to load the numbers.',
+  'Bấm % FFM/RQ của một DC để xem các vị trí bên trong.': 'Click a DC\'s FFM/RQ % to see its positions.',
+  'Hẹn R2 (LU)': 'R2 scheduled (LU)',
+  'Có đến R2 (SU)': 'Showed up for R2 (SU)',
+  'Nhận việc, còn đang làm (ER)': 'Onboarded, still working (ER)',
+  'Nhận việc trong kỳ, đã nghỉ (ATT)': 'Onboarded in the period, since left (ATT)',
+  'Có mục chưa tải được, danh sách này có thể thiếu.': 'Some items could not load, so this list may be incomplete.',
+  'Không tải được tiến độ từng bước. Các số theo bước và giai đoạn đang thiếu.': 'Could not load step progress. The step and stage numbers are missing.',
+  'Không tải được số FFM.': 'Could not load the FFM numbers.',
+  'người': 'people',
+  'hoàn tất': 'completed',
 };
 
 // Danh từ trong các câu ghép "Không tải được …" / "Không tìm thấy … hoặc …" / "… chưa có trong hệ thống mới"

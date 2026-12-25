@@ -11,7 +11,7 @@ import { staffKind } from '../lib/navTabs.ts';
 import { downloadXlsx } from '../services/xlsxDownload.ts';
 import { CalendarSiteReport } from './CalendarSiteReport.tsx';
 
-import { BTN, SEG, segBtn, ICON_BTN_DANGER, LINK_BTN, ICON_BTN, CARD, H } from './ui.tsx';
+import { BTN, SEG, segBtn, ICON_BTN_DANGER, LINK_BTN, ICON_BTN, CARD, H, Banner } from './ui.tsx';
 import { confirmDialog } from './overlay.tsx';
 type Mode = 'month' | 'week' | 'day' | 'agenda' | 'report';
 type Kind = CalendarEvent['kind'];
@@ -319,7 +319,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
         </div>
       </div>
 
-      {error && <p className="text-xs text-red-700">{error}</p>}
+      {error && <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={() => void load()}>Thử lại</button>}>{error}</Banner>}
 
       {mode === 'report' && (
         <CalendarSiteReport events={events} site={site} from={from} to={to} span={reportSpan} onSpan={setReportSpan} loading={loading} failed={!!error} />
