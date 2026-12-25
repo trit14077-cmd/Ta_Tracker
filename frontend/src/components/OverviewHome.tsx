@@ -61,10 +61,12 @@ interface Data {
   ddPending: number;
   rehirePending: number;
   dcPending: number;
+  /** Nguồn nào tải lỗi (kèm thông báo): chỉ các khối dùng nguồn đó báo lỗi, không hiện số 0 giả. */
+  down: Partial<Record<'team' | 'cal' | 'split' | 'pending', string>>;
 }
 
-const WARN = '#FFB27A';
-const PENDING_ACCENT = '#95B9D8';
+const WARN = 'var(--color-hero-warn)';
+const PENDING_ACCENT = 'var(--color-polo)';
 const settled = <T,>(r: PromiseSettledResult<T>, fallback: T): T => (r.status === 'fulfilled' ? r.value : fallback);
 const HEAD_BTN = (on: boolean) => `h-9 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition ${on ? 'bg-white text-brand' : 'text-white hover:bg-white/15'}`;
 
@@ -78,7 +80,6 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [data, setData] = useState<Data | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [busyTask, setBusyTask] = useState<number | null>(null);
   const [busyNudge, setBusyNudge] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -110,8 +111,10 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
         if (last) { const f = await ffmService.load(last); positions = applyTransfers(f.positions, f.transfers); }
       } catch { /* không có số FFM thì khối kho hiện trống */ }
     }
-    const failed = [team, cal, split].find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined;
-    setError(failed ? (failed.reason instanceof Error ? failed.reason.message : 'Không tải được dữ liệu tổng quan.') : '');
+    const why = (...list: PromiseSettledResult<unknown>[]) => {
+      const bad = list.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      return bad ? (bad.reason instanceof Error ? bad.reason.message : 'Không tải được dữ liệu tổng quan.') : undefined;
+    };
     setData({
       today, week, team: settled(team, null), events: settled(cal, { events: [], truncated: false }).events, alerts: settled(alerts, null), split: sp, positions,
       stuckSummary: settled(stuck, null),
@@ -120,6 +123,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       ddPending: countDropdownPending(settled(dd, [])),
       rehirePending: settled(rehire, null)?.pending ?? 0,
       dcPending: (settled(dc, null)?.requests ?? []).filter((r) => r.status === 'pending').length,
+      down: { team: why(team), cal: why(cal), split: why(split), pending: why(alerts, seats, wd, stuck, dd, rehire, dc) },
     });
     setReloadKey((k) => k + 1);
     setLoading(false);
@@ -246,7 +250,13 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
     stuck: { key: 'stuck', label: 'Hồ sơ kẹt', value: n(v?.stuckTotal), sub: 'Chờ quá số ngày quy định', warn: (v?.stuckTotal ?? 0) > 0, to: 'ov-stuck' },
     soon: { key: 'soon', label: 'Sắp nhận việc (7 ngày)', value: n(v?.obSoon.length), sub: 'Còn thiếu hồ sơ', subN: v ? v.obSoon.filter((e) => docsOf.has(e.candidate_id)).length : '–', to: 'ov-ob' },
   };
-  const kpis = (isAdmin ? ['ffm', 'ob', 'pv', 'late', 'stuck', 'soon'] : kind === 'manager' ? ['ob', 'late', 'stuck', 'pv', 'soon', 'ffm'] : ['pv', 'late', 'ob', 'leads', 'stuck', 'soon']).map((k) => K[k]);
+  const down = data?.down ?? {};
+  const KPI_SOURCE: Record<string, keyof typeof down> = { ffm: 'split', ob: 'split', leads: 'split', pv: 'cal', soon: 'cal', late: 'team', stuck: 'team' };
+  const kpis = (isAdmin ? ['ffm', 'ob', 'pv', 'late', 'stuck', 'soon'] : kind === 'manager' ? ['ob', 'late', 'stuck', 'pv', 'soon', 'ffm'] : ['pv', 'late', 'ob', 'leads', 'stuck', 'soon']).map((k) => (down[KPI_SOURCE[k]] ? { ...K[k], value: '–', subN: '–', warn: false } : K[k]));
+  /** Khối có nguồn tải lỗi: báo lỗi tại chỗ kèm nút Thử lại. */
+  const guard = (source: keyof typeof down, node: React.ReactNode) => (down[source]
+    ? <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={() => void load()} disabled={loading}>Thử lại</button>}>{down[source]}</Banner>
+    : node);
 
   const cycle = currentCycleKey();
   const lockIn = daysToLock(cycle);
@@ -266,8 +276,8 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
           ))}
         </div>
       )}>
-      <TaskRows {...list} tasks={v ? filterTasks(v, filter, 300) : []} status={(k) => v!.status(k)} busy={busyTask} onDone={(k) => void markDone(k)}
-        empty={filter === 'today' ? 'Hôm nay không có việc nào.' : filter === 'late' ? 'Không có việc nào quá hạn.' : filter === 'next' ? 'Chưa có việc nào sắp tới.' : 'Không có việc nào.'} />
+      {guard('team', <TaskRows {...list} tasks={v ? filterTasks(v, filter, 300) : []} status={(k) => v!.status(k)} busy={busyTask} onDone={(k) => void markDone(k)}
+        empty={filter === 'today' ? 'Hôm nay không có việc nào.' : filter === 'late' ? 'Không có việc nào quá hạn.' : filter === 'next' ? 'Chưa có việc nào sắp tới.' : 'Không có việc nào.'} />)}
       <div className="mt-2">{link('tasks', 'Mở tab Công việc')}</div>
     </Card>
   );
@@ -276,7 +286,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
     <Card id="ov-stuck" className={cls} title="Hồ sơ kẹt"
       sub={v && v.stuckBy.length > 0 ? v.stuckBy.map((x, i) => <span key={x.s}>{i > 0 && ' · '}<span>{STUCK_STATE_LABEL[x.s]}</span> <b data-no-i18n>{x.n}</b></span>) : undefined}
       right={onOpenStuck && (v?.stuckTotal ?? 0) > 0 ? <button type="button" onClick={() => onOpenStuck('stuck')} className={`${LINK_BTN} inline-flex items-center gap-1 text-xs`}>Xem tất cả <ArrowRight className="h-3.5 w-3.5" /></button> : undefined}>
-      <StuckRows {...list} items={v?.stuck ?? []} />
+      {guard('team', <StuckRows {...list} items={v?.stuck ?? []} />)}
       {onOpenStuck && treo > 0 && !region && !who && (
         <button type="button" onClick={() => onOpenStuck('treo')} className="mt-2 w-full border-t border-line pt-2 text-left text-xs text-ink-soft hover:text-brand">
           <span data-no-i18n>{treo}</span> hồ sơ treo (chờ quá <span data-no-i18n>{data!.stuckSummary!.rules.stale_after}</span> ngày) không còn cảnh báo. Bấm để xem và dọn.
@@ -284,16 +294,16 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       )}
     </Card>
   );
-  const todayCard = (cls: string) => <Card id="ov-today" className={cls} title="Lịch hôm nay" right={link('calendar', 'Mở Lịch')}><AgendaRows {...list} events={v?.evToday ?? []} /></Card>;
-  const obCard = (cls: string) => <Card id="ov-ob" className={cls} title="Sắp nhận việc" sub="Trong 7 ngày tới"><ObRows {...list} events={v?.obSoon ?? []} missing={docsOf} /></Card>;
-  const funnelCard = (cls: string) => <Card id="ov-funnel" className={cls} title="Phễu tuần so với kế hoạch" sub={<><span>Tuần</span> <span data-no-i18n>{data?.week ?? ''}</span></>}><FunnelBars f={v?.total ?? { target: 0, plan: [], actual: [] }} loading={loading && !data} /></Card>;
-  const sitesCard = (cls: string) => <Card id="ov-sites" className={cls} title="Tiến độ tuyển theo kho" sub={<><span>Kho thấp nhất xếp trên</span>{v?.ffmWeek && <span data-no-i18n> · W{v.ffmWeek}</span>}</>} right={link('ffm', 'Mở FFM')}><SitesTable sites={v?.sites ?? []} owners={v?.owners ?? new Map()} loading={loading} /></Card>;
-  const weeksCard = (cls: string) => <Card className={cls} title="Lịch 2 tuần"><TwoWeeks bars={v?.bars ?? []} max={v?.maxBar ?? 1} today={v?.today ?? ''} /></Card>;
-  const missingCard = (cls: string) => <Card id="ov-missing" className={cls} title="Hồ sơ mới thiếu CV hoặc nguồn" sub="Hồ sơ tạo trong 30 ngày gần đây"><MissingRows {...list} items={v?.missing ?? []} /></Card>;
+  const todayCard = (cls: string) => <Card id="ov-today" className={cls} title="Lịch hôm nay" right={link('calendar', 'Mở Lịch')}>{guard('cal', <AgendaRows {...list} events={v?.evToday ?? []} />)}</Card>;
+  const obCard = (cls: string) => <Card id="ov-ob" className={cls} title="Sắp nhận việc" sub="Trong 7 ngày tới">{guard('cal', <ObRows {...list} events={v?.obSoon ?? []} missing={docsOf} />)}</Card>;
+  const funnelCard = (cls: string) => <Card id="ov-funnel" className={cls} title="Phễu tuần so với kế hoạch" sub={<><span>Tuần</span> <span data-no-i18n>{data?.week ?? ''}</span></>}>{guard('split', <FunnelBars f={v?.total ?? { target: 0, plan: [], actual: [] }} loading={loading && !data} />)}</Card>;
+  const sitesCard = (cls: string) => <Card id="ov-sites" className={cls} title="Tiến độ tuyển theo kho" sub={<><span>Kho thấp nhất xếp trên</span>{v?.ffmWeek && <span data-no-i18n> · W{v.ffmWeek}</span>}</>} right={link('ffm', 'Mở FFM')}>{guard('split', <SitesTable sites={v?.sites ?? []} owners={v?.owners ?? new Map()} loading={loading} />)}</Card>;
+  const weeksCard = (cls: string) => <Card className={cls} title="Lịch 2 tuần">{guard('cal', <TwoWeeks bars={v?.bars ?? []} max={v?.maxBar ?? 1} today={v?.today ?? ''} />)}</Card>;
+  const missingCard = (cls: string) => <Card id="ov-missing" className={cls} title="Hồ sơ mới thiếu CV hoặc nguồn" sub="Hồ sơ tạo trong 30 ngày gần đây">{guard('team', <MissingRows {...list} items={v?.missing ?? []} />)}</Card>;
   const peopleCard = (
     <Card className="xl:col-span-12" title={isAdmin ? 'Kết quả theo từng người' : 'Từng thành viên'} sub="Người đạt thấp nhất xếp trên. Bấm tên để xem từng vị trí.">
-      <PeopleTable people={v?.people ?? []} total={v?.total ?? { target: 0, plan: [], actual: [] }} extra={v?.extra ?? (() => ({ interviews: 0, overdue: 0, stuck: 0 }))} showRegion={isAdmin && !region} loading={loading}
-        nudge={{ done: new Set(data?.team?.nudged ?? []), busy: busyNudge, send: (p) => void nudge(p), can: (p) => p !== own && (data?.team?.members ?? []).some((m) => m.pic === p) }} />
+      {guard('split', <PeopleTable people={v?.people ?? []} total={v?.total ?? { target: 0, plan: [], actual: [] }} extra={v?.extra ?? (() => ({ interviews: 0, overdue: 0, stuck: 0 }))} showRegion={isAdmin && !region} loading={loading}
+        nudge={{ done: new Set(data?.team?.nudged ?? []), busy: busyNudge, send: (p) => void nudge(p), can: (p) => p !== own && (data?.team?.members ?? []).some((m) => m.pic === p) }} />)}
     </Card>
   );
   const picker = isAdmin
@@ -303,10 +313,10 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
   return (
     <div className="space-y-5 text-ink">
       <section
-        // Tràn sát header và sidebar: bù lại padding p-3 md:p-6 của <main> (App.tsx). Phủ #00447C đậm ở mép trên và bên trái để chữ luôn đọc được.
+        // Tràn sát header và sidebar: bù lại padding p-3 md:p-6 của <main> (App.tsx). Phủ màu brand đậm ở mép trên và bên trái để chữ luôn đọc được.
         className="-mx-3 -mt-3 md:-mx-6 md:-mt-6 px-3 py-5 md:px-6 md:py-6 text-white bg-cover bg-[center_38%] flex flex-col gap-5"
         style={{
-          backgroundImage: `linear-gradient(180deg, rgba(0,68,124,1) 0%, rgba(0,68,124,0) 26%), linear-gradient(90deg, rgba(0,68,124,.84) 0%, rgba(0,68,124,.55) 45%, rgba(0,68,124,.2) 100%), url(${buildingUrl})`,
+          backgroundImage: `linear-gradient(180deg, var(--color-brand) 0%, transparent 26%), linear-gradient(90deg, color-mix(in srgb, var(--color-brand) 84%, transparent) 0%, color-mix(in srgb, var(--color-brand) 55%, transparent) 45%, color-mix(in srgb, var(--color-brand) 20%, transparent) 100%), url(${buildingUrl})`,
         }}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -352,7 +362,10 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
               <h3 className="text-base font-bold text-white">Chờ bạn xử lý</h3>
               {pendingTotal > 0 && <span className="rounded-full px-2.5 py-0.5 text-xs font-bold text-brand" style={{ backgroundColor: WARN }} data-no-i18n>{pendingTotal}</span>}
             </div>
-            {pending.length === 0 ? (
+            {down.pending && (
+              <p className="flex flex-wrap items-center gap-x-2 text-xs text-line"><span>Có mục chưa tải được, danh sách này có thể thiếu.</span><button type="button" onClick={() => void load()} disabled={loading} className="font-semibold text-white underline">Thử lại</button></p>
+            )}
+            {pending.length === 0 && down.pending ? null : pending.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center text-sm text-line">
                 {loading ? <ClipboardList className="h-8 w-8" style={{ color: PENDING_ACCENT }} /> : <CheckCircle2 className="h-8 w-8" style={{ color: PENDING_ACCENT }} />}
                 <span>{loading ? 'Đang tải...' : 'Không có việc nào đang chờ.'}</span>
@@ -372,12 +385,10 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
         </div>
       </section>
 
-      {error && <Banner tone="error">{error}</Banner>}
-
       <div className="grid gap-5 xl:grid-cols-12">
         {isAdmin && (
           <>
-            <Card className="xl:col-span-12" title="Ba miền" sub="Bấm một miền để lọc cả trang."><RegionCards cards={cards} active={region} onPick={setRegion} /></Card>
+            <Card className="xl:col-span-12" title="Ba miền" sub="Bấm một miền để lọc cả trang.">{guard('split', <RegionCards cards={cards} active={region} onPick={setRegion} />)}</Card>
             {peopleCard}
             {funnelCard('xl:col-span-5')}{sitesCard('xl:col-span-7')}
             {stuckCard('xl:col-span-4')}{todayCard('xl:col-span-4')}{obCard('xl:col-span-4')}
@@ -399,7 +410,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
           <>
             {tasksCard('xl:col-span-7')}{todayCard('xl:col-span-5')}
             {funnelCard('xl:col-span-5')}
-            <Card className="xl:col-span-7" title="Vị trí tôi phụ trách" right={link('targets', 'Mở Chỉ tiêu')}><MyPositions rows={v?.people.find((p) => p.pic === own)?.rows ?? []} loading={loading} /></Card>
+            <Card className="xl:col-span-7" title="Vị trí tôi phụ trách" right={link('targets', 'Mở Chỉ tiêu')}>{guard('split', <MyPositions rows={v?.people.find((p) => p.pic === own)?.rows ?? []} loading={loading} />)}</Card>
             {stuckCard('xl:col-span-4')}{obCard('xl:col-span-4')}{missingCard('xl:col-span-4')}
             {weeksCard('xl:col-span-6')}
             <Card className="xl:col-span-6" title="Đăng ký Onsite"><OnsiteRegisterPanel pic={own} /></Card>

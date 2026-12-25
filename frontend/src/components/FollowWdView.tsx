@@ -18,7 +18,7 @@ import {
 import type { UserProfile } from '../services/authService.ts';
 import { useFitHeight } from './useFitHeight.ts';
 import { Modal, confirmDialog } from './overlay.tsx';
-import { BTN, AREA, Loading, H, SEG, segBtn, FIELD_BASE, Banner, BulkBar, CARD } from './ui.tsx';
+import { BTN, AREA, Loading, H, SEG, segBtn, FIELD_BASE, Banner, BulkBar, CARD, LINK_BTN } from './ui.tsx';
 
 /**
  * Follow WD: everyone whose OB Status is "Joined", with the Workday follow-up fields (section 11 of the candidate form).
@@ -139,16 +139,19 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const [openSteps, setOpenSteps] = useState<WdOpenStep[]>([]);
   // Mọi dòng bước (mọi trạng thái): để thẻ giai đoạn tách In-Progress / Done / Cut-off.
   const [allSteps, setAllSteps] = useState<{ record_id: number; step_key: string; status: string }[]>([]);
+  /** Tiến độ từng bước tải lỗi: các khối theo bước đang thiếu số, không phải bằng 0. */
+  const [stepsDown, setStepsDown] = useState(false);
   const loadedIds = useRef<number[] | undefined>(undefined);
   const refreshOpenSteps = useCallback(async () => {
     const seq = loadSeq.current;
     const [open, all] = await Promise.all([
-      wdService.openSteps({ currentPeriodOnly: !!loadedIds.current }).catch(() => []),
-      wdService.allSteps(loadedIds.current).catch(() => []),
+      wdService.openSteps({ currentPeriodOnly: !!loadedIds.current }).catch(() => null),
+      wdService.allSteps(loadedIds.current).catch(() => null),
     ]);
     if (seq !== loadSeq.current) return;
-    setOpenSteps(open);
-    setAllSteps(all);
+    setStepsDown(!open || !all);
+    setOpenSteps(open ?? []);
+    setAllSteps(all ?? []);
   }, []);
 
   const load = useCallback(async () => {
@@ -1017,7 +1020,8 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
           </button>
         </div>
 
-        {error && <Banner tone="error">{error}</Banner>}
+        {error && <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={() => void load()}>Thử lại</button>}>{error}</Banner>}
+        {!error && stepsDown && <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={() => void refreshOpenSteps()}>Thử lại</button>}>Không tải được tiến độ từng bước. Các số theo bước và giai đoạn đang thiếu.</Banner>}
         {showFilters && Filters}
         {showMore && (
           <Modal onClose={() => setShowMore(false)} title="Chi tiết Follow WD" size="2xl" align="top" bodyClassName="p-4" className="!bg-ice">
@@ -1055,7 +1059,14 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
           <Loading>Đang tải dữ liệu Follow WD...</Loading>
         ) : sub === 'overview' ? (
           <div className="xl:min-h-0 xl:flex-1">
-            <FollowWdDashboard rows={filtered} openSteps={openFiltered} stageN={stageN} stepRows={stepRows} onShowAll={() => setShowMore(true)} />
+            <FollowWdDashboard rows={filtered} openSteps={openFiltered} stageN={stageN} stepRows={stepRows} onShowAll={() => setShowMore(true)} stepFiltered={Boolean(fStep)}
+              onList={(f) => {
+                setFStatus(f.status === 'none' ? NONE : f.status);
+                if (f.ta) setFTa(f.ta);
+                if (f.pending) setFPending(f.pending);
+                if (f.step) setFStep(f.step);
+                setSub('list');
+              }} />
           </div>
         ) : sub === 'remind' ? (
           Remind
