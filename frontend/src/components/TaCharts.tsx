@@ -32,11 +32,11 @@ const fmtP0 = (v: number | null) => (v === null || Number.isNaN(v) ? '–' : `${
 const card = CARD;
 
 const LINES: { key: 'leads' | 'r1' | 'lu' | 'su' | 'r2'; label: string; color: string }[] = [
-  { key: 'leads', label: 'Lead', color: '#00447C' },
-  { key: 'r1', label: 'R1', color: '#4F8ABE' },
-  { key: 'lu', label: 'LU', color: '#D98A3D' },
-  { key: 'su', label: 'SU', color: '#5E9C8F' },
-  { key: 'r2', label: 'R2', color: '#95B9D8' },
+  { key: 'leads', label: 'Lead', color: 'var(--color-brand)' },
+  { key: 'r1', label: 'R1', color: 'var(--color-steel)' },
+  { key: 'lu', label: 'LU', color: 'var(--color-chart-orange)' },
+  { key: 'su', label: 'SU', color: 'var(--color-chart-teal)' },
+  { key: 'r2', label: 'R2', color: 'var(--color-polo)' },
 ];
 
 function GranToggle({ gran, set }: { gran: Gran; set: (g: Gran) => void }) {
@@ -87,9 +87,9 @@ function Combo({ labels, bars, lines, rightPct, fixedMax }: ComboProps) {
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[300px]">
       {[0, 0.25, 0.5, 0.75, 1].map((f) => (
         <g key={f}>
-          <line x1={L} x2={W - R} y1={T + ph * f} y2={T + ph * f} stroke="#E5EAF0" />
-          <text x={L - 6} y={T + ph * f + 3} textAnchor="end" fontSize="10" fill="#64707F">{Math.round(maxL * (1 - f))}</text>
-          <text x={W - R + 6} y={T + ph * f + 3} fontSize="10" fill="#64707F">{rightPct ? `${Math.round(maxR * (1 - f) * 100)}%` : Math.round(maxR * (1 - f))}</text>
+          <line x1={L} x2={W - R} y1={T + ph * f} y2={T + ph * f} stroke="var(--color-line)" />
+          <text x={L - 6} y={T + ph * f + 3} textAnchor="end" fontSize="10" fill="var(--color-muted)">{Math.round(maxL * (1 - f))}</text>
+          <text x={W - R + 6} y={T + ph * f + 3} fontSize="10" fill="var(--color-muted)">{rightPct ? `${Math.round(maxR * (1 - f) * 100)}%` : Math.round(maxR * (1 - f))}</text>
         </g>
       ))}
       {labels.map((lb, i) => {
@@ -100,10 +100,10 @@ function Combo({ labels, bars, lines, rightPct, fixedMax }: ComboProps) {
             {bars.map((b, k) => (
               <g key={b.name}>
                 <rect x={x0 + k * bw} y={yl(b.vals[i])} width={bw - 3} height={Math.max(0, T + ph - yl(b.vals[i]))} rx="3" fill={b.color}>{b.tip && <title>{b.tip[i]}</title>}</rect>
-                {b.vals[i] > 0 && <text x={x0 + k * bw + (bw - 3) / 2} y={yl(b.vals[i]) - 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="#1A5A91">{fmtN(b.vals[i])}</text>}
+                {b.vals[i] > 0 && <text x={x0 + k * bw + (bw - 3) / 2} y={yl(b.vals[i]) - 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--color-brand-hover)">{fmtN(b.vals[i])}</text>}
               </g>
             ))}
-            <text x={cx} y={H - 12} textAnchor="middle" fontSize="11" fill="#64707F">{lb}</text>
+            <text x={cx} y={H - 12} textAnchor="middle" fontSize="11" fill="var(--color-muted)">{lb}</text>
           </g>
         );
       })}
@@ -216,22 +216,22 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
           <div className="ml-auto"><GranToggle gran={gS} set={setGS} /></div>
         </div>
         <div className="flex items-center gap-4 text-xs text-slate-500 mb-1">
-          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#00447C' }} />OB</span>
-          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#F59E0B' }} />Churn</span>
-          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#16A34A' }} />%ER</span>
-          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#D98A3D' }} />%ER30</span>
-          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#263445' }} />%ER60</span>
+          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: 'var(--color-brand)' }} />OB</span>
+          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: 'var(--color-warn-fill)' }} />Churn</span>
+          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: 'var(--color-good-fill)' }} />%ER</span>
+          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: 'var(--color-chart-orange)' }} />%ER30</span>
+          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: 'var(--color-ink)' }} />%ER60</span>
         </div>
         <Combo
           labels={serS.map((s) => s.p.label)}
           bars={[
-            { name: 'OB', color: '#00447C', vals: serS.map((s) => s.ob), tip: serS.map((s) => tipOf(s.p.label, 'OB', s.ob, s.bySource.map((x) => [x.name, x.ob]))) },
-            { name: 'Churn', color: '#F59E0B', vals: serS.map((s) => s.churn), tip: serS.map((s) => tipOf(s.p.label, 'Churn', s.churn, s.bySource.map((x) => [x.name, x.churn]))) },
+            { name: 'OB', color: 'var(--color-brand)', vals: serS.map((s) => s.ob), tip: serS.map((s) => tipOf(s.p.label, 'OB', s.ob, s.bySource.map((x) => [x.name, x.ob]))) },
+            { name: 'Churn', color: 'var(--color-warn-fill)', vals: serS.map((s) => s.churn), tip: serS.map((s) => tipOf(s.p.label, 'Churn', s.churn, s.bySource.map((x) => [x.name, x.churn]))) },
           ]}
           lines={[
-            { name: '%ER', color: '#16A34A', vals: serS.map((s) => s.er), fmt: fmtP0, tip: serS.map((s) => `%ER: ${s.n.er}/${s.n.ob} OB`) },
-            { name: '%ER30', color: '#D98A3D', vals: serS.map((s) => s.er30), fmt: fmtP0, tip: serS.map((s) => `%ER30: ${s.n.s30}/${s.n.e30} OB đủ 30 ngày`) },
-            { name: '%ER60', color: '#263445', vals: serS.map((s) => s.er60), fmt: fmtP0, tip: serS.map((s) => `%ER60: ${s.n.s60}/${s.n.e60} OB đủ 60 ngày`) },
+            { name: '%ER', color: 'var(--color-good-fill)', vals: serS.map((s) => s.er), fmt: fmtP0, tip: serS.map((s) => `%ER: ${s.n.er}/${s.n.ob} OB`) },
+            { name: '%ER30', color: 'var(--color-chart-orange)', vals: serS.map((s) => s.er30), fmt: fmtP0, tip: serS.map((s) => `%ER30: ${s.n.s30}/${s.n.e30} OB đủ 30 ngày`) },
+            { name: '%ER60', color: 'var(--color-ink)', vals: serS.map((s) => s.er60), fmt: fmtP0, tip: serS.map((s) => `%ER60: ${s.n.s60}/${s.n.e60} OB đủ 60 ngày`) },
           ]}
           rightPct fixedMax={1}
         />
@@ -255,15 +255,15 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
                   className={`${FIELD_SM} w-20 text-right`}
                 />
               ) : <b className="text-sm text-slate-900">{target || '–'}</b>}
-              {tgtMsg && <span className="text-xs text-emerald-600">{tgtMsg}</span>}
+              {tgtMsg && <span className="text-xs text-good">{tgtMsg}</span>}
             </label>
             <GranToggle gran={gA} set={setGA} />
           </div>
         </div>
         <div className="flex items-center gap-4 text-xs text-slate-500 mb-1">
-          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#4F8ABE' }} />OB</span>
-          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#95B9D8' }} />Target</span>
-          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#F59E0B' }} />% Achievement</span>
+          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: 'var(--color-steel)' }} />OB</span>
+          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: 'var(--color-polo)' }} />Target</span>
+          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: 'var(--color-warn-fill)' }} />% Achievement</span>
           <span className="ml-auto text-xs text-slate-500">
             {isAdmin ? 'Target do Admin nhập, dùng chung cả team' : 'Target do Admin đặt'} · 12 kỳ gần nhất
           </span>
@@ -271,10 +271,10 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
         <Combo
           labels={serA.map((s) => s.p.label)}
           bars={[
-            { name: 'OB', color: '#4F8ABE', vals: serA.map((s) => s.t.ob) },
-            ...(tg > 0 ? [{ name: 'Target', color: '#95B9D8', vals: serA.map(() => tg) }] : []),
+            { name: 'OB', color: 'var(--color-steel)', vals: serA.map((s) => s.t.ob) },
+            ...(tg > 0 ? [{ name: 'Target', color: 'var(--color-polo)', vals: serA.map(() => tg) }] : []),
           ]}
-          lines={tg > 0 ? [{ name: '% Achievement', color: '#F59E0B', vals: serA.map((s) => s.t.ob / tg), fmt: (v) => fmtP0(v) }] : []}
+          lines={tg > 0 ? [{ name: '% Achievement', color: 'var(--color-warn-fill)', vals: serA.map((s) => s.t.ob / tg), fmt: (v) => fmtP0(v) }] : []}
           rightPct
         />
         {tg === 0 && <p className="text-xs text-slate-500 -mt-2">{isAdmin ? 'Nhập Target OB / tháng ở góc phải' : 'Admin chưa đặt Target OB'} để hiện cột Target và đường % Achievement.</p>}
@@ -299,7 +299,7 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap mb-1 text-xs">
-          <span className="text-slate-500"><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#4F8ABE' }} />OB (cột)</span>
+          <span className="text-slate-500"><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: 'var(--color-steel)' }} />OB (cột)</span>
           {LINES.map((l) => (
             <button
               key={l.key} type="button" onClick={() => setOn((o) => ({ ...o, [l.key]: !o[l.key] }))}
@@ -310,7 +310,7 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
         </div>
         <Combo
           labels={serB.map((s) => s.p.label)}
-          bars={[{ name: 'OB', color: '#4F8ABE', vals: serB.map((s) => s.t.ob) }]}
+          bars={[{ name: 'OB', color: 'var(--color-steel)', vals: serB.map((s) => s.t.ob) }]}
           lines={LINES.filter((l) => on[l.key]).map((l) => ({ name: l.label, color: l.color, vals: serB.map((s) => s.t[l.key]) }))}
         />
       </div>
@@ -337,13 +337,13 @@ function tipOf(label: string, name: string, total: number, parts: [string, numbe
   return [`${label} · ${name} ${total}`, ...parts.filter((x) => x[1]).map((x) => `${x[0]}: ${x[1]}`)].join(String.fromCharCode(10));
 }
 
-const BAND_CLS: Record<string, string> = { none: 'text-slate-300', red: 'text-red-600', amber: 'text-amber-600', green: 'text-emerald-600' };
+const BAND_CLS: Record<string, string> = { none: 'text-slate-300', red: 'text-bad', amber: 'text-warn', green: 'text-good' };
 
 function Dlt({ cur, prev, unit = '' }: { cur: number | null; prev: number | null; unit?: string }) {
   if (cur === null || prev === null) return null;
   const d = (cur - prev) * 100;
   if (Math.abs(d) < 0.05) return <span className="text-xs text-slate-500"> ▬</span>;
-  return <span className={`text-xs font-bold ${d > 0 ? 'text-emerald-600' : 'text-red-500'}`}> {d > 0 ? '▲' : '▼'}{Math.abs(d).toFixed(1).replace('.', ',')}{unit}</span>;
+  return <span className={`text-xs font-bold ${d > 0 ? 'text-good' : 'text-bad'}`}> {d > 0 ? '▲' : '▼'}{Math.abs(d).toFixed(1).replace('.', ',')}{unit}</span>;
 }
 
 function ConversionTable({ ser }: { ser: PeriodTotals[] }) {
@@ -365,7 +365,7 @@ function ConversionTable({ ser }: { ser: PeriodTotals[] }) {
           <tr className="text-xs bg-slate-50 text-slate-500">
             <th className="px-3 py-2" />
             <th className="px-2 py-2 text-center font-bold bg-sky-50 text-sky-700" colSpan={1 + stages.length}>Funnel · số người (tỷ lệ chuyển đổi)</th>
-            <th className="px-2 py-2 text-center font-bold bg-emerald-50 text-emerald-700 border-l border-slate-200" colSpan={2}>Retention</th>
+            <th className="px-2 py-2 text-center font-bold bg-good-soft text-good border-l border-slate-200" colSpan={2}>Retention</th>
             <th className="px-2 py-2 text-center font-bold bg-rose-50 text-rose-700 border-l border-slate-200" colSpan={2}>Churn</th>
           </tr>
           <tr className="text-xs text-slate-600 bg-slate-50 border-b border-slate-200">

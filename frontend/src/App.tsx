@@ -64,7 +64,7 @@ import { candidateService, type CandidateRecord, type DropdownDataResponse } fro
 import { Modal, alertDialog, confirmDialog } from './components/overlay.tsx';
 import { ControlCenter } from './components/ControlCenter.tsx';
 import type { FilterValues } from './services/savedFiltersService.ts';
-import { clearQuery, lastQuery } from './lib/routeQuery.ts';
+import { clearQuery, withQuery } from './lib/routeQuery.ts';
 
 type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'hiring_requests' | 'hr_profiles' | 'ctv' | 'ffm' | 'dc_hub' | 'rehire' | 'help' | 'guide';
 
@@ -259,14 +259,14 @@ export default function App() {
     const want = routeOf(activeTab, childOf(activeTab, bonusTab, overviewTab));
     if (window.location.hash.split('?')[0] === want) return;
     // Lần đầu vào app chưa có địa chỉ màn hình thì thay tại chỗ, không thêm một bước Back thừa.
-    if (parseRoute(window.location.hash)) window.history.pushState(null, '', want);
-    else window.history.replaceState(null, '', want);
+    if (parseRoute(window.location.hash)) window.history.pushState(null, '', withQuery(want));
+    else window.history.replaceState(null, '', withQuery(want));
   }, [signedIn, activeTab, bonusTab, overviewTab]);
   const currentRoute = useRef('');
   useEffect(() => { currentRoute.current = routeOf(activeTab, childOf(activeTab, bonusTab, overviewTab)); }, [activeTab, bonusTab, overviewTab]);
   useEffect(() => {
     const onRoute = () => {
-      const stay = () => window.history.pushState(null, '', currentRoute.current + (currentRoute.current === '#/overview' && lastQuery() ? `?${lastQuery()}` : ''));
+      const stay = () => window.history.pushState(null, '', withQuery(currentRoute.current));
       // Đang mở cửa sổ (form, chi tiết...): nút Back chỉ đóng cửa sổ đó, không đổi màn. Form có thay đổi chưa lưu vẫn hỏi lại.
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
         stay();
@@ -687,7 +687,7 @@ export default function App() {
               {user.role === 'admin' && <AuditPurgeCard />}
             </div>
           ) : activeTab === 'reports' ? (
-            <OverviewDashboard user={user} dropdowns={dropdowns} />
+            <OverviewDashboard user={user} dropdowns={dropdowns} onOpenCandidate={openCandidateById} />
           ) : activeTab === 'follow_wd' ? (
             <FollowWdView user={user} dropdowns={dropdowns} />
           ) : activeTab === 'seat_codes' ? (
@@ -707,7 +707,7 @@ export default function App() {
           ) : activeTab === 'ctv' ? (
             <CtvView user={user} />
           ) : activeTab === 'ffm' ? (
-            <FfmView user={user} dropdowns={dropdowns} />
+            <FfmView user={user} dropdowns={dropdowns} onOpenList={openFilteredList} />
           ) : activeTab === 'dc_hub' && user.role === 'admin' ? (
             <DcHubView />
           ) : activeTab === 'guide' ? (

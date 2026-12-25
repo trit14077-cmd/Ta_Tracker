@@ -113,7 +113,7 @@ export function FfmTransferPanel({ positions, transfers, onChanged }: {
                   <td className="px-2 py-1">{t.qty}</td>
                   <td className="px-2 py-1">
                     {t.note}
-                    {lost.has(t.id) && <span className="text-red-700"> Không khớp vị trí nào, hãy xóa và nhập lại.</span>}
+                    {lost.has(t.id) && <span className="text-bad"> Không khớp vị trí nào, hãy xóa và nhập lại.</span>}
                   </td>
                   <td className="px-2 py-1">
                     <button type="button" className={LINK_DANGER} disabled={busy}

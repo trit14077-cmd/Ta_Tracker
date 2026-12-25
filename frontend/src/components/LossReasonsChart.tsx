@@ -9,10 +9,10 @@ import { Modal } from './overlay.tsx';
 import { Loading, H } from './ui.tsx';
 
 const GROUP_COLOR: Record<LossGroup, string> = {
-  company: '#00447C',
-  candidate: '#D98A3D',
-  contact: '#5E9C8F',
-  other: '#64707F',
+  company: 'var(--color-brand)',
+  candidate: 'var(--color-chart-orange)',
+  contact: 'var(--color-chart-teal)',
+  other: 'var(--color-muted)',
 };
 const STAGE_OPACITY: Record<ReasonRound, number> = { r1: 1, r2: 0.68, ob: 0.4 };
 const STAGE_LABEL: Record<ReasonRound, string> = { r1: 'Vòng 1', r2: 'Vòng 2', ob: 'Nhận việc' };
@@ -69,7 +69,7 @@ export const LossReasonsChart: React.FC<Props> = ({ from, to, filters, reloadKey
         <span className="text-xs text-slate-500">Ứng viên bị loại hoặc không đi tiếp trong kỳ, theo ngày của từng bước. KIV và Pending không tính.</span>
       </div>
 
-      {error && <div className="text-sm text-red-600 py-2">{error}</div>}
+      {error && <div className="text-sm text-bad py-2">{error}</div>}
       {!error && rows === null && <Loading />}
       {!error && rows !== null && summary.total === 0 && (
         <div className="text-sm text-slate-500 py-6 text-center">Không có ứng viên nào bị mất trong kỳ này.</div>
@@ -136,7 +136,7 @@ export const LossReasonsChart: React.FC<Props> = ({ from, to, filters, reloadKey
       {open && (
         <Modal onClose={() => setOpen(null)} title={open} subtitle={detail ? <>{nf.format(detail.length)} hồ sơ{detail.length >= 300 ? ' (tối đa 300)' : ''}</> : undefined} size="xl" scroll={false}>
 <div className="overflow-auto p-3">
-              {detailError && <div className="text-sm text-red-600 p-2">{detailError}</div>}
+              {detailError && <div className="text-sm text-bad p-2">{detailError}</div>}
               {!detailError && detail === null && <Loading />}
               {detail && detail.length === 0 && <div className="text-sm text-slate-500 p-4 text-center">Không có hồ sơ nào.</div>}
               {detail && detail.length > 0 && (

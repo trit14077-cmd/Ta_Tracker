@@ -5,16 +5,18 @@ import { churnMonths, churnOf, parseChurnTable, type FfmChurnRow } from '../../.
 import { parseFfmTsv } from '../../../shared/ffm.ts';
 import { regionEn } from '../../../shared/ffmSummary.ts';
 import { FfmSheetTable, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
-import { BTN, AREA, Loading, CARD } from './ui.tsx';
+import { Banner, BTN, AREA, LINK_BTN, Loading, CARD } from './ui.tsx';
 import { confirmDialog } from './overlay.tsx';
+import { TrendingDown } from 'lucide-react';
+import { EmptyState } from './EmptyState.tsx';
 
 const DEPTS = ['Ambient FMCG', 'Ambient Retail', 'Cool Chain', 'Head Office'];
 const REGION_ORDER = ['North', 'South', 'Central'];
 const SUB_COLS = ['Actual Begin', 'Actual End', 'OB', 'Churn', '% Churn'] as const;
 // Màu theo Dept, giữ nguyên dù lọc; toàn quốc dùng màu chữ.
 const LINES = [
-  { name: 'Ambient FMCG', color: '#4F8ABE' }, { name: 'Ambient Retail', color: '#D98A3D' },
-  { name: 'Cool Chain', color: '#95B9D8' }, { name: 'Head Office', color: '#5E9C8F' }, { name: 'Nation Wide', color: '#00447C' },
+  { name: 'Ambient FMCG', color: 'var(--color-steel)' }, { name: 'Ambient Retail', color: 'var(--color-chart-orange)' },
+  { name: 'Cool Chain', color: 'var(--color-polo)' }, { name: 'Head Office', color: 'var(--color-chart-teal)' }, { name: 'Nation Wide', color: 'var(--color-brand)' },
 ];
 const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -57,11 +59,11 @@ function Chart({ rows, periods }: { rows: FfmChurnRow[]; periods: Period[] }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="% Churn" onMouseLeave={() => setHover(null)}>
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
-            <line x1={left} x2={W - right} y1={y(top * f)} y2={y(top * f)} stroke="#E5EAF0" />
-            <text x={left - 6} y={y(top * f) + 3} textAnchor="end" fontSize="10" fill="#64707F">{pct(top * f)}</text>
+            <line x1={left} x2={W - right} y1={y(top * f)} y2={y(top * f)} stroke="var(--color-line)" />
+            <text x={left - 6} y={y(top * f) + 3} textAnchor="end" fontSize="10" fill="var(--color-muted)">{pct(top * f)}</text>
           </g>
         ))}
-        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={up} y2={H - down} stroke="#64707F" />}
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={up} y2={H - down} stroke="var(--color-muted)" />}
         {series.map((s) => (
           <g key={s.name}>
             <polyline fill="none" stroke={s.color} strokeWidth="2"
@@ -71,7 +73,7 @@ function Chart({ rows, periods }: { rows: FfmChurnRow[]; periods: Period[] }) {
         ))}
         {periods.map((p, i) => (
           <g key={p.key}>
-            <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#64707F">{p.label}</text>
+            <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="var(--color-muted)">{p.label}</text>
             <rect x={x(i) - (W - left - right) / periods.length / 2} y={0} width={(W - left - right) / periods.length} height={H}
               fill="transparent" onMouseEnter={() => setHover(i)} />
           </g>
@@ -110,7 +112,7 @@ function ImportBox({ onDone }: { onDone: (year: number) => void }) {
       </label>
       <div className="flex items-center gap-2">
         <button type="button" className={BTN.primary} disabled={busy || !text.trim()} onClick={submit}>{busy ? 'Đang nhập…' : 'Nhập'}</button>
-        {msg && <span className="text-xs text-red-600">{msg}</span>}
+        {msg && <span className="text-xs text-bad">{msg}</span>}
       </div>
     </div>
   );
@@ -165,9 +167,10 @@ export function FfmAttrition({ year, isAdmin }: { year: number; isAdmin: boolean
         )}
       </div>
       {importOpen && isAdmin && <ImportBox onDone={() => { setImportOpen(false); load(); }} />}
-      {error && <div className="text-xs text-red-600">{error}</div>}
-      {!rows.length ? (
-        <div className="text-xs text-slate-500"><span>Chưa có số Attrition năm</span> {year}.</div>
+      {error ? (
+        <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={load}>Thử lại</button>}><span>Không tải được số Attrition.</span> <span data-no-i18n>{error}</span></Banner>
+      ) : !rows.length ? (
+        <div className={CARD}><EmptyState icon={TrendingDown} title={`Chưa có số Attrition năm ${year}.`} hint={isAdmin ? 'Bấm "Dán từ Sheets" để nạp số.' : 'Liên hệ admin để nạp dữ liệu.'} /></div>
       ) : (
         <>
           <Chart rows={rows} periods={periods.filter((p) => p.key !== 'ytd')} />

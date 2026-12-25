@@ -2,6 +2,11 @@
 // thay vì tải mọi dòng (getReportRows) rồi tính bằng dashboardCalc, gọi RPC tổng hợp ở server (reportService,
 // cùng quy tắc – supabase/tests/report_parity_test.sql). Bộ lọc gửi lên server; thứ tự khi bằng nhau theo tên.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Num, RecordsDrawer } from './ControlParts.tsx';
+import { drillService, type DrillFilters } from '../services/drillService.ts';
+import type { DrillMetric } from '../../../shared/controlCenter.ts';
+import { DEFAULT_REPORT, parseReportQuery, reportQuery, type ReportRoute } from '../../../shared/routeFilters.ts';
+import { useRouteState } from '../lib/useRouteState.ts';
 import { BarChart3, LayoutGrid, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { reportPrefsService } from '../services/reportPrefsService.ts';
 import { DEFAULT_REPORT_PREFS, REPORT_CARDS, REPORT_SECTIONS, isShown, toggleReportItem, type ReportPrefs } from '../../../shared/reportPrefs.ts';
@@ -36,12 +41,13 @@ import {
  * A TA only receives their own people from the server; Admin receives everyone and can filter by TA.
  */
 
-const PASS_COLOR = '#4F8ABE';
-const NON_COLOR = '#CDD6E0';
+const PASS_COLOR = 'var(--color-steel)';
+const NON_COLOR = 'var(--color-line-strong)';
 
 const nf = new Intl.NumberFormat('vi-VN');
 const fmtN = (v: number | null | undefined) => (v === null || v === undefined || Number.isNaN(v) ? '–' : nf.format(Math.round(v)));
 const fmtP = (v: number | null) => (v === null || Number.isNaN(v) ? '–' : `${(v * 100).toFixed(1).replace('.', ',')}%`);
+const dmy = (iso: string) => iso.split('-').reverse().join('/');
 const fmtP0 = (v: number | null) => (v === null || Number.isNaN(v) ? '–' : `${Math.round(v * 100)}%`);
 
 /** Change against the previous period: counts as a percentage, rates in points. */
@@ -52,7 +58,7 @@ function Delta({ cur, prev, kind }: { cur: number | null; prev: number | null; k
   const d = kind === 'p' ? (cur - prev) * 100 : ((cur - prev) / prev) * 100;
   const up = d >= 0;
   return (
-    <span className={`text-xs font-bold ${up ? 'text-emerald-600' : 'text-red-500'}`} title="So với kỳ trước">
+    <span className={`text-xs font-bold ${up ? 'text-good' : 'text-bad'}`} title="So với kỳ trước">
       {up ? '▲' : '▼'} {Math.abs(d).toFixed(kind === 'p' ? 1 : 0).replace('.', ',')}
       {kind === 'p' ? ' đ' : '%'}
     </span>
@@ -78,12 +84,13 @@ const Donut: React.FC<{ pass: number; total: number }> = ({ pass, total }) => {
           strokeDasharray={`${passLen} ${C}`} transform={`rotate(${-90 + (gap / 2 / C) * 360} 60 60)`} />
       )}
       {total > 0 && frac === 0 && <circle cx="60" cy="60" r={r} fill="none" stroke={NON_COLOR} strokeWidth={sw} />}
-      <text x="60" y="66" textAnchor="middle" fontSize="20" fontWeight="700" fill="#263445">{fmtP0(total ? pass / total : null)}</text>
+      <text x="60" y="66" textAnchor="middle" fontSize="20" fontWeight="700" fill="var(--color-ink)">{fmtP0(total ? pass / total : null)}</text>
     </svg>
   );
 };
 
 interface Props {
+  onOpenCandidate: (id: number) => void;
   user: UserProfile;
   /** Dùng để ẩn TA đã bị vô hiệu hóa khỏi bộ lọc TA. */
   dropdowns?: import('../services/candidateService').DropdownDataResponse;
@@ -92,11 +99,14 @@ interface Props {
 const PERF_DIM: Record<'pic' | 'source' | 'subSource' | 'site' | 'position', OptionKey> = {
   pic: 'pic', source: 'source', subSource: 'sub_source', site: 'site', position: 'position',
 };
+type CardDrill = 'leads' | 'r1' | 'lu' | 'su' | 'r2' | 'ob' | 'er';
+/** Số nào bấm được và tên của danh sách mở ra. */
+const CARD_DRILL: Record<CardDrill | 'att', string> = { leads: 'Leads', r1: 'R1 đạt', lu: 'Hẹn R2 (LU)', su: 'Có đến R2 (SU)', r2: 'R2 đạt', ob: 'Nhận việc (OB)', er: 'Nhận việc, còn đang làm (ER)', att: 'Nhận việc trong kỳ, đã nghỉ (ATT)' };
 const NO_OPTIONS: Record<OptionKey, string[]> = { pic: [], site: [], source: [], sub_source: [], region: [], dept: [], position: [] };
 
 interface MainData { T: Totals; P: Totals; trendAll: TrendPoint[]; reasons: ReportReasons; counts: { all: number; filtered: number } }
 
-export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
+export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns, onOpenCandidate }) => {
   const [meta, setMeta] = useState<ReportMeta | null>(null);
   const today = meta?.today || '';
   const [reloadKey, setReloadKey] = useState(0);
@@ -104,16 +114,12 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
   const [error, setError] = useState('');
   const [updatedAt, setUpdatedAt] = useState('');
 
-  const [preset, setPreset] = useState<Preset>('ytd');
-  const [cFrom, setCFrom] = useState('');
-  const [cTo, setCTo] = useState('');
-  const [fPic, setFPic] = useState('');
-  const [fSite, setFSite] = useState('');
-  const [fSource, setFSource] = useState('');
-  const [fRegion, setFRegion] = useState('');
-  const [fDept, setFDept] = useState('');
-  const [fPos, setFPos] = useState('');
-  const [fSub, setFSub] = useState('');
+  // Bộ lọc nằm trên địa chỉ. Chỉ Admin lọc được theo TA; người khác đã bị RLS giới hạn sẵn.
+  const isAdmin = user.role === 'admin';
+  const [route, put] = useRouteState<ReportRoute>('#/reports', (q) => { const r = parseReportQuery(q); return isAdmin ? r : { ...r, pic: '' }; }, reportQuery);
+  const { preset, from: cFrom, to: cTo, pic: fPic, site: fSite, source: fSource, region: fRegion, dept: fDept, position: fPos, subSource: fSub } = route;
+  /** Con số vừa bấm: mở danh sách hồ sơ tạo ra nó. */
+  const [drill, setDrill] = useState<{ metric: DrillMetric; title: string; a: string; b: string; f: DrillFilters } | null>(null);
   const [more, setMore] = useState(false);
   const [pinned, setPinned] = useState<Record<string, boolean>>({});
   const [perfMonth, setPerfMonth] = useState<string>('all');
@@ -212,7 +218,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
   };
   const prevLine = (v: number | null): [string, string] => ['Kỳ trước', fmtN(v)];
 
-  interface FlipCard { id: string; name: string; abbr: string; big: string; sub: React.ReactNode; back: [string, string][] }
+  interface FlipCard { id: string; name: string; abbr: string; big: string; sub: React.ReactNode; back: [string, React.ReactNode][] }
   const cards: FlipCard[] = T && P && R && RP ? [
     {
       id: 'leads', name: 'Leads', abbr: 'Ứng viên', big: fmtN(T.leads),
@@ -259,7 +265,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
       id: 'att', name: 'Tỷ lệ nghỉ việc', abbr: 'ATT', big: lastChurn?.cur.churn != null ? fmtP(lastChurn.cur.churn) : '–',
       sub: lastChurn ? <>% Churn · {monthLabel(lastChurn.cur.month)}{lastChurn.prev?.churn != null && <> <Delta cur={lastChurn.cur.churn} prev={lastChurn.prev.churn} kind="p" /></>}</> : '% Churn',
       back: [
-        ['Nghỉ trong tháng', lastChurn ? fmtN(lastChurn.cur.att) : '–'],
+        ['Nghỉ trong tháng', lastChurn ? <Num v={lastChurn.cur.att} label="Nghỉ trong tháng" onOpen={() => { const [a, b] = monthBounds(lastChurn.cur.month); setDrill({ metric: 'left', title: 'Nghỉ trong tháng', a, b, f: filters }); }} /> : '–'],
         ['Đang làm đầu tháng', lastChurn ? fmtN(lastChurn.cur.start) : '–'],
         ['Nghỉ < 30 ngày', `${fmtN(T.att30)} · ${fmtP(T.att ? T.att30 / T.att : null)}`],
         ['OB − ER', fmtN(T.ob - T.er)],
@@ -294,7 +300,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
     if (v === null || v === undefined || (!isTot && den && (t[den] as number) < MIN_SAMPLE)) return <td className="px-2 py-2 text-center text-slate-300">–</td>;
     const low = v < THRESH[key];
     return (
-      <td className={`px-2 py-2 text-center font-semibold ${low ? 'text-red-600' : 'text-sky-600'}`}>
+      <td className={`px-2 py-2 text-center font-semibold ${low ? 'text-bad' : 'text-sky-600'}`}>
         {Math.round(v * 100)}% <span className="text-xs">{low ? '▼' : '▲'}</span>
       </td>
     );
@@ -302,20 +308,24 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
 
   const perfRow = (name: string, t: Totals, isTot: boolean) => {
     const rr = rates(t);
+    const open = (k: CardDrill | 'att') => (
+      <Num v={t[k]} label={`${CARD_DRILL[k]} ${name}`}
+        onOpen={() => setDrill({ metric: k, title: isTot ? CARD_DRILL[k] : `${CARD_DRILL[k]} · ${name}`, a: perfFrom, b: perfTo, f: isTot ? filters : { ...filters, [PERF_DIM[perfDim]]: name } })} />
+    );
     const er30Low = rr.er30 !== null && rr.er30 < THRESH.er30;
     return (
       <tr key={name} className={isTot ? 'bg-slate-50 font-extrabold border-t border-line' : 'border-t border-line hover:bg-slate-50'}>
         <td className="px-3 py-2 text-left whitespace-nowrap font-semibold">{name}</td>
-        {[t.leads, t.r1, t.lu, t.su, t.r2, t.ob].map((v, i) => <td key={i} className="px-2 py-2 text-center">{fmtN(v)}</td>)}
-        <td className="px-2 py-2 text-center border-l border-slate-200">{fmtN(t.er)}</td>
+        {(['leads', 'r1', 'lu', 'su', 'r2', 'ob'] as const).map((k) => <td key={k} className="px-2 py-2 text-center">{open(k)}</td>)}
+        <td className="px-2 py-2 text-center border-l border-slate-200">{open('er')}</td>
         {rateCell(t, 'erp', isTot)}
-        <td className={`px-2 py-2 text-center ${rr.er30 === null ? 'text-slate-300' : er30Low ? 'text-red-600 font-semibold' : 'text-sky-600 font-semibold'}`}>
+        <td className={`px-2 py-2 text-center ${rr.er30 === null ? 'text-slate-300' : er30Low ? 'text-bad font-semibold' : 'text-sky-600 font-semibold'}`}>
           {rr.er30 === null ? '–' : `${Math.round(rr.er30 * 100)}% (${t.er30n}/${t.er30d})`}
         </td>
-        <td className="px-2 py-2 text-center">{fmtN(t.att)}</td>
+        <td className="px-2 py-2 text-center">{open('att')}</td>
         <td className="px-2 py-2 text-center border-l border-slate-200">
           {rr.cr === null ? '–' : (
-            <span className={rr.cr < THRESH.cr ? 'text-red-600 font-semibold' : 'text-sky-600 font-semibold'}>
+            <span className={rr.cr < THRESH.cr ? 'text-bad font-semibold' : 'text-sky-600 font-semibold'}>
               {Math.round(rr.cr * 100)}% <span className="text-xs">{rr.cr < THRESH.cr ? '▼' : '▲'}</span>
             </span>
           )}
@@ -345,9 +355,9 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto min-w-[720px]">
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
-            <line x1={L} x2={W - Rr} y1={Tt + (H - Tt - B) * f} y2={Tt + (H - Tt - B) * f} stroke="#E5EAF0" />
-            <text x={L - 6} y={Tt + (H - Tt - B) * f + 3} textAnchor="end" fontSize="10" fill="#64707F">{Math.round(maxC * (1 - f))}</text>
-            <text x={W - Rr + 6} y={Tt + (H - Tt - B) * f + 3} fontSize="10" fill="#64707F">{Math.round(maxP * (1 - f) * 100)}%</text>
+            <line x1={L} x2={W - Rr} y1={Tt + (H - Tt - B) * f} y2={Tt + (H - Tt - B) * f} stroke="var(--color-line)" />
+            <text x={L - 6} y={Tt + (H - Tt - B) * f + 3} textAnchor="end" fontSize="10" fill="var(--color-muted)">{Math.round(maxC * (1 - f))}</text>
+            <text x={W - Rr + 6} y={Tt + (H - Tt - B) * f + 3} fontSize="10" fill="var(--color-muted)">{Math.round(maxP * (1 - f) * 100)}%</text>
           </g>
         ))}
         {trendPts.map((p, i) => {
@@ -355,19 +365,19 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
           const bw = gw * 0.3;
           return (
             <g key={p.month}>
-              <rect x={x0} y={y(p.ob)} width={bw} height={Tt + (H - Tt - B) - y(p.ob)} rx="3" fill="#4F8ABE" />
-              <rect x={x0 + bw + 3} y={y(p.att)} width={bw} height={Tt + (H - Tt - B) - y(p.att)} rx="3" fill="#F59E0B" />
-              <text x={x0 + bw / 2} y={y(p.ob) - 4} textAnchor="middle" fontSize="10" fill="#1A5A91" fontWeight="700">{p.ob || ''}</text>
-              <text x={x0 + bw * 1.5 + 3} y={y(p.att) - 4} textAnchor="middle" fontSize="10" fill="#B45309" fontWeight="700">{p.att || ''}</text>
-              <text x={L + gw * i + gw / 2} y={H - 14} textAnchor="middle" fontSize="11" fill="#64707F">{monthLabel(p.month)}</text>
+              <rect x={x0} y={y(p.ob)} width={bw} height={Tt + (H - Tt - B) - y(p.ob)} rx="3" fill="var(--color-steel)" />
+              <rect x={x0 + bw + 3} y={y(p.att)} width={bw} height={Tt + (H - Tt - B) - y(p.att)} rx="3" fill="var(--color-warn-fill)" />
+              <text x={x0 + bw / 2} y={y(p.ob) - 4} textAnchor="middle" fontSize="10" fill="var(--color-brand-hover)" fontWeight="700">{p.ob || ''}</text>
+              <text x={x0 + bw * 1.5 + 3} y={y(p.att) - 4} textAnchor="middle" fontSize="10" fill="var(--color-warn)" fontWeight="700">{p.att || ''}</text>
+              <text x={L + gw * i + gw / 2} y={H - 14} textAnchor="middle" fontSize="11" fill="var(--color-muted)">{monthLabel(p.month)}</text>
             </g>
           );
         })}
-        {line && <polyline points={line} fill="none" stroke="#EF4444" strokeWidth="2" />}
+        {line && <polyline points={line} fill="none" stroke="var(--color-bad-fill)" strokeWidth="2" />}
         {trendPts.map((p, i) => p.churn === null ? null : (
           <g key={p.month + 'c'}>
-            <circle cx={L + gw * i + gw / 2} cy={yp(p.churn)} r="3.5" fill="#EF4444" />
-            <text x={L + gw * i + gw / 2} y={yp(p.churn) - 8} textAnchor="middle" fontSize="10" fill="#B91C1C" fontWeight="700">{(p.churn * 100).toFixed(1).replace('.', ',')}%</text>
+            <circle cx={L + gw * i + gw / 2} cy={yp(p.churn)} r="3.5" fill="var(--color-bad-fill)" />
+            <text x={L + gw * i + gw / 2} y={yp(p.churn) - 8} textAnchor="middle" fontSize="10" fill="var(--color-bad)" fontWeight="700">{(p.churn * 100).toFixed(1).replace('.', ',')}%</text>
           </g>
         ))}
       </svg>
@@ -379,8 +389,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
   const sel = 'bg-transparent outline-none text-sm text-slate-900 min-w-0 flex-1';
   const card = 'bg-white border border-line rounded-2xl shadow-sm';
   const clearAll = () => {
-    setPreset('ytd'); setCFrom(''); setCTo(''); setFPic(''); setFSite(''); setFSource('');
-    setFRegion(''); setFDept(''); setFPos(''); setFSub('');
+    put(DEFAULT_REPORT);
   };
   // Task 22: kỳ chưa có số → gợi ý xem toàn bộ thời gian, hoặc bỏ các ô lọc đang bật
   const reportFiltered = Boolean(fPic || fSite || fSource || fRegion || fDept || fPos || fSub);
@@ -390,7 +399,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
       icon={reportFiltered ? undefined : BarChart3}
       title={reportFiltered ? 'Không có hồ sơ khớp bộ lọc trong kỳ này.' : 'Kỳ này chưa có hồ sơ.'}
       actions={[
-        ...(preset !== 'all' ? [{ label: 'Xem toàn bộ thời gian', onClick: () => setPreset('all') }] : []),
+        ...(preset !== 'all' ? [{ label: 'Xem toàn bộ thời gian', onClick: () => put({ preset: 'all' }) }] : []),
         ...(reportFiltered ? [{ label: 'Xóa bộ lọc', onClick: clearAll }] : []),
       ]}
     />
@@ -405,16 +414,16 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
           <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_auto]">
             <div className={`${CARD} px-3 min-h-10 py-1 flex flex-wrap items-center gap-1.5 min-w-0 sm:col-span-2 xl:col-span-1`}>
               <b className="text-slate-500 font-medium whitespace-nowrap text-sm">Thời gian:</b>
-              <select className="bg-transparent outline-none text-sm text-slate-900 w-[112px] flex-none" value={preset} onChange={(e) => setPreset(e.target.value as Preset)}>
+              <select className="bg-transparent outline-none text-sm text-slate-900 w-[112px] flex-none" value={preset} onChange={(e) => put({ preset: e.target.value as Preset })}>
                 {PRESET_LABELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
-              <input type="date" className="bg-transparent outline-none text-xs w-[118px]" value={from} disabled={preset !== 'custom'} onChange={(e) => { setPreset('custom'); setCFrom(e.target.value); }} />
+              <input type="date" className="bg-transparent outline-none text-xs w-[118px]" value={from} disabled={preset !== 'custom'} onChange={(e) => put({ preset: 'custom', from: e.target.value })} />
               <span className="text-slate-500">→</span>
-              <input type="date" className="bg-transparent outline-none text-xs w-[118px]" value={to} disabled={preset !== 'custom'} onChange={(e) => { setPreset('custom'); setCTo(e.target.value); }} />
+              <input type="date" className="bg-transparent outline-none text-xs w-[118px]" value={to} disabled={preset !== 'custom'} onChange={(e) => put({ preset: 'custom', to: e.target.value })} />
             </div>
             {user.role === 'admin' ? (
               <div className={box}><b className="text-slate-500 font-medium text-sm">TA:</b>
-                <select className={sel} value={fPic} onChange={(e) => setFPic(e.target.value)}>
+                <select className={sel} value={fPic} onChange={(e) => put({ pic: e.target.value })}>
                   <option value="">Tất cả TA</option>
                   {distinct('pic').filter((v) => !dropdowns?.lists.pic?.some((o) => o.value === v && !o.active)).map((v) => <option key={v}>{v}</option>)}
                 </select></div>
@@ -422,12 +431,12 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
               <div className={box}><b className="text-slate-500 font-medium text-sm">TA:</b><span className="text-sm font-semibold">{user.pic_code || user.username}</span></div>
             )}
             <div className={box}><b className="text-slate-500 font-medium text-sm">Site:</b>
-              <select className={sel} value={fSite} onChange={(e) => setFSite(e.target.value)}>
+              <select className={sel} value={fSite} onChange={(e) => put({ site: e.target.value })}>
                 <option value="">Tất cả Site</option>
                 {distinct('site').map((v) => <option key={v}>{v}</option>)}
               </select></div>
             <div className={box}><b className="text-slate-500 font-medium text-sm">Source:</b>
-              <select className={sel} value={fSource} onChange={(e) => setFSource(e.target.value)}>
+              <select className={sel} value={fSource} onChange={(e) => put({ source: e.target.value })}>
                 <option value="">Tất cả Source</option>
                 {distinct('source').map((v) => <option key={v}>{v}</option>)}
               </select></div>
@@ -447,13 +456,13 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
           {more && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
               <div className={box}><b className="text-slate-500 font-medium text-sm">Vùng:</b>
-                <select className={sel} value={fRegion} onChange={(e) => setFRegion(e.target.value)}><option value="">Tất cả</option>{distinct('region').map((v) => <option key={v}>{v}</option>)}</select></div>
+                <select className={sel} value={fRegion} onChange={(e) => put({ region: e.target.value })}><option value="">Tất cả</option>{distinct('region').map((v) => <option key={v}>{v}</option>)}</select></div>
               <div className={box}><b className="text-slate-500 font-medium text-sm">Phòng/Ban:</b>
-                <select className={sel} value={fDept} onChange={(e) => setFDept(e.target.value)}><option value="">Tất cả</option>{distinct('dept').map((v) => <option key={v}>{v}</option>)}</select></div>
+                <select className={sel} value={fDept} onChange={(e) => put({ dept: e.target.value })}><option value="">Tất cả</option>{distinct('dept').map((v) => <option key={v}>{v}</option>)}</select></div>
               <div className={box}><b className="text-slate-500 font-medium text-sm">Sub_Source:</b>
-                <select className={sel} value={fSub} onChange={(e) => setFSub(e.target.value)}><option value="">Tất cả</option>{distinct('sub_source').map((v) => <option key={v}>{v}</option>)}</select></div>
+                <select className={sel} value={fSub} onChange={(e) => put({ subSource: e.target.value })}><option value="">Tất cả</option>{distinct('sub_source').map((v) => <option key={v}>{v}</option>)}</select></div>
               <div className={box}><b className="text-slate-500 font-medium text-sm">Vị trí:</b>
-                <select className={sel} value={fPos} onChange={(e) => setFPos(e.target.value)}><option value="">Tất cả</option>{distinct('position').map((v) => <option key={v}>{v}</option>)}</select></div>
+                <select className={sel} value={fPos} onChange={(e) => put({ position: e.target.value })}><option value="">Tất cả</option>{distinct('position').map((v) => <option key={v}>{v}</option>)}</select></div>
             </div>
           )}
           {picking && (
@@ -484,7 +493,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
           </div>
         </div>
 
-        {error && <Banner tone="error">{error}</Banner>}
+        {error && <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={load}>Thử lại</button>}>{error}</Banner>}
         {loading && !data && <Loading>Đang tải dữ liệu báo cáo...</Loading>}
 
         {T && (
@@ -495,7 +504,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
               {cards.filter((c) => show(c.id)).map((c) => (
                 <div key={c.id} className="-ml-px -mt-px min-w-0 border-l border-t border-line px-4 py-3">
                   <div className="text-xs font-semibold text-ink-soft">{c.name} <small className="font-medium text-muted">{c.abbr}</small></div>
-                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2"><span className="text-2xl font-extrabold leading-tight tabular-nums text-ink">{c.big}</span><span className="text-xs text-ink-soft">{c.sub}</span></div>
+                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2"><span className="text-2xl font-extrabold leading-tight tabular-nums text-ink">{T && c.id !== 'att' && c.id in CARD_DRILL ? <Num v={T[c.id as CardDrill]} label={c.name} onOpen={() => setDrill({ metric: c.id as CardDrill, title: CARD_DRILL[c.id as CardDrill], a: from, b: to, f: filters })} /> : c.big}</span><span className="text-xs text-ink-soft">{c.sub}</span></div>
                   <div className="mt-1.5 border-t border-line pt-1.5">
                     {c.back.map(([l, v]) => (
                       <div key={l} className="flex justify-between gap-2 py-px text-xs"><span className="text-muted">{l}</span><b className="text-right font-semibold tabular-nums text-ink">{v}</b></div>
@@ -561,9 +570,9 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
               <div className="flex items-center gap-3 mb-1">
                 <h3 className={H.card}>Onboard, nghỉ việc &amp; % churn theo tháng</h3>
                 <span className="flex items-center gap-3 text-xs text-slate-500 ml-auto">
-                  <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#4F8ABE' }} />Onboard</span>
-                  <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#F59E0B' }} />Nghỉ việc</span>
-                  <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#EF4444' }} />% churn</span>
+                  <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: 'var(--color-steel)' }} />Onboard</span>
+                  <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: 'var(--color-warn-fill)' }} />Nghỉ việc</span>
+                  <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: 'var(--color-bad-fill)' }} />% churn</span>
                 </span>
               </div>
               <p className="text-xs text-slate-500 mb-1">% churn của tháng = số nghỉ trong tháng / (số đang làm đầu tháng + OB trong tháng).</p>
@@ -597,9 +606,9 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
                     <thead className="sticky top-0 z-[1]">
                       <tr className="text-xs text-slate-500 bg-slate-50">
                         <th className="px-3 py-2" />
-                        <th colSpan={6} className="px-2 py-2 text-center font-bold bg-sky-50 text-sky-700">Funnel</th>
-                        <th colSpan={4} className="px-2 py-2 text-center font-bold bg-emerald-50 text-emerald-700 border-l border-slate-200">Retention</th>
-                        <th colSpan={6} className="px-2 py-2 text-center font-bold bg-violet-50 text-violet-700 border-l border-slate-200">Conversion</th>
+                        <th colSpan={6} className="px-2 py-2 text-center font-bold bg-tint text-brand">Funnel</th>
+                        <th colSpan={4} className="px-2 py-2 text-center font-bold bg-ice text-brand border-l border-slate-200">Retention</th>
+                        <th colSpan={6} className="px-2 py-2 text-center font-bold bg-tint text-brand border-l border-slate-200">Conversion</th>
                       </tr>
                       <tr className="text-xs text-slate-600 bg-slate-50 border-b border-slate-200">
                         {[({ pic: 'TA', source: 'Source', subSource: 'Sub_Source', site: 'Site', position: 'Position' } as const)[perfDim], 'Leads', 'R1', 'LU', 'SU', 'R2', 'OB', 'ER', '%ER', 'ER30', 'ATT', 'CR', 'R1', 'LU', 'SU', 'R2', 'OB'].map((h, i) => (
@@ -631,6 +640,12 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
           </>
         )}
       </div>
+      {drill && (
+        <RecordsDrawer title={drill.title} metric={drill.metric}
+          note={`${dmy(drill.a)} – ${dmy(drill.b)}`}
+          load={() => drillService.rows(drill.metric, drill.a, drill.b, drill.f, today)}
+          onOpen={(id) => { setDrill(null); onOpenCandidate(id); }} onClose={() => setDrill(null)} />
+      )}
     </div>
   );
 };
