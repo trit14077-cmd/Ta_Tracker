@@ -1,8 +1,8 @@
 // Tab "Hiring Operation" (task 17, migration 0053): JD và điều kiện từng vị trí theo site (sheet Hiring Operation).
 // Danh sách gọn + bảng chi tiết khi bấm một dòng. Mọi tài khoản xem được; chỉ admin thêm / sửa / xóa / dán từ Google Sheets.
-import { BTN, FIELD, FilterActions, FilterCard, FilterField, SEG, segBtn, LINK_BTN, FIELD_SM, AREA, ICON_BTN, ICON_BTN_DANGER, Loading, CARD, rowAction, useSort, Banner } from './ui.tsx';
+import { BTN, FIELD, FilterActions, FilterCard, FilterField, SEG, segBtn, LINK_BTN, FIELD_SM, AREA, Loading, CARD, rowAction, useSort, Banner } from './ui.tsx';
 import { useHeroKpis } from './PageHero.tsx';
-import { ColumnTools } from './ColumnTools.tsx';
+import { DataTable, FilterChips, type DataColumn, type FilterChipItem } from './DataTable.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, ClipboardPaste, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
@@ -137,6 +137,8 @@ const ImportPanel: React.FC<{ positions: string[]; hasData: boolean; onDone: (ms
   );
 };
 
+const NO_FILTER: HoLookupFilter = { bucket: '', rank: '', dept: '', site: '', q: '' };
+
 export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: DropdownDataResponse }> = ({ user, dropdowns }) => {
   const positions = useMemo(() => (dropdowns.lists.position || []).filter((o) => o.active).map((o) => o.value), [dropdowns]);
   const isAdmin = user.role === 'admin';
@@ -145,7 +147,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
-  const [filter, setFilter] = useState<HoLookupFilter>({ bucket: '', rank: '', dept: '', site: '', q: '' });
+  const [filter, setFilter] = useState<HoLookupFilter>(NO_FILTER);
   const [detail, setDetail] = useState<HoRow | null>(null);
   const [form, setForm] = useState<{ id: number | null; init: HoInput } | null>(null);
   const [importing, setImporting] = useState(false);
@@ -181,8 +183,28 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
     void run(async () => { await hiringOperationService.remove(r.id); return 'Đã xóa dòng.'; });
   };
 
-  const th = 'px-2 py-1.5 text-left font-medium text-slate-600 whitespace-nowrap';
-  const td = 'px-2 py-1.5 align-top';
+  // key "#i": giữ độ rộng và cột ẩn người dùng đã lưu từ trước.
+  const columns: DataColumn<HoRow>[] = HO_COLUMNS.map((k, i) => ({
+    key: `#${i}`,
+    header: HO_LABELS[k],
+    pinned: k === 'position',
+    cell: (r) => (HO_LONG.includes(k)
+      ? <div className="line-clamp-4 whitespace-pre-line break-words">{r[k]}</div>
+      : <div className="whitespace-normal"><Value k={k} v={r[k]} /></div>),
+    cellProps: (r) => ({
+      className: `align-top ${k === 'position' ? '' : HO_LONG.includes(k) ? 'min-w-[280px] max-w-[380px]' : 'min-w-[110px]'}`,
+      title: HO_LONG.includes(k) ? r[k] || undefined : undefined,
+      onClick: LINKS.includes(k) ? (e) => e.stopPropagation() : undefined,
+    }),
+  }));
+  const setF = (k: keyof HoLookupFilter) => setFilter((f) => ({ ...f, [k]: '' }));
+  const chips: FilterChipItem[] = [
+    ...(filter.q.trim() ? [{ key: 'q', label: 'Tìm', value: filter.q.trim(), raw: true, onRemove: () => setF('q') }] : []),
+    ...(filter.rank ? [{ key: 'rank', label: 'Rank', value: filter.rank, raw: true, onRemove: () => setF('rank') }] : []),
+    ...(filter.dept ? [{ key: 'dept', label: 'Dept', value: filter.dept, raw: true, onRemove: () => setF('dept') }] : []),
+    ...(filter.site ? [{ key: 'site', label: 'Site', value: filter.site, raw: true, onRemove: () => setF('site') }] : []),
+    ...(filter.bucket ? [{ key: 'bucket', label: 'Vùng', value: HO_BUCKET_LABELS.find((b) => b.id === filter.bucket)?.label ?? filter.bucket, onRemove: () => setF('bucket') }] : []),
+  ];
   // Giao diện mới: số vị trí lên đầu trang.
   useHeroKpis([
     { label: 'Vị trí đang xem', value: list.length },
@@ -236,6 +258,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
         </div>
       </FilterCard>
       </div>
+      <FilterChips items={chips} onClear={() => setFilter(NO_FILTER)} />
       {notice && <Banner tone={notice.ok ? 'success' : 'error'}>{notice.text}</Banner>}
       {importing && isAdmin && (
         <ImportPanel positions={positions} hasData={rows.length > 0} onCancel={() => setImporting(false)}
@@ -261,43 +284,23 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
           onAddSameSite={(r) => setForm({ id: null, init: { ...emptyHoInput(), dept: r.dept, region: r.region, site: r.site, address: r.address, map_link: r.map_link } })}
           onDelete={askDelete} />
       ) : (
-        <div className={`${CARD} overflow-x-auto`}>
-<ColumnTools id="hiring_operation" sort={table.tools(HO_COLUMNS.map((_, i) => `#${i}`))}>
-          <table className="tbl min-w-full">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr>
-                {HO_COLUMNS.map((k) => <th key={k} className={th}>{HO_LABELS[k]}</th>)}{isAdmin && <th className={th} />}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {table.sorted.map((r) => (
-                <tr key={r.id} className={`cursor-pointer hover:bg-blue-50/40 ${r.active ? '' : 'opacity-50'}`} {...rowAction(() => setDetail(r))}>
-                  {HO_COLUMNS.map((k) => (
-                    <td key={k} className={`${td} ${k === 'position' ? 'min-w-[200px] font-medium text-slate-800' : HO_LONG.includes(k) ? 'min-w-[280px] max-w-[380px]' : 'min-w-[110px]'}`}
-                      onClick={LINKS.includes(k) ? (e) => e.stopPropagation() : undefined}>
-                      {HO_LONG.includes(k) ? <div className="line-clamp-4 whitespace-pre-line break-words">{r[k]}</div> : <Value k={k} v={r[k]} />}
-                    </td>
-                  ))}
-                  {isAdmin && (
-                    <td className={`${td} whitespace-nowrap`} onClick={(e) => e.stopPropagation()}>
-                      <button title="Sửa" className={ICON_BTN}
-                        onClick={() => setForm({ id: r.id, init: Object.fromEntries(HO_COLUMNS.map((k) => [k, r[k]])) as HoInput })}>
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button title="Xóa" className={ICON_BTN_DANGER}
-                        onClick={async () => {
-                          if (!(await confirmDialog(`Xóa dòng "${r.position}" (${r.site})?`))) return;
-                          void run(async () => { await hiringOperationService.remove(r.id); return 'Đã xóa dòng.'; });
-                        }}>
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-</ColumnTools>
+        <div className={CARD}>
+          <DataTable<HoRow>
+            id="hiring_operation"
+            sort={table.tools(HO_COLUMNS.map((_, i) => `#${i}`))}
+            rows={table.sorted}
+            columns={columns}
+            rowKey={(r) => r.id}
+            empty={{ kind: 'filtered', title: 'Không có vị trí nào khớp bộ lọc.', actions: [{ label: 'Xóa bộ lọc', onClick: () => setFilter(NO_FILTER) }] }}
+            actionsKey="_act"
+            actions={isAdmin ? (r) => [
+              { label: 'Sửa', icon: <Pencil className="w-3.5 h-3.5" />, quick: true, onClick: () => setForm({ id: r.id, init: toInput(r) }) },
+              { label: 'Xóa', icon: <Trash2 className="w-3.5 h-3.5" />, onClick: () => void askDelete(r) },
+            ] : undefined}
+            actionsLabel={(r) => `Thao tác: ${r.position}`}
+            rowProps={(r) => ({ ...rowAction(() => setDetail(r)), className: `cursor-pointer ${r.active ? '' : '[&>td>*]:opacity-50'}` })}
+            maxHeight="max(360px, calc(100dvh - 140px))"
+          />
         </div>
       )}
       {detail && <Detail row={detail} onClose={() => setDetail(null)} />}

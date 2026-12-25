@@ -1,6 +1,6 @@
 // Chuyển từ OLD/src/components/FollowWdView.tsx (M5-3). Chỉ đổi import: danh sách = RPC list_candidates (lọc OB Joined),
 // lưu ô = Edge records-save (patch, kiểm row_version). Giao diện giữ nguyên.
-import { ColumnTools } from './ColumnTools.tsx';
+import { DataTable, type DataColumn } from './DataTable.tsx';
 import React, { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { Filter, RefreshCw, Copy, Check, Search, Calendar, User, GitBranch, MapPin, Users, Ban, ListChecks } from 'lucide-react';
 import { WD_STEP_GROUP_MATCH, WD_STEP_GROUP_OTHER, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
@@ -18,7 +18,7 @@ import {
 import type { UserProfile } from '../services/authService.ts';
 import { useFitHeight } from './useFitHeight.ts';
 import { Modal, confirmDialog } from './overlay.tsx';
-import { BTN, AREA, Loading, H, SEG, segBtn, FIELD_BASE, Banner, BulkBar, CARD, LINK_BTN } from './ui.tsx';
+import { BTN, AREA, Loading, H, SEG, segBtn, FIELD_BASE, Banner, BulkBar, CARD, LINK_BTN, useSort } from './ui.tsx';
 
 /**
  * Follow WD: everyone whose OB Status is "Joined", with the Workday follow-up fields (section 11 of the candidate form).
@@ -43,6 +43,9 @@ function todayNum(): number {
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 }
 
+// Cột của tab Danh sách sắp xếp được (các cột chỉ đọc).
+const WD_SORT: Record<string, string> = { '#1': 'emp_id', '#2': 'full_name', '#3': 'position', '#4': 'site', '#5': 'ob_date', '#6': 'emp_status', '#7': 'attrition_date', '#8': 'pic' };
+const WD_SORT_KEYS = Object.keys(WD_SORT);
 // Cho tên dài kiểu "Category/Location" ngắt sau dấu gạch chéo thay vì giữa chữ.
 const slashBreak = (v: string): string => v.replace(/\//g, '/\u200b');
 
@@ -695,13 +698,11 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   // Chỉ tick được hồ sơ của chính mình; hồ sơ bị lọc ẩn thì không còn được tính.
   const selectable = useMemo(() => listRows.filter(canEditRow).map((r) => Number(r.id)), [listRows, user]);
   const selected = useMemo(() => selectable.filter((id) => sel.has(id)), [selectable, sel]);
-  const allPicked = selectable.length > 0 && selected.length === selectable.length;
-  const toggleOne = (id: number) =>
-    setSel((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  // Chỉ sắp xếp theo cột không sửa được, để dòng không nhảy chỗ khi đang nhập.
+  const table = useSort(listRows, (r, k: string) => {
+    const f = WD_SORT[k];
+    return f === 'emp_id' ? s(r, 'emp_id') || s(r, 'candidate_code') : f === 'ob_date' || f === 'attrition_date' ? dmyToNum(s(r, f)) || null : s(r, f);
+  });
 
   const bulkDone = async () => {
     const stage = WD_STAGES.find((g) => String(g.id) === bulkStage);
@@ -818,7 +819,50 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   ];
 
   // Bảng vừa bề ngang màn hình (không kéo qua lại): chia cột theo %, chữ dài tự xuống dòng.
-  const COLS = [2.2, 4.8, 5.8, 6, 4.4, 5.8, 5.6, 5.8, 5.2, 4.8, 5, 6.2, 7.8, 7.2, 6, 6.8, 5.2, 5.4];
+  // Màu tiêu đề như tab Follow WD bên Sheet: cột A-H xanh, cột I-P đỏ. key "#i": giữ độ rộng và cột ẩn đã lưu từ trước.
+  const RED = 'bg-[#990000]';
+  const sortHead = (key: string, label: React.ReactNode) => (
+    <button type="button" title="Bấm để sắp xếp" onClick={() => table.toggle(key)} className="text-left font-bold">
+      {label}{table.sort?.key === key && (table.sort.dir === 'asc' ? ' ↑' : ' ↓')}
+    </button>
+  );
+  const edit = (key: string, header: string, width: number, cell: DataColumn<CandidateRecord>['cell'], extra: Partial<DataColumn<CandidateRecord>> = {}): DataColumn<CandidateRecord> => ({ key, header, width, cell, headClass: RED, ...extra });
+  const isOverdue = (r: CandidateRecord) => statusOf(r) === 'In-Progress' && dmyToNum(s(r, 'wd_deadline')) > 0 && dmyToNum(s(r, 'wd_deadline')) < todayNum();
+  const nums = () => ({ className: 'whitespace-nowrap tabular-nums' });
+  const listCols: DataColumn<CandidateRecord>[] = [
+    { key: '#1', header: sortHead('#1', 'Emp ID'), width: 4.8, cell: (r) => s(r, 'emp_id') || <span className="text-slate-500">{s(r, 'candidate_code')}</span> },
+    { key: '#2', header: sortHead('#2', 'Name'), width: 5.8, pinned: true, cell: (r) => s(r, 'full_name') },
+    { key: '#3', header: sortHead('#3', 'Position'), width: 6, cell: (r) => slashBreak(s(r, 'position')) },
+    { key: '#4', header: sortHead('#4', 'Site'), width: 4.4, cell: (r) => s(r, 'site') },
+    { key: '#5', header: sortHead('#5', 'OBD'), width: 5.8, cell: (r) => s(r, 'ob_date'), cellProps: nums },
+    // Cột hẹp: chỉ cho ngắt sau dấu gạch dưới, không cắt giữa chữ.
+    { key: '#6', header: sortHead('#6', <>Emp_<wbr />STT</>), width: 5.6, cell: (r) => s(r, 'emp_status') },
+    { key: '#7', header: sortHead('#7', <>Attrition_<wbr />Date</>), width: 5.8, cell: (r) => s(r, 'attrition_date'), cellProps: nums },
+    { key: '#8', header: sortHead('#8', 'TA'), width: 5.2, cell: (r) => s(r, 'pic') },
+    edit('#9', 'Tình trạng ký HĐTV', 4.8, (r) => cellSelect(r, 'contract_sign_status')),
+    edit('#10', 'Tình trạng chi lương', 5, (r) => cellSelect(r, 'salary_pay_status')),
+    edit('#11', 'Quy trình', 6.2, (r) => cellSelect(r, 'wd_process')),
+    edit('#12', 'Bước', 7.8, (r) => cellSelect(r, 'wd_step')),
+    edit('#13', 'WD Status', 7.2, (r) => {
+      const st = statusOf(r);
+      return canEditRow(r) ? (
+        <select
+          value={s(r, 'wd_status')}
+          onChange={(e) => saveCell(r, 'wd_status', e.target.value)}
+          className={`w-full h-6 px-1 text-center appearance-none rounded-full text-2xs font-bold border-0 focus:outline-none cursor-pointer ${STATUS_PILL[st]}`}
+        >
+          <option value="" disabled={hasSteps(r)}>{NONE}</option>
+          {WD_STATUSES.map((o) => <option key={o}>{o}</option>)}
+        </select>
+      ) : (
+        <span className={`block whitespace-nowrap rounded-full px-1 py-0.5 text-center text-2xs font-bold ${STATUS_PILL[st]}`}>{st}</span>
+      );
+    }),
+    edit('#14', 'Pending Ai?', 6, (r) => cellText(r, 'pending_at')),
+    edit('#15', 'Deadline', 6.8, (r) => cellText(r, 'wd_deadline'), { cellProps: (r) => ({ className: isOverdue(r) ? 'bg-red-50' : '' }) }),
+    edit('#16', 'Note', 5.2, (r) => cellText(r, 'wd_note')),
+    { key: '#17', header: 'Checklist WD', width: 5.4, cell: progressCell },
+  ];
 
   const List = (
     <div className="space-y-3">
@@ -857,88 +901,24 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         </div>
       )}
       {bulkMsg && <Banner tone="success">{bulkMsg}</Banner>}
-      <div data-tour="wd-list" ref={listFit.ref} style={listFit.style} className={`${card} overflow-auto`}>
-<ColumnTools id="follow_wd">
-        <table className="w-full min-w-[1100px] table-fixed text-2xs break-words border-separate border-spacing-0 [font-family:Arial,sans-serif] [&_td]:border-r [&_td]:border-b [&_td]:border-slate-300 [&_th]:border-r [&_th]:border-b [&_th]:border-slate-300">
-          {/* Màu tiêu đề như tab Follow WD bên Sheet: cột A-H xanh, cột I-P đỏ. */}
-          <colgroup>
-            {COLS.map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}
-          </colgroup>
-          <thead className="sticky top-0 z-10 text-white">
-            <tr>
-              <th className="px-1 py-2 bg-brand">
-                <input
-                  type="checkbox"
-                  aria-label="Chọn tất cả hồ sơ của tôi"
-                  checked={allPicked}
-                  disabled={selectable.length === 0}
-                  onChange={() => setSel(allPicked ? new Set() : new Set(selectable))}
-                />
-              </th>
-              {['Emp ID', 'Name', 'Position', 'Site', 'OBD', 'Emp_STT', 'Attrition_Date', 'TA'].map((h) => (
-                <th key={h} className="text-left px-1 py-2 font-bold bg-brand">
-                  {/* Cột hẹp: chỉ cho ngắt sau dấu gạch dưới, không cắt giữa chữ. */}
-                  {h.includes('_') ? <>{h.slice(0, h.indexOf('_') + 1)}<wbr />{h.slice(h.indexOf('_') + 1)}</> : h}
-                </th>
-              ))}
-              {['Tình trạng ký HĐTV', 'Tình trạng chi lương', 'Quy trình', 'Bước', 'WD Status', 'Pending Ai?', 'Deadline', 'Note'].map((h) => (
-                <th key={h} className="text-left px-1 py-2 font-bold bg-[#990000]">{h}</th>
-              ))}
-              <th className="text-left px-1 py-2 font-bold bg-brand">Checklist WD</th>
-            </tr>
-          </thead>
-          <tbody>
-            {listRows.map((r) => {
-              const st = statusOf(r);
-              const overdue = st === 'In-Progress' && dmyToNum(s(r, 'wd_deadline')) > 0 && dmyToNum(s(r, 'wd_deadline')) < todayNum();
-              return (
-                <tr key={r.id} className="group hover:bg-slate-50/60">
-                  <td className="px-1 py-1 text-center">
-                    {canEditRow(r) && <input type="checkbox" aria-label="Chọn hồ sơ" checked={sel.has(Number(r.id))} onChange={() => toggleOne(Number(r.id))} />}
-                  </td>
-                  <td className="px-1 py-1">
-                    {s(r, 'emp_id') || <span className="text-slate-500">{s(r, 'candidate_code')}</span>}
-                  </td>
-                  <td className="px-1 py-1">{s(r, 'full_name')}</td>
-                  <td className="px-1 py-1">{slashBreak(s(r, 'position'))}</td>
-                  <td className="px-1 py-1">{s(r, 'site')}</td>
-                  <td className="px-1 py-1 whitespace-nowrap tabular-nums">{s(r, 'ob_date')}</td>
-                  <td className="px-1 py-1">
-                    {s(r, 'emp_status')}
-                  </td>
-                  <td className="px-1 py-1 whitespace-nowrap tabular-nums">{s(r, 'attrition_date')}</td>
-                  <td className="px-1 py-1">{s(r, 'pic')}</td>
-                  <td className="px-0.5 py-0.5">{cellSelect(r, 'contract_sign_status')}</td>
-                  <td className="px-0.5 py-0.5">{cellSelect(r, 'salary_pay_status')}</td>
-                  <td className="px-0.5 py-0.5">{cellSelect(r, 'wd_process')}</td>
-                  <td className="px-0.5 py-0.5">{cellSelect(r, 'wd_step')}</td>
-                  <td className="px-0.5 py-0.5">
-                    {canEditRow(r) ? (
-                      <select
-                        value={s(r, 'wd_status')}
-                        onChange={(e) => saveCell(r, 'wd_status', e.target.value)}
-                        className={`w-full h-6 px-1 text-center appearance-none rounded-full text-2xs font-bold border-0 focus:outline-none cursor-pointer ${STATUS_PILL[st]}`}
-                      >
-                        <option value="" disabled={hasSteps(r)}>{NONE}</option>
-                        {WD_STATUSES.map((o) => <option key={o}>{o}</option>)}
-                      </select>
-                    ) : (
-                      <span className={`block whitespace-nowrap rounded-full px-1 py-0.5 text-center text-2xs font-bold ${STATUS_PILL[st]}`}>{st}</span>
-                    )}
-                  </td>
-                  <td className="px-0.5 py-0.5">{cellText(r, 'pending_at')}</td>
-                  <td className={`px-0.5 py-0.5 ${overdue ? 'bg-red-50' : ''}`}>{cellText(r, 'wd_deadline')}</td>
-                  <td className="px-0.5 py-0.5">{cellText(r, 'wd_note')}</td>
-                  <td className="px-0.5 py-0.5">{progressCell(r)}</td>
-                </tr>
-              );
-            })}
-            {listRows.length === 0 && (
-              <tr><td colSpan={18} className="px-4 py-10 text-center text-slate-500">Chưa có ai ở trạng thái Joined khớp bộ lọc.</td></tr>
-            )}
-          </tbody>
-        </table>
-</ColumnTools>
+      <div data-tour="wd-list" ref={listFit.ref} className={`${card} overflow-hidden`}>
+        <DataTable<CandidateRecord>
+          id="follow_wd"
+          sheet
+          sort={table.tools(WD_SORT_KEYS)}
+          rows={table.sorted}
+          columns={listCols}
+          rowKey={(r) => String(r.id)}
+          selection={{
+            can: canEditRow,
+            has: (r) => sel.has(Number(r.id)),
+            set: (rs, on) => setSel((prev) => { const n = new Set(prev); rs.forEach((r) => (on ? n.add(Number(r.id)) : n.delete(Number(r.id)))); return n; }),
+            label: (r) => `Chọn hồ sơ ${s(r, 'full_name')}`,
+            allLabel: 'Chọn tất cả hồ sơ của tôi',
+          }}
+          empty={{ kind: 'filtered', title: 'Chưa có ai ở trạng thái Joined khớp bộ lọc.' }}
+          maxHeight={listFit.style.maxHeight ? `${listFit.style.maxHeight}px` : undefined}
+        />
       </div>
       <p className="text-xs text-slate-500">Sửa trực tiếp trong bảng, tự lưu khi chọn hoặc rời ô. Ô đỏ nhạt là Deadline đã quá hạn mà chưa xong. {user.role === 'admin' ? 'Admin sửa được mọi hồ sơ, chỉ nên dùng khi cần gấp.' : 'Chỉ sửa được người do bạn phụ trách.'}</p>
       <p className="text-xs text-slate-500">Bấm nút Checklist WD để đánh dấu từng bước Workday. Chọn Bước hoặc WD Status ngay trong bảng thì checklist tự đánh dấu theo.</p>
