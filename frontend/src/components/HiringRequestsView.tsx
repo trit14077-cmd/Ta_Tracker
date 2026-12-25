@@ -3,8 +3,8 @@
 // (định nghĩa: shared/hiringRequests.ts). Mọi tài khoản xem; admin thêm / sửa / xóa / dán từ Google Sheets;
 // TA gắn hồ sơ của mình vào yêu cầu.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ClipboardPaste, Link2, Pencil, Plus, Search, Trash2, Unlink, X } from 'lucide-react';
-import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab } from './ui.tsx';
+import { ClipboardPaste, Link2, Pencil, Plus, Search, Trash2, Unlink } from 'lucide-react';
+import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab, AREA, LINK_DANGER, Loading, H, CARD, SortTh, useSort, rowAction, Banner } from './ui.tsx';
 import { useHeroKpis } from './PageHero.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { ToneChip, type Tone } from './StatusChip.tsx';
@@ -30,6 +30,7 @@ import {
   type HrSummary,
   type HrView,
 } from '../../../shared/hiringRequests.ts';
+import { Modal, confirmDialog } from './overlay.tsx';
 
 type Notice = { ok: boolean; text: string } | null;
 
@@ -46,19 +47,6 @@ const Chip: React.FC<{ s: HrStatus }> = ({ s }) => <ToneChip tone={TONE[s]}>{HR_
 const ddmm = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '–');
 const num = (n: number) => (n ? n.toLocaleString('vi-VN') : '–');
 const days = (n: number | null) => (n === null ? '–' : `${n} ngày`);
-const input = 'w-full h-9 px-2.5 rounded-lg border border-line-strong bg-white text-[13px] text-slate-800 focus:outline-none focus:border-brand';
-
-const Modal: React.FC<{ title: string; wide?: boolean; onClose: () => void; children: React.ReactNode }> = ({ title, wide, onClose, children }) => (
-  <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/60 p-3 sm:p-6 overflow-y-auto" onClick={onClose}>
-    <div className={`w-full ${wide ? 'max-w-5xl' : 'max-w-2xl'} bg-white rounded-xl shadow-xl border border-slate-200 p-5 space-y-4`} onClick={(e) => e.stopPropagation()}>
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-base font-bold text-ink">{title}</h3>
-        <button className="text-slate-500 hover:text-slate-800" onClick={onClose} aria-label="Đóng"><X className="w-5 h-5" /></button>
-      </div>
-      {children}
-    </div>
-  </div>
-);
 
 // ============ thêm / sửa yêu cầu ============
 const RequestForm: React.FC<{ init: HrInput; title: string; onCancel: () => void; onSave: (v: HrInput) => Promise<void> }> = ({ init, title, onCancel, onSave }) => {
@@ -80,11 +68,11 @@ const RequestForm: React.FC<{ init: HrInput; title: string; onCancel: () => void
   const text = (k: 'dept' | 'region' | 'site' | 'position' | 'rank', label: string, cls = '') => (
     <label className={`block ${cls}`}>
       <span className="block text-xs text-slate-600 mb-1">{label}</span>
-      <input className={input} value={v[k]} onChange={(e) => set(k, e.target.value)} />
+      <input className={FIELD} value={v[k]} onChange={(e) => set(k, e.target.value)} />
     </label>
   );
   return (
-    <Modal title={title} onClose={onCancel}>
+    <Modal title={title} onClose={onCancel} size="lg" align="top" dismissable={false} bodyClassName="space-y-4 p-5">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {text('position', 'Vị trí *', 'col-span-2')}
         {text('rank', 'Rank')}
@@ -93,25 +81,25 @@ const RequestForm: React.FC<{ init: HrInput; title: string; onCancel: () => void
         {text('site', 'Đơn vị (Unit)')}
         <label className="block">
           <span className="block text-xs text-slate-600 mb-1">Số người cần tuyển</span>
-          <input type="number" min={1} max={500} className={input} value={v.hc} onChange={(e) => set('hc', Math.max(1, Math.min(500, Number(e.target.value) || 1)))} />
+          <input type="number" min={1} max={500} className={FIELD} value={v.hc} onChange={(e) => set('hc', Math.max(1, Math.min(500, Number(e.target.value) || 1)))} />
         </label>
         <label className="block">
           <span className="block text-xs text-slate-600 mb-1">Ngày yêu cầu *</span>
-          <input type="date" className={input} value={v.request_date} onChange={(e) => set('request_date', e.target.value)} />
+          <input type="date" className={FIELD} value={v.request_date} onChange={(e) => set('request_date', e.target.value)} />
         </label>
         <label className="block">
           <span className="block text-xs text-slate-600 mb-1">Hạn cần có người</span>
-          <input type="date" className={input} value={v.need_by} onChange={(e) => set('need_by', e.target.value)} />
+          <input type="date" className={FIELD} value={v.need_by} onChange={(e) => set('need_by', e.target.value)} />
         </label>
         <label className="block">
           <span className="block text-xs text-slate-600 mb-1">Tình trạng</span>
-          <select className={input} value={v.state} onChange={(e) => set('state', e.target.value as HrState)}>
+          <select className={FIELD} value={v.state} onChange={(e) => set('state', e.target.value as HrState)}>
             {(Object.keys(HR_STATE_LABELS) as HrState[]).map((k) => <option key={k} value={k}>{HR_STATE_LABELS[k]}</option>)}
           </select>
         </label>
         <label className="block col-span-2 sm:col-span-3">
           <span className="block text-xs text-slate-600 mb-1">Ghi chú</span>
-          <textarea rows={3} className={`${input} h-auto py-2`} value={v.remarks} onChange={(e) => set('remarks', e.target.value)} />
+          <textarea rows={3} className={AREA} value={v.remarks} onChange={(e) => set('remarks', e.target.value)} />
         </label>
       </div>
       <p className="text-xs text-slate-500">Đang tìm CV / Đang phỏng vấn / Chờ nhận việc / Đủ người do hệ thống tự suy ra từ hồ sơ được gắn. Chỉ chọn Tạm dừng hoặc Đã hủy khi cần.</p>
@@ -132,7 +120,7 @@ const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; o
   const [err, setErr] = useState('');
   const parsed = useMemo(() => parseHrPaste(text), [text]);
   const submit = async () => {
-    if (replace && hasData && !window.confirm(`Xóa toàn bộ yêu cầu hiện tại (kể cả hồ sơ đã gắn) và nạp lại ${parsed.rows.length} dòng?`)) return;
+    if (replace && hasData && !(await confirmDialog(`Xóa toàn bộ yêu cầu hiện tại (kể cả hồ sơ đã gắn) và nạp lại ${parsed.rows.length} dòng?`))) return;
     setBusy(true);
     setErr('');
     try {
@@ -144,13 +132,13 @@ const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; o
     }
   };
   return (
-    <Modal title="Dán yêu cầu tuyển từ Google Sheets" onClose={onCancel}>
+    <Modal title="Dán yêu cầu tuyển từ Google Sheets" onClose={onCancel} size="lg" align="top" dismissable={false} bodyClassName="space-y-4 p-5">
       <p className="text-sm text-slate-600">
         Trong file theo dõi tuyển dụng BO, chọn cả bảng (nên kèm dòng tiêu đề <b>No, Function, Region, Unit, Position…</b>), nhấn Ctrl+C rồi dán vào ô dưới.
         Hệ thống lấy Phòng ban, Miền, Đơn vị, Vị trí, Rank, Số người, Ngày yêu cầu, Hạn, Ghi chú; trạng thái Hold thành Tạm dừng.
         Các cột CV, R1, R2, Offer, OB… không lấy: hệ thống tự đếm từ hồ sơ được gắn.
       </p>
-      <textarea rows={8} className={`${input} h-auto py-2 font-mono text-xs`} value={text} onChange={(e) => setText(e.target.value)} placeholder="Dán vào đây..." />
+      <textarea rows={8} className={`${AREA} font-mono`} value={text} onChange={(e) => setText(e.target.value)} placeholder="Dán vào đây..." />
       {text.trim() && (
         <div className="text-sm text-slate-700">
           Đọc được <b>{parsed.rows.length}</b> yêu cầu.
@@ -227,7 +215,7 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
   const candidates = (found || []).filter((c) => c.request_id !== view.id);
 
   return (
-    <Modal title={`${view.position}${view.rank ? ` (${view.rank})` : ''}`} wide onClose={onClose}>
+    <Modal title={`${view.position}${view.rank ? ` (${view.rank})` : ''}`} onClose={onClose} size="xl" align="top" bodyClassName="space-y-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 -mt-2">
         <div className="text-sm text-slate-600">
           {[view.dept, view.region, view.site].filter(Boolean).join(' · ')} · Cần <b>{view.hc}</b> người · Yêu cầu {ddmm(view.request_date)} · Hạn {ddmm(view.need_by)} · <Chip s={view.status} />
@@ -243,7 +231,7 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
       <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 text-center">
         {([['CV', s.cvs], ['R1', s.r1], ['R2', s.r2], ['Offer', s.offer], ['Nhận việc', s.joined], ['Chờ OB', s.waiting_ob], ['Từ chối offer', s.offer_rejected], ['Còn thiếu', view.gap]] as const).map(([l, n]) => (
           <div key={l} className="rounded-lg border border-line py-2">
-            <div className="text-[11px] text-slate-500">{l}</div>
+            <div className="text-2xs text-slate-500">{l}</div>
             <div className="text-lg font-extrabold text-ink tabular-nums" data-no-i18n>{n}</div>
           </div>
         ))}
@@ -253,14 +241,14 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
       </div>
 
       <section className="space-y-2">
-        <h4 className="text-sm font-bold text-ink">Hồ sơ đã gắn</h4>
+        <h4 className={H.card}>Hồ sơ đã gắn</h4>
         {linked === null ? (
-          <div className="text-sm text-slate-500">Đang tải...</div>
+          <Loading />
         ) : linked.length === 0 && hidden === 0 ? (
           <div className="text-sm text-slate-500">Chưa gắn hồ sơ nào. Tìm hồ sơ ở phần dưới để gắn.</div>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-line">
-            <table className="w-full text-sm">
+            <table className="tbl w-full">
               <thead><tr><th className="px-3 py-2 text-left">Mã</th><th className="px-3 py-2 text-left">Họ tên</th><th className="px-3 py-2 text-left">TA</th><th className="px-3 py-2 text-left">Vị trí</th><th className="px-3 py-2 text-left">Bước</th><th className="px-3 py-2" /></tr></thead>
               <tbody>
                 {linked.map((c) => (
@@ -271,7 +259,7 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
                     <td className="px-3 py-1.5" data-no-i18n>{c.position}</td>
                     <td className="px-3 py-1.5" data-no-i18n>{stage(c)}</td>
                     <td className="px-3 py-1.5 text-right">
-                      <button className="inline-flex items-center gap-1 text-xs text-red-700 hover:underline disabled:opacity-40" disabled={busy} onClick={() => void link([c.id], false)}><Unlink className="w-3.5 h-3.5" />Gỡ</button>
+                      <button className={`${LINK_DANGER} inline-flex items-center gap-1 text-xs`} disabled={busy} onClick={() => void link([c.id], false)}><Unlink className="w-3.5 h-3.5" />Gỡ</button>
                     </td>
                   </tr>
                 ))}
@@ -283,9 +271,9 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
       </section>
 
       <section className="space-y-2">
-        <h4 className="text-sm font-bold text-ink">Gắn thêm hồ sơ (cấp 3–5, hồ sơ bạn xem được)</h4>
+        <h4 className={H.card}>Gắn thêm hồ sơ (cấp 3–5, hồ sơ bạn xem được)</h4>
         <div className="flex gap-2">
-          <input className={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void search()} placeholder="Tên, mã hồ sơ hoặc vị trí" />
+          <input className={FIELD} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void search()} placeholder="Tên, mã hồ sơ hoặc vị trí" />
           <button className={BTN.outline} disabled={busy || q.trim().length < 2} onClick={() => void search()}><Search className="w-4 h-4" />Tìm</button>
           <button className={BTN.primary} disabled={busy || pick.size === 0} onClick={() => void link([...pick], true)}><Link2 className="w-4 h-4" />Gắn {pick.size || ''}</button>
         </div>
@@ -293,7 +281,7 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
           <div className="text-sm text-slate-500">Không có hồ sơ nào khớp.</div>
         ) : (
           <div className="max-h-72 overflow-y-auto rounded-lg border border-line">
-            <table className="w-full text-sm">
+            <table className="tbl w-full">
               <tbody>
                 {candidates.map((c) => (
                   <tr key={c.id} className="border-t border-line first:border-t-0 hover:bg-slate-50 cursor-pointer" onClick={() => setPick((p) => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}>
@@ -311,19 +299,29 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
           </div>
         ))}
       </section>
-      {msg && <div className={`text-sm ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{msg.text}</div>}
+      {msg && <Banner tone={msg.ok ? 'success' : 'error'}>{msg.text}</Banner>}
     </Modal>
   );
 };
 
 // ============ bảng ============
-const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrView) => void; emptyHint?: string }> = ({ views, total, onOpen, emptyHint }) => (
-  <div className="bg-white rounded-xl border border-line shadow-sm overflow-x-auto">
-    <table className="w-full text-sm">
+type ListKey = 'dept' | 'region' | 'site' | 'position' | 'rank' | 'status' | 'hc' | 'request_date' | 'need_by' | 'cvs' | 'r1' | 'r2' | 'offer' | 'joined' | 'waiting_ob' | 'gap' | 'remarks';
+const LIST_COLS: [ListKey, string][] = [
+  ['dept', 'Phòng ban'], ['region', 'Miền'], ['site', 'Đơn vị'], ['position', 'Vị trí'], ['rank', 'Rank'], ['status', 'Trạng thái'], ['hc', 'Cần'],
+  ['request_date', 'Ngày YC'], ['need_by', 'Hạn'], ['cvs', 'CV'], ['r1', 'R1'], ['r2', 'R2'], ['offer', 'Offer'], ['joined', 'OB'], ['waiting_ob', 'Chờ OB'], ['gap', 'GAP'], ['remarks', 'Ghi chú'],
+];
+const listValue = (v: HrView, k: ListKey): unknown =>
+  k === 'cvs' || k === 'r1' || k === 'r2' || k === 'offer' || k === 'joined' || k === 'waiting_ob' ? v.stats[k] : k === 'status' ? HR_STATUS_LABELS[v.status] : v[k];
+
+const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrView) => void; emptyHint?: string }> = ({ views, total, onOpen, emptyHint }) => {
+  const { sorted, sort, toggle } = useSort(views, listValue);
+  return (
+  <div className={`${CARD} overflow-x-auto`}>
+    <table className="tbl w-full">
       <thead>
         <tr>
-          {['Phòng ban', 'Miền', 'Đơn vị', 'Vị trí', 'Rank', 'Trạng thái', 'Cần', 'Ngày YC', 'Hạn', 'CV', 'R1', 'R2', 'Offer', 'OB', 'Chờ OB', 'GAP', 'Ghi chú'].map((h, i) => (
-            <th key={h} className={`px-3 py-2.5 whitespace-nowrap ${i >= 6 && i <= 15 ? 'text-right' : 'text-left'}`}>{h}</th>
+          {LIST_COLS.map(([k, label], i) => (
+            <SortTh key={k} k={k} sort={sort} toggle={toggle} right={i >= 6 && i <= 15}>{label}</SortTh>
           ))}
         </tr>
       </thead>
@@ -343,8 +341,8 @@ const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrVie
         {emptyHint && (
           <tr className="border-t border-line"><td className="px-3 py-6 text-center text-slate-500" colSpan={17}>{emptyHint}</td></tr>
         )}
-        {views.map((v) => (
-          <tr key={v.id} className="border-t border-line hover:bg-slate-50 cursor-pointer" onClick={() => onOpen(v)}>
+        {sorted.map((v) => (
+          <tr key={v.id} className="cursor-pointer" {...rowAction(() => onOpen(v))}>
             <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{v.dept || '–'}</td>
             <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{v.region || '–'}</td>
             <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{v.site || '–'}</td>
@@ -364,7 +362,8 @@ const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrVie
       </tbody>
     </table>
   </div>
-);
+  );
+};
 
 const DeptTable: React.FC<{ rows: HrSummary[]; total: HrSummary }> = ({ rows, total }) => {
   const line = (s: HrSummary, isTotal = false) => (
@@ -379,8 +378,8 @@ const DeptTable: React.FC<{ rows: HrSummary[]; total: HrSummary }> = ({ rows, to
     </tr>
   );
   return (
-    <div className="bg-white rounded-xl border border-line shadow-sm overflow-x-auto">
-      <table className="w-full text-sm">
+    <div className={`${CARD} overflow-x-auto`}>
+      <table className="tbl w-full">
         <thead>
           <tr>
             {['Phòng ban', 'Yêu cầu', 'Đang mở', 'Cần tuyển', 'Đã nhận việc', 'Chờ OB', 'Còn thiếu', 'On time rate', 'Time to fill', 'Accept offer rate'].map((h, i) => (
@@ -457,7 +456,7 @@ export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) =>
     await load();
   };
   const remove = async (v: HrView) => {
-    if (!window.confirm(`Xóa yêu cầu "${v.position}"? Các hồ sơ đã gắn sẽ được gỡ (hồ sơ không bị xóa).`)) return;
+    if (!(await confirmDialog(`Xóa yêu cầu "${v.position}"? Các hồ sơ đã gắn sẽ được gỡ (hồ sơ không bị xóa).`))) return;
     try {
       await hiringRequestService.remove(v.id);
       setOpenId(null);
@@ -511,7 +510,7 @@ export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) =>
       </FilterCard>
 
       {notice && (
-        <div className={`text-sm rounded-lg px-3 py-2 border ${notice.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-700'}`}>{notice.text}</div>
+        <Banner tone={notice.ok ? 'success' : 'error'}>{notice.text}</Banner>
       )}
 
       <div className="flex gap-2 border-b border-line">
@@ -520,7 +519,7 @@ export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) =>
       </div>
 
       {loading ? (
-        <div className="text-sm text-slate-500 py-6 text-center">Đang tải...</div>
+        <Loading />
       ) : tab === 'list' ? (
         <ListTable
           views={shown}

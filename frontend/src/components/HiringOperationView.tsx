@@ -1,10 +1,10 @@
 // Tab "Hiring Operation" (task 17, migration 0053): JD và điều kiện từng vị trí theo site (sheet Hiring Operation).
 // Danh sách gọn + bảng chi tiết khi bấm một dòng. Mọi tài khoản xem được; chỉ admin thêm / sửa / xóa / dán từ Google Sheets.
-import { BTN, FIELD, FilterActions, FilterCard, FilterField, SEG, segBtn } from './ui.tsx';
+import { BTN, FIELD, FilterActions, FilterCard, FilterField, SEG, segBtn, LINK_BTN, FIELD_SM, AREA, ICON_BTN, ICON_BTN_DANGER, Loading, CARD, rowAction, useSort, Banner } from './ui.tsx';
 import { useHeroKpis } from './PageHero.tsx';
 import { ColumnTools } from './ColumnTools.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Building2, ClipboardPaste, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Building2, ClipboardPaste, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
 import { HiringOverview } from './HiringOverview.tsx';
 import { HiringLookup } from './HiringLookup.tsx';
@@ -26,33 +26,22 @@ import {
   type HoKey,
   type HoRow,
 } from '../../../shared/hiringOperation.ts';
+import { Modal, confirmDialog } from './overlay.tsx';
 
 type Notice = { ok: boolean; text: string } | null;
 
-const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
-const btnGhost = `${btn} border-slate-300 text-slate-700 hover:bg-slate-50`;
-const btnPrimary = `${btn} border-brand bg-brand text-white hover:bg-brand-hover`;
-const input = 'w-full border border-slate-300 rounded-md px-2 py-1 text-xs';
 const LINKS: HoKey[] = ['map_link', 'jd_link'];
 
 const Value: React.FC<{ k: HoKey; v: string }> = ({ k, v }) => {
   if (!v) return <span className="text-slate-300">-</span>;
   const href = LINKS.includes(k) ? safeHref(v) : null;
-  if (href) return <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline inline-flex items-center gap-1 break-all">{v}<ExternalLink className="w-3 h-3 shrink-0" /></a>;
+  if (href) return <a href={href} target="_blank" rel="noopener noreferrer" className={`${LINK_BTN} inline-flex items-center gap-1 break-all`}>{v}<ExternalLink className="w-3 h-3 shrink-0" /></a>;
   return <span className="whitespace-pre-line break-words">{v}</span>;
 };
 
 const Detail: React.FC<{ row: HoRow; onClose: () => void }> = ({ row, onClose }) => (
-  <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/60 p-3 sm:p-6 overflow-y-auto">
-    <div className="w-full max-w-3xl bg-white rounded-lg shadow-xl border border-slate-200 p-4 space-y-3">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-sm font-semibold text-slate-800">{row.position}{row.ranking ? ` (${row.ranking})` : ''}</div>
-          <div className="text-xs text-slate-500">{[row.dept, row.region, row.site].filter(Boolean).join(' · ')}</div>
-        </div>
-        <button className="text-slate-500 hover:text-slate-800" onClick={onClose} aria-label="Đóng"><X className="w-4 h-4" /></button>
-      </div>
-      <dl className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-x-3 gap-y-2 text-xs">
+  <Modal onClose={onClose} title={<>{row.position}{row.ranking ? ` (${row.ranking})` : ''}</>} subtitle={[row.dept, row.region, row.site].filter(Boolean).join(' · ')} size="lg" align="top" bodyClassName="space-y-3 p-5">
+<dl className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-x-3 gap-y-2 text-xs">
         {HO_COLUMNS.filter((k) => !['dept', 'region', 'site', 'position', 'ranking'].includes(k)).map((k) => (
           <React.Fragment key={k}>
             <dt className="text-slate-500">{HO_LABELS[k]}</dt>
@@ -60,32 +49,26 @@ const Detail: React.FC<{ row: HoRow; onClose: () => void }> = ({ row, onClose })
           </React.Fragment>
         ))}
       </dl>
-    </div>
-  </div>
+</Modal>
 );
 
 const RowForm: React.FC<{ positions: string[]; init: HoInput; title: string; busy: boolean; onCancel: () => void; onSave: (v: HoInput) => void }> = ({ positions, init, title, busy, onCancel, onSave }) => {
   const [v, setV] = useState<HoInput>(init);
   const set = (k: HoKey) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/60 p-3 sm:p-6 overflow-y-auto">
-      <div className="w-full max-w-4xl bg-white rounded-lg shadow-xl border border-slate-200 p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="text-sm font-semibold text-slate-800">{title}</div>
-          <button className="text-slate-500 hover:text-slate-800" onClick={onCancel} aria-label="Đóng"><X className="w-4 h-4" /></button>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+    <Modal onClose={onCancel} title={title} size="xl" align="top" dismissable={false} bodyClassName="space-y-3 p-5">
+<div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {HO_COLUMNS.filter((k) => !HO_LONG.includes(k)).map((k) => (
             <label key={k} className={`block ${k === 'address' || k === 'work_time' ? 'col-span-2' : ''}`}>
               <span className="block text-xs text-slate-600 mb-0.5">{HO_LABELS[k]}{k === 'position' ? ' *' : ''}</span>
               {k === 'position' && positions.length > 0 ? (
-                <select className={input} value={v.position} onChange={(e) => setV((s) => ({ ...s, position: e.target.value }))}>
+                <select className={`${FIELD_SM} w-full`} value={v.position} onChange={(e) => setV((s) => ({ ...s, position: e.target.value }))}>
                   <option value="">Chọn vị trí</option>
                   {v.position && !positions.includes(v.position) && <option value={v.position}>{v.position} (chưa có trong Drop-list)</option>}
                   {positions.map((p) => <option key={p} value={p} data-no-i18n>{p}</option>)}
                 </select>
               ) : (
-                <input className={input} value={v[k]} onChange={set(k)} />
+                <input className={`${FIELD_SM} w-full`} value={v[k]} onChange={set(k)} />
               )}
             </label>
           ))}
@@ -93,15 +76,14 @@ const RowForm: React.FC<{ positions: string[]; init: HoInput; title: string; bus
         {HO_LONG.map((k) => (
           <label key={k} className="block">
             <span className="block text-xs text-slate-600 mb-0.5">{HO_LABELS[k]}</span>
-            <textarea rows={k === 'requirements' ? 6 : 3} className={input} value={v[k]} onChange={set(k)} />
+            <textarea rows={k === 'requirements' ? 6 : 3} className={AREA} value={v[k]} onChange={set(k)} />
           </label>
         ))}
         <div className="flex gap-2 justify-end">
-          <button className={btnGhost} onClick={onCancel}>Hủy</button>
-          <button className={btnPrimary} disabled={busy || !v.position.trim()} onClick={() => onSave(v)}>{busy ? 'Đang lưu...' : 'Lưu'}</button>
+          <button className={BTN.outlineSm} onClick={onCancel}>Hủy</button>
+          <button className={BTN.primarySm} disabled={busy || !v.position.trim()} onClick={() => onSave(v)}>{busy ? 'Đang lưu...' : 'Lưu'}</button>
         </div>
-      </div>
-    </div>
+</Modal>
   );
 };
 
@@ -113,7 +95,7 @@ const ImportPanel: React.FC<{ positions: string[]; hasData: boolean; onDone: (ms
   const parsed = useMemo(() => parseHoPaste(text), [text]);
 
   const submit = async () => {
-    if (replace && hasData && !window.confirm(`Xóa toàn bộ dữ liệu hiện tại và nạp lại ${parsed.rows.length} dòng?`)) return;
+    if (replace && hasData && !(await confirmDialog(`Xóa toàn bộ dữ liệu hiện tại và nạp lại ${parsed.rows.length} dòng?`))) return;
     setBusy(true);
     setErr('');
     try {
@@ -133,7 +115,7 @@ const ImportPanel: React.FC<{ positions: string[]; hasData: boolean; onDone: (ms
         Trong sheet <b>Hiring Operation</b>, chọn vùng A:W (có thể kèm dòng tiêu đề), nhấn Ctrl+C rồi dán vào ô dưới.
         Ô gộp để trống Dept / Vùng / Site sẽ tự lấy từ dòng trước.
       </p>
-      <textarea rows={6} className={`${input} font-mono`} value={text} onChange={(e) => setText(e.target.value)} placeholder="Dán vào đây..." />
+      <textarea rows={6} className={`${AREA} font-mono`} value={text} onChange={(e) => setText(e.target.value)} placeholder="Dán vào đây..." />
       {text.trim() && (
         <div className="text-xs text-slate-700">
           Đọc được <b>{parsed.rows.length}</b> dòng.
@@ -148,8 +130,8 @@ const ImportPanel: React.FC<{ positions: string[]; hasData: boolean; onDone: (ms
       </div>
       {err && <div className="text-xs text-red-700">{err}</div>}
       <div className="flex gap-2 justify-end">
-        <button className={btnGhost} onClick={onCancel}>Hủy</button>
-        <button className={btnPrimary} disabled={busy || parsed.rows.length === 0} onClick={() => void submit()}>{busy ? 'Đang nạp...' : 'Nạp dữ liệu'}</button>
+        <button className={BTN.outlineSm} onClick={onCancel}>Hủy</button>
+        <button className={BTN.primarySm} disabled={busy || parsed.rows.length === 0} onClick={() => void submit()}>{busy ? 'Đang nạp...' : 'Nạp dữ liệu'}</button>
       </div>
     </div>
   );
@@ -183,6 +165,7 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
   const depts = useMemo(() => uniq(rows.map((r) => r.dept)), [rows]);
   const sites = useMemo(() => uniq(rows.map((r) => siteLabel(r))), [rows]);
   const list = useMemo(() => filterHoLookup(rows, filter), [rows, filter]);
+  const table = useSort(list, (r, k: string) => r[HO_COLUMNS[Number(k.slice(1))]]);
   const toInput = (r: HoRow): HoInput => Object.fromEntries(HO_COLUMNS.map((k) => [k, r[k]])) as HoInput;
 
   const run = async (fn: () => Promise<string>) => {
@@ -193,8 +176,8 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
     finally { setBusy(false); }
   };
 
-  const askDelete = (r: HoRow) => {
-    if (!window.confirm(`Xóa dòng "${r.position}" (${r.site})?`)) return;
+  const askDelete = async (r: HoRow) => {
+    if (!(await confirmDialog(`Xóa dòng "${r.position}" (${r.site})?`))) return;
     void run(async () => { await hiringOperationService.remove(r.id); return 'Đã xóa dòng.'; });
   };
 
@@ -253,15 +236,15 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
         </div>
       </FilterCard>
       </div>
-      {notice && <div className={`text-xs rounded-md px-3 py-2 ${notice.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{notice.text}</div>}
+      {notice && <Banner tone={notice.ok ? 'success' : 'error'}>{notice.text}</Banner>}
       {importing && isAdmin && (
         <ImportPanel positions={positions} hasData={rows.length > 0} onCancel={() => setImporting(false)}
           onDone={(msg) => { setImporting(false); setNotice({ ok: true, text: msg }); void reload(); }} />
       )}
       {loading ? (
-        <div className="text-xs text-slate-500 p-4">Đang tải...</div>
+        <Loading />
       ) : rows.length === 0 ? (
-        <div className="bg-white border border-line rounded-xl shadow-sm">
+        <div className={CARD}>
           <EmptyState
             kind={isAdmin ? 'empty' : 'no_access'}
             icon={Building2}
@@ -278,17 +261,17 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
           onAddSameSite={(r) => setForm({ id: null, init: { ...emptyHoInput(), dept: r.dept, region: r.region, site: r.site, address: r.address, map_link: r.map_link } })}
           onDelete={askDelete} />
       ) : (
-        <div className="bg-white border border-line rounded-xl shadow-sm overflow-x-auto">
-<ColumnTools id="hiring_operation">
-          <table className="min-w-full text-xs">
+        <div className={`${CARD} overflow-x-auto`}>
+<ColumnTools id="hiring_operation" sort={table.tools(HO_COLUMNS.map((_, i) => `#${i}`))}>
+          <table className="tbl min-w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
                 {HO_COLUMNS.map((k) => <th key={k} className={th}>{HO_LABELS[k]}</th>)}{isAdmin && <th className={th} />}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {list.map((r) => (
-                <tr key={r.id} className={`cursor-pointer hover:bg-blue-50/40 ${r.active ? '' : 'opacity-50'}`} onClick={() => setDetail(r)}>
+              {table.sorted.map((r) => (
+                <tr key={r.id} className={`cursor-pointer hover:bg-blue-50/40 ${r.active ? '' : 'opacity-50'}`} {...rowAction(() => setDetail(r))}>
                   {HO_COLUMNS.map((k) => (
                     <td key={k} className={`${td} ${k === 'position' ? 'min-w-[200px] font-medium text-slate-800' : HO_LONG.includes(k) ? 'min-w-[280px] max-w-[380px]' : 'min-w-[110px]'}`}
                       onClick={LINKS.includes(k) ? (e) => e.stopPropagation() : undefined}>
@@ -297,13 +280,13 @@ export const HiringOperationView: React.FC<{ user: UserProfile; dropdowns: Dropd
                   ))}
                   {isAdmin && (
                     <td className={`${td} whitespace-nowrap`} onClick={(e) => e.stopPropagation()}>
-                      <button title="Sửa" className="p-1 text-slate-600 hover:text-blue-700"
+                      <button title="Sửa" className={ICON_BTN}
                         onClick={() => setForm({ id: r.id, init: Object.fromEntries(HO_COLUMNS.map((k) => [k, r[k]])) as HoInput })}>
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button title="Xóa" className="p-1 text-slate-600 hover:text-red-700"
-                        onClick={() => {
-                          if (!window.confirm(`Xóa dòng "${r.position}" (${r.site})?`)) return;
+                      <button title="Xóa" className={ICON_BTN_DANGER}
+                        onClick={async () => {
+                          if (!(await confirmDialog(`Xóa dòng "${r.position}" (${r.site})?`))) return;
                           void run(async () => { await hiringOperationService.remove(r.id); return 'Đã xóa dòng.'; });
                         }}>
                         <Trash2 className="w-3.5 h-3.5" />

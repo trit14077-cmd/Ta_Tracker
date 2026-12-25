@@ -6,7 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { formatIsoDateToDisplay, parseDisplayDateToIso } from '../../../shared/validation.ts';
 import { addMonths, monthGrid, pickDay, presetRange, rangeTone } from '../../../shared/dateRange.ts';
 
-import { BTN } from './ui.tsx';
+import { BTN, ICON_BTN } from './ui.tsx';
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const PRESETS = [
   ['today', 'Hôm nay'],
@@ -75,13 +75,13 @@ export const DateRangeField: React.FC<{
     <div className="min-w-0">
       <div className="flex items-center justify-between mb-2">
         {nav === 'prev' ? (
-          <button type="button" aria-label="Tháng trước" onClick={() => setView(addMonths(view.year, view.month0, -1))} className="p-1 rounded text-brand hover:bg-slate-100">
+          <button type="button" aria-label="Tháng trước" onClick={() => setView(addMonths(view.year, view.month0, -1))} className={ICON_BTN}>
             <ChevronLeft className="w-4 h-4" />
           </button>
         ) : <span className="w-6" />}
         <b className="text-sm text-slate-800">{`Tháng ${month0 + 1}/${year}`}</b>
         {nav === 'next' ? (
-          <button type="button" aria-label="Tháng sau" onClick={() => setView(addMonths(view.year, view.month0, 1))} className="p-1 rounded text-brand hover:bg-slate-100">
+          <button type="button" aria-label="Tháng sau" onClick={() => setView(addMonths(view.year, view.month0, 1))} className={ICON_BTN}>
             <ChevronRight className="w-4 h-4" />
           </button>
         ) : <span className="w-6" />}
@@ -123,7 +123,7 @@ export const DateRangeField: React.FC<{
             else openPicker();
           }
         }}
-        className={`flex items-center gap-2 h-10 px-2.5 rounded-lg border bg-white cursor-pointer text-[13px] ${open ? 'border-brand ring-1 ring-brand' : 'border-line-strong'}`}
+        className={`flex items-center gap-2 h-10 px-2.5 rounded-lg border bg-white cursor-pointer text-sm ${open ? 'border-brand ring-1 ring-brand' : 'border-line-strong'}`}
       >
         <span className={`flex-1 min-w-0 truncate tabular-nums ${shown ? 'text-slate-800' : 'text-slate-400'}`} data-no-i18n={shown ? true : undefined}>
           {shown || placeholder}
@@ -138,7 +138,7 @@ export const DateRangeField: React.FC<{
               onChange('', '');
               setOpen(false);
             }}
-            className="p-0.5 rounded text-slate-400 hover:text-slate-700"
+            className={ICON_BTN}
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -162,7 +162,7 @@ export const DateRangeField: React.FC<{
           </div>
           <div className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2">
             <span className="mr-auto text-xs text-slate-500 tabular-nums">{draftText}</span>
-            <button type="button" onClick={() => setOpen(false)} className="h-8 px-3.5 rounded-md border border-slate-200 text-xs font-semibold text-brand hover:bg-slate-50">
+            <button type="button" onClick={() => setOpen(false)} className={BTN.outlineSm}>
               Hủy
             </button>
             <button type="button" disabled={!draft.from} onClick={apply} className={BTN.primarySm}>

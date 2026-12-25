@@ -13,6 +13,7 @@ import { useLang } from '../i18n.tsx';
 import { greetingByHour } from '../components/LoginScreen.tsx';
 import { buildToday, callName, lateLabel, type TodayItem } from './mobileLogic.ts';
 import { MobileHero } from './MobileHero.tsx';
+import { alertDialog } from '../components/overlay.tsx';
 
 interface Props {
   user: UserProfile;
@@ -80,7 +81,7 @@ export const MobileHome: React.FC<Props> = ({ user, onOpenAccount, onOpenCandida
       await opsService.updateTask(it.task_id, { status: 'done' });
       setData((d) => (d ? { ...d, items: d.items.filter((x) => x.key !== it.key), todayCount: d.todayCount - (it.late ? 0 : 1), lateCount: d.lateCount - (it.late ? 1 : 0) } : d));
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : t('Không lưu được công việc.'));
+      void alertDialog(e instanceof Error ? e.message : t('Không lưu được công việc.'));
     } finally {
       setBusy(null);
     }

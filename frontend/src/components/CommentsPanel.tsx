@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pencil, Trash2, Send } from 'lucide-react';
 import { candidateService, type CandidateComment } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
+import { confirmDialog } from './overlay.tsx';
+import { ICON_BTN, ICON_BTN_DANGER, AREA, BTN, H, Banner } from './ui.tsx';
 
 const COMMENT_MAX = 5000;
 
@@ -51,10 +53,10 @@ export const CommentsPanel: React.FC<{ candidateId: number; user: UserProfile; r
 
   return (
     <section>
-      <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 pb-1 border-b border-slate-200">
+      <h3 className={`${H.group} mb-2 pb-1 border-b border-slate-200`}>
         Bình luận nội bộ <span className="font-normal normal-case text-slate-500">({items.length}) · không hiển thị cho ứng viên</span>
       </h3>
-      {error && <p className="mb-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">{error}</p>}
+      {error && <Banner tone="error" className="mb-2">{error}</Banner>}
       <ul className="space-y-2">
         {items.length === 0 && <li className="text-xs text-slate-500">Chưa có bình luận nào.</li>}
         {items.map((c) => (
@@ -66,12 +68,12 @@ export const CommentsPanel: React.FC<{ candidateId: number; user: UserProfile; r
               {c.updated_at && <span className="text-slate-500">· đã sửa {fmtTime(c.updated_at)}</span>}
               {!readOnly && canChange(c) && editing !== c.id && (
                 <span className="ml-auto inline-flex gap-1">
-                  <button type="button" title="Sửa" className="p-1 hover:text-blue-600" onClick={() => { setEditing(c.id); setEditText(c.body); }}>
+                  <button type="button" title="Sửa" className={ICON_BTN} onClick={() => { setEditing(c.id); setEditText(c.body); }}>
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                   <button
-                    type="button" title="Xóa" className="p-1 hover:text-red-600" disabled={busy}
-                    onClick={() => { if (window.confirm('Xóa bình luận này?')) run(() => candidateService.deleteComment(c.id)); }}
+                    type="button" title="Xóa" className={ICON_BTN_DANGER} disabled={busy}
+                    onClick={async () => { if (await confirmDialog('Xóa bình luận này?')) run(() => candidateService.deleteComment(c.id)); }}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -82,15 +84,15 @@ export const CommentsPanel: React.FC<{ candidateId: number; user: UserProfile; r
               <div className="mt-1.5 space-y-1.5">
                 <textarea
                   rows={3} value={editText} maxLength={COMMENT_MAX} onChange={(e) => setEditText(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs rounded border border-slate-300 focus:outline-none focus:border-brand"
+                  className={AREA}
                 />
                 <div className="flex gap-2">
                   <button
                     type="button" disabled={busy || !editText.trim()}
                     onClick={() => run(async () => { await candidateService.editComment(c.id, editText); setEditing(null); })}
-                    className="px-2.5 py-1 text-xs font-semibold text-white bg-brand rounded disabled:opacity-50"
+                    className={BTN.primarySm}
                   >Lưu</button>
-                  <button type="button" onClick={() => setEditing(null)} className="px-2.5 py-1 text-xs text-slate-600 border border-slate-300 rounded">Hủy</button>
+                  <button type="button" onClick={() => setEditing(null)} className={BTN.outlineSm}>Hủy</button>
                 </div>
               </div>
             ) : (
@@ -103,12 +105,12 @@ export const CommentsPanel: React.FC<{ candidateId: number; user: UserProfile; r
         <div className="mt-2 flex gap-2 items-end">
           <textarea
             rows={2} value={text} maxLength={COMMENT_MAX} onChange={(e) => setText(e.target.value)} placeholder="Viết bình luận nội bộ..."
-            className="flex-1 px-2 py-1.5 text-xs rounded border border-slate-300 focus:outline-none focus:border-brand"
+            className={`${AREA} flex-1`}
           />
           <button
             type="button" disabled={busy || !text.trim()}
             onClick={() => run(async () => { await candidateService.addComment(candidateId, text); setText(''); })}
-            className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-white bg-brand rounded disabled:opacity-50"
+            className={BTN.primary}
           >
             <Send className="w-3.5 h-3.5" /> Gửi
           </button>

@@ -1,15 +1,15 @@
 // Task #10 – Tổng hợp chi trả theo người nhận: (2) TA Credit + (3) Onsite + (4) Freelancer = (1) Total.
 // Thay sheet "Summary <Mon>'<YY>" của TA_Credit_Bonus_<Mon><YY>.xlsx. Chỉ lấy khoản đã chốt. Quy tắc: shared/bonus/summary.ts.
 import { useHeroKpis } from './PageHero.tsx';
-import { BTN } from './ui.tsx';
+import { BTN, FIELD_SM, LoadingRows, CARD, Banner } from './ui.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
 import { vnTodayIso } from '../../../shared/cnbRules.ts';
 import { displayDateVn, fmtVnd, periodLabel, periodOfDate, periodShort, recentPeriodKeys, shiftPeriod } from '../../../shared/bonus/period.ts';
 import { SUMMARY_KINDS, buildPayoutSummary, payoutMom, type SummaryKind } from '../../../shared/bonus/summary.ts';
+import { confirmDialog } from './overlay.tsx';
 
-const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const KIND_LABEL: Record<SummaryKind, string> = { ta_credit: '(2) TA Credit', onsite: '(3) Onsite', freelancer: '(4) Freelancer' };
 
@@ -56,7 +56,7 @@ export const BonusSummaryPanel: React.FC = () => {
   const missing = SUMMARY_KINDS.filter((k) => !status[k]);
 
   const exportXlsx = async () => {
-    if (missing.length && !window.confirm(`Chưa chốt: ${missing.map((k) => KIND_LABEL[k]).join(', ')}. Các phần này sẽ là 0 trong file. Vẫn xuất?`)) return;
+    if (missing.length && !(await confirmDialog(`Chưa chốt: ${missing.map((k) => KIND_LABEL[k]).join(', ')}. Các phần này sẽ là 0 trong file. Vẫn xuất?`))) return;
     try {
       await bonusService.exportPayoutSummary(period, summary.rows, summary.totals, mom);
       setNotice({ ok: true, text: 'Đã tải file Excel.' });
@@ -75,10 +75,10 @@ export const BonusSummaryPanel: React.FC = () => {
   ]);
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-xl border border-line shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className={`${CARD} px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5`}>
         <label className="fl block min-w-[11rem]">
           <span>Kỳ lương</span>
-          <select className={input} value={period} onChange={(e) => setPeriod(e.target.value)}>
+          <select className={FIELD_SM} value={period} onChange={(e) => setPeriod(e.target.value)}>
             {periodOptions.map((k) => <option key={k} value={k}>{periodLabel(k)}</option>)}
           </select>
         </label>
@@ -87,9 +87,9 @@ export const BonusSummaryPanel: React.FC = () => {
         <button className={BTN.excel} disabled={loading || !summary.rows.length} onClick={() => void exportXlsx()}><Download className="w-4 h-4" /> Xuất Excel</button>
       </div>
 
-      {notice && <div className={`text-xs px-3 py-2 rounded ${notice.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{notice.text}</div>}
+      {notice && <Banner tone={notice.ok ? 'success' : 'error'}>{notice.text}</Banner>}
       {!loading && missing.length > 0 && (
-        <div className="text-xs px-3 py-2 rounded bg-amber-50 text-amber-800">
+        <div className="text-xs px-3 py-2 rounded-sm bg-amber-50 text-amber-800">
           {`Chưa chốt: ${missing.map((k) => KIND_LABEL[k]).join(', ')}. Bảng chỉ cộng các phần đã chốt – chốt kỳ ở từng tab trước khi gửi duyệt.`}
         </div>
       )}
@@ -104,15 +104,15 @@ export const BonusSummaryPanel: React.FC = () => {
           sub={summary.totals.pit ? `Freelancer PIT ${fmtVnd(summary.totals.pit)} · net ${fmtVnd(summary.totals.total - summary.totals.pit)}` : undefined} />
       </div>
 
-      <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
-        <table className="min-w-full text-xs">
+      <div className={`${CARD} overflow-auto`}>
+        <table className="tbl min-w-full">
           <thead className="bg-slate-50 text-slate-600">
             <tr>{['No', 'Người nhận', 'Region', 'Title/Scope', 'Employee ID', '(2) TA Credit', '(3) Onsite', '(4) Freelancer', '(1) Total'].map((h, i) => (
               <th key={i} className={`px-3 py-2 font-medium whitespace-nowrap ${i >= 5 ? 'text-right' : 'text-left'}`}>{h}</th>
             ))}</tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={9} className="px-3 py-6 text-center text-slate-500">Đang tải…</td></tr>}
+            {loading && <LoadingRows cols={9} />}
             {!loading && !summary.rows.length && <tr><td colSpan={9} className="px-3 py-6 text-center text-slate-500">Chưa có khoản nào được chốt trong kỳ này.</td></tr>}
             {!loading && summary.rows.map((r, i) => (
               <tr key={r.key} className="border-t border-slate-100">
@@ -143,9 +143,9 @@ export const BonusSummaryPanel: React.FC = () => {
       </div>
 
       {mom.length > 0 && (
-        <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto max-w-3xl">
+        <div className={`${CARD} overflow-auto max-w-3xl`}>
           <div className="px-3 py-2 text-xs font-semibold bg-slate-50">MoM – các kỳ đã chốt</div>
-          <table className="min-w-full text-xs">
+          <table className="tbl min-w-full">
             <thead className="text-slate-600">
               <tr>{['Kỳ lương', 'TA Credit', 'Onsite', 'Freelancer', 'Total'].map((h, i) => <th key={i} className={`px-3 py-1.5 font-medium ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
             </thead>

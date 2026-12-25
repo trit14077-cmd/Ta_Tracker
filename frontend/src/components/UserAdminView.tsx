@@ -2,10 +2,13 @@
 // Khác bản cũ: id là UUID (bỏ cột ID), thêm cột "Xem mọi target" (TARGET, G1), bỏ thông báo workspace (D-09),
 // không cho Admin tự khóa mình (server cũng chặn: SELF_LOCKOUT).
 import React, { useState, useEffect, useCallback } from 'react';
+import { ToneChip } from './StatusChip.tsx';
 import { Users, UserPlus, KeyRound, CheckCircle2, AlertTriangle, Trash2, LayoutList } from 'lucide-react';
 import { userAdminService } from '../services/userAdminService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { defaultTabs, SELECTABLE_TABS, STAFF_LABEL, staffKind } from '../lib/navTabs.ts';
+import { confirmDialog } from './overlay.tsx';
+import { BTN, LABEL, FIELD, FIELD_SM, CARD_PAD, CARD, H, SortTh, useSort, LoadingRows } from './ui.tsx';
 
 interface UserAdminViewProps {
   currentUserId: string;
@@ -15,6 +18,7 @@ interface UserAdminViewProps {
 
 export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, limited = false }) => {
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const userSort = useSort(users, (u, k: 'username' | 'full_name' | 'role' | 'pic_code' | 'active') => (k === 'active' ? (u.active ? 0 : 1) : u[k]));
   const [picOptions, setPicOptions] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [username, setUsername] = useState<string>('');
@@ -97,8 +101,8 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
   const handleToggleTargets = (u: UserProfile) =>
     run(() => userAdminService.updateUser(u.id, { can_view_all_targets: !u.can_view_all_targets }), undefined, 'Không thể cập nhật quyền xem target.');
 
-  const handleDelete = (u: UserProfile) => {
-    if (!window.confirm(`Xóa tài khoản "${u.username}"? Tài khoản sẽ không đăng nhập được và biến khỏi danh sách. Hồ sơ ứng viên và lịch sử của tài khoản vẫn giữ nguyên.`)) return;
+  const handleDelete = async (u: UserProfile) => {
+    if (!(await confirmDialog(`Xóa tài khoản "${u.username}"? Tài khoản sẽ không đăng nhập được và biến khỏi danh sách. Hồ sơ ứng viên và lịch sử của tài khoản vẫn giữ nguyên.`))) return;
     return run(() => userAdminService.deleteUser(u.id), `Đã xóa tài khoản "${u.username}".`, 'Không xóa được tài khoản.');
   };
 
@@ -134,7 +138,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
   return (
     <div className="space-y-5">
       {!limited && (
-        <div className="bg-white border border-line rounded-xl shadow-sm p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className={`${CARD_PAD} flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}>
           <p className="text-xs text-slate-600">
             Thư mục Drive: mỗi TA một thư mục theo mã PIC, Intern dùng chung, cộng "TA Tracker Nhật ký". Bấm để tạo sẵn (không đụng tới file đã có).
           </p>
@@ -142,16 +146,16 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
             type="button"
             disabled={busy}
             onClick={handleEnsureFolders}
-            className="px-3 py-2 text-xs font-semibold bg-brand text-white hover:bg-brand-hover rounded-md disabled:opacity-50 whitespace-nowrap"
+            className={BTN.primary}
           >
             Tạo sẵn thư mục Drive
           </button>
         </div>
       )}
       {/* Create Account Form */}
-      <div className="bg-white border border-line rounded-xl shadow-sm p-5 space-y-4">
+      <div className={`${CARD} p-5 space-y-4`}>
         <div>
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+          <h2 className={`${H.card} flex items-center gap-2`}>
             <Users className="w-5 h-5 text-blue-600" />
             <span>Quản lý Tài khoản Người dùng (PIC & Admin)</span>
           </h2>
@@ -182,7 +186,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
           className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
         >
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className={LABEL}>
               Tên đăng nhập *
             </label>
             <input
@@ -191,12 +195,12 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="VD: pic01_anhnm"
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
+              className={FIELD}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className={LABEL}>
               Họ và tên hiển thị
             </label>
             <input
@@ -204,12 +208,12 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="VD: Nguyễn Minh Anh"
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
+              className={FIELD}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className={LABEL}>
               Mật khẩu khởi tạo *
             </label>
             <input
@@ -219,19 +223,19 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Tối thiểu 8 ký tự"
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
+              className={FIELD}
             />
           </div>
 
           {!limited && (
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className={LABEL}>
               Vai trò (Role) *
             </label>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as 'pic' | 'admin')}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white"
+              className={FIELD}
             >
               <option value="pic">PIC (TA / Intern)</option>
               <option value="admin">Admin (Quản trị viên)</option>
@@ -240,13 +244,13 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className={LABEL}>
               Gán mã PIC {role === 'pic' ? '*' : '(Tùy chọn)'}
             </label>
             <select
               value={picCode}
               onChange={(e) => setPicCode(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white"
+              className={FIELD}
             >
               <option value="">-- Chọn mã PIC --</option>
               {picOptions.map((p) => (
@@ -261,7 +265,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
             <button
               type="submit"
               disabled={busy}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover transition-colors disabled:opacity-50"
+              className={`${BTN.primary} w-full`}
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Tạo tài khoản</span>
@@ -284,12 +288,12 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
               value={newResetPass}
               onChange={(e) => setNewResetPass(e.target.value)}
               placeholder="Mật khẩu mới (Tối thiểu 8 ký tự)"
-              className="px-3 py-1.5 text-xs bg-white border border-amber-300 rounded"
+              className={FIELD_SM}
             />
             <button
               type="submit"
               disabled={busy}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-amber-600 rounded hover:bg-amber-700 disabled:opacity-50"
+              className={BTN.warnSm}
             >
               Xác nhận đặt lại
             </button>
@@ -299,7 +303,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
                 setResetTarget(null);
                 setNewResetPass('');
               }}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded"
+              className={BTN.outlineSm}
             >
               Hủy
             </button>
@@ -333,10 +337,10 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
             </div>
           )}
           <div className="flex items-center gap-2">
-            <button type="button" disabled={busy} onClick={handleSaveTabs} className="px-3 py-1.5 text-xs font-semibold text-white bg-sky-700 rounded hover:bg-sky-800 disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={handleSaveTabs} className={BTN.primarySm}>
               Lưu quyền xem
             </button>
-            <button type="button" onClick={() => setTabsTarget(null)} className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded">
+            <button type="button" onClick={() => setTabsTarget(null)} className={BTN.outlineSm}>
               Hủy
             </button>
           </div>
@@ -344,28 +348,24 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
       )}
 
       {/* Users Table */}
-      <div data-tour="usr-table" className="bg-white border border-line rounded-xl shadow-sm overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs">
+      <div data-tour="usr-table" className={`${CARD} overflow-x-auto`}>
+        <table className="tbl w-full">
           <thead>
             <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
-              <th className="py-2.5 px-4">Tên đăng nhập</th>
-              <th className="py-2.5 px-4">Họ và tên</th>
-              <th className="py-2.5 px-4">Vai trò</th>
-              <th className="py-2.5 px-4">Mã PIC được gán</th>
+              <SortTh k="username" sort={userSort.sort} toggle={userSort.toggle} className="py-2.5 px-4">Tên đăng nhập</SortTh>
+              <SortTh k="full_name" sort={userSort.sort} toggle={userSort.toggle} className="py-2.5 px-4">Họ và tên</SortTh>
+              <SortTh k="role" sort={userSort.sort} toggle={userSort.toggle} className="py-2.5 px-4">Vai trò</SortTh>
+              <SortTh k="pic_code" sort={userSort.sort} toggle={userSort.toggle} className="py-2.5 px-4">Mã PIC được gán</SortTh>
               <th className="py-2.5 px-4" title="TA được xem target của mọi TA (Admin luôn xem được)">Xem mọi target</th>
-              <th className="py-2.5 px-4">Trạng thái</th>
+              <SortTh k="active" sort={userSort.sort} toggle={userSort.toggle} className="py-2.5 px-4">Trạng thái</SortTh>
               <th className="py-2.5 px-4 text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
             {loading ? (
-              <tr>
-                <td colSpan={7} className="py-8 text-center text-slate-500">
-                  Đang tải danh sách tài khoản...
-                </td>
-              </tr>
+              <LoadingRows cols={7} />
             ) : (
-              users.map((u) => {
+              userSort.sorted.map((u) => {
                 const isSelf = u.id === currentUserId;
                 return (
                   <tr key={u.id} className="hover:bg-slate-50">
@@ -385,7 +385,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
                         value={u.pic_code || ''}
                         disabled={busy}
                         onChange={(e) => handleChangePicAssignment(u, e.target.value)}
-                        className="px-2 py-1 text-xs border border-slate-300 rounded bg-white"
+                        className={FIELD_SM}
                       >
                         <option value="">-- Chưa gán PIC --</option>
                         {picOptions.map((p) => (
@@ -413,18 +413,18 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
                         </label>
                       )}
                     </td>
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-4 whitespace-nowrap">
                       {u.active ? (
-                        <span className="text-emerald-700 font-semibold">Đang hoạt động</span>
+                        <ToneChip tone="ok">Đang hoạt động</ToneChip>
                       ) : (
-                        <span className="text-red-600 font-semibold">Đã khóa</span>
+                        <ToneChip tone="fail">Đã khóa</ToneChip>
                       )}
                     </td>
                     <td className="py-2.5 px-4 text-right space-x-2 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => setResetTarget({ id: u.id, username: u.username })}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 rounded hover:bg-slate-200"
+                        className={BTN.outlineSm}
                       >
                         <KeyRound className="w-3 h-3" />
                         <span>Đặt lại MK</span>
@@ -433,7 +433,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
                         <button
                           type="button"
                           onClick={() => openTabs(u)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-sky-800 bg-sky-50 rounded hover:bg-sky-100"
+                          className={BTN.ghostSm}
                         >
                           <LayoutList className="w-3 h-3" />
                           <span>Quyền tab</span>
@@ -444,11 +444,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
                         disabled={busy || isSelf}
                         title={isSelf ? 'Không thể tự khóa tài khoản của chính mình' : undefined}
                         onClick={() => handleToggleActive(u)}
-                        className={`px-2.5 py-1 text-xs font-medium rounded disabled:opacity-40 ${
-                          u.active
-                            ? 'text-red-700 bg-red-50 hover:bg-red-100'
-                            : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
-                        }`}
+                        className={u.active ? BTN.dangerOutlineSm : BTN.ghostSm}
                       >
                         {u.active ? 'Khóa TK' : 'Mở khóa'}
                       </button>
@@ -457,7 +453,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
                           type="button"
                           disabled={busy}
                           onClick={() => handleDelete(u)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-white bg-red-600 rounded hover:bg-red-700 disabled:opacity-40"
+                          className={BTN.dangerSm}
                         >
                           <Trash2 className="w-3 h-3" />
                           <span>Xóa TK</span>

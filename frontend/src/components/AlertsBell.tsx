@@ -6,6 +6,7 @@ import { fmtIso } from './TasksView.tsx';
 import { rehireService, type RehireNotices } from '../services/rehireService.ts';
 import { overviewService, type Nudge } from '../services/overviewService.ts';
 import { markStuckSeen, stuckBellUnseen, stuckSeenDay, stuckService, type StuckSummary } from '../services/stuckService.ts';
+import { Loading } from './ui.tsx';
 
 /**
  * The bell in the top bar: overdue tasks, tasks due today or tomorrow, candidates who passed round 2 without verified
@@ -75,7 +76,7 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-80 max-h-[70vh] overflow-y-auto bg-white border border-line rounded-xl shadow-sm shadow-lg z-50 p-1.5 text-xs">
-          {!data && <p className="p-3 text-slate-500">Đang tải...</p>}
+          {!data && <Loading />}
           {data && total === 0 && todo === 0 && stuckN === 0 && <p className="p-3 text-slate-500">Không có cảnh báo nào.</p>}
           {group('Nhắc việc', nudges.length, 'text-red-700', nudges.map((x) => (
             <button key={x.id} type="button" onClick={() => {
@@ -83,13 +84,13 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
               setNudges((cur) => cur.filter((y) => y.id !== x.id));
               overviewService.seen([x.id]).catch(() => undefined);
               if (!x.overdue && x.stuck && onGoStuck) onGoStuck(); else onGoTasks();
-            }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50">
+            }} className="block w-full text-left px-2 py-1 rounded-sm hover:bg-slate-50">
               <span className="font-medium text-slate-900"><span data-no-i18n>{x.from}</span> <span>nhắc bạn xử lý công việc</span></span>
               <span className="block text-xs text-slate-500"><span>Việc quá hạn</span>: <span data-no-i18n>{x.overdue}</span> · <span>Hồ sơ kẹt</span>: <span data-no-i18n>{x.stuck}</span></span>
             </button>
           )))}
           {stuckN > 0 && group('Hồ sơ kẹt bước', stuckN, 'text-amber-700', (
-            <button type="button" onClick={() => { setOpen(false); onGoStuck?.(); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50">
+            <button type="button" onClick={() => { setOpen(false); onGoStuck?.(); }} className="block w-full text-left px-2 py-1 rounded-sm hover:bg-slate-50">
               <span className="font-medium text-slate-900">{stuckN} hồ sơ chờ quá số ngày quy định</span>
               <span className="block text-xs text-slate-500">
                 Lâu nhất: <span data-no-i18n>{stuck!.items[0] ? `${stuck!.items[0].full_name || stuck!.items[0].candidate_code} · ${stuck!.items[0].days}` : ''}</span> ngày. Bấm để xem danh sách.
@@ -97,13 +98,13 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
             </button>
           ))}
           {rehire && rehire.pending > 0 && group('Không tuyển lại – chờ duyệt', rehire.pending, 'text-red-700', (
-            <button type="button" onClick={() => { setOpen(false); onGoRehire?.(); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50">
+            <button type="button" onClick={() => { setOpen(false); onGoRehire?.(); }} className="block w-full text-left px-2 py-1 rounded-sm hover:bg-slate-50">
               <span className="font-medium text-slate-900">{rehire.pending} đề xuất đang chờ Admin duyệt</span>
               <span className="block text-xs text-slate-500">Mở trang Không tuyển lại</span>
             </button>
           ))}
           {rehire && group('Đề xuất không tuyển lại của bạn', rehire.reviewed.length, 'text-slate-700', rehire.reviewed.map((r) => (
-            <button key={r.id} type="button" onClick={() => { setOpen(false); if (r.record_id) onOpenCandidate(r.record_id); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50">
+            <button key={r.id} type="button" onClick={() => { setOpen(false); if (r.record_id) onOpenCandidate(r.record_id); }} className="block w-full text-left px-2 py-1 rounded-sm hover:bg-slate-50">
               <span className="font-medium text-slate-900" data-no-i18n>{r.full_name}{r.candidate_code ? ` · ${r.candidate_code}` : ''}</span>
               <span className={`block text-xs ${r.status === 'active' ? 'text-red-700' : 'text-slate-500'}`}>
                 {r.status === 'active' ? 'Đã duyệt' : 'Bị từ chối'}
@@ -114,13 +115,13 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
           {data && (
             <>
               {group('Quá hạn', c!.overdue, 'text-red-700', data.overdue.map((t) => (
-                <button key={t.id} type="button" onClick={() => { setOpen(false); if (t.candidate_id) onOpenCandidate(t.candidate_id); else onGoTasks(); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50" data-no-i18n>
+                <button key={t.id} type="button" onClick={() => { setOpen(false); if (t.candidate_id) onOpenCandidate(t.candidate_id); else onGoTasks(); }} className="block w-full text-left px-2 py-1 rounded-sm hover:bg-slate-50" data-no-i18n>
                   <span className="font-medium text-slate-900">{t.title}</span>
                   <span className="block text-xs text-red-600">Hạn {fmtIso(t.due)}{t.candidate_code ? ` · ${t.candidate_code}` : ''}</span>
                 </button>
               )))}
               {group('Sắp đến hạn', c!.due_soon, 'text-amber-700', data.due_soon.map((t) => (
-                <button key={t.id} type="button" onClick={() => { setOpen(false); if (t.candidate_id) onOpenCandidate(t.candidate_id); else onGoTasks(); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50" data-no-i18n>
+                <button key={t.id} type="button" onClick={() => { setOpen(false); if (t.candidate_id) onOpenCandidate(t.candidate_id); else onGoTasks(); }} className="block w-full text-left px-2 py-1 rounded-sm hover:bg-slate-50" data-no-i18n>
                   <span className="font-medium text-slate-900">{t.title}</span>
                   <span className="block text-xs text-slate-500">Hạn {fmtIso(t.due)} {t.due_time}{t.candidate_code ? ` · ${t.candidate_code}` : ''}</span>
                 </button>

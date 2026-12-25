@@ -5,7 +5,8 @@ import { churnMonths, churnOf, parseChurnTable, type FfmChurnRow } from '../../.
 import { parseFfmTsv } from '../../../shared/ffm.ts';
 import { regionEn } from '../../../shared/ffmSummary.ts';
 import { FfmSheetTable, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
-import { BTN } from './ui.tsx';
+import { BTN, AREA, Loading, CARD } from './ui.tsx';
+import { confirmDialog } from './overlay.tsx';
 
 const DEPTS = ['Ambient FMCG', 'Ambient Retail', 'Cool Chain', 'Head Office'];
 const REGION_ORDER = ['North', 'South', 'Central'];
@@ -43,11 +44,11 @@ function Chart({ rows, periods }: { rows: FfmChurnRow[]; periods: Period[] }) {
   const x = (i: number) => left + ((W - left - right) * (i + 0.5)) / periods.length;
   const y = (v: number) => up + (H - up - down) * (1 - v / top);
   return (
-    <div className="bg-white border border-line rounded-xl shadow-sm p-3">
+    <div className={`${CARD} p-3`}>
       <div className="flex flex-wrap gap-3 text-xs text-slate-700">
         {series.map((s) => (
           <span key={s.name} className="flex items-center gap-1">
-            <span className="inline-block w-3 h-[3px] rounded" style={{ background: s.color }} />{s.name}
+            <span className="inline-block w-3 h-[3px] rounded-sm" style={{ background: s.color }} />{s.name}
             {hover !== null && <span className="font-semibold">{pct(s.values[hover], 1) || '—'}</span>}
           </span>
         ))}
@@ -88,7 +89,7 @@ function ImportBox({ onDone }: { onDone: (year: number) => void }) {
   const submit = async () => {
     const data = parseChurnTable(parseFfmTsv(text));
     if (!data.rows.length) { setMsg('Không tìm thấy các khối theo DC. Hãy copy cả tab Rpv2(1).'); return; }
-    if (!window.confirm(`Thay toàn bộ số Attrition năm ${data.year} bằng dữ liệu vừa dán?`)) return;
+    if (!(await confirmDialog(`Thay toàn bộ số Attrition năm ${data.year} bằng dữ liệu vừa dán?`))) return;
     setBusy(true);
     setMsg(null);
     try {
@@ -103,9 +104,9 @@ function ImportBox({ onDone }: { onDone: (year: number) => void }) {
   };
 
   return (
-    <div className="bg-white border border-line rounded-xl shadow-sm p-3 space-y-2">
+    <div className={`${CARD} p-3 space-y-2`}>
       <label className="text-xs text-slate-700 block">Tab Rpv2(1) trên Google Sheets (bấm Ctrl+A, Ctrl+C rồi dán vào đây)
-        <textarea className="mt-1 w-full h-28 border border-slate-300 rounded p-2 text-xs font-mono bg-white text-black" value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea className={`${AREA} mt-1 h-28 font-mono`} value={text} onChange={(e) => setText(e.target.value)} />
       </label>
       <div className="flex items-center gap-2">
         <button type="button" className={BTN.primary} disabled={busy || !text.trim()} onClick={submit}>{busy ? 'Đang nhập…' : 'Nhập'}</button>
@@ -128,7 +129,7 @@ export function FfmAttrition({ year, isAdmin }: { year: number; isAdmin: boolean
   }, [year]);
   useEffect(load, [load]);
 
-  if (rows === null) return <div className="text-xs text-slate-500">Đang tải Attrition…</div>;
+  if (rows === null) return <Loading>Đang tải Attrition…</Loading>;
 
   const periods = periodsOf(rows, mode, year);
   const shown = periods.map((p) => ({ key: p.key, band: p.label }));

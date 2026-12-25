@@ -4,6 +4,7 @@ import { waitDays, type StageBreakdown, type StepStat } from '../../../shared/wd
 import { WD_STAGES, WD_STEP_BY_KEY } from '../../../shared/wdFlow.ts';
 import type { CandidateRecord } from '../services/candidateService.ts';
 import type { WdOpenStep } from '../services/wdService.ts';
+import { H } from './ui.tsx';
 
 const NAVY = '#00447C';
 const LIGHT = '#95B9D8';
@@ -35,12 +36,12 @@ function monthKey(v: string): string {
 const Card: React.FC<{ title: string; span: string; legend?: [string, string][]; children: React.ReactNode }> = ({ title, span, legend, children }) => (
   <section className={`${span} flex min-h-[230px] min-w-0 flex-col rounded-xl border border-line bg-white px-3.5 py-3 shadow-sm xl:min-h-0`}>
     <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-      <h3 className="text-[12.5px] font-bold text-brand">{title}</h3>
+      <h3 className={H.sub}>{title}</h3>
       {legend && (
-        <span className="ml-auto flex items-center gap-2.5 text-[10px] font-medium text-slate-500">
+        <span className="ml-auto flex items-center gap-2.5 text-2xs font-medium text-slate-500">
           {legend.map(([label, color]) => (
             <span key={label} className="inline-flex items-center gap-1.5">
-              <i className="h-2 w-2 rounded-[3px]" style={{ background: color }} />
+              <i className="h-2 w-2 rounded-sm" style={{ background: color }} />
               {label}
             </span>
           ))}
@@ -181,8 +182,8 @@ export const FollowWdDashboard: React.FC<Props> = ({ rows, openSteps, stageN, st
         {kpis.map(([label, n, sub]) => (
           <div key={label} className="grid grid-cols-[1fr_auto] items-center gap-x-2 rounded-xl px-4 py-2.5 text-white" style={{ background: NAVY }}>
             <span className="text-xs font-semibold">{label}</span>
-            <b className="row-span-2 text-[27px] font-extrabold leading-none tabular-nums" data-no-i18n>{n.toLocaleString('vi-VN')}</b>
-            <em className="text-[10.5px] not-italic text-tint">{sub}</em>
+            <b className="row-span-2 text-3xl font-extrabold leading-none tabular-nums" data-no-i18n>{n.toLocaleString('vi-VN')}</b>
+            <em className="text-2xs not-italic text-tint">{sub}</em>
           </div>
         ))}
       </div>
@@ -190,14 +191,14 @@ export const FollowWdDashboard: React.FC<Props> = ({ rows, openSteps, stageN, st
         <Card title="Tình trạng hồ sơ" span="xl:col-span-3">
           <div className="mx-auto flex aspect-square w-[124px] items-center justify-center rounded-full" style={{ background: donut }}>
             <div className="flex h-[90px] w-[90px] flex-col items-center justify-center rounded-full bg-white">
-              <b className="text-[22px] leading-tight text-brand" data-no-i18n>{pctOf(count.Done, total)}%</b>
-              <span className="text-[10px] text-slate-500">hoàn tất</span>
+              <b className="text-xl leading-tight text-brand" data-no-i18n>{pctOf(count.Done, total)}%</b>
+              <span className="text-2xs text-slate-500">hoàn tất</span>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-x-2.5 gap-y-1 text-[10.5px]">
+          <div className="grid grid-cols-2 gap-x-2.5 gap-y-1 text-2xs">
             {slices.map(([label, n, color]) => (
               <span key={label} className="flex min-w-0 items-center gap-1.5">
-                <i className="h-2 w-2 shrink-0 rounded-[3px]" style={{ background: color }} />
+                <i className="h-2 w-2 shrink-0 rounded-sm" style={{ background: color }} />
                 <span className="truncate">{label}</span>
                 <b className="ml-auto text-brand" data-no-i18n>{n}</b>
               </span>
@@ -215,9 +216,9 @@ export const FollowWdDashboard: React.FC<Props> = ({ rows, openSteps, stageN, st
               return (
                 <div key={g.id} className="flex min-w-0 flex-col items-center gap-1" title={`${g.name}\nIn-Progress: ${b.inProgress} · Done: ${b.done} · Cut-off: ${b.cutOff}`}>
                   <div className="flex h-[74px] w-[74px] items-center justify-center rounded-full" style={{ background: `conic-gradient(${NAVY} ${p}%, #E6EFF7 0)` }}>
-                    <span className="flex h-[56px] w-[56px] items-center justify-center rounded-full bg-white text-[13px] font-bold text-brand" data-no-i18n>{p}%</span>
+                    <span className="flex h-[56px] w-[56px] items-center justify-center rounded-full bg-white text-sm font-bold text-brand" data-no-i18n>{p}%</span>
                   </div>
-                  <b className="w-full truncate text-center text-[10.5px]">{g.name}</b>
+                  <b className="w-full truncate text-center text-2xs">{g.name}</b>
                 </div>
               );
             })}
@@ -236,14 +237,14 @@ export const FollowWdDashboard: React.FC<Props> = ({ rows, openSteps, stageN, st
             <div key={st.key} className="flex items-center gap-2 text-xs">
               <span className="min-w-0 flex-1 truncate" title={WD_STEP_BY_KEY[st.key].step}>{WD_STEP_BY_KEY[st.key].step}</span>
               <span className="whitespace-nowrap text-slate-500">{`${st.people} người`}</span>
-              <span className={`min-w-[56px] whitespace-nowrap rounded-full px-1.5 py-0.5 text-center text-[10.5px] font-semibold ${st.maxDays !== null && st.maxDays > LATE_DAYS ? 'bg-red-50 text-red-700' : st.maxDays !== null && st.maxDays >= 4 ? 'bg-amber-50 text-amber-800' : 'bg-tint text-slate-600'}`}>
+              <span className={`min-w-[56px] whitespace-nowrap rounded-full px-1.5 py-0.5 text-center text-2xs font-semibold ${st.maxDays !== null && st.maxDays > LATE_DAYS ? 'bg-red-50 text-red-700' : st.maxDays !== null && st.maxDays >= 4 ? 'bg-amber-50 text-amber-800' : 'bg-tint text-slate-600'}`}>
                 {st.maxDays === null ? '–' : `${st.maxDays} ngày`}
               </span>
             </div>
           ))}
           {stepRows.length === 0 && <Empty />}
           {stepRows.length > 5 && (
-            <button type="button" onClick={onShowAll} className="self-start text-[11px] font-semibold text-brand-hover hover:underline">Xem tất cả</button>
+            <button type="button" onClick={onShowAll} className="self-start text-2xs font-semibold text-brand-hover hover:underline">Xem tất cả</button>
           )}
         </Card>
       </div>

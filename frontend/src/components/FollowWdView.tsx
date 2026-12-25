@@ -2,7 +2,7 @@
 // lưu ô = Edge records-save (patch, kiểm row_version). Giao diện giữ nguyên.
 import { ColumnTools } from './ColumnTools.tsx';
 import React, { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from 'react';
-import { Filter, RefreshCw, Copy, Check, AlertTriangle, Search, Calendar, User, GitBranch, MapPin, Users, Ban, ListChecks, X } from 'lucide-react';
+import { Filter, RefreshCw, Copy, Check, Search, Calendar, User, GitBranch, MapPin, Users, Ban, ListChecks } from 'lucide-react';
 import { WD_STEP_GROUP_MATCH, WD_STEP_GROUP_OTHER, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, planWdTableEdit, summarizeWd, type WdAutoKey, type WdSummary } from '../../../shared/wdFlow.ts';
 import { canonicalAssignee, currentPayPeriod, inPayPeriod, payPeriodLabel, payPeriodStart, stageBreakdown, stepStats, waitDays } from '../../../shared/wdTracking.ts';
@@ -17,6 +17,8 @@ import {
 } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { useFitHeight } from './useFitHeight.ts';
+import { Modal, confirmDialog } from './overlay.tsx';
+import { BTN, AREA, Loading, H, SEG, segBtn, FIELD_BASE, Banner, BulkBar, CARD } from './ui.tsx';
 
 /**
  * Follow WD: everyone whose OB Status is "Joined", with the Workday follow-up fields (section 11 of the candidate form).
@@ -65,7 +67,7 @@ type TintKey = keyof typeof TINT;
 const Pill: React.FC<{ n: number; tone: 'sky' | 'emerald' | 'slate' }> = ({ n, tone }) =>
   n ? (
     <span
-      className={`inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-full text-[12px] font-bold ${
+      className={`inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-full text-xs font-bold ${
         tone === 'sky' ? 'bg-sky-100 text-sky-700' : tone === 'emerald' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
       }`}
     >
@@ -360,8 +362,8 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   };
 
   // ---------- shared pieces
-  const selectCls = 'h-10 px-3 text-[13px] border border-line rounded-xl bg-white text-ink focus:outline-none focus:border-brand';
-  const card = 'bg-white rounded-2xl border border-line shadow-[0_1px_2px_rgba(37,47,59,0.04),0_6px_20px_rgba(37,47,59,0.05)]';
+  const selectCls = FIELD_BASE;
+  const card = CARD;
 
   const Filters = (
     <div className={`${card} p-3 flex flex-wrap items-center gap-3`}>
@@ -396,7 +398,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         <option value="">Tất cả người chờ xử lý</option>
         {distinct('pending_at').map((v) => <option key={v}>{v}</option>)}
       </select>
-      <span className="text-[13px] text-slate-500 ml-auto whitespace-nowrap">{filtered.length} / {rows.length} người</span>
+      <span className="text-sm text-slate-500 ml-auto whitespace-nowrap">{filtered.length} / {rows.length} người</span>
     </div>
   );
 
@@ -414,11 +416,11 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       <div className={`${card} border-t-[4px] ${t.top} overflow-hidden flex flex-col min-w-0`}>
         <div className="px-5 pt-4 pb-3 flex items-center gap-3 shrink-0">
           <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${t.icon}`}>{icon}</span>
-          <span className="font-extrabold text-[15px] text-slate-900">{title}</span>
-          <span className="ml-auto text-[12px] font-semibold text-slate-500 bg-slate-100 rounded-full px-3 py-1">{data.length} nhóm</span>
+          <span className="font-extrabold text-base text-slate-900">{title}</span>
+          <span className="ml-auto text-xs font-semibold text-slate-500 bg-slate-100 rounded-full px-3 py-1">{data.length} nhóm</span>
         </div>
         <div className="h-[330px] overflow-y-auto overflow-x-auto">
-          <table className="w-full min-w-[400px] table-fixed text-[13px]">
+          <table className="tbl w-full min-w-[400px] table-fixed">
             <colgroup>
               <col />
               <col className={bars ? 'w-[130px]' : 'w-[52px]'} />
@@ -427,7 +429,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
               <col className="w-[64px]" />
             </colgroup>
             <thead className="sticky top-0 z-[1]">
-              <tr className={`${t.head} text-[12px]`}>
+              <tr className={`${t.head} text-xs`}>
                 <th className="text-left px-5 py-2.5 font-bold">{firstCol || 'Nhóm'}</th>
                 <th className="px-1 py-2.5 font-bold text-center">Tổng</th>
                 <th className="px-1 py-2.5 font-bold text-center">In-Progress</th>
@@ -489,15 +491,15 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     <div className="space-y-6">
       <section className="space-y-3">
         <div>
-          <h3 className="text-[15px] font-extrabold text-slate-900">Tình trạng hồ sơ</h3>
-          <p className="text-[12px] text-slate-500">Mỗi người Joined được tính một lần, theo trạng thái WD tổng thể của hồ sơ.</p>
+          <h3 className={H.card}>Tình trạng hồ sơ</h3>
+          <p className="text-xs text-slate-500">Mỗi người Joined được tính một lần, theo trạng thái WD tổng thể của hồ sơ.</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-4">
           {kpis.map((c) => (
             <div key={c.label} className={`${card} border-t-[5px] ${c.top} px-5 py-4`}>
               <div className={`text-[36px] leading-none font-extrabold ${c.num}`}>{c.n}</div>
-              <div className="text-[13px] font-bold text-slate-800 mt-2">{c.label}</div>
-              <div className="text-[12px] text-slate-500 h-4">{c.sub}</div>
+              <div className="text-sm font-bold text-slate-800 mt-2">{c.label}</div>
+              <div className="text-xs text-slate-500 h-4">{c.sub}</div>
             </div>
           ))}
         </div>
@@ -512,13 +514,13 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       </section>
       <section className="space-y-3">
         <div>
-          <h3 className="text-[15px] font-extrabold text-slate-900">Tiến độ theo giai đoạn Workday</h3>
-          <p className="text-[12px] text-slate-500">Mỗi người được tính riêng ở từng giai đoạn, nên một người có thể xuất hiện ở nhiều giai đoạn.</p>
+          <h3 className={H.card}>Tiến độ theo giai đoạn Workday</h3>
+          <p className="text-xs text-slate-500">Mỗi người được tính riêng ở từng giai đoạn, nên một người có thể xuất hiện ở nhiều giai đoạn.</p>
         </div>
         <div className={`${card} overflow-hidden`}>
-          <table className="w-full text-[13px]">
+          <table className="tbl w-full">
             <thead>
-              <tr className="bg-slate-50 text-slate-600 text-[12px]">
+              <tr className="bg-slate-50 text-slate-600 text-xs">
                 <th className="text-left px-5 py-2.5 font-bold">Giai đoạn</th>
                 <th className="px-3 py-2.5 font-bold text-center w-32"><span className="inline-flex px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">In-Progress</span></th>
                 <th className="px-3 py-2.5 font-bold text-center w-32"><span className="inline-flex px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Done</span></th>
@@ -531,9 +533,9 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                   <td className={`px-5 py-3 border-l-[5px] ${['', 'border-l-orange-400', 'border-l-violet-500', 'border-l-teal-500', 'border-l-indigo-500'][g.id]}`}>
                     <div className="font-bold text-slate-800">{g.id}. {g.name}</div>
                   </td>
-                  <td className="px-3 py-3 text-center text-[20px] font-extrabold text-sky-600 font-mono-tabular">{stageN[g.id].inProgress}</td>
-                  <td className="px-3 py-3 text-center text-[20px] font-extrabold text-emerald-600 font-mono-tabular">{stageN[g.id].done}</td>
-                  <td className="px-3 py-3 text-center text-[20px] font-extrabold text-slate-500 font-mono-tabular">{stageN[g.id].cutOff}</td>
+                  <td className="px-3 py-3 text-center text-xl font-extrabold text-sky-600 font-mono-tabular">{stageN[g.id].inProgress}</td>
+                  <td className="px-3 py-3 text-center text-xl font-extrabold text-emerald-600 font-mono-tabular">{stageN[g.id].done}</td>
+                  <td className="px-3 py-3 text-center text-xl font-extrabold text-slate-500 font-mono-tabular">{stageN[g.id].cutOff}</td>
                 </tr>
               ))}
             </tbody>
@@ -543,13 +545,13 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       <div className={`${card} border-t-[4px] ${TINT.fuchsia.top} overflow-hidden`}>
         <div className="px-5 pt-4 pb-3 flex items-center gap-3">
           <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${TINT.fuchsia.icon}`}><ListChecks className="w-5 h-5" /></span>
-          <span className="font-extrabold text-[15px] text-slate-900">Bước WD đang chờ</span>
-          <span className="ml-auto text-[12px] font-semibold text-slate-500 bg-slate-100 rounded-full px-3 py-1">{stepRows.length} bước</span>
+          <span className="font-extrabold text-base text-slate-900">Bước WD đang chờ</span>
+          <span className="ml-auto text-xs font-semibold text-slate-500 bg-slate-100 rounded-full px-3 py-1">{stepRows.length} bước</span>
         </div>
         <div className="max-h-[330px] overflow-auto">
-          <table className="w-full text-[13px]">
+          <table className="tbl w-full">
             <thead className="sticky top-0 z-[1]">
-              <tr className={`${TINT.fuchsia.head} text-[12px]`}>
+              <tr className={`${TINT.fuchsia.head} text-xs`}>
                 <th className="text-left px-5 py-2.5 font-bold">Bước</th>
                 <th className="text-left px-3 py-2.5 font-bold">Giai đoạn</th>
                 <th className="px-3 py-2.5 font-bold text-center">Số người</th>
@@ -583,10 +585,10 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         <div className={`${card} border-t-[4px] ${TINT.slate.top} overflow-hidden flex flex-col min-w-0`}>
           <div className="px-5 pt-4 pb-3 flex items-center gap-3 shrink-0">
             <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${TINT.slate.icon}`}><Ban className="w-5 h-5" /></span>
-            <span className="font-extrabold text-[15px] text-slate-900">Không chi lương</span>
-            <span className="ml-auto text-[12px] font-semibold text-slate-500 bg-slate-100 rounded-full px-3 py-1">{noPay.length} người</span>
+            <span className="font-extrabold text-base text-slate-900">Không chi lương</span>
+            <span className="ml-auto text-xs font-semibold text-slate-500 bg-slate-100 rounded-full px-3 py-1">{noPay.length} người</span>
           </div>
-          <div className="px-5 pb-4 text-[13px] text-slate-600 space-y-2 h-[330px] overflow-y-auto overflow-x-hidden">
+          <div className="px-5 pb-4 text-sm text-slate-600 space-y-2 h-[330px] overflow-y-auto overflow-x-hidden">
             {noPay.length === 0 ? (
               <p className="text-slate-500">Không có ai có Tình trạng chi lương = Không chi lương (trong bộ lọc hiện tại).</p>
             ) : (
@@ -639,23 +641,23 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
 
   const Remind = (
     <div className="space-y-3">
-      <p className="text-[13px] text-slate-500">Card bên dưới = từng bước WD đang In-Progress, gom theo người chờ xử lý bước đó (Done và Cut-off không nhắc). Một ứng viên có nhiều bước mở thì hiện ở nhiều card. Bấm "Copy tin nhắn nhắc" rồi dán vào Zalo hoặc email.</p>
+      <p className="text-sm text-slate-500">Card bên dưới = từng bước WD đang In-Progress, gom theo người chờ xử lý bước đó (Done và Cut-off không nhắc). Một ứng viên có nhiều bước mở thì hiện ở nhiều card. Bấm "Copy tin nhắn nhắc" rồi dán vào Zalo hoặc email.</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-fr">
         {reminders.map(([person, list]) => (
           <div key={person} className={`${card} border-t-[4px] border-t-sky-500 p-5 flex flex-col min-w-0`}>
             <div className="flex items-center gap-2">
-              <div className="font-extrabold text-[15px] text-slate-900 truncate" title={person}>{person}</div>
-              <span className="ml-auto shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full bg-sky-100 text-sky-700 text-[13px] font-extrabold">{list.length}</span>
+              <div className="font-extrabold text-base text-slate-900 truncate" title={person}>{person}</div>
+              <span className="ml-auto shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full bg-sky-100 text-sky-700 text-sm font-extrabold">{list.length}</span>
             </div>
-            <div className="mt-3 text-[13px] space-y-1.5 flex-1 min-h-[120px]">
+            <div className="mt-3 text-sm space-y-1.5 flex-1 min-h-[120px]">
               {list.slice(0, 4).map(({ rec: r, step, days }, i) => {
                 const overdue = dmyToNum(s(r, 'wd_deadline')) > 0 && dmyToNum(s(r, 'wd_deadline')) < todayNum();
                 return (
                   <div key={`${r.id}-${i}`} className="truncate" title={step}>
                     <span className="font-mono-tabular font-bold text-slate-900">{s(r, 'emp_id') || s(r, 'candidate_code')}</span>{' '}
                     <span className="text-slate-500">{s(r, 'full_name')}</span>
-                    {step && <span className="block text-[12px] text-slate-500 truncate">{step}{days !== null && days > 0 ? ` · ${days} ngày` : ''}</span>}
-                    {overdue && <span className="ml-1.5 text-xs font-bold text-red-600 bg-red-50 rounded px-1">quá hạn</span>}
+                    {step && <span className="block text-xs text-slate-500 truncate">{step}{days !== null && days > 0 ? ` · ${days} ngày` : ''}</span>}
+                    {overdue && <span className="ml-1.5 text-xs font-bold text-red-600 bg-red-50 rounded-sm px-1">quá hạn</span>}
                   </div>
                 );
               })}
@@ -668,7 +670,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                 copy(person, text);
                 setRemindPopup({ person, text });
               }}
-              className="mt-4 inline-flex items-center justify-center gap-2 h-10 px-4 text-[13px] font-bold border border-slate-200 rounded-full hover:bg-slate-50"
+              className={`${BTN.outline} mt-4`}
             >
               {copied === person ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
               {copied === person ? 'Đã copy' : 'Copy tin nhắn nhắc'}
@@ -701,7 +703,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const bulkDone = async () => {
     const stage = WD_STAGES.find((g) => String(g.id) === bulkStage);
     if (!stage || !selected.length || bulkBusy) return;
-    if (!window.confirm(`Đặt Done giai đoạn "${stage.name}" cho ${selected.length} hồ sơ? Bước đã Done hoặc Cut-off được giữ nguyên.`)) return;
+    if (!(await confirmDialog(`Đặt Done giai đoạn "${stage.name}" cho ${selected.length} hồ sơ? Bước đã Done hoặc Cut-off được giữ nguyên.`))) return;
     setBulkBusy(true);
     setBulkMsg('');
     setSaveError('');
@@ -719,7 +721,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   };
 
   const cellCls =
-    'block w-full min-w-0 min-h-6 px-1 py-1 text-[11px] leading-tight border border-transparent rounded bg-transparent resize-none field-sizing-content enabled:hover:border-slate-300 focus:outline-none focus:border-blue-500 focus:bg-white disabled:text-slate-700';
+    'block w-full min-w-0 min-h-6 px-1 py-1 text-2xs leading-tight border border-transparent rounded bg-transparent resize-none field-sizing-content enabled:hover:border-slate-300 focus:outline-none focus:border-blue-500 focus:bg-white disabled:text-slate-700';
 
   const cellSelect = (r: CandidateRecord, key: string) => {
     const cur = s(r, key);
@@ -728,9 +730,9 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     const editable = canEditRow(r);
     // Thẻ select không tự xuống dòng: hiện chữ riêng, đặt select trong suốt đè lên để bấm chọn.
     return (
-      <div className={`relative flex min-h-6 items-center rounded border border-transparent px-1 leading-tight focus-within:border-blue-500 ${editable ? 'hover:border-slate-300' : ''}`}>
+      <div className={`relative flex min-h-6 items-center rounded-sm border border-transparent px-1 leading-tight focus-within:border-blue-500 ${editable ? 'hover:border-slate-300' : ''}`}>
       <span aria-hidden className="min-w-0 flex-1 break-words">{slashBreak(cur)}</span>
-      {editable && <span aria-hidden className="shrink-0 text-[8px] text-slate-400 opacity-0 group-hover:opacity-100">▼</span>}
+      {editable && <span aria-hidden className="shrink-0 text-2xs text-slate-400 opacity-0 group-hover:opacity-100">▼</span>}
       <select disabled={!editable} aria-label={cur || '—'} value={cur} onChange={(e) => saveCell(r, key, e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-default">
         <option value="" disabled={AUTO_KEYS.includes(key) && hasSteps(r)}>—</option>
         {key === 'wd_step' && WD_STEPS_BY_PROCESS[s(r, 'wd_process')] ? (
@@ -787,7 +789,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         type="button"
         onClick={() => setOpenRow(r)}
         title={stage ? `${stage.id}. ${stage.name}` : undefined}
-        className={`inline-flex max-w-full items-center justify-center gap-x-0.5 h-6 px-1 overflow-hidden whitespace-nowrap rounded text-[10px] font-bold border ${
+        className={`inline-flex max-w-full items-center justify-center gap-x-0.5 h-6 px-1 overflow-hidden whitespace-nowrap rounded-sm text-2xs font-bold border ${
           p ? 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
         }`}
       >
@@ -823,21 +825,19 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
             key={c.k || 'all'}
             type="button"
             onClick={() => setFStatus(c.k)}
-            className={`inline-flex items-center gap-3 h-11 pl-4 pr-3 rounded-xl border-l-[5px] ${c.stripe} text-[14px] font-extrabold bg-white shadow-[0_1px_3px_rgba(37,47,59,0.08)] ${fStatus === c.k ? 'ring-2 ring-slate-800' : 'hover:bg-slate-50'}`}
+            className={`inline-flex items-center gap-3 h-11 pl-4 pr-3 rounded-lg border-l-4 ${c.stripe} text-sm font-semibold bg-white shadow-sm transition-colors ${fStatus === c.k ? 'text-brand ring-2 ring-brand' : 'text-ink-soft hover:bg-tint'}`}
           >
             {c.label}
-            <span className="inline-flex items-center justify-center min-w-[30px] h-6 px-2 rounded-full bg-slate-100 text-slate-700 text-[12px]">{c.n}</span>
+            <span className="inline-flex items-center justify-center min-w-[30px] h-6 px-2 rounded-full bg-slate-100 text-slate-700 text-xs">{c.n}</span>
           </button>
         ))}
       </div>
       {saveError && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-[13px] text-red-800 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4" /> {saveError}
-        </div>
+        <Banner tone="error">{saveError}</Banner>
       )}
       {selected.length > 0 && (
-        <div data-tour="wd-bulk" className={`${card} p-3 flex flex-wrap items-center gap-3`}>
-          <span className="text-[13px] font-bold text-slate-800">Đã chọn {selected.length} hồ sơ</span>
+        <div data-tour="wd-bulk">
+        <BulkBar count={selected.length} onClear={() => setSel(new Set())}>
           <select className={selectCls} value={bulkStage} onChange={(e) => setBulkStage(e.target.value)}>
             <option value="">Chọn giai đoạn</option>
             {WD_STAGES.map((g) => <option key={g.id} value={g.id}>{`${g.id}. ${g.name}`}</option>)}
@@ -846,17 +846,17 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
             type="button"
             onClick={bulkDone}
             disabled={!bulkStage || bulkBusy}
-            className="h-10 px-4 text-[13px] font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed"
+            className={BTN.excel}
           >
             {bulkBusy ? 'Đang lưu...' : 'Đặt Done'}
           </button>
-          <button type="button" onClick={() => setSel(new Set())} className="h-10 px-3 text-[13px] text-slate-600 hover:underline">Bỏ chọn</button>
+        </BulkBar>
         </div>
       )}
-      {bulkMsg && <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[13px] text-emerald-800">{bulkMsg}</div>}
+      {bulkMsg && <Banner tone="success">{bulkMsg}</Banner>}
       <div data-tour="wd-list" ref={listFit.ref} style={listFit.style} className={`${card} overflow-auto`}>
 <ColumnTools id="follow_wd">
-        <table className="w-full min-w-[1100px] table-fixed text-[11px] break-words border-separate border-spacing-0 [font-family:Arial,sans-serif] [&_td]:border-r [&_td]:border-b [&_td]:border-slate-300 [&_th]:border-r [&_th]:border-b [&_th]:border-slate-300">
+        <table className="w-full min-w-[1100px] table-fixed text-2xs break-words border-separate border-spacing-0 [font-family:Arial,sans-serif] [&_td]:border-r [&_td]:border-b [&_td]:border-slate-300 [&_th]:border-r [&_th]:border-b [&_th]:border-slate-300">
           {/* Màu tiêu đề như tab Follow WD bên Sheet: cột A-H xanh, cột I-P đỏ. */}
           <colgroup>
             {COLS.map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}
@@ -914,13 +914,13 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                       <select
                         value={s(r, 'wd_status')}
                         onChange={(e) => saveCell(r, 'wd_status', e.target.value)}
-                        className={`w-full h-6 px-1 text-center appearance-none rounded-full text-[11px] font-bold border-0 focus:outline-none cursor-pointer ${STATUS_PILL[st]}`}
+                        className={`w-full h-6 px-1 text-center appearance-none rounded-full text-2xs font-bold border-0 focus:outline-none cursor-pointer ${STATUS_PILL[st]}`}
                       >
                         <option value="" disabled={hasSteps(r)}>{NONE}</option>
                         {WD_STATUSES.map((o) => <option key={o}>{o}</option>)}
                       </select>
                     ) : (
-                      <span className={`block whitespace-nowrap rounded-full px-1 py-0.5 text-center text-[10px] font-bold ${STATUS_PILL[st]}`}>{st}</span>
+                      <span className={`block whitespace-nowrap rounded-full px-1 py-0.5 text-center text-2xs font-bold ${STATUS_PILL[st]}`}>{st}</span>
                     )}
                   </td>
                   <td className="px-0.5 py-0.5">{cellText(r, 'pending_at')}</td>
@@ -937,8 +937,8 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         </table>
 </ColumnTools>
       </div>
-      <p className="text-[12px] text-slate-500">Sửa trực tiếp trong bảng, tự lưu khi chọn hoặc rời ô. Ô đỏ nhạt là Deadline đã quá hạn mà chưa xong. {user.role === 'admin' ? 'Admin sửa được mọi hồ sơ, chỉ nên dùng khi cần gấp.' : 'Chỉ sửa được người do bạn phụ trách.'}</p>
-      <p className="text-[12px] text-slate-500">Bấm nút Checklist WD để đánh dấu từng bước Workday. Chọn Bước hoặc WD Status ngay trong bảng thì checklist tự đánh dấu theo.</p>
+      <p className="text-xs text-slate-500">Sửa trực tiếp trong bảng, tự lưu khi chọn hoặc rời ô. Ô đỏ nhạt là Deadline đã quá hạn mà chưa xong. {user.role === 'admin' ? 'Admin sửa được mọi hồ sơ, chỉ nên dùng khi cần gấp.' : 'Chỉ sửa được người do bạn phụ trách.'}</p>
+      <p className="text-xs text-slate-500">Bấm nút Checklist WD để đánh dấu từng bước Workday. Chọn Bước hoặc WD Status ngay trong bảng thì checklist tự đánh dấu theo.</p>
     </div>
   );
 
@@ -950,7 +950,6 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
 
   const activeFilters = [fSite, fTa, fMonth, fEmp, fPending, fStep].filter(Boolean).length;
   const fit = sub === 'overview';
-  const btn = 'inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-[10px] whitespace-nowrap transition-colors';
 
   return (
     <div ref={rootRef} className={fit ? 'xl:h-[var(--wd-fit)]' : 'overflow-x-auto'} style={{ '--wd-fit': fitHeight ? `${fitHeight}px` : 'auto' } as React.CSSProperties}>
@@ -960,33 +959,34 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         </datalist>
 
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="mr-2 text-[19px] font-bold text-brand">Theo dõi WD</h2>
-          <div data-tour="wd-tabs" className="inline-flex gap-0.5 rounded-[10px] bg-tint p-[3px]">
+          <h2 className={`${H.section} mr-2`}>Theo dõi WD</h2>
+          <div data-tour="wd-tabs" className={SEG}>
             {tabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setSub(t.id)}
-                className={`px-3.5 h-[30px] text-xs font-semibold rounded-lg transition-colors ${sub === t.id ? 'bg-brand text-white' : 'text-ink-soft hover:text-brand'}`}
+                aria-pressed={sub === t.id}
+                className={segBtn(sub === t.id)}
               >
                 {t.label}
               </button>
             ))}
           </div>
-          <label className="ml-auto flex h-9 w-full items-center gap-2 rounded-full border border-line-strong bg-white px-3.5 focus-within:border-brand sm:w-64">
+          <label className="ml-auto flex h-9 w-full items-center gap-2 rounded-lg border border-line-strong bg-white px-3 focus-within:border-steel sm:w-64">
             <Search className="w-4 h-4 shrink-0 text-slate-400" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Tìm Emp ID, họ tên, vị trí, site, ghi chú..."
-              className="w-full min-w-0 bg-transparent text-xs outline-none"
+              className="w-full min-w-0 bg-transparent text-sm outline-none"
             />
           </label>
           <select
             value={fPeriod}
             onChange={(e) => setFPeriod(e.target.value)}
             aria-label="Kỳ lương"
-            className={`${btn} text-brand bg-ice hover:bg-tint`}
+            className={FIELD_BASE}
           >
             {periods.map((k) => <option key={k} value={k} data-no-i18n>{payPeriodLabel(k)}</option>)}
             <option value="">Tất cả kỳ lương</option>
@@ -996,97 +996,63 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
             data-tour="wd-filters"
             aria-expanded={showFilters}
             onClick={() => setShowFilters((v) => !v)}
-            className={`${btn} text-brand ${showFilters ? 'bg-tint ring-1 ring-brand' : 'bg-ice hover:bg-tint'}`}
+            className={showFilters ? BTN.outlineOn : BTN.outline}
           >
             <Filter className="w-3.5 h-3.5" /> Bộ lọc
             {activeFilters > 0 && (
-              <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-brand px-1 text-[11px] text-white" data-no-i18n>{activeFilters}</span>
+              <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-brand px-1 text-2xs text-white" data-no-i18n>{activeFilters}</span>
             )}
           </button>
           {sub === 'overview' && (
-            <button type="button" onClick={() => setShowMore(true)} className={`${btn} text-brand bg-ice hover:bg-tint`}>Xem thêm</button>
+            <button type="button" onClick={() => setShowMore(true)} className={BTN.outline}>Xem thêm</button>
           )}
           <button
             type="button"
             onClick={load}
             disabled={loading}
             title={updatedAt ? `Cập nhật ${updatedAt} · ${rows.length} dòng` : undefined}
-            className={`${btn} bg-brand text-white hover:bg-brand-hover disabled:opacity-50`}
+            className={BTN.primary}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Tải lại
           </button>
         </div>
 
-        {error && <div className="p-3 bg-red-50 border border-red-200 rounded-2xl text-[13px] text-red-800">{error}</div>}
+        {error && <Banner tone="error">{error}</Banner>}
         {showFilters && Filters}
         {showMore && (
-          <div className="fixed inset-0 z-40 flex items-start justify-center bg-slate-900/40 p-4 overflow-y-auto" onClick={() => setShowMore(false)}>
-            <div className="w-full max-w-6xl bg-ice rounded-2xl shadow-xl my-6" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center gap-3 px-5 py-3 border-b border-slate-200">
-                <div className="text-sm font-extrabold text-brand">Chi tiết Follow WD</div>
-                <button type="button" onClick={() => setShowMore(false)} className="ml-auto p-1.5 rounded-full hover:bg-slate-200" aria-label="Close">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="p-4">{Details}</div>
-            </div>
-          </div>
+          <Modal onClose={() => setShowMore(false)} title="Chi tiết Follow WD" size="2xl" align="top" bodyClassName="p-4" className="!bg-ice">
+{Details}
+</Modal>
         )}
         {remindPopup && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={() => setRemindPopup(null)}>
-            <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center gap-3 px-5 py-3 border-b border-slate-200">
-                <div className="min-w-0">
-                  <div className="text-sm font-extrabold text-slate-900 truncate">Tin nhắn nhắc việc: {remindPopup.person}</div>
-                  <div className="text-xs text-emerald-700 inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" /> Đã copy vào clipboard, dán vào Zalo hoặc email</div>
-                </div>
-                <button type="button" onClick={() => setRemindPopup(null)} className="ml-auto p-1.5 rounded-full hover:bg-slate-100" aria-label="Close">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="p-4 space-y-3">
-                <textarea
+          <Modal onClose={() => setRemindPopup(null)} title={<>Tin nhắn nhắc việc: {remindPopup.person}</>} subtitle={<span className="inline-flex items-center gap-1 text-emerald-700"><Check className="w-3.5 h-3.5" /> Đã copy vào clipboard, dán vào Zalo hoặc email</span>} bodyClassName="space-y-3 p-5">
+<textarea
                   value={remindPopup.text}
                   onChange={(e) => setRemindPopup({ ...remindPopup, text: e.target.value })}
                   rows={10}
-                  className="w-full text-[13px] border border-slate-200 rounded-xl p-3 focus:outline-none focus:border-blue-500"
+                  className={AREA}
                 />
                 <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => copy(remindPopup.person, remindPopup.text)} className="inline-flex items-center gap-2 h-10 px-4 text-[13px] font-bold border border-slate-200 rounded-full hover:bg-slate-50">
+                  <button type="button" onClick={() => copy(remindPopup.person, remindPopup.text)} className={BTN.outline}>
                     {copied === remindPopup.person ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                     {copied === remindPopup.person ? 'Đã copy' : 'Copy lại'}
                   </button>
-                  <button type="button" onClick={() => setRemindPopup(null)} className="h-10 px-4 text-[13px] font-bold rounded-full bg-brand text-white hover:bg-brand-hover">Đóng</button>
+                  <button type="button" onClick={() => setRemindPopup(null)} className={BTN.primary}>Đóng</button>
                 </div>
-              </div>
-            </div>
-          </div>
+</Modal>
         )}
         {openRow && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 p-4 overflow-y-auto" onClick={closeChecklist}>
-            <div className="w-full max-w-3xl bg-slate-50 rounded-2xl shadow-xl my-6" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center gap-3 px-5 py-3 border-b border-slate-200">
-                <div className="min-w-0">
-                  <div className="text-sm font-extrabold text-slate-900 truncate">{s(openRow, 'full_name')}</div>
-                  <div className="text-xs text-slate-500">{s(openRow, 'emp_id') || s(openRow, 'candidate_code')} · {s(openRow, 'position')} · {s(openRow, 'site')}</div>
-                </div>
-                <button type="button" onClick={closeChecklist} className="ml-auto p-1.5 rounded-full hover:bg-slate-200" aria-label="Close">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="p-4">
-                <WdStepsPanel
+          <Modal onClose={closeChecklist} title={s(openRow, 'full_name')} subtitle={<>{s(openRow, 'emp_id') || s(openRow, 'candidate_code')} · {s(openRow, 'position')} · {s(openRow, 'site')}</>} size="lg" align="top" bodyClassName="p-4" className="!bg-ice">
+<WdStepsPanel
                   key={String(openRow.id)}
                   candidateId={Number(openRow.id)}
                   canEdit={canEditRow(openRow)}
                   onSummary={(sum) => onChecklistChange(openRow, sum)}
                 />
-              </div>
-            </div>
-          </div>
+</Modal>
         )}
         {loading && rows.length === 0 ? (
-          <div className="py-10 text-center text-sm text-slate-500">Đang tải dữ liệu Follow WD...</div>
+          <Loading>Đang tải dữ liệu Follow WD...</Loading>
         ) : sub === 'overview' ? (
           <div className="xl:min-h-0 xl:flex-1">
             <FollowWdDashboard rows={filtered} openSteps={openFiltered} stageN={stageN} stepRows={stepRows} onShowAll={() => setShowMore(true)} />

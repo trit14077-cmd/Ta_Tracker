@@ -2,7 +2,7 @@
 //  - Tab "Danh sách kỳ": mọi hồ sơ có OBD trong kỳ, đủ / thiếu điều kiện và lý do, thông tin nhân sự, giấy tờ. TA sửa trước ngày 25.
 //  - Tab "Đã chốt": ảnh chụp lúc chốt (gửi CnB), CnB kiểm hồ sơ (thay tab "C&B check HS Tháng N"), xuất Excel.
 // Quy tắc: shared/cnbRules.ts; template: shared/cnbTemplate.ts; dữ liệu: cnbService (migration 0040).
-import { BTN, FIELD, FilterField, SEG, segBtn } from './ui.tsx';
+import { BTN, FIELD, FilterField, SEG, segBtn, LINK_BTN, FIELD_SM, CARD, Banner } from './ui.tsx';
 import { useHeroKpis } from './PageHero.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Download, Lock, LockOpen, Plus, RefreshCw, Trash2 } from 'lucide-react';
@@ -27,12 +27,12 @@ import { ToneChip } from './StatusChip.tsx';
 import { ColumnTools } from './ColumnTools.tsx';
 import { CNB_SHORT_HEADERS, displayDate, splitBank, toCnbShortRow } from '../../../shared/cnbTemplate.ts';
 import { HR_STATUS_LABELS, hrMissingCount, type HrStatus } from '../../../shared/hrInfoRules.ts';
+import { confirmDialog, promptDialog } from './overlay.tsx';
 
 type Tab = 'preview' | 'locked';
 type WdFilter = 'done' | 'open' | 'all';
 type Show = 'all' | 'ok' | 'out';
 
-const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
 const DOCS: [keyof CnbPreviewRow, string][] = [['edu_certificate', 'BC'], ['health_check', 'GKSK'], ['id_card', 'CCCD'], ['resume', 'SYLL']];
 
 const DocMarks: React.FC<{ r: CnbPreviewRow | CnbItem['src'] }> = ({ r }) => (
@@ -41,7 +41,7 @@ const DocMarks: React.FC<{ r: CnbPreviewRow | CnbItem['src'] }> = ({ r }) => (
       const ok = docMark((r as Record<string, unknown>)[k as string]) === 'x';
       return (
         <span key={label} title={`${label}: ${ok ? 'đã có' : 'thiếu'}`}
-          className={`px-1 rounded text-xs ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+          className={`px-1 rounded-sm text-xs ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
           {label}
         </span>
       );
@@ -167,28 +167,28 @@ export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../ser
     { label: 'Đã chốt', value: items.length },
   ]);
 
-  const lock = () => {
+  const lock = async () => {
     const msg = `Chốt ${cy.label} (${displayDate(cy.from)} → ${displayDate(cy.to)}) với ${okRows.length} người đủ điều kiện?\n`
       + (okNotDone ? `Trong đó ${okNotDone} người CHƯA xong Workday vẫn sẽ vào danh sách chốt.\n` : '')
       + 'Sau khi chốt, danh sách gửi CnB không đổi khi hồ sơ được sửa. Muốn chốt lại phải mở lại kỳ.';
-    if (!window.confirm(msg)) return;
+    if (!(await confirmDialog(msg))) return;
     void run(async () => {
       const r = await cnbService.lock(cycle);
       return `Đã chốt ${cy.label}: ${r.count} người${r.removed ? `, bỏ ${r.removed} người không còn đủ điều kiện` : ''}.`;
     });
   };
-  const reopen = () => {
-    const reason = window.prompt(`Lý do mở lại ${cy.label}? (kết quả CnB kiểm hồ sơ được giữ khi chốt lại)`);
+  const reopen = async () => {
+    const reason = await promptDialog(`Lý do mở lại ${cy.label}? (kết quả CnB kiểm hồ sơ được giữ khi chốt lại)`, '', { type: 'multiline' });
     if (!reason?.trim()) return;
     void run(async () => { await cnbService.reopen(cycle, reason.trim()); return `Đã mở lại ${cy.label}.`; });
   };
-  const addLate = (r: CnbPreviewRow) => {
-    const reason = window.prompt(`Lý do bổ sung ${r.full_name || r.candidate_code} vào ${cy.label}?`);
+  const addLate = async (r: CnbPreviewRow) => {
+    const reason = await promptDialog(`Lý do bổ sung ${r.full_name || r.candidate_code} vào ${cy.label}?`, '', { type: 'multiline' });
     if (!reason?.trim()) return;
     void run(async () => { await cnbService.addLate(cycle, r.record_id, reason.trim()); return `Đã bổ sung ${r.candidate_code}.`; });
   };
-  const removeItem = (i: CnbItem) => {
-    const reason = window.prompt(`Lý do bỏ ${i.src.full_name || i.src.candidate_code} khỏi danh sách đã chốt?`);
+  const removeItem = async (i: CnbItem) => {
+    const reason = await promptDialog(`Lý do bỏ ${i.src.full_name || i.src.candidate_code} khỏi danh sách đã chốt?`, '', { type: 'multiline' });
     if (!reason?.trim()) return;
     void run(async () => { await cnbService.removeItem(i.id, reason.trim()); return `Đã bỏ ${i.src.candidate_code}.`; });
   };
@@ -246,12 +246,10 @@ export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../ser
       </div>
 
       {notice && (
-        <div className={`rounded-md px-3 py-2 text-xs border ${notice.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'}`}>
-          {notice.text}
-        </div>
+        <Banner tone={notice.ok ? 'success' : 'error'}>{notice.text}</Banner>
       )}
 
-      <div className="bg-white rounded-xl border border-line shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className={`${CARD} px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5`}>
         <div className={SEG}>
           {(['preview', 'locked'] as Tab[]).map((t) => (
             <button key={t} type="button" onClick={() => setTab(t)}
@@ -318,9 +316,9 @@ export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../ser
       </div>
 
       {tab === 'preview' ? (
-        <div className="bg-white border border-line rounded-xl shadow-sm overflow-x-auto">
+        <div className={`${CARD} overflow-x-auto`}>
           <ColumnTools id="cnb_preview">
-          <table className="min-w-full text-xs">
+          <table className="tbl min-w-full">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
                 <th className="px-3 py-2 text-left">Mã UV</th>
@@ -343,7 +341,7 @@ export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../ser
               {visible.map(({ r, ev }) => (
                 <tr key={r.record_id} className="border-t border-slate-100 hover:bg-slate-50">
                   <td className="px-3 py-1.5">
-                    <button type="button" className="text-blue-700 hover:underline" onClick={() => onOpenCandidate?.(r.record_id)}>{r.candidate_code}</button>
+                    <button type="button" className={LINK_BTN} onClick={() => onOpenCandidate?.(r.record_id)}>{r.candidate_code}</button>
                   </td>
                   <td className="px-3 py-1.5 whitespace-nowrap">{wd.get(r.record_id) ? <ToneChip tone={wdDone(r.record_id) ? 'ok' : wd.get(r.record_id) === 'Cut-off' ? 'left' : 'wait'}>{wd.get(r.record_id)}</ToneChip> : <ToneChip tone="other">Chưa bắt đầu</ToneChip>}</td>
                   {toCnbShortRow(r).map((v, i) => <ShortCell key={CNB_SHORT_HEADERS[i]} i={i} v={v} />)}
@@ -362,7 +360,7 @@ export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../ser
                   {isAdmin && locked && (
                     <td className="px-3 py-1.5 text-right">
                       {!inItems.has(r.record_id) && (
-                        <button type="button" disabled={busy} onClick={() => addLate(r)} className={`${btn} border-blue-300 text-blue-700 hover:bg-blue-50`}>
+                        <button type="button" disabled={busy} onClick={() => addLate(r)} className={BTN.outlineSm}>
                           <Plus className="w-3 h-3" /> Bổ sung
                         </button>
                       )}
@@ -375,11 +373,11 @@ export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../ser
           </ColumnTools>
         </div>
       ) : (
-        <div className="bg-white border border-line rounded-xl shadow-sm overflow-x-auto">
+        <div className={`${CARD} overflow-x-auto`}>
           {!batch && <div className="px-3 py-4 text-xs text-slate-500">Kỳ {cy.label} chưa chốt.</div>}
           {batch && (
             <ColumnTools id="cnb_locked">
-            <table className="min-w-full text-xs">
+            <table className="tbl min-w-full">
               <thead className="bg-slate-50 text-slate-600">
                 <tr>
                   <th className="px-3 py-2 text-left">STT</th>
@@ -402,8 +400,8 @@ export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../ser
                   <tr key={i.id} className="border-t border-slate-100 hover:bg-slate-50">
                     <td className="px-3 py-1.5 tabular-nums">{idx + 1}</td>
                     <td className="px-3 py-1.5 font-mono">
-                      <button type="button" className="text-blue-700 hover:underline" onClick={() => onOpenCandidate?.(i.record_id)}>{i.src.emp_id || i.src.candidate_code}</button>
-                      {i.added_late && <span className="ml-1 px-1 rounded bg-blue-50 text-blue-700 text-xs" title={i.late_reason}>bổ sung</span>}
+                      <button type="button" className={LINK_BTN} onClick={() => onOpenCandidate?.(i.record_id)}>{i.src.emp_id || i.src.candidate_code}</button>
+                      {i.added_late && <span className="ml-1 px-1 rounded-sm bg-blue-50 text-blue-700 text-xs" title={i.late_reason}>bổ sung</span>}
                     </td>
                     <td className="px-3 py-1.5">{i.src.full_name}</td>
                     <td className="px-3 py-1.5">{i.src.rank}</td>
@@ -416,7 +414,7 @@ export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../ser
                       return (
                         <td key={k} className="px-2 py-1.5 text-center">
                           {isAdmin ? (
-                            <select className={`border border-slate-200 rounded px-1 py-0.5 text-xs ${cls}`} value={v} onChange={(e) => void setCheck(i, k, e.target.value)}>
+                            <select className={`border border-slate-200 rounded-sm px-1 py-0.5 text-xs ${cls}`} value={v} onChange={(e) => void setCheck(i, k, e.target.value)}>
                               <option value="">·</option>
                               <option value="x">x</option>
                               <option value="o">o</option>
@@ -427,13 +425,13 @@ export const CnbObView: React.FC<{ user: UserProfile; dropdowns?: import('../ser
                     })}
                     <td className="px-3 py-1.5">
                       {isAdmin ? (
-                        <input className="border border-slate-200 rounded px-1.5 py-0.5 text-xs w-44" defaultValue={i.cnb_note} maxLength={500}
+                        <input className={`${FIELD_SM} w-44`} defaultValue={i.cnb_note} maxLength={500}
                           onBlur={(e) => void setNote(i, e.target.value)} />
                       ) : <span className={i.cnb_note ? 'text-red-600' : ''}>{i.cnb_note}</span>}
                     </td>
                     {isAdmin && (
                       <td className="px-3 py-1.5 text-right">
-                        <button type="button" disabled={busy} onClick={() => removeItem(i)} title="Bỏ khỏi danh sách đã chốt" className={`${btn} border-red-200 text-red-700 hover:bg-red-50`}>
+                        <button type="button" disabled={busy} onClick={() => removeItem(i)} title="Bỏ khỏi danh sách đã chốt" className={BTN.dangerOutlineSm}>
                           <Trash2 className="w-3 h-3" />
                         </button>
                       </td>

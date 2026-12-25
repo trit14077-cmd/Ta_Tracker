@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { candidateService as dataService, type TranslationInfo } from '../services/candidateService.ts';
 import { FIELD_BY_KEY } from '../../../shared/fieldCatalog.ts';
 import { copyText, translationPrompt } from '../../../shared/aiPrompts.ts';
+import { AREA, BTN, H, Banner } from './ui.tsx';
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   none: { label: 'Chưa dịch', cls: 'bg-slate-100 text-slate-600' },
@@ -40,12 +41,12 @@ export const TranslationPanel: React.FC<{ candidateId: number; canEdit: boolean;
 
   return (
     <section>
-      <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 pb-1 border-b border-slate-200">Bản dịch tiếng Anh</h3>
+      <h3 className={`${H.group} mb-2 pb-1 border-b border-slate-200`}>Bản dịch tiếng Anh</h3>
       <p className="text-xs text-slate-500 mb-2">
         Bấm “Sao chép prompt dịch”, dán vào Claude, kiểm tra kết quả rồi dán vào ô tiếng Anh và bấm Lưu. Bản gốc tiếng Việt không bị thay đổi.
       </p>
-      {error && <p className="mb-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">{error}</p>}
-      {msg && <p className="mb-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">{msg}</p>}
+      {error && <Banner tone="error" className="mb-2">{error}</Banner>}
+      {msg && <Banner tone="success" className="mb-2">{msg}</Banner>}
       {items.map((t) => {
         const st = STATUS[t.status];
         const dirty = (drafts[t.field_key] ?? '') !== t.en_text;
@@ -57,7 +58,7 @@ export const TranslationPanel: React.FC<{ candidateId: number; canEdit: boolean;
             </div>
             <div>
               <div className="text-xs text-slate-500">Bản gốc (tiếng Việt)</div>
-              <div className="text-xs whitespace-pre-wrap bg-slate-50 border border-slate-200 rounded px-2 py-1.5 min-h-[2rem]" data-no-i18n>
+              <div className="text-xs whitespace-pre-wrap bg-slate-50 border border-slate-200 rounded-sm px-2 py-1.5 min-h-[2rem]" data-no-i18n>
                 {t.source_text || '—'}
               </div>
             </div>
@@ -69,7 +70,7 @@ export const TranslationPanel: React.FC<{ candidateId: number; canEdit: boolean;
                 maxLength={5000}
                 rows={4}
                 onChange={(e) => setDrafts((d) => ({ ...d, [t.field_key]: e.target.value }))}
-                className="w-full text-xs border border-slate-300 rounded px-2 py-1.5 disabled:bg-slate-50"
+                className={AREA}
                 data-no-i18n
               />
             </div>
@@ -81,7 +82,7 @@ export const TranslationPanel: React.FC<{ candidateId: number; canEdit: boolean;
                   const ok = await copyText(translationPrompt(t.source_text));
                   setMsg(ok ? 'Đã sao chép prompt dịch. Dán vào Claude.' : 'Không sao chép được, hãy chọn và sao chép thủ công.');
                 }}
-                className="px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200 rounded hover:bg-blue-50 disabled:opacity-50"
+                className={BTN.outlineSm}
               >
                 Sao chép prompt dịch
               </button>
@@ -102,7 +103,7 @@ export const TranslationPanel: React.FC<{ candidateId: number; canEdit: boolean;
                       setBusy('');
                     }
                   }}
-                  className="px-2.5 py-1 text-xs font-semibold text-white bg-brand rounded hover:bg-brand-hover disabled:opacity-50"
+                  className={BTN.primarySm}
                 >
                   Lưu bản dịch
                 </button>

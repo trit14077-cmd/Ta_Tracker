@@ -3,7 +3,7 @@
 import { totalNeeds } from '../../../shared/targetSplit.ts';
 import { TrendingUp } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
-import { FIELD, FilterCard, FilterField, subTab } from './ui.tsx';
+import { FIELD, FilterCard, FilterField, subTab, FIELD_SM, Loading, BTN, CARD } from './ui.tsx';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { UserProfile } from '../services/authService.ts';
 import { ffmService } from '../services/ffmService.ts';
@@ -30,7 +30,7 @@ const nv = (v: FfmWeekValues, k: FfmWeekField): number | null => {
   const x = v[k];
   return typeof x === 'number' ? x : null;
 };
-const card = 'bg-white border border-line rounded-xl shadow-sm';
+const card = CARD;
 // Ô có màu riêng dùng tdBase: hai lớp màu chữ cùng lúc thì lớp mặc định đè mất.
 const tdBase = 'px-2 py-1.5 text-xs border-b border-slate-100 whitespace-nowrap';
 const td = `${tdBase} text-slate-800`;
@@ -224,7 +224,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
 
       {error && <div className="text-xs text-red-600">{error}</div>}
       {loading ? (
-        <div className="text-xs text-slate-500">Đang tải FFM…</div>
+        <Loading>Đang tải FFM…</Loading>
       ) : sub === 'attrition' ? (
         <FfmAttrition year={year} isAdmin={isAdmin} />
       ) : positions.length === 0 && monthly.length === 0 ? (
@@ -274,7 +274,7 @@ function EditCell({ display, initial, editable, onCommit, className, style }: {
   };
   return (
     <td className={className} style={style}>
-      <input autoFocus className="w-full min-w-[56px] border border-slate-400 rounded px-1 py-0.5 text-xs text-black bg-white"
+      <input autoFocus className={`${FIELD_SM} w-full min-w-[56px]`}
         value={draft} onChange={(e) => setDraft(e.target.value)}
         onBlur={() => finish(true)}
         onKeyDown={(e) => {
@@ -295,7 +295,7 @@ function StatusCell({ value, editable, onCommit }: { value: string; editable: bo
   return (
     <td className={tdBase}>
       <select aria-label="Status" value={value} onChange={(e) => onCommit(e.target.value)}
-        className={`w-[96px] text-xs bg-transparent border border-slate-200 rounded px-1 py-0.5 cursor-pointer hover:border-slate-400 ${tone}`}>
+        className={`w-[96px] text-xs bg-transparent border border-slate-200 rounded-sm px-1 py-0.5 cursor-pointer hover:border-slate-400 ${tone}`}>
         <option value="">—</option>
         {value && !known && <option value={value}>{value}</option>}
         {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -396,7 +396,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
   const totalCell = (v: React.ReactNode) => <th className={`${tdBase} text-right font-bold bg-tint text-[#0000FF]`}>{v}</th>;
   const heads = ['Request', 'Actual Begin', 'Actual End', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Chuyển đến', 'Chuyển đi', 'Status', 'Needs', 'OB', 'Incoming', 'GAP/Needs', 'Remark'];
   const headCls = 'px-1.5 py-1.5 text-left text-xs font-bold bg-brand text-[#FFD966] border-b border-slate-200';
-  const navBtn = 'px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed';
+  const navBtn = BTN.outlineSm;
   return (
     <div className="space-y-1">
     <div className="flex flex-wrap items-center gap-3">

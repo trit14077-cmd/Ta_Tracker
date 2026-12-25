@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, LayoutGrid, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { reportPrefsService } from '../services/reportPrefsService.ts';
 import { DEFAULT_REPORT_PREFS, REPORT_CARDS, REPORT_SECTIONS, isShown, toggleReportItem, type ReportPrefs } from '../../../shared/reportPrefs.ts';
-import { BTN, SEG, chipBtn, segBtn } from './ui.tsx';
+import { BTN, SEG, chipBtn, segBtn, Loading, CARD, H, Banner } from './ui.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { TaCharts } from './TaCharts.tsx';
 import { LossReasonsChart } from './LossReasonsChart.tsx';
@@ -380,8 +380,8 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
   };
 
   const box = 'bg-white border border-line rounded-xl px-3 h-10 flex items-center gap-1.5 min-w-0';
-  const sel = 'bg-transparent outline-none text-[13px] text-slate-900 min-w-0 flex-1';
-  const card = 'bg-white border border-line rounded-2xl shadow-[0_1px_2px_rgba(37,47,59,0.04),0_6px_20px_rgba(37,47,59,0.05)]';
+  const sel = 'bg-transparent outline-none text-sm text-slate-900 min-w-0 flex-1';
+  const card = 'bg-white border border-line rounded-2xl shadow-sm';
   const clearAll = () => {
     setPreset('ytd'); setCFrom(''); setCTo(''); setFPic(''); setFSite(''); setFSource('');
     setFRegion(''); setFDept(''); setFPos(''); setFSub('');
@@ -419,30 +419,30 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
         {/* Filter bar */}
         <div data-tour="rep-filters" className="pb-3 border-b border-line space-y-3">
           <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_auto]">
-            <div className="bg-white border border-line rounded-xl px-3 min-h-10 py-1 flex flex-wrap items-center gap-1.5 min-w-0 sm:col-span-2 xl:col-span-1">
-              <b className="text-slate-500 font-medium whitespace-nowrap text-[13px]">Thời gian:</b>
-              <select className="bg-transparent outline-none text-[13px] text-slate-900 w-[112px] flex-none" value={preset} onChange={(e) => setPreset(e.target.value as Preset)}>
+            <div className={`${CARD} px-3 min-h-10 py-1 flex flex-wrap items-center gap-1.5 min-w-0 sm:col-span-2 xl:col-span-1`}>
+              <b className="text-slate-500 font-medium whitespace-nowrap text-sm">Thời gian:</b>
+              <select className="bg-transparent outline-none text-sm text-slate-900 w-[112px] flex-none" value={preset} onChange={(e) => setPreset(e.target.value as Preset)}>
                 {PRESET_LABELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
-              <input type="date" className="bg-transparent outline-none text-[12px] w-[118px]" value={from} disabled={preset !== 'custom'} onChange={(e) => { setPreset('custom'); setCFrom(e.target.value); }} />
+              <input type="date" className="bg-transparent outline-none text-xs w-[118px]" value={from} disabled={preset !== 'custom'} onChange={(e) => { setPreset('custom'); setCFrom(e.target.value); }} />
               <span className="text-slate-500">→</span>
-              <input type="date" className="bg-transparent outline-none text-[12px] w-[118px]" value={to} disabled={preset !== 'custom'} onChange={(e) => { setPreset('custom'); setCTo(e.target.value); }} />
+              <input type="date" className="bg-transparent outline-none text-xs w-[118px]" value={to} disabled={preset !== 'custom'} onChange={(e) => { setPreset('custom'); setCTo(e.target.value); }} />
             </div>
             {user.role === 'admin' ? (
-              <div className={box}><b className="text-slate-500 font-medium text-[13px]">TA:</b>
+              <div className={box}><b className="text-slate-500 font-medium text-sm">TA:</b>
                 <select className={sel} value={fPic} onChange={(e) => setFPic(e.target.value)}>
                   <option value="">Tất cả TA</option>
                   {distinct('pic').filter((v) => !dropdowns?.lists.pic?.some((o) => o.value === v && !o.active)).map((v) => <option key={v}>{v}</option>)}
                 </select></div>
             ) : (
-              <div className={box}><b className="text-slate-500 font-medium text-[13px]">TA:</b><span className="text-[13px] font-semibold">{user.pic_code || user.username}</span></div>
+              <div className={box}><b className="text-slate-500 font-medium text-sm">TA:</b><span className="text-sm font-semibold">{user.pic_code || user.username}</span></div>
             )}
-            <div className={box}><b className="text-slate-500 font-medium text-[13px]">Site:</b>
+            <div className={box}><b className="text-slate-500 font-medium text-sm">Site:</b>
               <select className={sel} value={fSite} onChange={(e) => setFSite(e.target.value)}>
                 <option value="">Tất cả Site</option>
                 {distinct('site').map((v) => <option key={v}>{v}</option>)}
               </select></div>
-            <div className={box}><b className="text-slate-500 font-medium text-[13px]">Source:</b>
+            <div className={box}><b className="text-slate-500 font-medium text-sm">Source:</b>
               <select className={sel} value={fSource} onChange={(e) => setFSource(e.target.value)}>
                 <option value="">Tất cả Source</option>
                 {distinct('source').map((v) => <option key={v}>{v}</option>)}
@@ -462,20 +462,20 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
           </div>
           {more && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-              <div className={box}><b className="text-slate-500 font-medium text-[13px]">Vùng:</b>
+              <div className={box}><b className="text-slate-500 font-medium text-sm">Vùng:</b>
                 <select className={sel} value={fRegion} onChange={(e) => setFRegion(e.target.value)}><option value="">Tất cả</option>{distinct('region').map((v) => <option key={v}>{v}</option>)}</select></div>
-              <div className={box}><b className="text-slate-500 font-medium text-[13px]">Phòng/Ban:</b>
+              <div className={box}><b className="text-slate-500 font-medium text-sm">Phòng/Ban:</b>
                 <select className={sel} value={fDept} onChange={(e) => setFDept(e.target.value)}><option value="">Tất cả</option>{distinct('dept').map((v) => <option key={v}>{v}</option>)}</select></div>
-              <div className={box}><b className="text-slate-500 font-medium text-[13px]">Sub_Source:</b>
+              <div className={box}><b className="text-slate-500 font-medium text-sm">Sub_Source:</b>
                 <select className={sel} value={fSub} onChange={(e) => setFSub(e.target.value)}><option value="">Tất cả</option>{distinct('sub_source').map((v) => <option key={v}>{v}</option>)}</select></div>
-              <div className={box}><b className="text-slate-500 font-medium text-[13px]">Vị trí:</b>
+              <div className={box}><b className="text-slate-500 font-medium text-sm">Vị trí:</b>
                 <select className={sel} value={fPos} onChange={(e) => setFPos(e.target.value)}><option value="">Tất cả</option>{distinct('position').map((v) => <option key={v}>{v}</option>)}</select></div>
             </div>
           )}
           {picking && (
             <div className="rounded-xl border border-line bg-slate-50/60 p-3 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[13px] font-semibold text-ink">Chọn chỉ số muốn xem</span>
+                <span className="text-sm font-semibold text-ink">Chọn chỉ số muốn xem</span>
                 <span className="text-xs text-slate-500">Lưu theo tài khoản của bạn, đổi máy vẫn giữ.</span>
                 <button type="button" className={`${BTN.outlineSm} ml-auto`} onClick={() => saveRp(DEFAULT_REPORT_PREFS)} disabled={rp.hidden.length === 0}>Hiện tất cả</button>
               </div>
@@ -484,7 +484,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
                   <div className="text-xs font-semibold uppercase tracking-wide text-brand mb-1.5">{title}</div>
                   <div className="flex flex-wrap gap-x-5 gap-y-1.5">
                     {items.map((it) => (
-                      <label key={it.id} className="inline-flex items-center gap-2 text-[13px] text-slate-700 cursor-pointer">
+                      <label key={it.id} className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                         <input type="checkbox" className="w-4 h-4 accent-brand" checked={show(it.id)} onChange={() => saveRp(toggleReportItem(rp, it.id))} />
                         {it.label}
                       </label>
@@ -494,14 +494,14 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
               ))}
             </div>
           )}
-          <div className="text-[12px] text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>Kỳ đang xem: <b>{from.split('-').reverse().join('/')}</b> → <b>{to.split('-').reverse().join('/')}</b> · so với kỳ trước {pf.split('-').reverse().join('/')} → {pt.split('-').reverse().join('/')}</span>
             <span className="ml-auto">{updatedAt && `Cập nhật ${updatedAt} · `}{data?.counts.filtered ?? 0} / {data?.counts.all ?? 0} ứng viên</span>
           </div>
         </div>
 
-        {error && <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-[13px] text-red-800">{error}</div>}
-        {loading && !data && <div className="py-12 text-center text-sm text-slate-500">Đang tải dữ liệu báo cáo...</div>}
+        {error && <Banner tone="error">{error}</Banner>}
+        {loading && !data && <Loading>Đang tải dữ liệu báo cáo...</Loading>}
 
         {T && (
           <>
@@ -515,12 +515,12 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
                   <div key={c.id} className={`flip3d ${pinned[c.id] ? 'pin' : ''}`} onClick={() => setPinned((p) => ({ ...p, [c.id]: !p[c.id] }))} title="Bấm để xem chi tiết">
                     <div className="fin">
                       <div className="face" style={{ background: bg, color: fg }}>
-                        <div className="text-[11.5px] font-bold leading-tight">{c.name}<small className="block text-[9.5px] font-medium opacity-75">{c.abbr}</small></div>
-                        <div className="text-[28px] font-extrabold tracking-tight leading-none mt-auto">{c.big}</div>
+                        <div className="text-xs font-bold leading-tight">{c.name}<small className="block text-2xs font-medium opacity-75">{c.abbr}</small></div>
+                        <div className="text-3xl font-extrabold tracking-tight leading-none mt-auto">{c.big}</div>
                         <div className="mt-1 text-xs bg-white/95 text-slate-500 rounded-md px-1.5 py-0.5 self-start max-w-full overflow-hidden text-ellipsis whitespace-nowrap">{c.sub}</div>
                       </div>
                       <div className="face back" style={{ borderTop: `3px solid ${bg}` }}>
-                        <div className="text-[11.5px] font-bold text-slate-600 pb-1 mb-1 border-b border-dashed border-slate-200">{c.name} <small className="font-medium text-slate-500">{c.abbr}</small></div>
+                        <div className="text-xs font-bold text-slate-600 pb-1 mb-1 border-b border-dashed border-slate-200">{c.name} <small className="font-medium text-slate-500">{c.abbr}</small></div>
                         {c.back.map(([l, v]) => (
                           <div key={l} className="flex justify-between gap-2 text-xs py-[2px]"><span className="text-slate-500">{l}</span><b className="text-slate-900 text-right">{v}</b></div>
                         ))}
@@ -545,8 +545,8 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
                   <div key={d.key} className={`dflip3d ${pinned['d_' + d.key] ? 'pin' : ''}`} style={{ cursor: canFlip ? 'pointer' : 'default' }} onClick={() => canFlip && setPinned((p) => ({ ...p, ['d_' + d.key]: !p['d_' + d.key] }))}>
                     <div className="fin">
                       <div className={`face ${card} px-4 pt-3.5 pb-3`}>
-                        {canFlip && <span className="absolute top-2.5 right-3 z-[2] text-[10.5px] font-semibold text-brand-hover bg-tint border border-polo rounded-full px-2.5 py-[3px] whitespace-nowrap">Lý do ↻</span>}
-                        <div className={`font-semibold text-[12.5px] leading-tight text-ink ${canFlip ? 'pr-16' : ''}`}>{d.title}<small className="ml-2 font-medium text-muted text-[10.5px]">{d.sub}</small></div>
+                        {canFlip && <span className="absolute top-2.5 right-3 z-[2] text-2xs font-semibold text-brand-hover bg-tint border border-polo rounded-full px-2.5 py-[3px] whitespace-nowrap">Lý do ↻</span>}
+                        <div className={`font-semibold text-xs leading-tight text-ink ${canFlip ? 'pr-16' : ''}`}>{d.title}<small className="ml-2 font-medium text-muted text-2xs">{d.sub}</small></div>
                         <div className="my-2"><Donut pass={d.pass} total={tot} /></div>
                         <div className="text-xs text-slate-600 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 mt-auto">
                           <div className="flex items-center gap-1 whitespace-nowrap"><i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: PASS_COLOR }} />Passed <b>{fmtN(d.pass)}</b> <span className="text-slate-500">{fmtP0(tot ? d.pass / tot : null)}</span></div>
@@ -554,22 +554,22 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
                         </div>
                       </div>
                       <div className={`face back ${card} p-4`}>
-                        <div className="font-extrabold text-[14px]">{d.title}<small className="ml-1.5 font-medium text-slate-500 text-xs">{d.sub}</small></div>
-                        <div className="text-[12px] font-bold text-slate-600 mt-2">{d.reasonsTitle}</div>
+                        <div className="font-extrabold text-sm">{d.title}<small className="ml-1.5 font-medium text-slate-500 text-xs">{d.sub}</small></div>
+                        <div className="text-xs font-bold text-slate-600 mt-2">{d.reasonsTitle}</div>
                         <div className="text-xs text-slate-500 mb-2">{d.note}</div>
                         <div className="flex-1 overflow-auto space-y-1.5">
-                          {d.reasons.length === 0 && <div className="text-[12px] text-slate-500">Chưa có lý do nào được ghi.</div>}
+                          {d.reasons.length === 0 && <div className="text-xs text-slate-500">Chưa có lý do nào được ghi.</div>}
                           {d.reasons.slice(0, 8).map(([name, n]) => {
                             const max = d.reasons[0][1] || 1;
                             return (
-                              <div key={name} className="text-[12px]">
+                              <div key={name} className="text-xs">
                                 <div className="flex justify-between gap-2"><span className="truncate" title={name}>{name}</span><b>{n}</b></div>
                                 <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-sky-400" style={{ width: `${Math.round((n / max) * 100)}%` }} /></div>
                               </div>
                             );
                           })}
                         </div>
-                        <div className="mt-auto pt-1 text-[10.5px] text-slate-500 text-center">↻ Quay lại</div>
+                        <div className="mt-auto pt-1 text-2xs text-slate-500 text-center">↻ Quay lại</div>
                       </div>
                     </div>
                   </div>
@@ -582,14 +582,14 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
               trend={(
             <div className={`${card} p-5`}>
               <div className="flex items-center gap-3 mb-1">
-                <h3 className="font-bold text-[15px]">Onboard, nghỉ việc &amp; % churn theo tháng</h3>
-                <span className="flex items-center gap-3 text-[12px] text-slate-500 ml-auto">
+                <h3 className={H.card}>Onboard, nghỉ việc &amp; % churn theo tháng</h3>
+                <span className="flex items-center gap-3 text-xs text-slate-500 ml-auto">
                   <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#4F8ABE' }} />Onboard</span>
                   <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#F59E0B' }} />Nghỉ việc</span>
                   <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#EF4444' }} />% churn</span>
                 </span>
               </div>
-              <p className="text-[12px] text-slate-500 mb-1">% churn của tháng = số nghỉ trong tháng / (số đang làm đầu tháng + OB trong tháng).</p>
+              <p className="text-xs text-slate-500 mb-1">% churn của tháng = số nghỉ trong tháng / (số đang làm đầu tháng + OB trong tháng).</p>
               <TrendChart />
             </div>
               )} />}
@@ -598,7 +598,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
             {show('perf') && (
             <div className={`${card} p-5`}>
               <div className="flex items-center gap-3 flex-wrap mb-3">
-                <h3 className="font-bold text-[15px]">Hiệu suất tuyển dụng theo tháng</h3>
+                <h3 className={H.card}>Hiệu suất tuyển dụng theo tháng</h3>
                 <div className={SEG}>
                   {([['pic', 'TA'], ['source', 'Source'], ['subSource', 'Sub_Source'], ['site', 'Site'], ['position', 'Position']] as const).map(([k, l]) => (
                     <button key={k} type="button" onClick={() => setPerfDim(k)} className={segBtn(perfDim === k)}>{l}</button>
@@ -616,7 +616,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
                 <ReportEmpty />
               ) : (
                 <div className="overflow-auto max-h-[560px] rounded-xl border border-line">
-                  <table className="w-full text-[12.5px]">
+                  <table className="tbl w-full">
                     <thead className="sticky top-0 z-[1]">
                       <tr className="text-xs text-slate-500 bg-slate-50">
                         <th className="px-3 py-2" />
@@ -624,7 +624,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
                         <th colSpan={4} className="px-2 py-2 text-center font-bold bg-emerald-50 text-emerald-700 border-l border-slate-200">Retention</th>
                         <th colSpan={6} className="px-2 py-2 text-center font-bold bg-violet-50 text-violet-700 border-l border-slate-200">Conversion</th>
                       </tr>
-                      <tr className="text-[11.5px] text-slate-600 bg-slate-50 border-b border-slate-200">
+                      <tr className="text-xs text-slate-600 bg-slate-50 border-b border-slate-200">
                         {[({ pic: 'TA', source: 'Source', subSource: 'Sub_Source', site: 'Site', position: 'Position' } as const)[perfDim], 'Leads', 'R1', 'LU', 'SU', 'R2', 'OB', 'ER', '%ER', 'ER30', 'ATT', 'CR', 'R1', 'LU', 'SU', 'R2', 'OB'].map((h, i) => (
                           <th key={i} className={`px-2 py-2 font-bold ${i === 0 ? 'text-left px-3' : 'text-center'}`}>{h}</th>
                         ))}
@@ -637,7 +637,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
                   </table>
                 </div>
               )}
-              <p className="text-[11.5px] text-slate-500 mt-2">
+              <p className="text-xs text-slate-500 mt-2">
                 ▼ Đỏ = dưới ngưỡng · ▲ Xanh = đạt ngưỡng: CR &lt;{fmtP0(THRESH.cr)} · R1 &lt;{fmtP0(THRESH.r1p)} · LU &lt;{fmtP0(THRESH.lup)} · SU &lt;{fmtP0(THRESH.sup)} · R2 &lt;{fmtP0(THRESH.r2p)} · OB &lt;{fmtP0(THRESH.obp)} · %ER &lt;{fmtP0(THRESH.erp)} · ER30 &lt;{fmtP0(THRESH.er30)}.
                 Tỷ lệ chỉ hiện khi có từ {MIN_SAMPLE} người trở lên ở mẫu số.
               </p>

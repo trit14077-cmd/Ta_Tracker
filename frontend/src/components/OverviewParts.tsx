@@ -7,7 +7,7 @@ import type { CalendarEvent } from '../services/opsService.ts';
 import type { MissingItem, TeamTask } from '../services/overviewService.ts';
 import { ddmm, toDate, WEEKDAY, type DayBar, type SiteRow, type TaskStatus } from './overviewCalc.ts';
 import { shortPic, statusOf, weakest, type Funnel, type PersonRow, type RegionCard, type Tone } from './overviewRoles.ts';
-import { BTN } from './ui.tsx';
+import { BTN, LINK_BTN, H } from './ui.tsx';
 
 const TONE: Record<Tone, string> = {
   good: 'bg-emerald-50 text-emerald-800', warn: 'bg-orange-50 text-orange-800', bad: 'bg-red-50 text-red-800', none: 'bg-slate-100 text-slate-600',
@@ -20,7 +20,7 @@ export const Card: React.FC<{ title: string; sub?: React.ReactNode; right?: Reac
   <section id={id} className={`scroll-mt-4 rounded-2xl border border-line bg-white p-4 md:p-5 min-w-0 ${className}`}>
     <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
-        <h3 className="text-base font-bold">{title}</h3>
+        <h3 className={H.card}>{title}</h3>
         {sub && <p className="text-xs text-ink-soft">{sub}</p>}
       </div>
       {right}
@@ -42,7 +42,7 @@ export function MoreList<T>({ items, n = 6, render }: { items: T[]; n?: number; 
     <>
       <ul>{(all ? items : items.slice(0, n)).map(render)}</ul>
       {items.length > n && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 text-xs font-semibold text-brand hover:underline">
+        <button type="button" onClick={() => setAll((v) => !v)} className={`${LINK_BTN} mt-2 text-xs`}>
           <span>{all ? 'Thu gọn' : 'Xem thêm'}</span>{!all && <span data-no-i18n> ({items.length - n})</span>}
         </button>
       )}
@@ -60,14 +60,14 @@ export const FunnelBars: React.FC<{ f: Funnel; loading: boolean }> = ({ f, loadi
   const w = weakest(f);
   return (
     <>
-      <div className="grid grid-cols-[104px_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 text-[13px]">
+      <div className="grid grid-cols-[104px_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 text-sm">
         {STAGES.map((s, i) => {
           const plan = Math.round(f.plan[i]), pct = plan > 0 ? Math.round((f.actual[i] / plan) * 100) : 0;
           return (
             <React.Fragment key={s}>
               <span className="leading-tight"><b data-no-i18n>{s}</b><span className="block text-xs text-ink-soft">{STAGE_HINT[i]}</span></span>
-              <span className="h-5 overflow-hidden rounded bg-ice">
-                <span className={`block h-full rounded ${pct >= 80 ? 'bg-brand' : 'bg-[#E0752D]'}`} style={{ width: `${Math.min(100, pct)}%` }} />
+              <span className="h-5 overflow-hidden rounded-sm bg-ice">
+                <span className={`block h-full rounded-sm ${pct >= 80 ? 'bg-brand' : 'bg-[#E0752D]'}`} style={{ width: `${Math.min(100, pct)}%` }} />
               </span>
               <span className="text-right tabular-nums" data-no-i18n>{f.actual[i]} / {plan}</span>
               <span className="w-11 text-right font-semibold tabular-nums" data-no-i18n>{pct}%</span>
@@ -76,7 +76,7 @@ export const FunnelBars: React.FC<{ f: Funnel; loading: boolean }> = ({ f, loadi
         })}
       </div>
       {w && (
-        <p className="mt-3 rounded-lg bg-orange-50 px-3 py-2 text-[13px] text-orange-900">
+        <p className="mt-3 rounded-lg bg-orange-50 px-3 py-2 text-sm text-orange-900">
           <span>Yếu nhất ở bước</span> <b data-no-i18n>{w.stage}</b><span>, còn thiếu</span> <b data-no-i18n>{w.missing}</b> <span>để đúng kế hoạch tuần.</span>
         </p>
       )}
@@ -100,7 +100,7 @@ export const PeopleTable: React.FC<PeopleProps> = ({ people, total, extra, showR
   const state = (f: Funnel) => { const s = statusOf(f); return <Tag tone={s.tone}>{s.label}</Tag>; };
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-[13px]">
+      <table className="tbl w-full">
         <thead>
           <tr>
             <th className="px-2 py-2 text-left font-semibold">Người phụ trách</th>
@@ -182,7 +182,7 @@ export const MyPositions: React.FC<{ rows: PersonRow['rows']; loading: boolean }
   <None loading={loading}>Tuần này bạn chưa được chia vị trí nào.</None>
 ) : (
   <div className="overflow-x-auto">
-    <table className="w-full border-collapse text-[13px]">
+    <table className="tbl w-full">
       <thead><tr>
         <th className="px-2 py-2 text-left font-semibold">Vị trí</th>
         <th className={`${NUM} font-semibold`} data-no-i18n>Target</th>
@@ -217,7 +217,7 @@ export const RegionCards: React.FC<{ cards: RegionCard[]; active: string; onPick
         className={`rounded-xl border p-4 text-left transition ${active === c.region ? 'border-brand bg-tint ring-1 ring-brand' : 'border-line bg-white hover:border-polo'}`}>
         <span className="block text-sm font-bold">{c.region}</span>
         <span className="block text-3xl font-extrabold leading-tight tabular-nums" data-no-i18n>{vnPct(c.actual, c.request)}</span>
-        <span className="mt-1 block h-2 overflow-hidden rounded bg-ice"><span className="block h-full rounded bg-brand" style={{ width: `${c.request > 0 ? Math.min(100, (c.actual / c.request) * 100) : 0}%` }} /></span>
+        <span className="mt-1 block h-2 overflow-hidden rounded-sm bg-ice"><span className="block h-full rounded-sm bg-brand" style={{ width: `${c.request > 0 ? Math.min(100, (c.actual / c.request) * 100) : 0}%` }} /></span>
         <span className="mt-2 block text-xs text-ink-soft"><span>Đang có / cần</span>: <b className="text-ink" data-no-i18n>{c.actual} / {c.request}</b></span>
         <span className="block text-xs text-ink-soft"><span>Nhận việc tuần này</span>: <b className="text-ink" data-no-i18n>{c.ob} / {c.target}</b></span>
         {c.worst && <span className="block text-xs text-ink-soft"><span>Kho thấp nhất</span>: <b className="text-ink" data-no-i18n>{c.worst.site} {Math.round(c.worst.ratio * 100)}%</b></span>}
@@ -232,7 +232,7 @@ export const SitesTable: React.FC<{ sites: SiteRow[]; owners: Map<string, string
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-[13px]">
+        <table className="tbl w-full">
           <thead><tr>
             <th className="px-2 py-2 text-left font-semibold">Kho</th>
             <th className={`${NUM} font-semibold`}>Cần</th>
@@ -256,7 +256,7 @@ export const SitesTable: React.FC<{ sites: SiteRow[]; owners: Map<string, string
         </table>
       </div>
       {sites.length > 8 && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 text-xs font-semibold text-brand hover:underline">
+        <button type="button" onClick={() => setAll((v) => !v)} className={`${LINK_BTN} mt-2 text-xs`}>
           <span>{all ? 'Thu gọn' : 'Xem thêm'}</span>{!all && <span data-no-i18n> ({sites.length - 8})</span>}
         </button>
       )}
@@ -280,7 +280,7 @@ export const TaskRows: React.FC<ListProps & { tasks: TeamTask[]; status: (k: Tea
           <div className="truncate text-sm font-semibold" data-no-i18n>{k.title}</div>
           <div className="truncate text-xs text-ink-soft">
             {who && <span data-no-i18n>{shortPic(k.owner_pic || k.owner)}{k.candidate_id > 0 ? ' · ' : ''}</span>}
-            {k.candidate_id > 0 && <button type="button" onClick={() => onOpen(k.candidate_id)} className="hover:text-brand hover:underline" data-no-i18n>{nameOf(k)}</button>}
+            {k.candidate_id > 0 && <button type="button" onClick={() => onOpen(k.candidate_id)} className={LINK_BTN} data-no-i18n>{nameOf(k)}</button>}
           </div>
         </div>
         <Tag tone={b.tone}>{b.label}</Tag>
@@ -294,7 +294,7 @@ const KIND: Record<CalendarEvent['kind'], string> = { r1: 'Vòng 1', r2: 'Vòng 
 export const AgendaRows: React.FC<ListProps & { events: CalendarEvent[] }> = ({ events, who, loading, onOpen }) => (events.length === 0 ? <None loading={loading}>Hôm nay không có lịch nào.</None> : (
   <MoreList items={events} render={(e) => (
     <li key={e.id} className={ROW}>
-      <span className="w-11 shrink-0 text-[13px] font-bold tabular-nums" data-no-i18n>{e.time ? e.time.slice(0, 5) : '–'}</span>
+      <span className="w-11 shrink-0 text-sm font-bold tabular-nums" data-no-i18n>{e.time ? e.time.slice(0, 5) : '–'}</span>
       <div className="min-w-0 flex-1">
         {e.candidate_id ? (
           <button type="button" onClick={() => onOpen(e.candidate_id)} className="block max-w-full truncate text-left text-sm font-semibold hover:text-brand hover:underline" data-no-i18n>{nameOf(e)}</button>
@@ -323,7 +323,7 @@ export const ObRows: React.FC<ListProps & { events: CalendarEvent[]; missing: Ma
     const m = missing.get(e.candidate_id);
     return (
       <li key={e.id} className={ROW}>
-        <span className="w-11 shrink-0 text-[13px] font-bold tabular-nums" data-no-i18n>{ddmm(e.date)}</span>
+        <span className="w-11 shrink-0 text-sm font-bold tabular-nums" data-no-i18n>{ddmm(e.date)}</span>
         <div className="min-w-0 flex-1">
           <button type="button" onClick={() => onOpen(e.candidate_id)} className="block max-w-full truncate text-left text-sm font-semibold hover:text-brand hover:underline" data-no-i18n>{nameOf(e)}</button>
           <div className="text-xs text-ink-soft"><Who show={who} pic={e.pic} />{m ? <span className="text-orange-800">{m}</span> : <span data-no-i18n>{e.candidate_code}</span>}</div>
@@ -357,20 +357,20 @@ export const TwoWeeks: React.FC<{ bars: DayBar[]; max: number; today: string }> 
         return (
           <div key={b.d} className={`flex h-full flex-col justify-end rounded-lg pb-1 ${on ? 'bg-tint' : ''}`} title={`${ddmm(b.d)}: V1 ${b.r1} · V2 ${b.r2} · OB ${b.ob}`}>
             {total > 0 && <span className="mb-1 text-center text-xs font-bold leading-none">{total}</span>}
-            <span className="mx-auto w-3/5 max-w-7 overflow-hidden rounded-[3px]">
+            <span className="mx-auto w-3/5 max-w-7 overflow-hidden rounded-sm">
               <span className="block" style={{ height: h(b.ob), backgroundColor: CHART.ob }} />
               <span className="block" style={{ height: h(b.r2), backgroundColor: CHART.r2 }} />
               <span className="block" style={{ height: h(b.r1), backgroundColor: CHART.r1 }} />
             </span>
-            <span className={`mt-1.5 text-center text-[11px] leading-tight ${on ? 'font-bold' : 'text-ink-soft'}`}>{WEEKDAY[toDate(b.d).getUTCDay()]}<br />{ddmm(b.d)}</span>
+            <span className={`mt-1.5 text-center text-2xs leading-tight ${on ? 'font-bold' : 'text-ink-soft'}`}>{WEEKDAY[toDate(b.d).getUTCDay()]}<br />{ddmm(b.d)}</span>
           </div>
         );
       })}
     </div>
     <div className="mt-2 flex flex-wrap gap-3.5 text-xs text-ink-soft">
-      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: CHART.r1 }} />Phỏng vấn vòng 1</span>
-      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: CHART.r2 }} />Phỏng vấn vòng 2</span>
-      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: CHART.ob }} />Nhận việc</span>
+      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: CHART.r1 }} />Phỏng vấn vòng 1</span>
+      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: CHART.r2 }} />Phỏng vấn vòng 2</span>
+      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: CHART.ob }} />Nhận việc</span>
     </div>
   </>
 );

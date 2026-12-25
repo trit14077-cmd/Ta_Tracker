@@ -34,6 +34,8 @@ import { LossReasonsChart } from './LossReasonsChart.tsx';
 import { OnsiteRegisterPanel } from './OnsiteRegisterPanel.tsx';
 import { greetingByHour } from './LoginScreen.tsx';
 import buildingUrl from '../assets/supra-building.jpg';
+import { alertDialog } from './overlay.tsx';
+import { LINK_BTN, BTN, Banner } from './ui.tsx';
 
 export type OverviewTarget = 'tasks' | 'calendar' | 'ffm' | 'seat_codes' | 'droplist' | 'follow_wd' | 'targets' | 'rehire' | 'dc_hub';
 
@@ -64,8 +66,7 @@ interface Data {
 const WARN = '#FFB27A';
 const PENDING_ACCENT = '#95B9D8';
 const settled = <T,>(r: PromiseSettledResult<T>, fallback: T): T => (r.status === 'fulfilled' ? r.value : fallback);
-const HEAD_BTN = (on: boolean) => `h-9 rounded-lg px-3 text-[13px] font-semibold whitespace-nowrap transition ${on ? 'bg-white text-brand' : 'text-white hover:bg-white/15'}`;
-const LINK = 'inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline';
+const HEAD_BTN = (on: boolean) => `h-9 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition ${on ? 'bg-white text-brand' : 'text-white hover:bg-white/15'}`;
 
 export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidate, onOpenStuck }) => {
   const { t } = useLang();
@@ -197,7 +198,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
         },
       } : d));
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : 'Không cập nhật được công việc.');
+      void alertDialog(e instanceof Error ? e.message : 'Không cập nhật được công việc.');
     } finally {
       setBusyTask(null);
     }
@@ -208,7 +209,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       await overviewService.nudge(pic);
       setData((d) => (d?.team ? { ...d, team: { ...d.team, nudged: [...d.team.nudged, pic] } } : d));
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : 'Không gửi được nhắc việc.');
+      void alertDialog(e instanceof Error ? e.message : 'Không gửi được nhắc việc.');
     } finally {
       setBusyNudge('');
     }
@@ -217,7 +218,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
   const show = (tab: OverviewTarget) => canSeeTab(user, tab);
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   const go = (tab: OverviewTarget) => () => onNavigate(tab);
-  const link = (tab: OverviewTarget, label: string) => (show(tab) ? <button type="button" onClick={go(tab)} className={LINK}>{label} <ArrowRight className="h-3.5 w-3.5" /></button> : null);
+  const link = (tab: OverviewTarget, label: string) => (show(tab) ? <button type="button" onClick={go(tab)} className={`${LINK_BTN} inline-flex items-center gap-1 text-xs`}>{label} <ArrowRight className="h-3.5 w-3.5" /></button> : null);
 
   type Pending = { key: string; icon: LucideIcon; title: string; n: number; tab?: OverviewTarget; jump?: string };
   const pending: Pending[] = data && v ? ([
@@ -256,10 +257,10 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
   const tasksCard = (cls: string) => (
     <Card id="ov-tasks" className={cls} title={kind === 'staff' ? 'Việc của tôi' : isAdmin ? 'Việc của cả team' : 'Việc của nhóm'}
       right={(
-        <div role="tablist" aria-label="Lọc việc" className="flex flex-wrap gap-1 rounded-[10px] bg-ice p-[3px]">
+        <div role="tablist" aria-label="Lọc việc" className="flex flex-wrap gap-1 rounded-lg bg-ice p-[3px]">
           {TABS.map((tb) => (
             <button key={tb.key} type="button" role="tab" aria-selected={filter === tb.key} onClick={() => setFilter(tb.key)}
-              className={`h-8 rounded-lg px-3 text-xs font-semibold transition ${filter === tb.key ? 'bg-white text-ink shadow-sm' : 'text-ink-soft hover:text-ink'}`}>
+              className={filter === tb.key ? BTN.outlineSm : BTN.ghostSm}>
               <span>{tb.label}</span> <span data-no-i18n>{v ? v.counts[tb.key] : ''}</span>
             </button>
           ))}
@@ -274,7 +275,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
   const stuckCard = (cls: string) => (
     <Card id="ov-stuck" className={cls} title="Hồ sơ kẹt"
       sub={v && v.stuckBy.length > 0 ? v.stuckBy.map((x, i) => <span key={x.s}>{i > 0 && ' · '}<span>{STUCK_STATE_LABEL[x.s]}</span> <b data-no-i18n>{x.n}</b></span>) : undefined}
-      right={onOpenStuck && (v?.stuckTotal ?? 0) > 0 ? <button type="button" onClick={() => onOpenStuck('stuck')} className={LINK}>Xem tất cả <ArrowRight className="h-3.5 w-3.5" /></button> : undefined}>
+      right={onOpenStuck && (v?.stuckTotal ?? 0) > 0 ? <button type="button" onClick={() => onOpenStuck('stuck')} className={`${LINK_BTN} inline-flex items-center gap-1 text-xs`}>Xem tất cả <ArrowRight className="h-3.5 w-3.5" /></button> : undefined}>
       <StuckRows {...list} items={v?.stuck ?? []} />
       {onOpenStuck && treo > 0 && !region && !who && (
         <button type="button" onClick={() => onOpenStuck('treo')} className="mt-2 w-full border-t border-line pt-2 text-left text-xs text-ink-soft hover:text-brand">
@@ -310,7 +311,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-2xl md:text-[32px] font-extrabold leading-tight tracking-[-0.02em]">
+            <h2 className="text-2xl md:text-3xl font-extrabold leading-tight tracking-[-0.02em]">
               <span>{t(greetingByHour(new Date()))}</span>
               <span data-no-i18n>, {user.full_name || user.username}</span>
             </h2>
@@ -348,7 +349,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
           </div>
           <aside data-tour="ov-todo" className="flex flex-[2_1_300px] min-w-0 flex-col gap-2 rounded-2xl border border-white/20 bg-brand/60 p-4 backdrop-blur-md">
             <div className="flex items-center justify-between">
-              <h3 className="text-[15px] font-bold">Chờ bạn xử lý</h3>
+              <h3 className="text-base font-bold text-white">Chờ bạn xử lý</h3>
               {pendingTotal > 0 && <span className="rounded-full px-2.5 py-0.5 text-xs font-bold text-brand" style={{ backgroundColor: WARN }} data-no-i18n>{pendingTotal}</span>}
             </div>
             {pending.length === 0 ? (
@@ -361,7 +362,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
               return (
                 <button key={p.key} type="button" onClick={() => (p.tab ? onNavigate(p.tab) : jump(p.jump!))} className="flex min-h-10 items-center gap-3 rounded-lg bg-white/[.08] px-3 py-1.5 text-left ring-1 ring-inset ring-white/10 transition hover:bg-white/[.14]">
                   <Icon className="h-4 w-4 shrink-0" style={{ color: PENDING_ACCENT }} />
-                  <span className="min-w-0 flex-1 text-[13px]">{p.title}</span>
+                  <span className="min-w-0 flex-1 text-sm">{p.title}</span>
                   <b className="tabular-nums" data-no-i18n>{p.n}</b>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0 text-line-strong" />
                 </button>
@@ -371,7 +372,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
         </div>
       </section>
 
-      {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{error}</div>}
+      {error && <Banner tone="error">{error}</Banner>}
 
       <div className="grid gap-5 xl:grid-cols-12">
         {isAdmin && (

@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ListChecks, X } from 'lucide-react';
+import { ListChecks } from 'lucide-react';
 import { WdStepsPanel } from './WdStepsPanel.tsx';
 import { wdService } from '../services/wdService.ts';
 import { WD_STAGES, WD_STEP_BY_KEY, WD_STEPS, summarizeWd, type WdStepRow, type WdSummary } from '../../../shared/wdFlow.ts';
 import { waitDays } from '../../../shared/wdTracking.ts';
+import { Modal } from './overlay.tsx';
+import { BTN } from './ui.tsx';
 
 /**
  * Tóm tắt trạng thái Workday của ứng viên ngay trên trang (đang ở bước nào, chờ ai, chờ bao lâu, còn bước nào đang mở)
@@ -60,21 +62,21 @@ export const WdChecklistButton: React.FC<{
     <>
       <div className="w-full border border-sky-200 bg-sky-50/60 rounded-xl p-3">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[13px] font-extrabold text-slate-800">Workday (WD)</span>
+          <span className="text-sm font-extrabold text-slate-800">Workday (WD)</span>
           {sum ? (
             <>
-              <span className={`inline-flex px-3 py-1 rounded-full text-[12px] font-bold ${CHIP[sum.status] || CHIP['Cut-off']}`}>{sum.status}</span>
-              <span className="text-[12px] text-slate-600 font-mono-tabular">{sum.done + sum.cutOff}/{WD_STEPS.length} bước</span>
+              <span className={`inline-flex px-3 py-1 rounded-full text-xs font-bold ${CHIP[sum.status] || CHIP['Cut-off']}`}>{sum.status}</span>
+              <span className="text-xs text-slate-600 font-mono-tabular">{sum.done + sum.cutOff}/{WD_STEPS.length} bước</span>
             </>
           ) : steps === null ? (
-            <span className="text-[12px] text-slate-500">Đang tải...</span>
+            <span className="text-xs text-slate-500">Đang tải...</span>
           ) : (
-            <span className="text-[12px] text-slate-500">Chưa có bước nào được đánh dấu</span>
+            <span className="text-xs text-slate-500">Chưa có bước nào được đánh dấu</span>
           )}
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="ml-auto inline-flex items-center gap-2 h-9 px-4 rounded-lg border border-sky-300 bg-white text-sky-800 text-[13px] font-bold hover:bg-sky-100"
+            className={`${BTN.outline} ml-auto`}
           >
             <ListChecks className="w-4 h-4" />
             Mở checklist
@@ -82,7 +84,7 @@ export const WdChecklistButton: React.FC<{
         </div>
 
         {sum && sum.status !== 'Done' && sum.status !== 'Cut-off' && (
-          <div className="mt-2 text-[13px] text-slate-800 space-y-1">
+          <div className="mt-2 text-sm text-slate-800 space-y-1">
             {openRows.length > 0 ? (
               <>
                 <div className="font-semibold">Đang vướng ở:</div>
@@ -107,31 +109,18 @@ export const WdChecklistButton: React.FC<{
                 Chưa có bước nào đang mở, bước chính kế tiếp: <strong>{sum.step}</strong>
               </div>
             )}
-            {stage && <div className="text-[12px] text-slate-500">Giai đoạn {stage.id}: {stage.name}</div>}
+            {stage && <div className="text-xs text-slate-500">Giai đoạn {stage.id}: {stage.name}</div>}
           </div>
         )}
         {sum && (sum.status === 'Done' || sum.status === 'Cut-off') && (
-          <div className="mt-2 text-[12px] text-slate-500">Các bước chính đã xong, không còn bước nào đang chờ.</div>
+          <div className="mt-2 text-xs text-slate-500">Các bước chính đã xong, không còn bước nào đang chờ.</div>
         )}
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-[60] flex items-start justify-center bg-slate-900/40 p-4 overflow-y-auto" onClick={close}>
-          <div className="w-full max-w-3xl bg-slate-50 rounded-2xl shadow-xl my-6" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3 px-5 py-3 border-b border-slate-200">
-              <div className="min-w-0">
-                <div className="text-sm font-extrabold text-slate-900 truncate">{title}</div>
-                {subtitle && <div className="text-xs text-slate-500">{subtitle}</div>}
-              </div>
-              <button type="button" onClick={close} className="ml-auto p-1.5 rounded-full hover:bg-slate-200" aria-label="Close">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4">
-              <WdStepsPanel candidateId={candidateId} canEdit={canEdit} onSummary={handleSummary} />
-            </div>
-          </div>
-        </div>
+        <Modal onClose={close} title={title} subtitle={subtitle} size="lg" align="top" bodyClassName="p-4" className="!bg-ice">
+<WdStepsPanel candidateId={candidateId} canEdit={canEdit} onSummary={handleSummary} />
+</Modal>
       )}
     </>
   );

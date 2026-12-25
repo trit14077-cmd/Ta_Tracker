@@ -3,7 +3,7 @@
 //  - Trong một luồng: "Quy trình" (sơ đồ swimlane + khung chi tiết bước) và "Interview Matrix" (ma trận của luồng đó).
 // Mọi tài khoản xem được; chỉ admin sửa (thêm, sửa, ẩn, xóa, đổi thứ tự bước; thêm/sửa/xóa/dán ma trận từ Google Sheets).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, ExternalLink, EyeOff, Link2, Paperclip, Pencil, Lock, Plus, Table2, Trash2, Upload, UserCog, Workflow, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, ExternalLink, EyeOff, Link2, Paperclip, Pencil, Lock, Plus, Table2, Trash2, Upload, UserCog, Workflow } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
 import type { UserProfile } from '../services/authService.ts';
 import { interviewFlowService, type FlowStepInput } from '../services/interviewFlowService.ts';
@@ -35,18 +35,16 @@ import { FILE_ACCEPT, countByStep, formatSize, type FlowFile } from '../../../sh
 import { countLinksByStep, suggestTitle, validateLinkUrl, type FlowLink } from '../../../shared/interviewLinks.ts';
 import { flowCounts, layoutFlow, metricText, LANE_COLORS } from '../../../shared/interviewSwimlane.ts';
 import { InterviewSwimlane } from './InterviewSwimlane.tsx';
+import { Modal, confirmDialog, promptDialog } from './overlay.tsx';
+import { BTN, FIELD_SM, AREA, LINK_BTN, ICON_BTN, ICON_BTN_DANGER, Loading, CARD, H, Banner } from './ui.tsx';
 
 type Tab = 'flow' | 'matrix';
 type Notice = { ok: boolean; text: string } | null;
 interface FlowData { steps: FlowStep[]; edges: FlowEdge[]; matrix: MatrixRow[]; files: FlowFile[]; links: FlowLink[] }
 
-const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
-const btnGhost = `${btn} border-slate-300 text-slate-700 hover:bg-slate-50`;
-const btnPrimary = `${btn} border-brand bg-brand text-white hover:bg-brand-hover`;
-const input = 'w-full border border-slate-300 rounded-md px-2 py-1 text-xs';
 
 const NoticeBar: React.FC<{ n: Notice }> = ({ n }) =>
-  n ? <div className={`text-xs rounded-md px-3 py-2 ${n.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{n.text}</div> : null;
+  n ? <Banner tone={n.ok ? 'success' : 'error'}>{n.text}</Banner> : null;
 
 // ------------------------------------------------------------------ Màn chọn luồng
 const FLOW_ACCENT: Record<string, string> = { VH: '#00447C', BO: '#EA6A12' };
@@ -64,10 +62,10 @@ const FlowHome: React.FC<{ data: FlowData; onOpen: (flow: string, tab: Tab) => v
           .map((k) => ({ k, n: steps.filter((s) => s.phase === k).length }))
           .filter((p) => p.n > 0);
         return (
-          <section key={code} className="bg-white border border-slate-200 rounded-lg p-5 hover:border-slate-300 transition-colors">
+          <section key={code} className={`${CARD} p-5 hover:border-slate-300 transition-colors`}>
             <div className="flex items-center gap-3">
-              <span className="px-2 py-1 rounded text-xs font-semibold text-white" style={{ background: accent }}>{code}</span>
-              <h2 className="text-sm font-semibold text-slate-900">{label}</h2>
+              <span className="px-2 py-1 rounded-sm text-xs font-semibold text-white" style={{ background: accent }}>{code}</span>
+              <h2 className={H.card}>{label}</h2>
             </div>
             <dl className="mt-4 flex gap-8">
               <div><dd className="text-2xl font-semibold text-slate-900 leading-none">{nSteps}</dd><dt className="mt-1 text-xs text-slate-500">Bước</dt></div>
@@ -80,14 +78,14 @@ const FlowHome: React.FC<{ data: FlowData; onOpen: (flow: string, tab: Tab) => v
                     <div key={p.k || 'none'} title={`${PHASE_LABELS[p.k]}: ${p.n}`} className="h-1.5 first:rounded-l last:rounded-r" style={{ flex: p.n, background: accent }} />
                   ))}
                 </div>
-                <div className="mt-1.5 flex justify-between text-[11px] text-slate-500">
+                <div className="mt-1.5 flex justify-between text-2xs text-slate-500">
                   <span>{PHASE_LABELS[phases[0].k]}</span>
                   <span>{PHASE_LABELS[phases[phases.length - 1].k]}</span>
                 </div>
               </div>
             )}
             <div className="mt-5 flex items-center gap-3">
-              <button data-tour="flow-open" className={`${btnPrimary} justify-center px-4`} onClick={() => onOpen(code, 'flow')}>Xem sơ đồ</button>
+              <button data-tour="flow-open" className={BTN.primarySm} onClick={() => onOpen(code, 'flow')}>Xem sơ đồ</button>
               <button className="text-xs font-medium text-slate-700 hover:text-slate-900 hover:underline" onClick={() => onOpen(code, 'matrix')}>Interview Matrix</button>
             </div>
           </section>
@@ -97,15 +95,15 @@ const FlowHome: React.FC<{ data: FlowData; onOpen: (flow: string, tab: Tab) => v
     <div className="grid grid-cols-1 sm:grid-cols-3 border-t border-slate-200 pt-4 gap-4 sm:gap-0 sm:divide-x sm:divide-slate-200">
       <div className="sm:pr-5 flex gap-2.5">
         <Workflow size={16} className="mt-0.5 text-slate-400 shrink-0" />
-        <div><h3 className="text-xs font-semibold text-slate-800">Sơ đồ quy trình</h3><p className="mt-1 text-xs text-slate-500 leading-relaxed">Xem các bước theo từng làn. Bấm vào một bước để xem chi tiết.</p></div>
+        <div><h3 className={H.sub}>Sơ đồ quy trình</h3><p className="mt-1 text-xs text-slate-500 leading-relaxed">Xem các bước theo từng làn. Bấm vào một bước để xem chi tiết.</p></div>
       </div>
       <div className="sm:px-5 flex gap-2.5">
         <Table2 size={16} className="mt-0.5 text-slate-400 shrink-0" />
-        <div><h3 className="text-xs font-semibold text-slate-800">Interview Matrix</h3><p className="mt-1 text-xs text-slate-500 leading-relaxed">Bảng các vị trí và vòng phỏng vấn tương ứng.</p></div>
+        <div><h3 className={H.sub}>Interview Matrix</h3><p className="mt-1 text-xs text-slate-500 leading-relaxed">Bảng các vị trí và vòng phỏng vấn tương ứng.</p></div>
       </div>
       <div className="sm:pl-5 flex gap-2.5">
         <Lock size={16} className="mt-0.5 text-slate-400 shrink-0" />
-        <div><h3 className="text-xs font-semibold text-slate-800">Quyền chỉnh sửa</h3><p className="mt-1 text-xs text-slate-500 leading-relaxed">Chỉ Admin được sửa. Các vai trò khác chỉ xem.</p></div>
+        <div><h3 className={H.sub}>Quyền chỉnh sửa</h3><p className="mt-1 text-xs text-slate-500 leading-relaxed">Chỉ Admin được sửa. Các vai trò khác chỉ xem.</p></div>
       </div>
     </div>
   </div>
@@ -135,42 +133,42 @@ const StepForm: React.FC<{
     <div className="border border-blue-200 bg-blue-50/40 rounded-lg p-3 space-y-2">
       <div className="grid grid-cols-1 sm:grid-cols-[80px_1fr_1fr_220px] gap-2">
         <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Bước số *</span>
-          <input type="number" min={1} className={input} value={v.step_no} onChange={set('step_no')} /></label>
+          <input type="number" min={1} className={`${FIELD_SM} w-full`} value={v.step_no} onChange={set('step_no')} /></label>
         <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Tên bước *</span>
-          <input className={input} value={v.name} onChange={set('name')} /></label>
+          <input className={`${FIELD_SM} w-full`} value={v.name} onChange={set('name')} /></label>
         <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Tên ngắn trên sơ đồ</span>
-          <input className={input} value={v.short_name} onChange={set('short_name')} /></label>
+          <input className={`${FIELD_SM} w-full`} value={v.short_name} onChange={set('short_name')} /></label>
         <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Người làm</span>
-          <input className={input} value={v.owner} onChange={set('owner')} placeholder="TA, HRD, Admin..." /></label>
+          <input className={`${FIELD_SM} w-full`} value={v.owner} onChange={set('owner')} placeholder="TA, HRD, Admin..." /></label>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Làn trên sơ đồ</span>
-          <select className={input} value={v.lane} onChange={set('lane')}>
+          <select className={`${FIELD_SM} w-full`} value={v.lane} onChange={set('lane')}>
             {LANE_KEYS.map((k) => <option key={k} value={k}>{LANE_LABELS[k]}</option>)}
           </select></label>
         <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Giai đoạn</span>
-          <select className={input} value={v.phase} onChange={set('phase')}>
+          <select className={`${FIELD_SM} w-full`} value={v.phase} onChange={set('phase')}>
             <option value="">{PHASE_LABELS['']}</option>
             {PHASE_KEYS.map((k) => <option key={k} value={k}>{PHASE_LABELS[k]}</option>)}
           </select></label>
         <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Số liệu từ ma trận</span>
-          <select className={input} value={v.metric} onChange={set('metric')}>
+          <select className={`${FIELD_SM} w-full`} value={v.metric} onChange={set('metric')}>
             {METRIC_KEYS.map((k) => <option key={k} value={k}>{METRIC_LABELS[k]}</option>)}
           </select></label>
       </div>
       <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Mô tả công việc</span>
-        <textarea rows={4} className={input} value={v.detail} onChange={set('detail')} /></label>
+        <textarea rows={4} className={AREA} value={v.detail} onChange={set('detail')} /></label>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <label className="block"><span className="block text-xs text-slate-600 mb-0.5">SLA (thời gian)</span>
-          <input className={input} value={v.sla} onChange={set('sla')} placeholder="VD: Rank 6 tối đa 4h" /></label>
+          <input className={`${FIELD_SM} w-full`} value={v.sla} onChange={set('sla')} placeholder="VD: Rank 6 tối đa 4h" /></label>
         <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Biểu mẫu / email (cách nhau bằng dấu ;)</span>
-          <input className={input} value={v.forms} onChange={set('forms')} /></label>
+          <input className={`${FIELD_SM} w-full`} value={v.forms} onChange={set('forms')} /></label>
       </div>
       <label className="block"><span className="block text-xs text-slate-600 mb-0.5">Ghi chú tracking</span>
-        <textarea rows={2} className={input} value={v.note} onChange={set('note')} /></label>
+        <textarea rows={2} className={AREA} value={v.note} onChange={set('note')} /></label>
       <div className="flex gap-2 justify-end">
-        <button type="button" className={btnGhost} onClick={onCancel}>Hủy</button>
-        <button type="button" disabled={!valid || busy} className={btnPrimary} onClick={() => onSave(v)}>{busy ? 'Đang lưu...' : 'Lưu'}</button>
+        <button type="button" className={BTN.outlineSm} onClick={onCancel}>Hủy</button>
+        <button type="button" disabled={!valid || busy} className={BTN.primarySm} onClick={() => onSave(v)}>{busy ? 'Đang lưu...' : 'Lưu'}</button>
       </div>
     </div>
   );
@@ -209,12 +207,12 @@ const FlowTab: React.FC<{
   );
   const selFiles = useMemo(() => data.files.filter((f) => f.step_id === selected), [data.files, selected]);
   const selLinks = useMemo(() => data.links.filter((l) => l.step_id === selected), [data.links, selected]);
-  const askLink = (stepId: number, cur?: FlowLink) => {
-    const raw = window.prompt('Dán link (Google Docs, Sheets, Drive...)', cur?.url ?? '');
+  const askLink = async (stepId: number, cur?: FlowLink) => {
+    const raw = await promptDialog('Dán link (Google Docs, Sheets, Drive...)', cur?.url ?? '');
     if (raw === null) return;
     const bad = validateLinkUrl(raw);
     if (bad) { setNotice({ ok: false, text: bad }); return; }
-    const title = window.prompt('Tên hiển thị', cur?.title ?? suggestTitle(raw))?.trim();
+    const title = (await promptDialog('Tên hiển thị', cur?.title ?? suggestTitle(raw)))?.trim();
     if (!title) return;
     void run(async () => {
       if (cur) { await interviewFlowService.updateLink(cur.id, title, raw); return 'Đã sửa link.'; }
@@ -251,8 +249,8 @@ const FlowTab: React.FC<{
   const toggleActive = (s: FlowStep) =>
     void run(async () => { await interviewFlowService.updateStep(s.id, { active: !s.active }); return s.active ? 'Đã ẩn bước.' : 'Đã hiện lại bước.'; });
 
-  const remove = (s: FlowStep) => {
-    if (!window.confirm(`Xóa hẳn bước ${s.step_no}. ${s.name}? (Muốn giữ lại thì dùng nút Ẩn.)`)) return;
+  const remove = async (s: FlowStep) => {
+    if (!(await confirmDialog(`Xóa hẳn bước ${s.step_no}. ${s.name}? (Muốn giữ lại thì dùng nút Ẩn.)`))) return;
     void run(async () => { await interviewFlowService.removeStep(s.id); setSelected(null); return 'Đã xóa bước.'; });
   };
 
@@ -268,7 +266,7 @@ const FlowTab: React.FC<{
           Bấm vào một bước trên sơ đồ để xem người làm, SLA, biểu mẫu. Thời gian (SLA) tính từ lúc bắt đầu bước tương ứng.
         </p>
         {isAdmin && editing === null && (
-          <button data-tour="flow-add" className={btnPrimary} onClick={() => setEditing('new')}><Plus className="w-3.5 h-3.5" /> Thêm bước</button>
+          <button data-tour="flow-add" className={BTN.primarySm} onClick={() => setEditing('new')}><Plus className="w-3.5 h-3.5" /> Thêm bước</button>
         )}
       </div>
       <NoticeBar n={notice} />
@@ -282,13 +280,13 @@ const FlowTab: React.FC<{
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-3 items-start">
-        <div className="bg-white border border-line rounded-xl shadow-sm p-2 overflow-x-auto">
+        <div className={`${CARD} p-2 overflow-x-auto`}>
           {layout.nodes.length === 0
             ? <div className="text-xs text-slate-500 p-4">Luồng này chưa có bước nào.</div>
             : <InterviewSwimlane layout={layout} selectedId={selected} onSelect={setSelected} />}
         </div>
 
-        <aside data-tour="flow-aside" className="bg-white border border-line rounded-xl shadow-sm p-3 space-y-3 lg:sticky lg:top-2">
+        <aside data-tour="flow-aside" className={`${CARD} p-3 space-y-3 lg:sticky lg:top-2`}>
           {!sel ? (
             <div className="text-xs text-slate-500">Chọn một bước trên sơ đồ để xem chi tiết.</div>
           ) : (
@@ -306,16 +304,16 @@ const FlowTab: React.FC<{
                 <Field label="Người làm">{sel.owner || '-'}</Field>
               </div>
               {metric && (
-                <div className="flex items-center justify-between gap-2 text-xs bg-blue-50 border border-blue-200 rounded px-2 py-1.5">
+                <div className="flex items-center justify-between gap-2 text-xs bg-blue-50 border border-blue-200 rounded-sm px-2 py-1.5">
                   <span className="text-blue-800 font-medium">{metric}</span>
-                  <button className="inline-flex items-center gap-1 text-blue-700 hover:underline" onClick={onOpenMatrix}>Interview Matrix <ArrowRight className="w-3 h-3" /></button>
+                  <button className={`${LINK_BTN} inline-flex items-center gap-1`} onClick={onOpenMatrix}>Interview Matrix <ArrowRight className="w-3 h-3" /></button>
                 </div>
               )}
-              {sel.sla && <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">SLA: {sel.sla}</div>}
+              {sel.sla && <Banner tone="warning">SLA: {sel.sla}</Banner>}
               {sel.detail && <p className="text-xs text-slate-700 whitespace-pre-line">{sel.detail}</p>}
               {forms.length > 0 && (
                 <div className="flex flex-wrap gap-1">
-                  {forms.map((f) => <span key={f} className="text-xs px-1.5 py-0.5 rounded border border-blue-200 bg-blue-50 text-blue-800">{f}</span>)}
+                  {forms.map((f) => <span key={f} className="text-xs px-1.5 py-0.5 rounded-sm border border-blue-200 bg-blue-50 text-blue-800">{f}</span>)}
                 </div>
               )}
               {sel.note && <p className="text-xs text-slate-500 whitespace-pre-line">Tracking: {sel.note}</p>}
@@ -334,7 +332,7 @@ const FlowTab: React.FC<{
                             return list.length === 1 ? 'Đã tải file lên.' : `Đã tải ${list.length} file lên.`;
                           });
                         }} />
-                      <button className={btnGhost} disabled={busy} onClick={() => fileInput.current?.click()}><Upload className="w-3.5 h-3.5" /> Tải file lên</button>
+                      <button className={BTN.outlineSm} disabled={busy} onClick={() => fileInput.current?.click()}><Upload className="w-3.5 h-3.5" /> Tải file lên</button>
                     </>
                   )}
                 </div>
@@ -345,20 +343,20 @@ const FlowTab: React.FC<{
                     {selFiles.map((f) => (
                       <li key={f.id} className="flex items-center gap-2 text-xs border border-slate-200 rounded-md px-2 py-1.5">
                         <Paperclip className="w-3.5 h-3.5 shrink-0 text-slate-500" />
-                        <button className="min-w-0 flex-1 text-left text-blue-700 hover:underline truncate" title={f.name}
+                        <button className={`${LINK_BTN} min-w-0 flex-1 text-left truncate`} title={f.name}
                           onClick={() => void interviewFlowService.fileUrl(f).then((u) => window.open(u, '_blank', 'noopener'))
                             .catch((e: Error) => setNotice({ ok: false, text: e.message }))}>{f.name}</button>
                         <span className="shrink-0 text-xs text-slate-500">{formatSize(f.size)}</span>
                         {isAdmin && (
                           <>
-                            <button title="Đổi tên" disabled={busy} className="p-1 text-slate-600 hover:text-blue-700"
-                              onClick={() => {
-                                const n = window.prompt('Tên file mới', f.name)?.trim();
+                            <button title="Đổi tên" disabled={busy} className={ICON_BTN}
+                              onClick={async () => {
+                                const n = (await promptDialog('Tên file mới', f.name))?.trim();
                                 if (n && n !== f.name) void run(async () => { await interviewFlowService.renameFile(f.id, n); return 'Đã đổi tên file.'; });
                               }}><Pencil className="w-3.5 h-3.5" /></button>
-                            <button title="Xóa" disabled={busy} className="p-1 text-slate-600 hover:text-red-700"
-                              onClick={() => {
-                                if (!window.confirm(`Xóa file ${f.name}?`)) return;
+                            <button title="Xóa" disabled={busy} className={ICON_BTN_DANGER}
+                              onClick={async () => {
+                                if (!(await confirmDialog(`Xóa file ${f.name}?`))) return;
                                 void run(async () => { await interviewFlowService.removeFile(f); return 'Đã xóa file.'; });
                               }}><Trash2 className="w-3.5 h-3.5" /></button>
                           </>
@@ -372,7 +370,7 @@ const FlowTab: React.FC<{
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-medium text-slate-500">Link tài liệu</div>
                   {isAdmin && (
-                    <button className={btnGhost} disabled={busy} onClick={() => askLink(sel.id)}><Link2 className="w-3.5 h-3.5" /> Thêm link</button>
+                    <button className={BTN.outlineSm} disabled={busy} onClick={() => askLink(sel.id)}><Link2 className="w-3.5 h-3.5" /> Thêm link</button>
                   )}
                 </div>
                 {selLinks.length === 0 ? (
@@ -382,14 +380,14 @@ const FlowTab: React.FC<{
                     {selLinks.map((l) => (
                       <li key={l.id} className="flex items-center gap-2 text-xs border border-slate-200 rounded-md px-2 py-1.5">
                         <ExternalLink className="w-3.5 h-3.5 shrink-0 text-slate-500" />
-                        <a className="min-w-0 flex-1 text-blue-700 hover:underline truncate" href={l.url} target="_blank" rel="noopener noreferrer" title={l.url}>{l.title}</a>
+                        <a className={`${LINK_BTN} min-w-0 flex-1 truncate`} href={l.url} target="_blank" rel="noopener noreferrer" title={l.url}>{l.title}</a>
                         {isAdmin && (
                           <>
-                            <button title="Sửa link" disabled={busy} className="p-1 text-slate-600 hover:text-blue-700"
+                            <button title="Sửa link" disabled={busy} className={ICON_BTN}
                               onClick={() => askLink(sel.id, l)}><Pencil className="w-3.5 h-3.5" /></button>
-                            <button title="Xóa" disabled={busy} className="p-1 text-slate-600 hover:text-red-700"
-                              onClick={() => {
-                                if (!window.confirm(`Xóa link ${l.title}?`)) return;
+                            <button title="Xóa" disabled={busy} className={ICON_BTN_DANGER}
+                              onClick={async () => {
+                                if (!(await confirmDialog(`Xóa link ${l.title}?`))) return;
                                 void run(async () => { await interviewFlowService.removeLink(l.id); return 'Đã xóa link.'; });
                               }}><Trash2 className="w-3.5 h-3.5" /></button>
                           </>
@@ -402,11 +400,11 @@ const FlowTab: React.FC<{
               {!hasContent && <p className="text-xs text-slate-500 italic">Chưa có nội dung chi tiết cho bước này.</p>}
               {isAdmin && (
                 <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-100">
-                  <button title="Lên" disabled={busy || idx <= 0} className={btnGhost} onClick={() => move(sel, -1)}><ArrowUp className="w-3.5 h-3.5" /></button>
-                  <button title="Xuống" disabled={busy || idx < 0 || idx === shown.length - 1} className={btnGhost} onClick={() => move(sel, 1)}><ArrowDown className="w-3.5 h-3.5" /></button>
-                  <button title="Sửa" disabled={busy} className={btnGhost} onClick={() => setEditing(sel.id)}><Pencil className="w-3.5 h-3.5" /></button>
-                  <button title={sel.active ? 'Ẩn bước' : 'Hiện lại'} disabled={busy} className={btnGhost} onClick={() => toggleActive(sel)}><EyeOff className="w-3.5 h-3.5" /></button>
-                  <button title="Xóa" disabled={busy} className={`${btn} border-red-300 text-red-700 hover:bg-red-50`} onClick={() => remove(sel)}><Trash2 className="w-3.5 h-3.5" /></button>
+                  <button title="Lên" disabled={busy || idx <= 0} className={BTN.outlineSm} onClick={() => move(sel, -1)}><ArrowUp className="w-3.5 h-3.5" /></button>
+                  <button title="Xuống" disabled={busy || idx < 0 || idx === shown.length - 1} className={BTN.outlineSm} onClick={() => move(sel, 1)}><ArrowDown className="w-3.5 h-3.5" /></button>
+                  <button title="Sửa" disabled={busy} className={BTN.outlineSm} onClick={() => setEditing(sel.id)}><Pencil className="w-3.5 h-3.5" /></button>
+                  <button title={sel.active ? 'Ẩn bước' : 'Hiện lại'} disabled={busy} className={BTN.outlineSm} onClick={() => toggleActive(sel)}><EyeOff className="w-3.5 h-3.5" /></button>
+                  <button title="Xóa" disabled={busy} className={BTN.dangerOutlineSm} onClick={() => remove(sel)}><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
               )}
             </>
@@ -417,7 +415,7 @@ const FlowTab: React.FC<{
               {hidden.map((s) => (
                 <div key={s.id} className="flex items-center justify-between gap-2 text-xs">
                   <button className="text-left text-slate-700 hover:underline" onClick={() => setSelected(s.id)}>{s.step_no}. {s.name}</button>
-                  <button className={btnGhost} disabled={busy} onClick={() => toggleActive(s)}>Hiện lại</button>
+                  <button className={BTN.outlineSm} disabled={busy} onClick={() => toggleActive(s)}>Hiện lại</button>
                 </div>
               ))}
             </div>
@@ -439,32 +437,26 @@ const MatrixForm: React.FC<{
 }> = ({ init, title, busy, onCancel, onSave }) => {
   const [v, setV] = useState<MatrixInput>(init);
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/60 p-3 sm:p-6 overflow-y-auto">
-      <div className="w-full max-w-3xl bg-white rounded-lg shadow-xl border border-slate-200 p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="text-sm font-semibold text-slate-800">{title}</div>
-          <button className="text-slate-500 hover:text-slate-800" onClick={onCancel} aria-label="Đóng"><X className="w-4 h-4" /></button>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+    <Modal onClose={onCancel} title={title} size="lg" align="top" dismissable={false} bodyClassName="space-y-3 p-5">
+<div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {MATRIX_COLUMNS.map((k) => (
             <label key={k} className="block">
               <span className="block text-xs text-slate-600 mb-0.5">{MATRIX_LABELS[k]}{k === 'position' ? ' *' : ''}</span>
               {k === 'flow' ? (
-                <select className={input} value={v.flow} onChange={(e) => setV((s) => ({ ...s, flow: e.target.value }))}>
+                <select className={`${FIELD_SM} w-full`} value={v.flow} onChange={(e) => setV((s) => ({ ...s, flow: e.target.value }))}>
                   {Object.entries(FLOW_LABELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
                 </select>
               ) : (
-                <input className={input} value={v[k]} onChange={(e) => setV((s) => ({ ...s, [k]: e.target.value }))} />
+                <input className={`${FIELD_SM} w-full`} value={v[k]} onChange={(e) => setV((s) => ({ ...s, [k]: e.target.value }))} />
               )}
             </label>
           ))}
         </div>
         <div className="flex gap-2 justify-end">
-          <button className={btnGhost} onClick={onCancel}>Hủy</button>
-          <button className={btnPrimary} disabled={busy || !v.position.trim()} onClick={() => onSave(v)}>{busy ? 'Đang lưu...' : 'Lưu'}</button>
+          <button className={BTN.outlineSm} onClick={onCancel}>Hủy</button>
+          <button className={BTN.primarySm} disabled={busy || !v.position.trim()} onClick={() => onSave(v)}>{busy ? 'Đang lưu...' : 'Lưu'}</button>
         </div>
-      </div>
-    </div>
+</Modal>
   );
 };
 
@@ -476,7 +468,7 @@ const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; o
   const parsed = useMemo(() => parseMatrixPaste(text), [text]);
 
   const submit = async () => {
-    if (replace && hasData && !window.confirm(`Xóa toàn bộ ma trận hiện tại và nạp lại ${parsed.rows.length} dòng?`)) return;
+    if (replace && hasData && !(await confirmDialog(`Xóa toàn bộ ma trận hiện tại và nạp lại ${parsed.rows.length} dòng?`))) return;
     setBusy(true);
     setErr('');
     try {
@@ -496,7 +488,7 @@ const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; o
         Trong sheet <b>Interview_Matrix</b>, chọn vùng A:O (có thể kèm dòng tiêu đề), nhấn Ctrl+C rồi dán vào ô dưới. Thứ tự cột:
         {' '}{MATRIX_COLUMNS.map((k) => MATRIX_LABELS[k]).join(', ')}.
       </p>
-      <textarea rows={6} className={`${input} font-mono`} value={text} onChange={(e) => setText(e.target.value)} placeholder="Dán vào đây..." />
+      <textarea rows={6} className={`${AREA} font-mono`} value={text} onChange={(e) => setText(e.target.value)} placeholder="Dán vào đây..." />
       {text.trim() && (
         <div className="text-xs text-slate-700">
           Đọc được <b>{parsed.rows.length}</b> dòng.
@@ -511,8 +503,8 @@ const ImportPanel: React.FC<{ hasData: boolean; onDone: (msg: string) => void; o
       </div>
       {err && <div className="text-xs text-red-700">{err}</div>}
       <div className="flex gap-2 justify-end">
-        <button className={btnGhost} onClick={onCancel}>Hủy</button>
-        <button className={btnPrimary} disabled={busy || parsed.rows.length === 0} onClick={() => void submit()}>{busy ? 'Đang nạp...' : 'Nạp dữ liệu'}</button>
+        <button className={BTN.outlineSm} onClick={onCancel}>Hủy</button>
+        <button className={BTN.primarySm} disabled={busy || parsed.rows.length === 0} onClick={() => void submit()}>{busy ? 'Đang nạp...' : 'Nạp dữ liệu'}</button>
       </div>
     </div>
   );
@@ -533,7 +525,7 @@ const ReplaceAssessorPanel: React.FC<{ allRows: MatrixRow[]; onDone: (msg: strin
   const canSubmit = !busy && plan.cells > 0 && Boolean(plan.to) && !same;
 
   const submit = async () => {
-    if (!window.confirm(`Đổi "${plan.from}" thành "${plan.to}" ở ${plan.cells} ô (${plan.rows.length} dòng)?`)) return;
+    if (!(await confirmDialog(`Đổi "${plan.from}" thành "${plan.to}" ở ${plan.cells} ô (${plan.rows.length} dòng)?`))) return;
     setBusy(true);
     setErr('');
     try {
@@ -555,20 +547,20 @@ const ReplaceAssessorPanel: React.FC<{ allRows: MatrixRow[]; onDone: (msg: strin
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <label className="block">
           <span className="block text-xs text-slate-600 mb-0.5">Người cần thay</span>
-          <select className={input} value={from} onChange={(e) => setFrom(e.target.value)}>
+          <select className={`${FIELD_SM} w-full`} value={from} onChange={(e) => setFrom(e.target.value)}>
             <option value="">Chọn người...</option>
             {people.map((p) => <option key={p.name} value={p.name}>{`${p.name} (${p.count} ô)`}</option>)}
           </select>
         </label>
         <label className="block">
           <span className="block text-xs text-slate-600 mb-0.5">Người mới</span>
-          <input className={input} value={to} onChange={(e) => setTo(e.target.value)} placeholder="Họ tên người thay thế" />
+          <input className={`${FIELD_SM} w-full`} value={to} onChange={(e) => setTo(e.target.value)} placeholder="Họ tên người thay thế" />
         </label>
       </div>
       {same && <div className="text-xs text-red-700">Tên mới trùng tên cũ.</div>}
       {plan.rows.length > 0 && (
-        <div className="max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-md">
-          <table className="min-w-full text-xs">
+        <div className={`${CARD} max-h-56 overflow-y-auto`}>
+          <table className="tbl min-w-full">
             <thead className="bg-slate-50 sticky top-0">
               <tr>
                 <th className="px-2 py-1 text-left font-medium text-slate-600">Flow</th>
@@ -592,8 +584,8 @@ const ReplaceAssessorPanel: React.FC<{ allRows: MatrixRow[]; onDone: (msg: strin
       )}
       {err && <div className="text-xs text-red-700">{err}</div>}
       <div className="flex gap-2 justify-end">
-        <button className={btnGhost} onClick={onCancel}>Hủy</button>
-        <button className={btnPrimary} disabled={!canSubmit} onClick={() => void submit()}>
+        <button className={BTN.outlineSm} onClick={onCancel}>Hủy</button>
+        <button className={BTN.primarySm} disabled={!canSubmit} onClick={() => void submit()}>
           {busy ? 'Đang đổi...' : plan.cells > 0 ? `Đổi ${plan.cells} ô` : 'Đổi'}
         </button>
       </div>
@@ -636,24 +628,24 @@ const MatrixTab: React.FC<{
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <input className={`${input} max-w-[220px]`} placeholder="Tìm vị trí, unit, người đánh giá..." value={filter.q}
+        <input className={`${FIELD_SM} w-full max-w-[220px]`} placeholder="Tìm vị trí, unit, người đánh giá..." value={filter.q}
           onChange={(e) => setFilter((f) => ({ ...f, q: e.target.value }))} />
-        <select className={`${input} max-w-[150px]`} value={filter.region} onChange={(e) => setFilter((f) => ({ ...f, region: e.target.value }))}>
+        <select className={`${FIELD_SM} w-full max-w-[150px]`} value={filter.region} onChange={(e) => setFilter((f) => ({ ...f, region: e.target.value }))}>
           <option value="">Mọi vùng</option>
           {regions.map((r) => <option key={r}>{r}</option>)}
         </select>
-        <select className={`${input} max-w-[170px]`} value={filter.dept} onChange={(e) => setFilter((f) => ({ ...f, dept: e.target.value }))}>
+        <select className={`${FIELD_SM} w-full max-w-[170px]`} value={filter.dept} onChange={(e) => setFilter((f) => ({ ...f, dept: e.target.value }))}>
           <option value="">Mọi Dept</option>
           {depts.map((d) => <option key={d}>{d}</option>)}
         </select>
         <span className="text-xs text-slate-500">{`${list.length}/${rows.length} dòng`}</span>
-        <button className={btnGhost} onClick={onOpenDiagram}>Sơ đồ <ArrowRight className="w-3.5 h-3.5" /></button>
+        <button className={BTN.outlineSm} onClick={onOpenDiagram}>Sơ đồ <ArrowRight className="w-3.5 h-3.5" /></button>
         {isAdmin && (
           <div className="ml-auto flex gap-2">
-            <button className={btnGhost} disabled={allRows.length === 0}
+            <button className={BTN.outlineSm} disabled={allRows.length === 0}
               onClick={() => { setImporting(false); setReplacing((v) => !v); }}><UserCog className="w-3.5 h-3.5" /> Đổi người đánh giá</button>
-            <button className={btnGhost} onClick={() => { setReplacing(false); setImporting((v) => !v); }}><ClipboardPaste className="w-3.5 h-3.5" /> Dán từ Sheets</button>
-            <button className={btnPrimary} onClick={() => setForm({ id: null, init: { ...emptyMatrixInput(), flow } })}><Plus className="w-3.5 h-3.5" /> Thêm dòng</button>
+            <button className={BTN.outlineSm} onClick={() => { setReplacing(false); setImporting((v) => !v); }}><ClipboardPaste className="w-3.5 h-3.5" /> Dán từ Sheets</button>
+            <button className={BTN.primarySm} onClick={() => setForm({ id: null, init: { ...emptyMatrixInput(), flow } })}><Plus className="w-3.5 h-3.5" /> Thêm dòng</button>
           </div>
         )}
       </div>
@@ -667,7 +659,7 @@ const MatrixTab: React.FC<{
           onDone={(msg) => { setReplacing(false); setNotice({ ok: true, text: msg }); void onChanged(); }} />
       )}
       {rows.length === 0 ? (
-        <div className="bg-white border border-line rounded-xl shadow-sm">
+        <div className={CARD}>
           <EmptyState
             kind={isAdmin ? 'empty' : 'no_access'}
             icon={Workflow}
@@ -677,8 +669,8 @@ const MatrixTab: React.FC<{
           />
         </div>
       ) : (
-        <div className="bg-white border border-line rounded-xl shadow-sm overflow-x-auto">
-          <table className="min-w-full text-xs">
+        <div className={`${CARD} overflow-x-auto`}>
+          <table className="tbl min-w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
                 <th className={th}>Flow</th><th className={th}>Dept</th><th className={th}>Vùng</th><th className={th}>Unit</th>
@@ -699,13 +691,13 @@ const MatrixTab: React.FC<{
                   <td className={`${td} min-w-[150px]`}><Round role={r.r4_role} who={r.r4_assessor} /></td>
                   {isAdmin && (
                     <td className={`${td} whitespace-nowrap`}>
-                      <button title="Sửa" className="p-1 text-slate-600 hover:text-blue-700"
+                      <button title="Sửa" className={ICON_BTN}
                         onClick={() => setForm({ id: r.id, init: Object.fromEntries(MATRIX_COLUMNS.map((k) => [k, r[k]])) as MatrixInput })}>
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button title="Xóa" className="p-1 text-slate-600 hover:text-red-700"
-                        onClick={() => {
-                          if (!window.confirm(`Xóa dòng "${r.position}" (${r.unit})?`)) return;
+                      <button title="Xóa" className={ICON_BTN_DANGER}
+                        onClick={async () => {
+                          if (!(await confirmDialog(`Xóa dòng "${r.position}" (${r.unit})?`))) return;
                           void run(async () => { await interviewFlowService.removeMatrix(r.id); return 'Đã xóa dòng.'; });
                         }}>
                         <Trash2 className="w-3.5 h-3.5" />
@@ -756,7 +748,7 @@ export const InterviewFlowView: React.FC<{ user: UserProfile }> = ({ user }) => 
   }, []);
   useEffect(() => { void reload(); }, [reload]);
 
-  if (loading) return <div className="text-xs text-slate-500 p-4">Đang tải...</div>;
+  if (loading) return <Loading />;
   if (error && data.steps.length === 0) return <div className="text-xs text-red-700 p-4">{error}</div>;
   if (flow === null) {
     return <FlowHome data={data} onOpen={(f, t) => { setFlow(f); setTab(t); }} />;
@@ -765,7 +757,7 @@ export const InterviewFlowView: React.FC<{ user: UserProfile }> = ({ user }) => 
   const tabBtn = (id: Tab, label: string) => (
     <button
       onClick={() => setTab(id)}
-      className={`px-3 py-1.5 text-xs rounded-md border ${tab === id ? 'bg-brand border-brand text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
+      className={tab === id ? BTN.primarySm : BTN.outlineSm}
     >
       {label}
     </button>
@@ -773,7 +765,7 @@ export const InterviewFlowView: React.FC<{ user: UserProfile }> = ({ user }) => 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button className={btnGhost} onClick={() => setFlow(null)}><ArrowLeft className="w-3.5 h-3.5" /> Chọn luồng khác</button>
+        <button className={BTN.outlineSm} onClick={() => setFlow(null)}><ArrowLeft className="w-3.5 h-3.5" /> Chọn luồng khác</button>
         <span className="text-sm font-semibold text-slate-800">{FLOW_LABELS[flow] ?? flow}</span>
         <div className="flex gap-2 ml-auto">{tabBtn('flow', 'Quy trình')}{tabBtn('matrix', 'Interview Matrix')}</div>
       </div>
