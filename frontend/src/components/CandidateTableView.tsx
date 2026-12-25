@@ -1,20 +1,22 @@
 import { createPortal } from 'react-dom';
 import { missingEmpId, valueLabel } from '../../../shared/formRules.ts';
 import { useHeroTitleSlot } from './PageHero.tsx';
-import { ColumnTools } from './ColumnTools.tsx';
+import { DataTable, FilterChips, type DataColumn } from './DataTable.tsx';
 import { SORT_COLS } from '../services/adminCatalog.ts';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { PipelineKpiStrip, type DraggedCandidate } from './PipelineKpiStrip.tsx';
-import { BTN, LABEL, FIELD_SM, LINK_BTN, ICON_BTN, CARD, chipBtn, Pagination, Banner } from './ui.tsx';
+import { BTN, LABEL, FIELD_SM, LINK_BTN, ICON_BTN, CARD, chipBtn, Pagination, Banner, BulkBar } from './ui.tsx';
 import { boardPosition, BOARD_SUBS } from '../../../shared/pipelineRules.ts';
 import {
   Filter,
   Plus,
   Edit3,
+  Eye,
   MessageSquare,
   Check,
   X,
   Columns,
+  ChevronDown,
   Save,
   ShieldAlert,
   Hourglass,
@@ -41,7 +43,7 @@ import {
 } from '../services/candidateService.ts';
 import { canEditPic, type UserProfile } from '../services/authService.ts';
 import { StatusChip } from './StatusChip.tsx';
-import { RowActionsMenu } from './RowActionsMenu.tsx';
+import { MenuButton } from './RowActionsMenu.tsx';
 import { SearchableSelect } from './SearchableSelect.tsx';
 import { CandidateQuickSearch } from './CandidateQuickSearch.tsx';
 import { ConflictResolutionModal } from './ConflictResolutionModal.tsx';
@@ -54,11 +56,12 @@ import { MATCHED_BY_LABEL, rehireService } from '../services/rehireService.ts';
 import { SavedFiltersBar } from './SavedFiltersBar.tsx';
 import { EMPTY_FILTERS, type FilterValues } from '../services/savedFiltersService.ts';
 import { REASON_GROUP_LABEL } from '../../../shared/reasonRules.ts';
-import { countActive } from '../services/savedFiltersLogic.ts';
-import { EmptyRow } from './EmptyState.tsx';
+import { activeFilters } from '../services/savedFiltersLogic.ts';
 import { Modal, confirmDialog } from './overlay.tsx';
 
 const NO_WIDTHS: Record<string, number> = {};
+const DUP_STYLE: React.CSSProperties = { backgroundColor: 'var(--color-bad-soft)', color: 'var(--color-bad)', fontWeight: 600 };
+const MONO_TYPES = new Set(['phone', 'date', 'time', 'money', 'percentage', 'readonly_timestamp']);
 /** Các cột một view sẽ hiện (không tính nhóm cột đang thu gọn tạm). */
 const viewKeys = (v: ColumnPrefs): string[] => {
   const free = VISIBLE_FIELDS.filter((f) => !f.pinned);
@@ -154,6 +157,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   // A remembered copy of this page is on screen and the current one is being fetched (dataService.peekCandidates).
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
+  // Lỗi tải danh sách để riêng: có nút Thử lại, không lẫn với "chưa có hồ sơ nào".
+  const [loadError, setLoadError] = useState<string>('');
 
   // Sorting
   const [sortBy, setSortBy] = useState<string>(initialStuck ? 'stuck_days' : 'id');
@@ -193,7 +198,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
   // Search waits until the user pauses typing: one list request per pause, not one per keystroke.
   const [debouncedSearch, setDebouncedSearch] = useState<string>(localSearch);
-  const activeFilterCount = countActive(filters);
+  const chips = activeFilters(filters);
+  const activeFilterCount = chips.length;
   const isFiltered = activeFilterCount > 0 || debouncedSearch.trim() !== '';
   const clearAllFilters = () => {
     setFilters({ ...EMPTY_FILTERS });
@@ -257,6 +263,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       setRefreshing(false);
     }
     setErrorMsg('');
+    setLoadError('');
     try {
       const res = await candidateService.listCandidates(params);
       if (seq !== listSeq.current) return;
@@ -265,7 +272,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       setTotalPages(res.totalPages);
     } catch (err: unknown) {
       if (seq !== listSeq.current) return;
-      setErrorMsg(err instanceof Error ? err.message : 'Không thể tải danh sách ứng viên.');
+      setLoadError(err instanceof Error ? err.message : 'Không thể tải danh sách ứng viên.');
+      if (!copy) setItems([]);
     } finally {
       if (seq === listSeq.current) {
         setLoading(false);
@@ -453,16 +461,195 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   };
 
   const [exporting, setExporting] = useState<boolean>(false);
-  const handleExport = async () => {
+  const exportKeys = ['candidate_code', ...pinnedFields.map((f) => f.key), ...shownKeys];
+  const handleExport = async (only: { keys?: string[]; rows?: CandidateRecord[] } = {}) => {
     setExporting(true);
     setErrorMsg('');
     try {
-      await candidateService.downloadCandidatesExport(buildQueryParams());
+      await candidateService.downloadCandidatesExport(buildQueryParams(), only);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Không thể xuất file Excel.');
     } finally {
       setExporting(false);
     }
+  };
+  const exportChoices = (rows?: CandidateRecord[]) => [
+    { label: 'Tất cả cột', icon: <FileSpreadsheet className="h-3.5 w-3.5" />, onClick: () => void handleExport({ rows }) },
+    { label: 'Chỉ cột đang hiện', icon: <Columns className="h-3.5 w-3.5" />, onClick: () => void handleExport({ rows, keys: exportKeys }) },
+  ];
+
+  // Chọn dòng để xuất Excel. Giữ khi sang trang, bỏ khi đổi bộ lọc; dòng tải lại thì lấy bản mới nhất.
+  const [picked, setPicked] = useState<Map<number, CandidateRecord>>(new Map());
+  useEffect(() => { setPicked((m) => (m.size ? new Map() : m)); }, [debouncedSearch, filters, box, sub]);
+  useEffect(() => {
+    setPicked((m) => {
+      const fresh = items.filter((r) => m.has(Number(r.id)));
+      return fresh.length ? new Map([...m, ...fresh.map((r) => [Number(r.id), r] as const)]) : m;
+    });
+  }, [items]);
+
+  const isEditing = (row: CandidateRecord, key: string) => editingCell?.rowId === row.id && editingCell?.fieldKey === key;
+  const renderCell = (row: CandidateRecord, field: FieldDefinition) => {
+    const rawVal = field.type === 'readonly_timestamp' ? fmtTimestamp(String(row[field.key] ?? '')) : String(row[field.key] ?? '');
+    if (editingCell && isEditing(row, field.key)) {
+      return (
+        <div className="space-y-1 min-w-[150px]">
+          {field.type === 'dropdown' ||
+            field.type === 'dependent_dropdown' ||
+            field.type === 'time' ? (
+            <SearchableSelect
+              compact
+              value={editingCell.value}
+              options={getInlineDropdownOptions(row, field)}
+              onChange={(val) =>
+                commitInlineEdit(row, field.key, val)
+              }
+            />
+          ) : (
+            <div className="flex items-center gap-1">
+              <input
+                type="text"
+                autoFocus
+                disabled={savingInline}
+                value={editingCell.value}
+                onChange={(e) =>
+                  setEditingCell((prev) =>
+                    prev ? { ...prev, value: e.target.value, error: undefined } : null
+                  )
+                }
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    commitInlineEdit(row, field.key, editingCell.value);
+                  } else if (e.key === 'Escape') {
+                    setEditingCell(null);
+                  }
+                }}
+                className={`${FIELD_SM} w-full`}
+              />
+              <button
+                type="button"
+                disabled={savingInline}
+                onClick={() =>
+                  commitInlineEdit(row, field.key, editingCell.value)
+                }
+                aria-label="Lưu"
+                className={`${BTN.primarySm} !px-2`}
+              >
+                <Check className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingCell(null)}
+                className={ICON_BTN}
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          )}
+          {editingCell.error && (
+            <p className="text-xs text-red-600 leading-tight">
+              {editingCell.error}
+            </p>
+          )}
+        </div>
+      );
+    }
+    return (
+      <>
+        {STATUS_FIELD_KEYS.has(field.key) ? (
+          <StatusChip value={rawVal} />
+        ) : field.type === 'money' ? (
+          rawVal ? (
+            `${formatVndDisplay(rawVal)} ₫`
+          ) : (
+            <span className="text-slate-300">—</span>
+          )
+        ) : field.type === 'percentage' ? (
+          rawVal ? (
+            `${rawVal}%`
+          ) : (
+            <span className="text-slate-300">—</span>
+          )
+        ) : field.type === 'document' ? (
+          rawVal ? (
+            <span>{rawVal.includes('|') ? rawVal.split('|')[1] : 'Đã nộp'}</span>
+          ) : (
+            <span className="text-slate-300">—</span>
+          )
+        ) : rawVal ? (
+          <span className={field.pinned ? '' : 'inline-block max-w-[240px] truncate align-bottom'} title={valueLabel(field.key, rawVal)}>{valueLabel(field.key, rawVal)}</span>
+        ) : (
+          <span className="text-slate-300">—</span>
+        )}
+        {field.key === 'full_name' &&
+          (/^(Accepted|Joined)$/.test(String(row.ob_status || '')) || row.offer_status === 'Đã accept') &&
+          requiredDocuments(String(row.position || ''), String(row.rank || '')).some((k) => !String(row[k] || '')) && (
+            <span
+              className="ml-2 px-1.5 py-0.5 text-xs font-bold text-red-700 bg-red-100 rounded-sm"
+              title="Thiếu giấy tờ bắt buộc (mục 7)"
+            >
+              Thiếu giấy tờ
+            </span>
+          )}
+        {field.key === 'full_name' && missingEmpId(row as unknown as Record<string, unknown>) && (
+          <span className="ml-2 px-1.5 py-0.5 text-xs font-bold text-amber-800 bg-amber-100 rounded-sm" title="Đã Joined nhưng chưa có Emp_ID.">
+            Thiếu Emp_ID
+          </span>
+        )}
+        {field.key === 'full_name' && (
+          <div className="mt-0.5 flex flex-wrap items-center gap-1">
+            <StageBadge candidate={row as unknown as Record<string, unknown>} />
+            {(row.stuck_level === 'stuck' || row.stuck_level === 'treo') && (
+              <span
+                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xs font-bold ${
+                  row.stuck_level === 'stuck' ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-600 border border-slate-300'
+                }`}
+                title={`Đang ở bước "${STUCK_STATE_LABEL[row.stuck_state as StuckState] || ''}" ${row.stuck_days} ngày (ngưỡng ${row.stuck_limit} ngày)`}
+              >
+                <Hourglass className="w-3 h-3" />
+                {row.stuck_level === 'stuck' ? stuckBadge(Number(row.stuck_days)) : `Treo ${row.stuck_days} ngày`}
+              </span>
+            )}
+            {rehireFlags[String(row.id)] && (
+              <span
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xs font-bold bg-red-600 text-white"
+                title={`Không nên tuyển lại: ${rehireFlags[String(row.id)].reason_group} (khớp ${rehireFlags[String(row.id)].matched_by.map((k) => MATCHED_BY_LABEL[k] || k).join(', ')})`}
+              >
+                <ShieldAlert className="w-3 h-3" /> Không tuyển lại
+              </span>
+            )}
+            {row.cccd_dup && (
+              <span
+                className="px-1.5 py-0.5 rounded-sm text-xs font-bold bg-red-50 text-red-700 border border-red-200"
+                title={dupText(row.cccd_dup).replace('số điện thoại', 'số CCCD')}
+              >
+                Trùng CCCD
+              </span>
+            )}
+          </div>
+        )}
+      </>
+    );
+  };
+  const columns: DataColumn<CandidateRecord>[] = [...pinnedFields, ...scrollableFields].map((field) => ({
+    key: field.key,
+    pinned: field.pinned,
+    align: field.type === 'money' || field.type === 'percentage' ? 'right' : undefined,
+    header: <span className="truncate"><span className="mr-1 font-mono-tabular text-slate-500">#{field.index}</span>{field.label}</span>,
+    cell: (row) => renderCell(row, field),
+    cellProps: (row) => {
+      if (isEditing(row, field.key)) return { className: 'bg-tint align-top' };
+      const dup = Boolean(row.dup) && (field.key === 'full_name' || field.key === 'phone');
+      return {
+        title: dup ? dupText(row.dup!) : undefined,
+        style: dup ? DUP_STYLE : undefined,
+        className: MONO_TYPES.has(field.type) || field.key === 'ob_month' || field.key === 'tenor' ? 'font-mono-tabular' : '',
+      };
+    },
+  }));
+  const openDetail = (row: CandidateRecord) => {
+    setDetailError('');
+    setDetailRow(row);
   };
 
   // Ô tìm nằm trên thanh trên cùng; không có chỗ trống đó (điện thoại) thì nằm trong thanh công cụ.
@@ -561,15 +748,21 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             </div>
             <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
               {toolbarExtra}
-              <button
-                type="button"
-                disabled={exporting}
-                onClick={handleExport}
-                className={BTN.outline}
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>{exporting ? 'Đang xuất...' : 'Xuất Excel'}</span>
-              </button>
+              <span className="inline-flex">
+                <button
+                  type="button"
+                  disabled={exporting}
+                  onClick={() => void handleExport()}
+                  title="Xuất mọi hồ sơ khớp bộ lọc, đủ mọi cột"
+                  className={`${BTN.outline} !rounded-r-none`}
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span>{exporting ? 'Đang xuất...' : 'Xuất Excel'}</span>
+                </button>
+                <MenuButton label="Chọn cột khi xuất Excel" disabled={exporting} className={`${BTN.outline} -ml-px !rounded-l-none !px-1.5`} actions={exportChoices()}>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </MenuButton>
+              </span>
               <button
                 type="button"
                 data-tour="cand-new"
@@ -581,6 +774,22 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               </button>
             </div>
           </div>
+
+        <FilterChips
+          className="mt-2.5"
+          onClear={clearAllFilters}
+          items={[
+            ...(debouncedSearch.trim() ? [{ key: 'search', label: 'Tìm', value: debouncedSearch.trim(), raw: true, onRemove: () => { setLocalSearch(''); setPage(1); } }] : []),
+            ...chips.map((f) => ({
+              ...f,
+              onRemove: () => {
+                setFilters((v) => ({ ...v, ...f.clear }));
+                if (f.key === 'stuck' && sortBy === 'stuck_days') setSortBy('id');
+                setPage(1);
+              },
+            })),
+          ]}
+        />
 
         {/* Task 29: bộ lọc đã lưu. Ẩn bằng CSS, không gỡ ra: lúc mount nó tự áp bộ lọc mặc định. */}
         <div className={showFilters ? 'mt-2.5' : 'hidden'}>
@@ -949,6 +1158,14 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       {errorMsg && (
         <Banner tone="error" className="m-2.5 mt-0">{errorMsg}</Banner>
       )}
+      {loadError && items.length > 0 && (
+        <Banner tone="error" className="m-2.5 mt-0" action={<button type="button" className={LINK_BTN} onClick={() => void fetchCandidates()}>Thử lại</button>}>{loadError}</Banner>
+      )}
+      <BulkBar count={picked.size} onClear={() => setPicked(new Map())} className="mx-2.5 mb-2.5">
+        <MenuButton label="Xuất Excel các dòng đã chọn" disabled={exporting} className={BTN.outlineSm} actions={exportChoices([...picked.values()])}>
+          <FileSpreadsheet className="w-3.5 h-3.5" /> <span>{exporting ? 'Đang xuất...' : 'Xuất Excel'}</span> <ChevronDown className="w-3 h-3" />
+        </MenuButton>
+      </BulkBar>
 
       {hiddenCol && (
         <div className="flex flex-wrap items-center gap-3 px-3 py-1.5 text-xs text-slate-600 border-t border-line">
@@ -959,341 +1176,72 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       )}
       {/* High-Density 61-Column Data Grid with Pinned Code & Name */}
       <div className="border-t border-line rounded-b-xl overflow-hidden">
-        <div className="overflow-auto relative max-h-[max(360px,calc(100dvh-140px))]">
-<ColumnTools id="candidates" locked={['#0', ...pinnedFields.map((f) => f.key)]} onHide={hideColumn}
-  sort={{ by: sortBy, dir: sortDir, columns: SORT_COLS, onSort: handleSort }}
-  widths={colPrefs.widths ?? NO_WIDTHS} onWidths={(widths) => setColPrefs((v) => ({ ...v, widths }))}>
-          <table className="tbl w-full">
-            <thead>
-              <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
-                {/* Action column pinned at left 0 */}
-                <th className="sticky left-0 top-0 z-30 bg-slate-100 py-2.5 px-2 border-r border-slate-200 w-[84px] min-w-[84px] text-center">
-                  Thao tác
-                </th>
-
-                {pinnedFields.map((pf) => {
-                  return (
-                    <th
-                      key={pf.key}
-                      data-col={pf.key}
-                      className={`sticky top-0 z-20 md:z-30 md:left-[84px] bg-slate-100 py-2.5 px-2 border-r border-slate-200 w-[180px] min-w-[180px]`}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="truncate">
-                          <span className="text-slate-500 font-mono-tabular mr-1">
-                            #{pf.index}
-                          </span>
-                          {pf.label}
-                        </span>
-                      </div>
-                    </th>
-                  );
-                })}
-
-                {/* Scrollable Fields */}
-                {scrollableFields.map((field) => (
-                  <th
-                    key={field.key}
-                    data-col={field.key}
-                    className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2 border-r border-slate-200 whitespace-nowrap"
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span>
-                        <span className="text-slate-500 font-mono-tabular mr-1">
-                          #{field.index}
-                        </span>
-                        {field.label}
-                      </span>
-                    </div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-line">
-              {loading ? (
-                Array.from({ length: 6 }).map((_, idx) => (
-                  <tr key={idx} className="animate-pulse">
-                    <td className="py-3 px-3 bg-slate-50 border-r border-slate-100" />
-                    <td className="py-3 px-3 bg-slate-50 border-r border-slate-100">
-                      <div className="h-3.5 bg-slate-200 rounded-sm w-20" />
-                    </td>
-                    <td className="py-3 px-3 bg-slate-50 border-r border-slate-100">
-                      <div className="h-3.5 bg-slate-200 rounded-sm w-32" />
-                    </td>
-                    {scrollableFields.slice(0, 8).map((f) => (
-                      <td key={f.key} className="py-3 px-3 border-r border-slate-100">
-                        <div className="h-3.5 bg-slate-100 rounded-sm w-24" />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : items.length === 0 ? (
-                isFiltered ? (
-                  <EmptyRow
-                    colSpan={3 + scrollableFields.length}
-                    kind="filtered"
-                    title="Không có hồ sơ khớp bộ lọc."
-                    hint={`Đang bật ${activeFilterCount} ô lọc${debouncedSearch.trim() ? ' và ô tìm kiếm' : ''}.`}
-                    actions={[{ label: 'Xóa bộ lọc', icon: FilterX, onClick: clearAllFilters }]}
-                  />
-                ) : (
-                  <EmptyRow
-                    colSpan={3 + scrollableFields.length}
-                    icon={Users}
-                    title="Chưa có hồ sơ nào."
-                    hint="Thêm ứng viên đầu tiên hoặc nhập từ Excel."
-                    actions={[
-                      { label: 'Thêm ứng viên', icon: Plus, onClick: onCreateNew },
-                      ...(onImportExcel && user.role === 'admin' ? [{ label: 'Nhập Excel', icon: FileSpreadsheet, onClick: onImportExcel }] : []),
-                    ]}
-                  />
-                )
-              ) : (
-                items.map((row) => {
-                  const editable = canUserEditRow(row);
-                  const renderCell = (field: FieldDefinition, isPinnedIdx?: number) => {
-                    const isEditingThis =
-                      editingCell?.rowId === row.id && editingCell?.fieldKey === field.key;
-                    const rawVal = field.type === 'readonly_timestamp' ? fmtTimestamp(String(row[field.key] ?? '')) : String(row[field.key] ?? '');
-                    const _isReadonly =
-                      field.type === 'readonly_timestamp' ||
-                      field.type === 'readonly_computed' ||
-                      (field.key === 'pic' && user.role === 'pic');
-
-                    const stickyClass =
-                      isPinnedIdx === 0
-                        ? 'md:sticky md:left-[84px] md:z-10 bg-white group-hover:bg-slate-50 w-[180px] min-w-[180px] font-semibold text-slate-900'
-                        : '';
-
-                    if (isEditingThis) {
-                      return (
-                        <td
-                          key={field.key}
-                          className={`py-1.5 px-2 border-r border-line bg-blue-50/50 align-top ${stickyClass}`}
-                        >
-                          <div className="space-y-1 min-w-[150px]">
-                            {field.type === 'dropdown' ||
-                              field.type === 'dependent_dropdown' ||
-                              field.type === 'time' ? (
-                              <SearchableSelect
-                                compact
-                                value={editingCell.value}
-                                options={getInlineDropdownOptions(row, field)}
-                                onChange={(val) =>
-                                  commitInlineEdit(row, field.key, val)
-                                }
-                              />
-                            ) : (
-                              <div className="flex items-center gap-1">
-                                <input
-                                  type="text"
-                                  autoFocus
-                                  disabled={savingInline}
-                                  value={editingCell.value}
-                                  onChange={(e) =>
-                                    setEditingCell((prev) =>
-                                      prev ? { ...prev, value: e.target.value, error: undefined } : null
-                                    )
-                                  }
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                      commitInlineEdit(row, field.key, editingCell.value);
-                                    } else if (e.key === 'Escape') {
-                                      setEditingCell(null);
-                                    }
-                                  }}
-                                  className={`${FIELD_SM} w-full`}
-                                />
-                                <button
-                                  type="button"
-                                  disabled={savingInline}
-                                  onClick={() =>
-                                    commitInlineEdit(row, field.key, editingCell.value)
-                                  }
-                                  aria-label="Lưu"
-                                  className={`${BTN.primarySm} !px-2`}
-                                >
-                                  <Check className="w-3 h-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingCell(null)}
-                                  className={ICON_BTN}
-                                >
-                                  <X className="w-3 h-3" />
-                                </button>
-                              </div>
-                            )}
-                            {editingCell.error && (
-                              <p className="text-xs text-red-600 leading-tight">
-                                {editingCell.error}
-                              </p>
-                            )}
-                          </div>
-                        </td>
-                      );
-                    }
-
-                    const isMono =
-                      field.type === 'phone' ||
-                      field.type === 'date' ||
-                      field.type === 'time' ||
-                      field.type === 'money' ||
-                      field.type === 'percentage' ||
-                      field.type === 'readonly_timestamp' ||
-                      field.key === 'ob_month' ||
-                      field.key === 'tenor';
-
-                    return (
-                      <td
-                        key={field.key}
-                        title={row.dup && (field.key === 'full_name' || field.key === 'phone') ? dupText(row.dup) : undefined}
-                        style={row.dup && (field.key === 'full_name' || field.key === 'phone') ? { backgroundColor: '#fef2f2', color: '#b91c1c', fontWeight: 600 } : undefined}
-                        className={`py-2 px-2 border-r border-line whitespace-nowrap ${stickyClass} ${isMono ? 'font-mono-tabular' : ''
-                          } ${field.type === 'money' || field.type === 'percentage' ? 'text-right' : ''} ${''
-                          }`}
-                      >
-                        {STATUS_FIELD_KEYS.has(field.key) ? (
-                          <StatusChip value={rawVal} />
-                        ) : field.type === 'money' ? (
-                          rawVal ? (
-                            `${formatVndDisplay(rawVal)} ₫`
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )
-                        ) : field.type === 'percentage' ? (
-                          rawVal ? (
-                            `${rawVal}%`
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )
-                        ) : field.type === 'document' ? (
-                          rawVal ? (
-                            <span>{rawVal.includes('|') ? rawVal.split('|')[1] : 'Đã nộp'}</span>
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )
-                        ) : rawVal ? (
-                          <span className={field.pinned ? '' : 'inline-block max-w-[240px] truncate align-bottom'} title={valueLabel(field.key, rawVal)}>{valueLabel(field.key, rawVal)}</span>
-                        ) : (
-                          <span className="text-slate-300">—</span>
-                        )}
-                        {field.key === 'full_name' &&
-                          (/^(Accepted|Joined)$/.test(String(row.ob_status || '')) || row.offer_status === 'Đã accept') &&
-                          requiredDocuments(String(row.position || ''), String(row.rank || '')).some((k) => !String(row[k] || '')) && (
-                            <span
-                              className="ml-2 px-1.5 py-0.5 text-xs font-bold text-red-700 bg-red-100 rounded-sm"
-                              title="Thiếu giấy tờ bắt buộc (mục 7)"
-                            >
-                              Thiếu giấy tờ
-                            </span>
-                          )}
-                        {field.key === 'full_name' && missingEmpId(row as unknown as Record<string, unknown>) && (
-                          <span className="ml-2 px-1.5 py-0.5 text-xs font-bold text-amber-800 bg-amber-100 rounded-sm" title="Đã Joined nhưng chưa có Emp_ID.">
-                            Thiếu Emp_ID
-                          </span>
-                        )}
-                        {field.key === 'full_name' && (
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                            <StageBadge candidate={row as unknown as Record<string, unknown>} />
-                            {(row.stuck_level === 'stuck' || row.stuck_level === 'treo') && (
-                              <span
-                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xs font-bold ${
-                                  row.stuck_level === 'stuck' ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-600 border border-slate-300'
-                                }`}
-                                title={`Đang ở bước "${STUCK_STATE_LABEL[row.stuck_state as StuckState] || ''}" ${row.stuck_days} ngày (ngưỡng ${row.stuck_limit} ngày)`}
-                              >
-                                <Hourglass className="w-3 h-3" />
-                                {row.stuck_level === 'stuck' ? stuckBadge(Number(row.stuck_days)) : `Treo ${row.stuck_days} ngày`}
-                              </span>
-                            )}
-                            {rehireFlags[String(row.id)] && (
-                              <span
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xs font-bold bg-red-600 text-white"
-                                title={`Không nên tuyển lại: ${rehireFlags[String(row.id)].reason_group} (khớp ${rehireFlags[String(row.id)].matched_by.map((k) => MATCHED_BY_LABEL[k] || k).join(', ')})`}
-                              >
-                                <ShieldAlert className="w-3 h-3" /> Không tuyển lại
-                              </span>
-                            )}
-                            {row.cccd_dup && (
-                              <span
-                                className="px-1.5 py-0.5 rounded-sm text-xs font-bold bg-red-50 text-red-700 border border-red-200"
-                                title={dupText(row.cccd_dup).replace('số điện thoại', 'số CCCD')}
-                              >
-                                Trùng CCCD
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                    );
-                  };
-
-                  const pos = boardPosition(row as unknown as Record<string, unknown>);
-                  const canDrag = kpiEnabled && editable && !row.is_archived;
-                  return (
-                    <tr
-                      key={row.id}
-                      data-tour={items[0] === row ? 'cand-row' : undefined}
-                      draggable={canDrag}
-                      onDragStart={(e) => {
-                        dragRef.current = { id: Number(row.id), row_version: Number(row.row_version), full_name: String(row.full_name || ''), col: pos.col, failedAt: pos.failedAt };
-                        e.dataTransfer.setData('text/plain', String(row.id));
-                        e.dataTransfer.effectAllowed = 'move';
-                      }}
-                      onDragEnd={() => {
-                        dragRef.current = null;
-                      }}
-                      onDoubleClick={() => {
-                        setDetailError('');
-                        setDetailRow(row);
-                      }}
-                      onClick={(e) => {
-                        // Điện thoại/cảm ứng: chạm 1 lần vào dòng để xem chi tiết (không có nhấp đúp & kéo thả).
-                        if (!window.matchMedia('(max-width: 767px), (pointer: coarse)').matches) return;
-                        if ((e.target as HTMLElement).closest('button, a, input, select, textarea, label')) return;
-                        setDetailError('');
-                        setDetailRow(row);
-                      }}
-                      title={canDrag ? 'Kéo thả vào thẻ R1 / Đạt R1 / LU / OB ở trên để chuyển bước. Nhấp đúp để xem toàn bộ thông tin' : 'Nhấp đúp để xem toàn bộ thông tin'}
-                      className={`group h-11 transition-colors cursor-pointer ${row.is_archived ? 'bg-slate-100/70 text-slate-500' : 'hover:bg-slate-50'
-                        }`}
-                    >
-                      {/* Row Action Cell */}
-                      <td className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-2 px-2 border-r border-line text-center">
-                        <RowActionsMenu
-                          label={`Thao tác với ${String(row.full_name || row.candidate_code)}`}
-                          actions={[
-                            {
-                              label: editable ? 'Mở hồ sơ để sửa' : 'Xem hồ sơ (chỉ xem)',
-                              icon: <Edit3 className="w-3.5 h-3.5" />,
-                              onClick: () => onEditCandidate(row),
-                            },
-                            {
-                              label: 'Bình luận nội bộ',
-                              icon: <MessageSquare className="w-3.5 h-3.5" />,
-                              onClick: () => setCommentRow(row),
-                            },
-                          ]}
-                        />
-                      </td>
-
-                      {/* Pinned Full Name */}
-                      {pinnedFields.map((pf, idx) => renderCell(pf, idx))}
-
-                      {/* Scrollable Columns */}
-                      {scrollableFields.map((f) => renderCell(f))}
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-</ColumnTools>
-        </div>
+        <DataTable<CandidateRecord>
+          id="candidates"
+          maxHeight="max(360px, calc(100dvh - 140px))"
+          rows={items}
+          columns={columns}
+          rowKey={(row) => row.id}
+          loading={loading}
+          failed={loadError ? { title: loadError, onRetry: () => void fetchCandidates() } : null}
+          empty={isFiltered
+            ? {
+              kind: 'filtered', title: 'Không có hồ sơ khớp bộ lọc.', hint: `Đang bật ${activeFilterCount} ô lọc${debouncedSearch.trim() ? ' và ô tìm kiếm' : ''}.`,
+              actions: [{ label: 'Xóa bộ lọc', icon: FilterX, onClick: clearAllFilters }],
+            }
+            : {
+              icon: Users, title: 'Chưa có hồ sơ nào.', hint: 'Thêm ứng viên đầu tiên hoặc nhập từ Excel.',
+              actions: [
+                { label: 'Thêm ứng viên', icon: Plus, onClick: onCreateNew },
+                ...(onImportExcel && user.role === 'admin' ? [{ label: 'Nhập Excel', icon: FileSpreadsheet, onClick: onImportExcel }] : []),
+              ],
+            }}
+          selection={{
+            has: (row) => picked.has(Number(row.id)),
+            set: (rows, on) => setPicked((m) => {
+              const next = new Map(m);
+              for (const row of rows) if (on) next.set(Number(row.id), row); else next.delete(Number(row.id));
+              return next;
+            }),
+            label: (row) => `Chọn ${String(row.full_name || row.candidate_code)}`,
+          }}
+          actionsLabel={(row) => `Thao tác với ${String(row.full_name || row.candidate_code)}`}
+          actions={(row) => [
+            { label: canUserEditRow(row) ? 'Mở hồ sơ để sửa' : 'Xem hồ sơ (chỉ xem)', icon: <Edit3 className="w-3.5 h-3.5" />, onClick: () => onEditCandidate(row), quick: true },
+            { label: 'Bình luận nội bộ', icon: <MessageSquare className="w-3.5 h-3.5" />, onClick: () => setCommentRow(row), quick: true },
+            { label: 'Xem toàn bộ thông tin', icon: <Eye className="w-3.5 h-3.5" />, onClick: () => openDetail(row) },
+          ]}
+          rowProps={(row, i) => {
+            const pos = boardPosition(row as unknown as Record<string, unknown>);
+            const canDrag = kpiEnabled && canUserEditRow(row) && !row.is_archived;
+            return {
+              'data-tour': i === 0 ? 'cand-row' : undefined,
+              draggable: canDrag,
+              onDragStart: (e) => {
+                dragRef.current = { id: Number(row.id), row_version: Number(row.row_version), full_name: String(row.full_name || ''), col: pos.col, failedAt: pos.failedAt };
+                e.dataTransfer.setData('text/plain', String(row.id));
+                e.dataTransfer.effectAllowed = 'move';
+              },
+              onDragEnd: () => { dragRef.current = null; },
+              onDoubleClick: () => openDetail(row),
+              onClick: (e) => {
+                // Điện thoại/cảm ứng: chạm 1 lần vào dòng để xem chi tiết (không có nhấp đúp & kéo thả).
+                if (!window.matchMedia('(max-width: 767px), (pointer: coarse)').matches) return;
+                if ((e.target as HTMLElement).closest('button, a, input, select, textarea, label')) return;
+                openDetail(row);
+              },
+              title: canDrag ? 'Kéo thả vào thẻ R1 / Đạt R1 / LU / OB ở trên để chuyển bước. Nhấp đúp để xem toàn bộ thông tin' : 'Nhấp đúp để xem toàn bộ thông tin',
+              className: `cursor-pointer ${row.is_archived ? 'bg-slate-100/70 text-slate-500' : ''}`,
+            };
+          }}
+          onHide={hideColumn}
+          sort={{ by: sortBy, dir: sortDir, columns: SORT_COLS, onSort: handleSort }}
+          widths={colPrefs.widths ?? NO_WIDTHS}
+          onWidths={(widths) => setColPrefs((v) => ({ ...v, widths }))}
+        />
 
         {/* Pagination Footer */}
+        {!(loadError && items.length === 0) && (
         <Pagination
           className="border-t border-line"
           page={page}
@@ -1312,6 +1260,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           )}
           <span className="hidden lg:inline">Gợi ý: Nhấp đúp vào một dòng để xem toàn bộ thông tin.</span>
         </Pagination>
+        )}
       </div>
 
       </div>

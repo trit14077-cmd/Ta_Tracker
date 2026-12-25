@@ -196,10 +196,14 @@
   }
 }
 
-/* Mật độ dòng "Gọn" (menu tài khoản): thu chiều cao dòng ở mọi bảng, trừ bảng nhập kiểu Sheet. */
+/* Mật độ dòng "Gọn" / "Rộng" (menu tài khoản): đổi chiều cao dòng ở mọi bảng, trừ bảng nhập kiểu Sheet. */
 .app-ui[data-density='compact'] .app-main table:not([data-sheet]) tbody td {
   padding-top: 0.1875rem;
   padding-bottom: 0.1875rem;
+}
+.app-ui[data-density='relaxed'] .app-main table:not([data-sheet]) tbody td {
+  padding-top: 0.875rem;
+  padding-bottom: 0.875rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
