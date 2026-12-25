@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, LayoutGrid, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { reportPrefsService } from '../services/reportPrefsService.ts';
 import { DEFAULT_REPORT_PREFS, REPORT_CARDS, REPORT_SECTIONS, isShown, toggleReportItem, type ReportPrefs } from '../../../shared/reportPrefs.ts';
-import { BTN, SEG, chipBtn, segBtn, Loading, CARD, H, Banner } from './ui.tsx';
+import { LINK_BTN, BTN, SEG, chipBtn, segBtn, Loading, CARD, H, Banner } from './ui.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { TaCharts } from './TaCharts.tsx';
 import { LossReasonsChart } from './LossReasonsChart.tsx';
@@ -32,14 +32,10 @@ import {
 
 /**
  * "Báo cáo": the first page of the Recruitment Dashboard, per TA only.
- * Filter bar -> 8 flip cards (Leads ... ATT) -> 5 donuts with reasons -> monthly performance by TA -> monthly trend.
+ * Filter bar -> 8 flat KPI cards (Leads ... ATT) -> 5 donuts with reasons -> monthly performance by TA -> monthly trend.
  * A TA only receives their own people from the server; Admin receives everyone and can filter by TA.
  */
 
-const CARD_COLORS: [string, string][] = [
-  ['#003865', '#fff'], ['#00447C', '#fff'], ['#1A5A91', '#fff'], ['#3A73A6', '#fff'],
-  ['#6FA1CB', '#002B4F'], ['#95B9D8', '#002B4F'], ['#B5CFE4', '#002B4F'], ['#D5E4F0', '#002B4F'],
-];
 const PASS_COLOR = '#4F8ABE';
 const NON_COLOR = '#CDD6E0';
 
@@ -207,7 +203,7 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
     if (perfMonth !== 'all' && !months.includes(perfMonth)) setPerfMonth(months.length ? months[months.length - 1] : 'all');
   }, [months, perfMonth]);
 
-  // ---------- 8 flip cards
+  // ---------- 8 thẻ số phẳng
   const gap = (rk: keyof typeof THRESH, den: keyof Totals, num: keyof Totals) =>
     T ? Math.max(0, Math.round(THRESH[rk] * (T[den] as number) - (T[num] as number))) : 0;
   const thr = (rk: keyof typeof THRESH, den: keyof Totals, num: keyof Totals): [string, string] => {
@@ -403,18 +399,6 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
 
   return (
     <div className="overflow-x-auto">
-      <style>{`
-        .flip3d{perspective:900px;height:150px;cursor:pointer;min-width:0}
-        .flip3d .fin{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
-        .flip3d.pin .fin{transform:rotateY(180deg)}
-        .flip3d .face{position:absolute;inset:0;border-radius:14px;padding:10px 12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;overflow:hidden;min-width:0}
-        .flip3d .back{transform:rotateY(180deg);background:#fff;border:1px solid #E5EAF0;overflow-y:auto}
-        .dflip3d{perspective:900px;height:218px;min-width:0}
-        .dflip3d .fin{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
-        .dflip3d.pin .fin{transform:rotateY(180deg)}
-        .dflip3d .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;display:flex;flex-direction:column}
-        .dflip3d .back{transform:rotateY(180deg)}
-      `}</style>
       <div className="space-y-4">
         {/* Filter bar */}
         <div data-tour="rep-filters" className="pb-3 border-b border-line space-y-3">
@@ -505,30 +489,20 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
 
         {T && (
           <>
-            {/* 8 flip cards (ẩn thẻ người dùng đã tắt; màu giữ theo vị trí gốc) */}
+            {/* 8 thẻ số phẳng (ẩn thẻ người dùng đã tắt; màu giữ theo vị trí gốc) */}
             {cards.some((c) => show(c.id)) && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
-              {cards.map((c, i) => {
-                if (!show(c.id)) return null;
-                const [bg, fg] = CARD_COLORS[i];
-                return (
-                  <div key={c.id} className={`flip3d ${pinned[c.id] ? 'pin' : ''}`} onClick={() => setPinned((p) => ({ ...p, [c.id]: !p[c.id] }))} title="Bấm để xem chi tiết">
-                    <div className="fin">
-                      <div className="face" style={{ background: bg, color: fg }}>
-                        <div className="text-xs font-bold leading-tight">{c.name}<small className="block text-2xs font-medium opacity-75">{c.abbr}</small></div>
-                        <div className="text-3xl font-extrabold tracking-tight leading-none mt-auto">{c.big}</div>
-                        <div className="mt-1 text-xs bg-white/95 text-slate-500 rounded-md px-1.5 py-0.5 self-start max-w-full overflow-hidden text-ellipsis whitespace-nowrap">{c.sub}</div>
-                      </div>
-                      <div className="face back" style={{ borderTop: `3px solid ${bg}` }}>
-                        <div className="text-xs font-bold text-slate-600 pb-1 mb-1 border-b border-dashed border-slate-200">{c.name} <small className="font-medium text-slate-500">{c.abbr}</small></div>
-                        {c.back.map(([l, v]) => (
-                          <div key={l} className="flex justify-between gap-2 text-xs py-[2px]"><span className="text-slate-500">{l}</span><b className="text-slate-900 text-right">{v}</b></div>
-                        ))}
-                      </div>
-                    </div>
+            <div className={`${card} grid grid-cols-2 overflow-hidden md:grid-cols-4`}>
+              {cards.filter((c) => show(c.id)).map((c) => (
+                <div key={c.id} className="-ml-px -mt-px min-w-0 border-l border-t border-line px-4 py-3">
+                  <div className="text-xs font-semibold text-ink-soft">{c.name} <small className="font-medium text-muted">{c.abbr}</small></div>
+                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2"><span className="text-2xl font-extrabold leading-tight tabular-nums text-ink">{c.big}</span><span className="text-xs text-ink-soft">{c.sub}</span></div>
+                  <div className="mt-1.5 border-t border-line pt-1.5">
+                    {c.back.map(([l, v]) => (
+                      <div key={l} className="flex justify-between gap-2 py-px text-xs"><span className="text-muted">{l}</span><b className="text-right font-semibold tabular-nums text-ink">{v}</b></div>
+                    ))}
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
             )}
 
@@ -541,11 +515,13 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
                 const non = Math.max(0, d.total - d.pass);
                 const tot = Math.max(d.total, d.pass);
                 const canFlip = d.key !== 'r1';
+                const flip = () => setPinned((p) => ({ ...p, [d.key]: !p[d.key] }));
+                const toggle = canFlip && <button type="button" onClick={flip} className={`absolute right-3 top-2.5 text-xs ${LINK_BTN}`}>{pinned[d.key] ? 'Quay lại' : 'Lý do'}</button>;
                 return (
-                  <div key={d.key} className={`dflip3d ${pinned['d_' + d.key] ? 'pin' : ''}`} style={{ cursor: canFlip ? 'pointer' : 'default' }} onClick={() => canFlip && setPinned((p) => ({ ...p, ['d_' + d.key]: !p['d_' + d.key] }))}>
-                    <div className="fin">
-                      <div className={`face ${card} px-4 pt-3.5 pb-3`}>
-                        {canFlip && <span className="absolute top-2.5 right-3 z-[2] text-2xs font-semibold text-brand-hover bg-tint border border-polo rounded-full px-2.5 py-[3px] whitespace-nowrap">Lý do ↻</span>}
+                  <div key={d.key} className="h-[218px] min-w-0">
+                    {!pinned[d.key] ? (
+                      <div className={`relative flex h-full flex-col overflow-hidden ${card} px-4 pt-3.5 pb-3`}>
+                        {toggle}
                         <div className={`font-semibold text-xs leading-tight text-ink ${canFlip ? 'pr-16' : ''}`}>{d.title}<small className="ml-2 font-medium text-muted text-2xs">{d.sub}</small></div>
                         <div className="my-2"><Donut pass={d.pass} total={tot} /></div>
                         <div className="text-xs text-slate-600 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 mt-auto">
@@ -553,7 +529,9 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
                           <div className="flex items-center gap-1 whitespace-nowrap"><i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: NON_COLOR }} />{d.nonLabel} <b>{fmtN(non)}</b> <span className="text-slate-500">{fmtP0(tot ? non / tot : null)}</span></div>
                         </div>
                       </div>
-                      <div className={`face back ${card} p-4`}>
+                    ) : (
+                      <div className={`relative flex h-full flex-col overflow-hidden ${card} p-4`}>
+                        {toggle}
                         <div className="font-extrabold text-sm">{d.title}<small className="ml-1.5 font-medium text-slate-500 text-xs">{d.sub}</small></div>
                         <div className="text-xs font-bold text-slate-600 mt-2">{d.reasonsTitle}</div>
                         <div className="text-xs text-slate-500 mb-2">{d.note}</div>
@@ -569,9 +547,8 @@ export const OverviewDashboard: React.FC<Props> = ({ user, dropdowns }) => {
                             );
                           })}
                         </div>
-                        <div className="mt-auto pt-1 text-2xs text-slate-500 text-center">↻ Quay lại</div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 );
               })}

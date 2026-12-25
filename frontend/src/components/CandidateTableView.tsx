@@ -76,6 +76,8 @@ interface CandidateTableViewProps {
   onRefreshDropdowns: () => void;
   /** Task 28: mở bảng ở sẵn bộ lọc "Chỉ hồ sơ kẹt" / "Hồ sơ treo" (từ chuông, trang chủ). */
   initialStuck?: '' | 'stuck' | 'treo';
+  /** Mở bảng ở sẵn bộ lọc (từ Trung tâm điều hành). */
+  initialFilters?: Partial<FilterValues>;
   /** Task 22: nút "Nhập Excel" ở màn trống (chỉ admin) */
   onImportExcel?: () => void;
   /** Nút của App đặt chung hàng công cụ (Ứng tuyển online, Bảng / Kanban). */
@@ -104,6 +106,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   globalSearch,
   onRefreshDropdowns,
   initialStuck = '',
+  initialFilters,
   onImportExcel,
   toolbarExtra,
 }) => {
@@ -160,7 +163,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   const [localSearch, setLocalSearch] = useState<string>(globalSearch);
   const [showFilters, setShowFilters] = useState<boolean>(false); // bộ lọc nâng cao ẩn mặc định, bấm nút để mở
   const [showGroupBar, setShowGroupBar] = useState<boolean>(false); // hàng "Nhóm cột" (10 nhóm) ẩn mặc định, bấm nút để mở
-  const [filters, setFilters] = useState<FilterValues>({ ...EMPTY_FILTERS, stuck: initialStuck });
+  const [filters, setFilters] = useState<FilterValues>({ ...EMPTY_FILTERS, ...initialFilters, stuck: initialStuck });
 
   // Column group (section 1..10) collapse state
   const [collapsedGroups, setCollapsedGroups] = useState<Record<number, boolean>>({});
@@ -586,7 +589,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           filters={filters}
           sortBy={sortBy}
           sortDir={sortDir}
-          skipDefault={Boolean(initialStuck)}
+          skipDefault={Boolean(initialStuck || initialFilters)}
           onApply={(f, sb, sd) => {
             setFilters(f);
             setSortBy(sb);

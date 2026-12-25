@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { BellRing, Check, CheckCircle2, ChevronDown, ChevronRight } from 'lucide-react';
 import { STAGES } from '../../../shared/taSplit.ts';
+import { ffmTone } from '../../../shared/ffm.ts';
 import { STUCK_STATE_LABEL, type StuckItem } from '../../../shared/stuckRules.ts';
 import type { CalendarEvent } from '../services/opsService.ts';
 import type { MissingItem, TeamTask } from '../services/overviewService.ts';
@@ -208,7 +209,6 @@ export const MyPositions: React.FC<{ rows: PersonRow['rows']; loading: boolean }
 
 /* ---------- FFM ---------- */
 export const vnPct = (a: number, b: number) => (b > 0 ? `${((a / b) * 100).toFixed(1).replace('.', ',')}%` : '–');
-const ffmTone = (r: number): Tone => (r >= 0.95 ? 'good' : r >= 0.8 ? 'warn' : 'bad');
 
 export const RegionCards: React.FC<{ cards: RegionCard[]; active: string; onPick: (r: string) => void }> = ({ cards, active, onPick }) => (
   <div className="grid gap-3 md:grid-cols-3">

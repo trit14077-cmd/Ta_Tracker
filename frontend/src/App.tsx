@@ -62,6 +62,9 @@ import { HeroKpiContext, HeroSlotContext, PageHero, PAGE_DESCRIPTIONS, type Hero
 import { applicationsService } from './services/applicationsService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from './services/candidateService.ts';
 import { Modal, alertDialog, confirmDialog } from './components/overlay.tsx';
+import { ControlCenter } from './components/ControlCenter.tsx';
+import type { FilterValues } from './services/savedFiltersService.ts';
+import { clearQuery, lastQuery } from './lib/routeQuery.ts';
 
 type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'hiring_requests' | 'hr_profiles' | 'ctv' | 'ffm' | 'dc_hub' | 'rehire' | 'help' | 'guide';
 
@@ -104,6 +107,10 @@ function tabFromHash(): { tab: NavTab; child?: string } | null {
   const r = parseRoute(window.location.hash);
   return r && r.tab in TITLES ? { tab: r.tab as NavTab, child: r.child } : null;
 }
+
+const OVERVIEW_TABS = [{ id: 'control', label: 'Điều hành' }, { id: 'today', label: 'Việc hôm nay' }];
+/** Tab con ghi trên địa chỉ. */
+const childOf = (tab: NavTab, bonus?: string, overview?: string) => (tab === 'bonus' ? bonus : tab === 'overview' ? overview : undefined);
 
 export default function App() {
   const [sidebarW, setSidebarW] = useState<number>(() => {
@@ -244,20 +251,22 @@ export default function App() {
   // Màn hình đang mở nằm trên địa chỉ (#/candidates, #/bonus/referral): tải lại trang vẫn ở đúng chỗ, nút Back dùng được.
   const [activeTab, setActiveTab] = useState<NavTab>(() => tabFromHash()?.tab ?? 'overview');
   const [bonusTab, setBonusTab] = useState<BonusTab | undefined>(() => tabFromHash()?.child as BonusTab | undefined);
+  /** Tổng quan: Điều hành (mặc định) hoặc Việc hôm nay (#/overview/today). */
+  const [overviewTab, setOverviewTab] = useState<'today' | undefined>(() => (tabFromHash()?.tab === 'overview' && tabFromHash()?.child === 'today' ? 'today' : undefined));
   const signedIn = Boolean(user);
   useEffect(() => {
     if (!signedIn) return;
-    const want = routeOf(activeTab, activeTab === 'bonus' ? bonusTab : undefined);
-    if (window.location.hash === want) return;
+    const want = routeOf(activeTab, childOf(activeTab, bonusTab, overviewTab));
+    if (window.location.hash.split('?')[0] === want) return;
     // Lần đầu vào app chưa có địa chỉ màn hình thì thay tại chỗ, không thêm một bước Back thừa.
     if (parseRoute(window.location.hash)) window.history.pushState(null, '', want);
     else window.history.replaceState(null, '', want);
-  }, [signedIn, activeTab, bonusTab]);
+  }, [signedIn, activeTab, bonusTab, overviewTab]);
   const currentRoute = useRef('');
-  useEffect(() => { currentRoute.current = routeOf(activeTab, activeTab === 'bonus' ? bonusTab : undefined); }, [activeTab, bonusTab]);
+  useEffect(() => { currentRoute.current = routeOf(activeTab, childOf(activeTab, bonusTab, overviewTab)); }, [activeTab, bonusTab, overviewTab]);
   useEffect(() => {
     const onRoute = () => {
-      const stay = () => window.history.pushState(null, '', currentRoute.current);
+      const stay = () => window.history.pushState(null, '', currentRoute.current + (currentRoute.current === '#/overview' && lastQuery() ? `?${lastQuery()}` : ''));
       // Đang mở cửa sổ (form, chi tiết...): nút Back chỉ đóng cửa sổ đó, không đổi màn. Form có thay đổi chưa lưu vẫn hỏi lại.
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
         stay();
@@ -271,6 +280,7 @@ export default function App() {
       }
       setActiveTab(r.tab);
       if (r.tab === 'bonus') setBonusTab(r.child as BonusTab | undefined);
+      if (r.tab === 'overview') setOverviewTab(r.child === 'today' ? 'today' : undefined);
     };
     window.addEventListener('popstate', onRoute);
     return () => window.removeEventListener('popstate', onRoute);
@@ -320,6 +330,14 @@ export default function App() {
   const [candListKey, setCandListKey] = useState(0);
   // Task 28: chuông / trang chủ mở bảng ứng viên ở sẵn bộ lọc hồ sơ kẹt (bảng mới, sắp theo số ngày kẹt)
   const [candStuck, setCandStuck] = useState<'' | 'stuck' | 'treo'>('');
+  // Trung tâm điều hành mở danh sách ứng viên đã lọc sẵn theo kho / vị trí
+  const [candPreset, setCandPreset] = useState<Partial<FilterValues> | undefined>(undefined);
+  const openFilteredList = (f: Partial<FilterValues>) => {
+    setCandPreset(f);
+    setCandView('table');
+    setCandListKey((k) => k + 1);
+    setActiveTab('candidates');
+  };
   const openStuckList = (level: 'stuck' | 'treo' = 'stuck') => {
     setCandStuck(level);
     setCandView('table');
@@ -328,7 +346,7 @@ export default function App() {
   };
   // rời trang ứng viên thì bỏ bộ lọc dựng sẵn (bảng đang mở giữ bộ lọc của nó; lần dựng lại sau không tự lọc kẹt)
   useEffect(() => {
-    if (activeTab !== 'candidates') setCandStuck('');
+    if (activeTab !== 'candidates') { setCandStuck(''); setCandPreset(undefined); }
   }, [activeTab]);
   const userId = user?.id;
   useEffect(() => {
@@ -366,7 +384,7 @@ export default function App() {
       }
     })();
     // Phiên hết hạn / đăng xuất ở tab khác => về màn hình đăng nhập
-    return authService.onSignedOut(() => setUser(null));
+    return authService.onSignedOut(() => { clearQuery(); setUser(null); });
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -480,21 +498,22 @@ export default function App() {
         icon: item.icon,
         keywords: TITLES[item.id],
         badge: item.id === 'candidates' ? newApplications : undefined,
-        children: item.id === 'bonus' ? bonusTabs(user.role === 'admin') : undefined,
+        children: item.id === 'bonus' ? bonusTabs(user.role === 'admin') : item.id === 'overview' ? OVERVIEW_TABS : undefined,
       })),
     }))
     .filter((group) => group.items.length > 0);
   const openScreen = (id: string, child?: string) => {
     setActiveTab(id as NavTab);
     if (id === 'bonus') setBonusTab(child as BonusTab | undefined);
+    if (id === 'overview') setOverviewTab(child === 'today' ? 'today' : undefined);
     setNavOpen(false);
   };
   const activeGroup = navGroups.find((g) => g.items.some((it) => it.id === activeTab));
-  const activeSubs = activeTab === 'bonus' ? bonusTabs(user.role === 'admin') : [];
-  const activeSub = activeSubs.find((t) => t.id === bonusTab) ?? activeSubs[0];
+  const activeSubs: { id: string; label: string }[] = activeTab === 'bonus' ? bonusTabs(user.role === 'admin') : activeTab === 'overview' ? OVERVIEW_TABS : [];
+  const activeSub = activeSubs.find((t) => t.id === childOf(activeTab, bonusTab, overviewTab)) ?? activeSubs[0];
   const crumbs: Crumb[] = [
     ...(activeGroup && activeTab !== 'overview' ? [{ label: activeGroup.title }] : []),
-    { label: navLabel, onClick: activeSub ? () => openScreen('bonus') : undefined },
+    { label: navLabel, onClick: activeSub ? () => openScreen(activeTab) : undefined },
     ...(activeSub ? [{ label: activeSub.label }] : []),
   ];
   const roleLabel = user.role === 'admin' ? 'Admin' : user.pic_code || 'PIC';
@@ -553,7 +572,7 @@ export default function App() {
       <Sidebar
         groups={navGroups}
         activeId={activeTab}
-        activeChild={activeTab === 'bonus' ? activeSub?.id : undefined}
+        activeChild={activeSub?.id}
         onSelect={openScreen}
         logoUrl={logoUrl}
         user={{ name: user.full_name || user.username, role: user.role === 'admin' ? 'Admin' : 'PIC', code: user.pic_code }}
@@ -597,7 +616,9 @@ export default function App() {
         <GuideTourProvider userKey={user.username} activeTab={activeTab} onOpenTab={(id) => setActiveTab(id as NavTab)}>
         <main className="app-main flex-1 p-3 md:p-6 overflow-y-auto">
           {activeTab !== 'overview' && activeTab !== 'follow_wd' && activeTab !== 'targets' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} filled={heroFilled} compact={activeTab === 'candidates'} />}
-          {activeTab === 'overview' ? (
+          {activeTab === 'overview' && overviewTab !== 'today' ? (
+            <ControlCenter user={user} dropdowns={dropdowns} onNavigate={(tab) => setActiveTab(tab)} onOpenCandidate={openCandidateById} onOpenStuck={openStuckList} onOpenList={openFilteredList} />
+          ) : activeTab === 'overview' ? (
             <OverviewHome user={user} onNavigate={(tab) => setActiveTab(tab)} onOpenCandidate={openCandidateById} onOpenStuck={openStuckList} />
           ) : activeTab === 'users' && (user.role === 'admin' || user.can_create_interns) ? (
             <UserAdminView currentUserId={user.id} limited={user.role !== 'admin'} />
@@ -637,6 +658,7 @@ export default function App() {
                   globalSearch=""
                   onRefreshDropdowns={loadDropdowns}
                   initialStuck={candStuck}
+                  initialFilters={candPreset}
                   toolbarExtra={candControls}
                   onImportExcel={() => setActiveTab('import_excel')}
                 />
