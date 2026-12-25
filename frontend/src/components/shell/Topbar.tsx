@@ -1,6 +1,7 @@
 // Thanh trên cùng: nút menu, đường dẫn (nhóm / màn hình / tab con), tìm nhanh, chuông, ngôn ngữ, tài khoản.
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Home, KeyRound, LogOut, Menu, Rows3, Search, Smartphone } from 'lucide-react';
+import { ChevronDown, ChevronRight, Home, KeyRound, LogOut, Menu, Rows3, Search, Smartphone } from 'lucide-react';
+import { SEG, segBtn } from '../ui.tsx';
 import { LangSwitch } from '../../i18n.tsx';
 
 export interface Crumb { label: string; onClick?: () => void }
@@ -32,7 +33,8 @@ const Breadcrumb: React.FC<{ crumbs: Crumb[]; onHome?: () => void }> = ({ crumbs
 
 const MENU_ITEM = 'flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-ink transition-colors hover:bg-tint focus-visible:bg-tint';
 
-export type Density = 'normal' | 'compact';
+export type Density = 'compact' | 'normal' | 'relaxed';
+const DENSITIES: [Density, string][] = [['compact', 'Gọn'], ['normal', 'Vừa'], ['relaxed', 'Rộng']];
 
 const AccountMenu: React.FC<{
   username: string; roleLabel: string; density: Density; onDensity: (d: Density) => void;
@@ -72,9 +74,12 @@ const AccountMenu: React.FC<{
             <strong className="block truncate text-sm text-ink" data-no-i18n>{username}</strong>
             <span className="text-xs text-muted" data-no-i18n>{roleLabel}</span>
           </div>
-          <button type="button" role="menuitemcheckbox" aria-checked={density === 'compact'} onClick={() => onDensity(density === 'compact' ? 'normal' : 'compact')} className={MENU_ITEM}>
-            <Rows3 className="h-4 w-4 text-muted" /><span className="flex-1">Bảng dòng gọn</span>{density === 'compact' && <Check className="h-4 w-4 text-brand" />}
-          </button>
+          <div role="group" aria-label="Giãn dòng trong bảng" className="px-3.5 py-2">
+            <div className="mb-1.5 flex items-center gap-2.5 text-sm text-ink"><Rows3 className="h-4 w-4 text-muted" /><span>Giãn dòng trong bảng</span></div>
+            <div className={`${SEG} w-full`}>
+              {DENSITIES.map(([d, label]) => <button key={d} type="button" role="menuitemradio" aria-checked={density === d} onClick={() => onDensity(d)} className={`${segBtn(density === d)} flex-1`}>{label}</button>)}
+            </div>
+          </div>
           {onMobileUi && <button type="button" role="menuitem" onClick={pick(onMobileUi)} className={MENU_ITEM}><Smartphone className="h-4 w-4 text-muted" /><span>Xem bản điện thoại</span></button>}
           <button type="button" role="menuitem" onClick={pick(onPassword)} className={MENU_ITEM}><KeyRound className="h-4 w-4 text-muted" /><span>Đổi mật khẩu</span></button>
           <div className="my-1.5 border-t border-line" />

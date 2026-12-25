@@ -169,9 +169,9 @@ export default function App() {
     drawer.addEventListener('change', onChange);
     return () => { narrow.removeEventListener('change', onChange); drawer.removeEventListener('change', onChange); };
   }, []);
-  // Mật độ dòng của mọi bảng: bình thường / gọn, nhớ trên máy.
+  // Mật độ dòng của mọi bảng: gọn / vừa / rộng, nhớ trên máy.
   const [density, setDensityState] = useState<Density>(() => {
-    try { return localStorage.getItem('ta_density') === 'compact' ? 'compact' : 'normal'; } catch { return 'normal'; }
+    try { const v = localStorage.getItem('ta_density'); return v === 'compact' || v === 'relaxed' ? v : 'normal'; } catch { return 'normal'; }
   });
   const setDensity = (d: Density) => {
     setDensityState(d);

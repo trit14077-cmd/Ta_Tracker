@@ -12,8 +12,8 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 | Phase | Số màn | Tiến độ |
 |---|---|---|
 | 2 | 1 | chưa làm 1 |
-| 3 | 9 | xong, chờ nghiệm thu 1 / làm một phần 2 / chưa làm 6 |
-| 4A | 28 | chưa làm 28 |
+| 3 | 9 | xong, chờ nghiệm thu 9 |
+| 4A | 28 | chưa làm 27, xong chờ nghiệm thu 1 |
 | 4B | 4 | chưa làm 4 |
 | 5 | 7 | chưa làm 7 |
 | 6A | 14 | chưa làm 14 |
@@ -25,7 +25,7 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 |---|---|---|---|---|---|---|---|
 | 1 | Tổng quan | Điều hành | `#/overview` | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/ControlCenter.tsx` |
 | 2 | Tổng quan | Việc hôm nay | `#/overview/today` | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/OverviewHome.tsx` |
-| 3 | Ứng viên | Danh sách ứng viên | `#/candidates` | Admin, TA | 4A | Chưa làm | `components/CandidateTableView.tsx` |
+| 3 | Ứng viên | Danh sách ứng viên | `#/candidates` | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/CandidateTableView.tsx` |
 | 4 | Ứng viên | Kanban | `#/candidates` (nút chuyển) | Admin, TA | 5 | Chưa làm | `components/KanbanBoardView.tsx` |
 | 5 | Công việc | Công việc | `#/tasks` | Admin, TA | 4A | Chưa làm | `components/TasksView.tsx` |
 | 6 | Lịch | Lịch ngày, tuần, tháng, danh sách | `#/calendar` | Admin, TA | 5 | Chưa làm | `components/CalendarView.tsx` |

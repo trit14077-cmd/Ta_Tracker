@@ -432,16 +432,18 @@ export const candidateService = {
   },
 
   /** Xuất CSV theo bộ lọc đang xem (TA chỉ hồ sơ của mình nhờ RLS), chống formula injection như hệ cũ. */
-  async downloadCandidatesExport(params: CandidateListParams): Promise<void> {
-    const items: CandidateRecord[] = [];
-    for (let page = 1; ; page++) {
+  async downloadCandidatesExport(params: CandidateListParams, only: { keys?: string[]; rows?: CandidateRecord[] } = {}): Promise<void> {
+    const items: CandidateRecord[] = only.rows ? [...only.rows] : [];
+    for (let page = 1; !only.rows; page++) {
       const res = await this.listCandidates({ ...params, page, pageSize: 200 });
       items.push(...res.items);
       if (page >= res.totalPages) break;
     }
     // = hệ cũ: file .xlsx, mọi cột theo fieldCatalog (tên cột Excel), giá trị như trên màn hình, chặn công thức (sanitize)
-    const headers = FIELD_CATALOG.map((f) => f.excelHeader);
-    const rows = items.map((item) => FIELD_CATALOG.map((f) => sanitizeCellForSpreadsheet(item[f.key] ?? '')));
+    // only.keys: chỉ những cột đang hiện, đúng thứ tự trên bảng. only.rows: chỉ những dòng đã chọn.
+    const fields = only.keys ? only.keys.map((k) => FIELD_CATALOG.find((f) => f.key === k)).filter((f) => f !== undefined) : FIELD_CATALOG;
+    const headers = fields.map((f) => f.excelHeader);
+    const rows = items.map((item) => fields.map((f) => sanitizeCellForSpreadsheet(item[f.key] ?? '')));
     const stamp = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
     await downloadXlsx(`TA_TRACKER_UngVien_${stamp}.xlsx`, [headers, ...rows], 'TA_Tracker_Candidates');
   },
