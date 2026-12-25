@@ -1,7 +1,8 @@
 // Task #10 – Tổng hợp chi trả theo người nhận: (2) TA Credit + (3) Onsite + (4) Freelancer = (1) Total.
 // Thay sheet "Summary <Mon>'<YY>" của TA_Credit_Bonus_<Mon><YY>.xlsx. Chỉ lấy khoản đã chốt. Quy tắc: shared/bonus/summary.ts.
 import { useHeroKpis } from './PageHero.tsx';
-import { BTN, FIELD_SM, LoadingRows, CARD, Banner } from './ui.tsx';
+import { BTN, FIELD_SM, CARD, Banner } from './ui.tsx';
+import { SortedTable, NUM, type DataColumn } from './DataTable.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
@@ -21,6 +22,9 @@ const Stat: React.FC<{ label: string; value: string; sub?: string; warn?: boolea
   </div>
 );
 
+type PayoutRow = ReturnType<typeof buildPayoutSummary>['rows'][number];
+type MomRow = ReturnType<typeof payoutMom>[number];
+
 export const BonusSummaryPanel: React.FC = () => {
   const today = vnTodayIso();
   const thisPeriod = periodOfDate(today);
@@ -29,15 +33,18 @@ export const BonusSummaryPanel: React.FC = () => {
   const [periods, setPeriods] = useState<BonusPeriod[]>([]);
   const [lines, setLines] = useState<BonusLine[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const d = await bonusService.payoutData();
       setPeriods(d.periods);
       setLines(d.lines);
     } catch (e) {
+      setLoadFailed(true);
       setNotice({ ok: false, text: (e as Error).message });
     } finally {
       setLoading(false);
@@ -67,6 +74,24 @@ export const BonusSummaryPanel: React.FC = () => {
 
   const z = (n: number) => (n ? fmtVnd(n) : '');
   // Giao diện mới: tổng chi kỳ đang chọn lên đầu trang.
+  const cols: DataColumn<PayoutRow>[] = [
+    { key: 'no', header: 'No', cell: (_, i) => i + 1, cellProps: () => ({ className: 'tabular-nums' }) },
+    { key: 'name', header: 'Người nhận', pinned: true, sort: (r) => r.name, total: 'Total', cell: (r) => <div className="whitespace-normal">{r.name}<span className="text-xs text-slate-500 ml-1">{r.type === 'ta' ? r.key.slice(3) : 'CTV'}</span></div> },
+    { key: 'region', header: 'Region', sort: (r) => r.region, cell: (r) => r.region },
+    { key: 'title', header: 'Title/Scope', sort: (r) => r.title, cell: (r) => r.title },
+    { key: 'emp_id', header: 'Employee ID', sort: (r) => r.emp_id, cell: (r) => r.emp_id, cellProps: () => ({ className: 'tabular-nums' }) },
+    { key: 'credit', header: '(2) TA Credit', ...NUM, sort: (r) => r.credit, cell: (r) => (r.type === 'ta' ? fmtVnd(r.credit) : ''), total: fmtVnd(summary.totals.credit) },
+    { key: 'onsite', header: '(3) Onsite', ...NUM, sort: (r) => r.onsite, cell: (r) => z(r.onsite), total: fmtVnd(summary.totals.onsite) },
+    { key: 'freelancer', header: '(4) Freelancer', ...NUM, sort: (r) => r.freelancer, cell: (r) => z(r.freelancer), total: fmtVnd(summary.totals.freelancer) },
+    { key: 'total', header: '(1) Total', align: 'right', sort: (r) => r.total, cell: (r) => fmtVnd(r.total), cellProps: () => ({ className: 'tabular-nums font-medium' }), total: fmtVnd(summary.totals.total) },
+  ];
+  const momCols: DataColumn<MomRow>[] = [
+    { key: 'period', header: 'Kỳ lương', pinned: true, sort: (m) => m.period, cell: (m) => periodLabel(m.period) },
+    { key: 'credit', header: 'TA Credit', ...NUM, sort: (m) => m.credit, cell: (m) => fmtVnd(m.credit) },
+    { key: 'onsite', header: 'Onsite', ...NUM, sort: (m) => m.onsite, cell: (m) => fmtVnd(m.onsite) },
+    { key: 'freelancer', header: 'Freelancer', ...NUM, sort: (m) => m.freelancer, cell: (m) => fmtVnd(m.freelancer) },
+    { key: 'total', header: 'Total', ...NUM, sort: (m) => m.total, cell: (m) => fmtVnd(m.total) },
+  ];
   useHeroKpis([
     { label: `Tổng chi ${periodShort(period)}`, value: fmtVnd(summary.totals.total) },
     { label: 'TA Credit', value: fmtVnd(summary.totals.credit) },
@@ -104,63 +129,17 @@ export const BonusSummaryPanel: React.FC = () => {
           sub={summary.totals.pit ? `Freelancer PIT ${fmtVnd(summary.totals.pit)} · net ${fmtVnd(summary.totals.total - summary.totals.pit)}` : undefined} />
       </div>
 
-      <div className={`${CARD} overflow-auto`}>
-        <table className="tbl min-w-full">
-          <thead className="bg-slate-50 text-slate-600">
-            <tr>{['No', 'Người nhận', 'Region', 'Title/Scope', 'Employee ID', '(2) TA Credit', '(3) Onsite', '(4) Freelancer', '(1) Total'].map((h, i) => (
-              <th key={i} className={`px-3 py-2 font-medium whitespace-nowrap ${i >= 5 ? 'text-right' : 'text-left'}`}>{h}</th>
-            ))}</tr>
-          </thead>
-          <tbody>
-            {loading && <LoadingRows cols={9} />}
-            {!loading && !summary.rows.length && <tr><td colSpan={9} className="px-3 py-6 text-center text-slate-500">Chưa có khoản nào được chốt trong kỳ này.</td></tr>}
-            {!loading && summary.rows.map((r, i) => (
-              <tr key={r.key} className="border-t border-slate-100">
-                <td className="px-3 py-1.5 tabular-nums">{i + 1}</td>
-                <td className="px-3 py-1.5">{r.name}<span className="text-xs text-slate-500 ml-1">{r.type === 'ta' ? r.key.slice(3) : 'CTV'}</span></td>
-                <td className="px-3 py-1.5">{r.region}</td>
-                <td className="px-3 py-1.5">{r.title}</td>
-                <td className="px-3 py-1.5 tabular-nums">{r.emp_id}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{r.type === 'ta' ? fmtVnd(r.credit) : ''}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{z(r.onsite)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{z(r.freelancer)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums font-medium">{fmtVnd(r.total)}</td>
-              </tr>
-            ))}
-          </tbody>
-          {!loading && summary.rows.length > 0 && (
-            <tfoot className="bg-slate-50 font-semibold">
-              <tr className="border-t border-slate-200">
-                <td className="px-3 py-1.5" colSpan={5}>Total</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(summary.totals.credit)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(summary.totals.onsite)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(summary.totals.freelancer)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(summary.totals.total)}</td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
+      <div className={CARD}>
+        <SortedTable<PayoutRow> id="bonus_summary" rows={summary.rows} columns={cols} rowKey={(r) => r.key} totals="bottom" loading={loading}
+          failed={loadFailed ? { title: 'Không tải được dữ liệu bonus', onRetry: () => void reload() } : null}
+          empty={{ title: 'Chưa có khoản nào được chốt trong kỳ này.' }} maxHeight="max(360px, calc(100dvh - 140px))" />
       </div>
 
       {mom.length > 0 && (
-        <div className={`${CARD} overflow-auto max-w-3xl`}>
+        <div className={`${CARD} overflow-hidden max-w-3xl`}>
           <div className="px-3 py-2 text-xs font-semibold bg-slate-50">MoM – các kỳ đã chốt</div>
-          <table className="tbl min-w-full">
-            <thead className="text-slate-600">
-              <tr>{['Kỳ lương', 'TA Credit', 'Onsite', 'Freelancer', 'Total'].map((h, i) => <th key={i} className={`px-3 py-1.5 font-medium ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {mom.map((m) => (
-                <tr key={m.period} className={`border-t border-slate-100 ${m.period === period ? 'font-medium' : ''}`}>
-                  <td className="px-3 py-1.5">{periodLabel(m.period)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(m.credit)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(m.onsite)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(m.freelancer)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(m.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <SortedTable<MomRow> id="bonus_summary_mom" rows={mom} columns={momCols} rowKey={(m) => m.period} empty={{ title: 'Không có dữ liệu.' }}
+            rowProps={(m) => ({ className: m.period === period ? 'font-medium' : '' })} />
         </div>
       )}
     </div>

@@ -1,6 +1,7 @@
 // Bonus hàng tháng (task #8–#10). Admin: tính, chốt kỳ, xuất Excel trình duyệt, cấu hình mức tiền.
 // TA: "Bonus của tôi" – chỉ các khoản đã chốt có ta_pic = PIC của mình (RLS 0045). Quy tắc: shared/bonus/*.ts.
 import { SEG, segBtn, subTab, Loading, CARD } from './ui.tsx';
+import { SortedTable, NUM } from './DataTable.tsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Gift } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
@@ -77,22 +78,16 @@ const MyBonusPanel: React.FC = () => {
       {groups.map(([k, ls]) => {
         const total = ls.reduce((s, l) => s + l.net, 0);
         return (
-          <div key={k} className={`${CARD} overflow-x-auto`}>
+          <div key={k} className={`${CARD} overflow-hidden`}>
             <div className="px-3 py-2 bg-slate-50 flex justify-between text-xs font-semibold">
               <span>{k ? periodLabel(k) : '—'}</span><span className="tabular-nums">{`${fmtVnd(total)} đ`}</span>
             </div>
-            <table className="tbl min-w-full">
-              <tbody>
-                {ls.map((l) => (
-                  <tr key={l.id} className="border-t border-slate-100">
-                    <td className="px-3 py-1.5">{BONUS_KIND_LABELS[l.kind] ?? l.kind}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(l.amount)}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums text-slate-500">{l.pit ? `PIT ${fmtVnd(l.pit)}` : ''}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums font-medium">{fmtVnd(l.net)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <SortedTable<(typeof ls)[number]> id="bonus_mine" rows={ls} rowKey={(l) => l.id} empty={{ title: 'Không có dữ liệu.' }} columns={[
+              { key: 'kind', header: 'Loại bonus', pinned: true, sort: (l) => BONUS_KIND_LABELS[l.kind] ?? l.kind, cell: (l) => BONUS_KIND_LABELS[l.kind] ?? l.kind },
+              { key: 'amount', header: 'Số tiền', ...NUM, sort: (l) => l.amount, cell: (l) => fmtVnd(l.amount) },
+              { key: 'pit', header: 'Khấu trừ TNCN', align: 'right', sort: (l) => l.pit, cell: (l) => (l.pit ? `PIT ${fmtVnd(l.pit)}` : ''), cellProps: () => ({ className: 'tabular-nums text-slate-500' }) },
+              { key: 'net', header: 'Thực nhận', align: 'right', sort: (l) => l.net, cell: (l) => fmtVnd(l.net), cellProps: () => ({ className: 'tabular-nums font-medium' }) },
+            ]} />
           </div>
         );
       })}

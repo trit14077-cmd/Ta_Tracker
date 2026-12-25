@@ -1,17 +1,23 @@
 // Bảng danh sách dùng chung (Phase 4A): tiêu đề và cột tên đứng yên khi cuộn, chọn nhiều dòng, nút nhanh + menu "..." mỗi dòng,
 // trạng thái đang tải / trống / lỗi nằm ngay trong bảng. Kéo độ rộng, ẩn cột và sắp xếp do ColumnTools lo.
 // Màn hình tự giữ dữ liệu, bộ lọc và trang; bảng chỉ vẽ những dòng được đưa vào.
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
 import { TriangleAlert, X } from 'lucide-react';
 import { ColumnTools } from './ColumnTools.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { RowActionsMenu, type RowAction } from './RowActionsMenu.tsx';
-import { LINK_BTN } from './ui.tsx';
+import { LINK_BTN, useSort } from './ui.tsx';
 
 export interface DataColumn<T> {
   key: string;
   header: React.ReactNode;
-  cell: (row: T) => React.ReactNode;
+  /** index = thứ tự dòng đang hiện, dùng cho cột STT. */
+  cell: (row: T, index: number) => React.ReactNode;
+  /** Giá trị để sắp xếp (dùng với SortedTable); bỏ trống = cột không sắp xếp được. */
+  sort?: (row: T) => unknown;
+  /** Nhãn nhóm cột, hiện nhỏ phía trên tên cột; groupTitle = tên đầy đủ khi rê chuột. */
+  group?: string;
+  groupTitle?: string;
   /** Cột đứng yên bên trái (tên). Chỉ nên có một cột. */
   pinned?: boolean;
   /** Số canh phải. */
@@ -50,6 +56,8 @@ interface Props<T> extends ToolProps {
   actionsLabel?: (row: T) => string;
   /** data-col của cột Thao tác; đổi khi màn đã dùng "#0" cho cột dữ liệu. */
   actionsKey?: string;
+  /** Phần mở rộng ngay dưới dòng; trả null thì không hiện. */
+  detail?: (row: T) => React.ReactNode;
   /** Dòng tổng, lấy từ total của từng cột: ngay dưới tiêu đề hoặc cuối bảng. */
   totals?: 'top' | 'bottom';
   /** Bảng sửa trực tiếp kiểu Google Sheet: cột chia theo %, chữ nhỏ tự xuống dòng, không theo mức giãn dòng. */
@@ -71,7 +79,7 @@ const Check: React.FC<{ on: boolean; some?: boolean; disabled?: boolean; label: 
   return <input ref={ref} type="checkbox" checked={on} disabled={disabled} aria-label={label} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 cursor-pointer rounded-sm accent-brand align-middle" />;
 };
 
-export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, actions, actionsLabel, actionsKey = '#0', totals, sheet, selection, rowProps, maxHeight, ...tools }: Props<T>) {
+export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, actions, actionsLabel, actionsKey = '#0', totals, sheet, detail, selection, rowProps, maxHeight, ...tools }: Props<T>) {
   const box = useRef<HTMLDivElement>(null);
   // Vị trí đứng yên của cột Thao tác (--dt-act), cột tên (--dt-pin) và bề ngang khung nhìn (--dt-view): đo thật vì người dùng kéo được độ rộng.
   useLayoutEffect(() => {
@@ -126,6 +134,7 @@ export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, ac
               {columns.map((c) => (
                 <th key={c.key} data-col={c.key} aria-sort={tools.sort?.by === c.key ? (tools.sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                   className={sheet ? `sticky top-0 px-1 py-2 text-left font-bold ${c.headClass ?? 'bg-brand'} ${c.pinned ? 'z-20 md:left-(--dt-pin) md:z-30' : 'z-20'}` : `${TH} z-20 whitespace-nowrap bg-slate-100 ${c.align ? ALIGN[c.align] : ''} ${c.pinned ? 'w-[180px] min-w-[180px] md:left-(--dt-pin) md:z-30' : ''}`}>
+                  {c.group && <span className="block text-2xs font-normal opacity-80" title={c.groupTitle}>{c.group}</span>}
                   {c.header}
                 </th>
               ))}
@@ -152,8 +161,10 @@ export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, ac
               const { className = '', ...rest } = rowProps?.(row, i) ?? {};
               const on = selection?.has(row) ?? false;
               const bg = on ? 'bg-tint' : 'bg-white group-hover:bg-slate-50';
+              const more = detail?.(row);
               return (
-                <tr key={rowKey(row)} {...rest} aria-selected={selection ? on : undefined} className={`group ${sheet ? '' : 'h-11'} transition-colors ${on ? 'bg-tint' : ''} ${className}`}>
+                <Fragment key={rowKey(row)}>
+                <tr {...rest} aria-selected={selection ? on : undefined} className={`group ${sheet ? '' : 'h-11'} transition-colors ${on ? 'bg-tint' : ''} ${className}`}>
                   {selection && (
                     <td className={`sticky left-0 z-10 text-center ${sheet ? 'px-1 py-1' : 'border-r border-line px-2 py-2'} ${bg}`} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
                       {(selection.can?.(row) ?? true) && <Check on={on} label={selection.label(row)} onChange={(v) => selection.set([row], v)} />}
@@ -169,11 +180,13 @@ export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, ac
                     return (
                       <td key={c.key} {...td} data-no-i18n={c.raw || undefined}
                         className={sheet ? `px-1 py-1 ${c.pinned ? `md:sticky md:left-(--dt-pin) md:z-10 ${bg}` : ''} ${tdClass}` : `whitespace-nowrap border-r border-line px-2 py-2 ${c.align ? ALIGN[c.align] : ''} ${c.pinned ? `w-[180px] min-w-[180px] font-semibold text-ink md:sticky md:left-(--dt-pin) md:z-10 ${bg}` : ''} ${tdClass}`}>
-                        {c.cell(row)}
+                        {c.cell(row, i)}
                       </td>
                     );
                   })}
                 </tr>
+                {more && <tr className="bg-slate-50"><td colSpan={span} className="px-6 py-2">{more}</td></tr>}
+                </Fragment>
               );
             })}
           </tbody>
@@ -182,6 +195,15 @@ export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, ac
       </ColumnTools>
     </div>
   );
+}
+
+/** Cột số: canh phải, chữ số đều nhau. */
+export const NUM = { align: 'right', cellProps: () => ({ className: 'tabular-nums' }) } as const;
+
+/** DataTable tự giữ trạng thái sắp xếp; cột nào có sort thì sắp xếp được. */
+export function SortedTable<T>(props: Omit<Props<T>, 'sort'>) {
+  const table = useSort(props.rows, (r, k: string) => props.columns.find((c) => c.key === k)?.sort?.(r));
+  return <DataTable<T> {...props} rows={table.sorted} sort={table.tools(props.columns.filter((c) => c.sort).map((c) => c.key))} />;
 }
 
 /** Các bộ lọc đang bật, mỗi cái là một thẻ gỡ được. raw = giá trị lấy từ dữ liệu, không dịch. */

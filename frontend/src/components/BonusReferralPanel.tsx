@@ -1,7 +1,8 @@
 // Task #8 – Referral bonus theo kỳ lương. Thay file "Referral Payment_<Mon>'<YYYY>.xlsx".
 // Kỳ đang mở: tính từ hồ sơ + thông tin người giới thiệu (shared/bonus/referral.ts). Kỳ đã chốt: hiện ảnh chụp đã lưu.
-import { BTN, FIELD_SM, LINK_BTN, ICON_BTN, LoadingRows, CARD, Banner } from './ui.tsx';
+import { BTN, FIELD_SM, LINK_BTN, CARD, Banner } from './ui.tsx';
 import { ToneChip } from './StatusChip.tsx';
+import { SortedTable, NUM, type DataColumn } from './DataTable.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Download, Lock, LockOpen, Pencil, RefreshCw } from 'lucide-react';
 import type { BonusLineInput } from '../../../shared/bonus/period.ts';
@@ -40,29 +41,19 @@ const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
 type EditState = Pick<ReferralSource, 'referrer_name' | 'referrer_emp_id' | 'referrer_rank' | 'referrer_dc' | 'referrer_status' | 'referrer_last_day'
   | 'disciplinary' | 'candidate_eligible' | 'referrer_eligible' | 'note'>;
 
-const th = 'px-3 py-2 font-medium whitespace-nowrap bg-slate-50 text-slate-600';
 const box = 'bg-white border border-line rounded-xl shadow-sm overflow-auto';
 
 type PersonRow = { emp: string; name: string; dc: string; amount: number };
 const People: React.FC<{ title: string; head: string; nameHead: string; rows: PersonRow[]; total: number }> = ({ title, head, nameHead, rows, total }) => (
   <div className={box}>
     <div className="px-3 py-2 text-xs font-semibold">{title}</div>
-    <table className="tbl min-w-full">
-      <thead><tr>{['No', 'Employee ID', nameHead, 'DC', head].map((h, i) => <th key={i} className={`${th} ${i === 4 ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
-      <tbody>
-        <tr className="border-t border-slate-200 bg-slate-50 font-semibold"><td colSpan={4} className="px-3 py-1.5 text-right">Total</td><td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(total)}</td></tr>
-        {!rows.length && <tr><td colSpan={5} className="px-3 py-4 text-center text-slate-500">Không có khoản nào.</td></tr>}
-        {rows.map((g, i) => (
-          <tr key={i} className="border-t border-slate-100">
-            <td className="px-3 py-1.5 tabular-nums text-slate-500">{i + 1}</td>
-            <td className="px-3 py-1.5 font-mono">{g.emp || '—'}</td>
-            <td className="px-3 py-1.5 whitespace-nowrap">{g.name}</td>
-            <td className="px-3 py-1.5 whitespace-nowrap">{g.dc}</td>
-            <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(g.amount)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <SortedTable<PersonRow> id="bonus_referral_people" rows={rows} rowKey={(g) => rows.indexOf(g)} totals="top" empty={{ title: 'Không có khoản nào.', compact: true }} columns={[
+      { key: 'no', header: 'No', cell: (_, i) => i + 1, cellProps: () => ({ className: 'tabular-nums text-slate-500' }) },
+      { key: 'emp', header: 'Employee ID', sort: (g) => g.emp, cell: (g) => g.emp || '—', cellProps: () => ({ className: 'font-mono' }) },
+      { key: 'name', header: nameHead, pinned: true, sort: (g) => g.name, cell: (g) => <div className="whitespace-normal">{g.name}</div>, total: 'Total' },
+      { key: 'dc', header: 'DC', sort: (g) => g.dc, cell: (g) => g.dc },
+      { key: 'amount', header: head, ...NUM, sort: (g) => g.amount, cell: (g) => fmtVnd(g.amount), total: fmtVnd(total) },
+    ]} />
   </div>
 );
 
@@ -81,7 +72,7 @@ const ReferralCalc: React.FC<{ lines: BonusLineInput[]; period: string; periods:
   return (
     <div className="space-y-3">
       <div className="text-xs font-semibold">{`1. REFERRAL BONUS SUMMARY - ${periodLabel(period)}`}</div>
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
         <People title="2. TOTAL BONUS (For referred candidate)" head="BONUS (For referred candidate)" nameHead="REFERRED CANDIDATE Name" rows={cand} total={tc} />
         <People title="3. TOTAL BONUS (For referring employee)" head="BONUS (For referring employee)" nameHead="REFERRING EMPLOYEE Name" rows={ref} total={tr} />
       </div>
@@ -94,27 +85,13 @@ const ReferralCalc: React.FC<{ lines: BonusLineInput[]; period: string; periods:
       </div>
       <div className="text-xs font-semibold pt-2">4. MoM_Referral Performance</div>
       <div className={`${box} max-w-2xl`}>
-        <table className="tbl min-w-full">
-          <thead><tr>{['Month', 'Hired', 'Eligible for payment', '% Eligible', 'Referral Bonus'].map((h, i) => <th key={i} className={`${th} ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
-          <tbody>
-            {mom.map((r) => (
-              <tr key={r.period} className="border-t border-slate-100">
-                <td className="px-3 py-1.5">{periodShort(r.period)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{r.hired}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{r.eligible}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{`${Math.round(r.pctEligible * 100)}%`}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(r.total)}</td>
-              </tr>
-            ))}
-            <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
-              <td className="px-3 py-1.5">Total Referral</td>
-              <td className="px-3 py-1.5 text-right tabular-nums">{mt.hired}</td>
-              <td className="px-3 py-1.5 text-right tabular-nums">{mt.eligible}</td>
-              <td className="px-3 py-1.5 text-right tabular-nums">{`${mt.hired ? Math.round((mt.eligible / mt.hired) * 100) : 0}%`}</td>
-              <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(mt.total)}</td>
-            </tr>
-          </tbody>
-        </table>
+        <SortedTable<(typeof mom)[number]> id="bonus_referral_mom" rows={mom} rowKey={(r) => r.period} totals="bottom" empty={{ title: 'Không có dữ liệu.' }} columns={[
+          { key: 'month', header: 'Month', pinned: true, sort: (r) => r.period, cell: (r) => periodShort(r.period), total: 'Total Referral' },
+          { key: 'hired', header: 'Hired', ...NUM, sort: (r) => r.hired, cell: (r) => r.hired, total: mt.hired },
+          { key: 'eligible', header: 'Eligible for payment', ...NUM, sort: (r) => r.eligible, cell: (r) => r.eligible, total: mt.eligible },
+          { key: 'pct', header: '% Eligible', ...NUM, sort: (r) => r.pctEligible, cell: (r) => `${Math.round(r.pctEligible * 100)}%`, total: `${mt.hired ? Math.round((mt.eligible / mt.hired) * 100) : 0}%` },
+          { key: 'total', header: 'Referral Bonus', ...NUM, sort: (r) => r.total, cell: (r) => fmtVnd(r.total), total: fmtVnd(mt.total) },
+        ]} />
       </div>
     </div>
   );
@@ -211,6 +188,7 @@ export const BonusReferralPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: 
   const [sources, setSources] = useState<ReferralSource[]>([]);
   const [rates, setRates] = useState<ReferralRates>(REFERRAL_DEFAULT_RATES);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [show, setShow] = useState<'period' | 'pending' | 'calc'>('period');
@@ -219,6 +197,7 @@ export const BonusReferralPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: 
 
   const reload = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const [ps, rt, src] = await Promise.all([
         bonusService.periods('referral'),
@@ -231,6 +210,7 @@ export const BonusReferralPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: 
       setSources(src);
       setLines(await bonusService.lines(locked.map((p) => p.id)));
     } catch (e) {
+      setLoadFailed(true);
       setNotice({ ok: false, text: (e as Error).message });
     } finally {
       setLoading(false);
@@ -294,6 +274,43 @@ export const BonusReferralPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: 
   const list = (show === 'period' ? result.rows : result.pending).filter((r) => !needle
     || [r.candidate_code, r.full_name, r.emp_id, r.dc, r.referrer_name, r.referrer_emp_id].some((t) => String(t ?? '').toLowerCase().includes(needle)));
 
+  type ReferralItem = (typeof list)[number];
+  const UV = { group: 'UVDGT', groupTitle: 'THÔNG TIN ỨNG VIÊN ĐƯỢC GIỚI THIỆU (UVDGT)' };
+  const NV = { group: 'NVGT', groupTitle: 'THÔNG TIN NHÂN VIÊN GIỚI THIỆU (NVGT)' };
+  const date = { cellProps: () => ({ className: 'tabular-nums' }) };
+  const mono = { cellProps: () => ({ className: 'font-mono' }) };
+  const hasRef = (r: ReferralItem) => !!(r.referrer_name || r.referrer_emp_id);
+  const cols: DataColumn<ReferralItem>[] = [
+    { key: 'no', header: 'STT', cell: (_, i) => i + 1, cellProps: () => ({ className: 'tabular-nums text-slate-500' }) },
+    { key: 'region', header: 'Region', sort: (r) => r.region, cell: (r) => r.region },
+    { key: 'dc', header: 'Site', sort: (r) => r.dc, cell: (r) => r.dc },
+    {
+      key: 'c_name', header: 'Họ tên ứng viên', ...UV, pinned: true, sort: (r) => r.full_name,
+      cell: (r) => (onOpenCandidate ? <button className={`${LINK_BTN} whitespace-normal text-left`} title={r.candidate_code} onClick={() => onOpenCandidate(r.record_id)}>{r.full_name}</button> : r.full_name),
+    },
+    { key: 'c_emp', header: 'MSNV', ...UV, ...mono, sort: (r) => r.emp_id, cell: (r) => r.emp_id || '—' },
+    { key: 'c_rank', header: 'Rank', ...UV, sort: (r) => r.rank, cell: (r) => r.rank },
+    { key: 'c_ob', header: 'Ngày nhận việc', ...UV, ...date, sort: (r) => r.ob_date, cell: (r) => displayDateVn(r.ob_date) },
+    { key: 'c_status', header: 'Trạng thái', ...UV, sort: (r) => r.emp_status || 'Active', cell: (r) => r.emp_status || 'Active' },
+    { key: 'c_resign', header: 'Xin nghỉ việc', ...UV, cell: (r) => (r.emp_status === 'Resigned' || r.attrition_date ? 'Yes' : 'No') },
+    { key: 'c_disc', header: 'Vi phạm kỷ luật', ...UV, cell: (r) => (r.disciplinary ? 'Yes' : 'No') },
+    { key: 'c_last', header: 'Ngày nghỉ việc', ...UV, ...date, sort: (r) => r.attrition_date, cell: (r) => displayDateVn(r.attrition_date) },
+    { key: 'c_ok', header: 'Đủ điều kiện', ...UV, sort: (r) => r.candidate_eligible, cell: (r) => <EligibleChip v={r.candidate_eligible} /> },
+    { key: 'c_amount', header: 'THƯỞNG UVDGT', ...UV, ...NUM, sort: (r) => (r.candidate_state === 'pending' ? null : r.candidate_amount), cell: (r) => (r.candidate_state === 'pending' ? '' : fmtVnd(r.candidate_amount)) },
+    { key: 'c_pay', header: 'Tình trạng thanh toán', ...UV, cell: (r) => paymentStatusText(r.candidate_state, r.candidate_period, r.candidate_amount) },
+    { key: 'r_name', header: 'Họ tên NGT', ...NV, sort: (r) => r.referrer_name, cell: (r) => r.referrer_name || <span className="text-red-600">Chưa nhập</span> },
+    { key: 'r_emp', header: 'MSNV', ...NV, ...mono, sort: (r) => r.referrer_emp_id, cell: (r) => r.referrer_emp_id || '—' },
+    { key: 'r_rank', header: 'Rank', ...NV, sort: (r) => r.referrer_rank, cell: (r) => r.referrer_rank },
+    { key: 'r_status', header: 'Trạng thái', ...NV, cell: (r) => (hasRef(r) ? (r.referrer_status || 'Active') : '') },
+    { key: 'r_resign', header: 'Xin nghỉ việc', ...NV, cell: (r) => (hasRef(r) ? (r.referrer_status === 'Resigned' || r.referrer_last_day ? 'Yes' : 'No') : '') },
+    { key: 'r_last', header: 'Ngày nghỉ việc', ...NV, ...date, sort: (r) => r.referrer_last_day, cell: (r) => displayDateVn(r.referrer_last_day) },
+    { key: 'r_ok', header: 'Đủ điều kiện', ...NV, sort: (r) => r.referrer_eligible, cell: (r) => <EligibleChip v={r.referrer_eligible} /> },
+    { key: 'r_amount', header: 'THƯỞNG NVGT', ...NV, ...NUM, sort: (r) => (r.referrer_state === 'pending' ? null : r.referrer_amount), cell: (r) => (r.referrer_state === 'pending' ? '' : fmtVnd(r.referrer_amount)) },
+    { key: 'r_pay', header: 'Tình trạng thanh toán', ...NV, cell: (r) => paymentStatusText(r.referrer_state, r.referrer_period, r.referrer_amount) },
+    { key: 'note', header: 'Note', cell: (r) => r.note && <div className="min-w-[160px] whitespace-normal">{r.note}</div> },
+    { key: 'warnings', header: 'Lưu ý', cell: (r) => r.warnings.length > 0 && <div className="min-w-[180px] whitespace-normal">{r.warnings.map((w) => REFERRAL_WARNING_LABELS[w]).join('; ')}</div>, cellProps: () => ({ className: 'text-amber-700' }) },
+  ];
+
   return (
     <div className="space-y-3">
       <div className={`${CARD} px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5`}>
@@ -349,67 +366,12 @@ export const BonusReferralPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: 
       </div>
 
       {show === 'calc' && <ReferralCalc lines={result.lines} period={period} periods={periods} allLines={lines} />}
-      <div className={`bg-white border border-line rounded-xl shadow-sm overflow-auto ${show === 'calc' ? 'hidden' : ''}`}>
-        <table className="tbl min-w-full">
-          <thead className="bg-slate-50 text-slate-600">
-            <tr className="border-b border-slate-200">
-              <th colSpan={3} className="px-3 py-1.5" />
-              <th colSpan={11} className="px-3 py-1.5 text-center font-semibold bg-sky-50 border-l border-slate-200">THÔNG TIN ỨNG VIÊN ĐƯỢC GIỚI THIỆU (UVDGT)</th>
-              <th colSpan={9} className="px-3 py-1.5 text-center font-semibold bg-amber-50 border-l border-slate-200">THÔNG TIN NHÂN VIÊN GIỚI THIỆU (NVGT)</th>
-              <th colSpan={3} className="px-3 py-1.5" />
-            </tr>
-            <tr>
-              {['STT', 'Region', 'Site',
-                'Họ tên ứng viên', 'MSNV', 'Rank', 'Ngày nhận việc', 'Trạng thái', 'Xin nghỉ việc', 'Vi phạm kỷ luật', 'Ngày nghỉ việc', 'Đủ điều kiện', 'THƯỞNG UVDGT', 'Tình trạng thanh toán',
-                'Họ tên NGT', 'MSNV', 'Rank', 'Trạng thái', 'Xin nghỉ việc', 'Ngày nghỉ việc', 'Đủ điều kiện', 'THƯỞNG NVGT', 'Tình trạng thanh toán',
-                'Note', 'Lưu ý', '']
-                .map((h, i) => <th key={i} className={`px-3 py-2 text-left font-medium whitespace-nowrap ${i === 3 || i === 14 ? 'border-l border-slate-200' : ''} ${h.startsWith('THƯỞNG') ? 'text-right' : ''}`}>{h}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {loading && <LoadingRows cols={26} />}
-            {!loading && !list.length && <tr><td colSpan={26} className="px-3 py-6 text-center text-slate-500">Không có hồ sơ.</td></tr>}
-            {!loading && list.map((r, idx) => {
-              const candResigned = r.emp_status === 'Resigned' || !!r.attrition_date;
-              const refResigned = r.referrer_status === 'Resigned' || !!r.referrer_last_day;
-              const hasRef = !!(r.referrer_name || r.referrer_emp_id);
-              return (
-                <tr key={r.record_id} className="border-t border-slate-100">
-                  <td className="px-3 py-1.5 tabular-nums text-slate-500">{idx + 1}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">{r.region}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">{r.dc}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap border-l border-slate-100">
-                    {onOpenCandidate ? <button className={LINK_BTN} title={r.candidate_code} onClick={() => onOpenCandidate(r.record_id)}>{r.full_name}</button> : r.full_name}
-                  </td>
-                  <td className="px-3 py-1.5 font-mono">{r.emp_id || '—'}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">{r.rank}</td>
-                  <td className="px-3 py-1.5 tabular-nums whitespace-nowrap">{displayDateVn(r.ob_date)}</td>
-                  <td className="px-3 py-1.5">{r.emp_status || 'Active'}</td>
-                  <td className="px-3 py-1.5">{candResigned ? 'Yes' : 'No'}</td>
-                  <td className="px-3 py-1.5">{r.disciplinary ? 'Yes' : 'No'}</td>
-                  <td className="px-3 py-1.5 tabular-nums whitespace-nowrap">{displayDateVn(r.attrition_date)}</td>
-                  <td className="px-3 py-1.5"><EligibleChip v={r.candidate_eligible} /></td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{r.candidate_state === 'pending' ? '' : fmtVnd(r.candidate_amount)}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">{paymentStatusText(r.candidate_state, r.candidate_period, r.candidate_amount)}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap border-l border-slate-100">{r.referrer_name || <span className="text-red-600">Chưa nhập</span>}</td>
-                  <td className="px-3 py-1.5 font-mono">{r.referrer_emp_id || '—'}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">{r.referrer_rank}</td>
-                  <td className="px-3 py-1.5">{hasRef ? (r.referrer_status || 'Active') : ''}</td>
-                  <td className="px-3 py-1.5">{hasRef ? (refResigned ? 'Yes' : 'No') : ''}</td>
-                  <td className="px-3 py-1.5 tabular-nums whitespace-nowrap">{displayDateVn(r.referrer_last_day)}</td>
-                  <td className="px-3 py-1.5"><EligibleChip v={r.referrer_eligible} /></td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{r.referrer_state === 'pending' ? '' : fmtVnd(r.referrer_amount)}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">{paymentStatusText(r.referrer_state, r.referrer_period, r.referrer_amount)}</td>
-                  <td className="px-3 py-1.5">{r.note}</td>
-                  <td className="px-3 py-1.5 text-amber-700">{r.warnings.map((w) => REFERRAL_WARNING_LABELS[w]).join('; ')}</td>
-                  <td className="px-3 py-1.5">
-                    {isAdmin && !locked && <button className={ICON_BTN} title="Sửa" onClick={() => setEditing(r)}><Pencil className="w-3.5 h-3.5" /></button>}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <div className={`${CARD} ${show === 'calc' ? 'hidden' : ''}`}>
+        <SortedTable<ReferralItem> id="bonus_referral" rows={list} columns={cols} rowKey={(r) => r.record_id} loading={loading}
+          failed={loadFailed ? { title: 'Không tải được dữ liệu bonus', onRetry: () => void reload() } : null}
+          empty={{ title: 'Không có hồ sơ.' }} maxHeight="max(360px, calc(100dvh - 140px))"
+          actions={isAdmin && !locked ? (r) => [{ label: 'Sửa', icon: <Pencil className="w-3.5 h-3.5" />, quick: true, onClick: () => setEditing(r) }] : undefined}
+          actionsLabel={(r) => `Thao tác: ${r.full_name}`} />
       </div>
       <p className="text-xs text-slate-500">
         Danh sách: hồ sơ nguồn Referrals đã Joined trong 12 tháng gần đây. Ứng viên Eligible = Yes được thưởng; người giới thiệu chỉ được khi cả hai Eligible = Yes. Mức tiền đổi ở tab Cấu hình.

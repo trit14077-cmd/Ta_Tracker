@@ -165,7 +165,8 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, widths: out
 
   const hiddenHere = onHide ? [] : layout.hidden.filter((h) => keys.includes(h.key));
   const sized = keys.some((k) => layout.widths[k]);
-  const t = `[data-ct="${scope}"] table`;
+  // Bỏ qua bảng lồng bên trong (dòng chi tiết mở rộng).
+  const t = `[data-ct="${scope}"] table:not(table table)`;
   const css = ths.map(({ key: k, hideable, always }, i) => {
     const n = `:nth-child(${i + 1})`;
     const pad = (hideable || canSort(k)) && always ? `${t} > thead > tr:first-child > ${n}{padding-right:34px}` : '';
