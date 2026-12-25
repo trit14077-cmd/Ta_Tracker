@@ -2,7 +2,7 @@
 import React, { useMemo } from 'react';
 import type { CalendarEvent } from '../services/opsService.ts';
 import { showPhone, siteReport } from '../../../shared/calendarReport.ts';
-import { SEG, segBtn } from './ui.tsx';
+import { SEG, segBtn, Loading, CARD_PAD, H } from './ui.tsx';
 
 interface Props {
   events: CalendarEvent[];
@@ -31,10 +31,10 @@ export const CalendarSiteReport: React.FC<Props> = ({ events, site, from, to, sp
         {r.canceled > 0 && <span>Đã bỏ các buổi phỏng vấn bị hủy: <b data-no-i18n>{r.canceled}</b></span>}
       </div>
       {loading ? (
-        <p className="text-sm text-slate-500">Đang tải...</p>
+        <Loading />
       ) : failed && !r.rows.length ? null : (
-        <div className="bg-white border border-line rounded-xl shadow-sm p-4 overflow-x-auto">
-          <h3 className="text-lg font-bold text-brand">
+        <div className={`${CARD_PAD} overflow-x-auto`}>
+          <h3 className={H.section}>
             <span>Lịch phỏng vấn</span> <span data-no-i18n>· {site ? `${site} · ` : ''}{from === to ? fmt(from) : `${fmt(from)} – ${fmt(to)}`}</span>
           </h3>
           {r.rows.length === 0 ? (
@@ -44,7 +44,7 @@ export const CalendarSiteReport: React.FC<Props> = ({ events, site, from, to, sp
               <p className="mt-1 text-sm text-slate-800"><span>Tổng số người phỏng vấn:</span> <b data-no-i18n>{r.people}</b></p>
               <div className="mt-1.5 mb-3 flex flex-wrap gap-1.5 text-sm">
                 {r.positions.map((p) => (
-                  <span key={p.position} className="rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-900" data-no-i18n>{p.position || '—'}: <b>{p.people}</b></span>
+                  <span key={p.position} className="rounded-sm border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-900" data-no-i18n>{p.position || '—'}: <b>{p.people}</b></span>
                 ))}
               </div>
               <table className="w-full border-collapse text-sm text-center text-slate-900">

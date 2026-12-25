@@ -1,7 +1,7 @@
 // Tab CTV: "Sheet quản lý" (mỗi CTV một dòng, đủ thông tin + số liệu) và "Ứng viên của CTV" (thông tin CTV map qua từng ứng viên).
 import React, { useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
-import { BTN } from './ui.tsx';
+import { BTN, LINK_BTN, FIELD_BASE } from './ui.tsx';
 import { ColumnTools } from './ColumnTools.tsx';
 import { StatusChip, ToneChip } from './StatusChip.tsx';
 import { downloadXlsx } from '../services/xlsxDownload.ts';
@@ -37,13 +37,13 @@ export const CtvSheet: React.FC<{ rows: Ctv[]; perf: Map<number, CtvPerformance>
       </div>
       <div className={`${box} overflow-x-auto`}>
         <ColumnTools id="ctv_sheet">
-          <table className="min-w-full text-xs">
+          <table className="tbl min-w-full">
             <thead className="bg-slate-50 text-slate-600"><tr>{SHEET_HEAD.map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
             <tbody>
               {!rows.length && <tr><td colSpan={SHEET_HEAD.length} className="px-3 py-4 text-center text-slate-500">Không có CTV phù hợp.</td></tr>}
               {rows.map((c) => (
                 <tr key={c.id} className="border-t border-slate-100 hover:bg-slate-50">
-                  <td className={td}><button type="button" className="text-blue-700 hover:underline" onClick={() => onOpen(c.id)} data-no-i18n>{c.name}</button></td>
+                  <td className={td}><button type="button" className={LINK_BTN} onClick={() => onOpen(c.id)} data-no-i18n>{c.name}</button></td>
                   <td className={`${td} tabular-nums`}>{c.phone}</td>
                   <td className={td}><ToneChip tone={c.active ? 'ok' : 'other'}>{status(c)}</ToneChip></td>
                   <td className={td}>{c.region}</td>
@@ -78,7 +78,7 @@ export const CtvCandidates: React.FC<{
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
-        <select aria-label="Lọc gán CTV" className="px-3 h-10 text-sm border border-slate-300 rounded-lg bg-white" value={only} onChange={(e) => setOnly(e.target.value as typeof only)}>
+        <select aria-label="Lọc gán CTV" className={FIELD_BASE} value={only} onChange={(e) => setOnly(e.target.value as typeof only)}>
           <option value="all">Tất cả ứng viên nguồn CTV</option>
           <option value="none">Chưa gán CTV</option>
           <option value="has">Đã gán CTV</option>
@@ -94,7 +94,7 @@ export const CtvCandidates: React.FC<{
       </div>
       <div className={`${box} overflow-x-auto`}>
         <ColumnTools id="ctv_candidates">
-          <table className="min-w-full text-xs">
+          <table className="tbl min-w-full">
             <thead className="bg-slate-50 text-slate-600"><tr>{CAND_HEAD.map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
             <tbody>
               {!shown.length && <tr><td colSpan={CAND_HEAD.length} className="px-3 py-4 text-center text-slate-500">Không có ứng viên phù hợp.</td></tr>}
@@ -111,7 +111,7 @@ export const CtvCandidates: React.FC<{
                     <td className={`${td} tabular-nums`}>{dmy(r.ob_date)}</td>
                     <td className={td}>
                       <select aria-label={`CTV của ${r.full_name}`} disabled={busy || !canLink(r)} value={r.freelancer_id ?? ''}
-                        className={`w-44 px-2 py-1 border rounded bg-white disabled:bg-slate-50 ${c ? 'border-slate-200' : 'border-amber-300'}`}
+                        className={`w-44 px-2 py-1 border rounded-sm bg-white disabled:bg-slate-50 ${c ? 'border-slate-200' : 'border-amber-300'}`}
                         onChange={(e) => onLink(r, e.target.value ? Number(e.target.value) : null)}>
                         <option value="">Chưa gán</option>
                         {r.freelancer_id != null && !c && <option value={r.freelancer_id}>CTV của TA khác</option>}

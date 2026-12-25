@@ -1,6 +1,6 @@
 // Task #10 (4) – Recruitment Bonus cho Freelancer / CTV theo kỳ lương (theo ngày chốt). Thay sheet "Freelancer Bonus"
 // của file TA_Credit_Bonus_<Mon><YY>.xlsx. Admin quản lý danh sách CTV, gán CTV cho hồ sơ, chốt kỳ. Quy tắc: shared/bonus/freelancer.ts.
-import { BTN } from './ui.tsx';
+import { BTN, FIELD_SM, LINK_BTN, LoadingRows, CARD, Banner } from './ui.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Lock, LockOpen, Plus, RefreshCw, Save } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
@@ -22,12 +22,11 @@ import {
   type FreelancerSource,
   type FreelancerState,
 } from '../../../shared/bonus/freelancer.ts';
+import { confirmDialog, promptDialog } from './overlay.tsx';
 
-const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
-const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-line rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className={`${CARD} px-3 py-2`}><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 const STATE_STYLE: Record<FreelancerState, string> = {
@@ -108,19 +107,19 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
       setBusy(false);
     }
   };
-  const lock = () => {
+  const lock = async () => {
     if (!result || !isIsoDate(asof)) { setNotice({ ok: false, text: 'Ngày chốt không hợp lệ.' }); return; }
-    if (asof > vnTodayIso() && !window.confirm(`Chu kỳ lương đến ${displayDateVn(asof)} chưa kết thúc: người nghỉ trước ngày đó vẫn đang được tính. Vẫn chốt sớm?`)) return;
+    if (asof > vnTodayIso() && !(await confirmDialog(`Chu kỳ lương đến ${displayDateVn(asof)} chưa kết thúc: người nghỉ trước ngày đó vẫn đang được tính. Vẫn chốt sớm?`))) return;
     const unassigned = result.rows.filter((r) => r.state === 'no_freelancer').length;
-    if (unassigned && !window.confirm(`Còn ${unassigned} hồ sơ nguồn Freelancer chưa gán CTV (không được tính). Vẫn chốt?`)) return;
-    if (!window.confirm(`Chốt ${periodLabel(period)}: ${result.totals.freelancers} CTV, ${result.totals.people} ứng viên, tổng ${fmtVnd(result.totals.amount)} đ?`)) return;
+    if (unassigned && !(await confirmDialog(`Còn ${unassigned} hồ sơ nguồn Freelancer chưa gán CTV (không được tính). Vẫn chốt?`))) return;
+    if (!(await confirmDialog(`Chốt ${periodLabel(period)}: ${result.totals.freelancers} CTV, ${result.totals.people} ứng viên, tổng ${fmtVnd(result.totals.amount)} đ?`))) return;
     void run(async () => {
       const r = await bonusService.lock('freelancer', period, asof, result.lines);
       return `Đã chốt kỳ: ${r.count} khoản, tổng ${fmtVnd(r.total)} đ.`;
     });
   };
-  const reopen = () => {
-    const reason = window.prompt('Lý do mở lại kỳ (bắt buộc):', '');
+  const reopen = async () => {
+    const reason = await promptDialog('Lý do mở lại kỳ (bắt buộc):', '', { type: 'multiline' });
     if (reason == null) return;
     void run(async () => { await bonusService.reopen('freelancer', period, reason); return 'Đã mở lại kỳ.'; });
   };
@@ -138,20 +137,20 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
 
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-xl border border-line shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className={`${CARD} px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5`}>
         <label className="fl block min-w-[11rem]">
           <span>Kỳ lương</span>
-          <select className={input} value={period} onChange={(e) => { setPeriod(e.target.value); setAsof(defaultCutoff(e.target.value)); }}>
+          <select className={FIELD_SM} value={period} onChange={(e) => { setPeriod(e.target.value); setAsof(defaultCutoff(e.target.value)); }}>
             {periodOptions.map((k) => <option key={k} value={k}>{periodLabel(k)}</option>)}
           </select>
         </label>
         {!locked && (
           <label className="fl block min-w-[11rem]">
             <span>Tính đến ngày</span>
-            <input type="date" className={input} value={asof} onChange={(e) => setAsof(e.target.value)} />
+            <input type="date" className={FIELD_SM} value={asof} onChange={(e) => setAsof(e.target.value)} />
           </label>
         )}
-        <span className={`text-xs px-2 py-1 rounded ${locked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+        <span className={`text-xs px-2 py-1 rounded-sm ${locked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
           {locked ? `Đã chốt ngày ${displayDateVn(cur?.asof_date)}` : 'Đang mở'}
         </span>
         <span className="text-xs text-slate-600">{`Chu kỳ lương ${displayDateVn(cycleOf(period).from)} đến ${displayDateVn(cycleOf(period).to)}`}</span>
@@ -164,8 +163,8 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
         {isAdmin && locked && <button className={BTN.outline} disabled={busy} onClick={reopen}><LockOpen className="w-4 h-4" /> Mở lại</button>}
       </div>
 
-      {notice && <div className={`text-xs px-3 py-2 rounded ${notice.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{notice.text}</div>}
-      {!result && <div className="text-xs px-3 py-2 rounded bg-red-50 text-red-700">Ngày chốt không hợp lệ.</div>}
+      {notice && <Banner tone={notice.ok ? 'success' : 'error'}>{notice.text}</Banner>}
+      {!result && <div className="text-xs px-3 py-2 rounded-sm bg-red-50 text-red-700">Ngày chốt không hợp lệ.</div>}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         <Stat label="CTV được trả" value={String(groups.length)} />
@@ -176,9 +175,9 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
 
       <div className="flex flex-wrap items-center gap-2">
         {([['period', `Theo CTV (${groups.length})`], ['records', `Hồ sơ (${result?.rows.length ?? 0})`], ['freelancers', `Danh sách CTV (${freelancers.length})`]] as [View, string][])
-          .map(([v, l]) => <button key={v} className={`${btn} ${view === v ? 'border-brand text-brand' : 'border-slate-300'}`} onClick={() => setView(v)}>{l}</button>)}
+          .map(([v, l]) => <button key={v} className={view === v ? BTN.outlineOnSm : BTN.outlineSm} onClick={() => setView(v)}>{l}</button>)}
         {view === 'records' && (
-          <select className={`${input} ml-2`} value={filter} onChange={(e) => setFilter(e.target.value as RecordFilter)}>
+          <select className={`${FIELD_SM} ml-2`} value={filter} onChange={(e) => setFilter(e.target.value as RecordFilter)}>
             <option value="open">Chưa trả</option>
             <option value="no_freelancer">Chưa gán CTV</option>
             <option value="due">Trả kỳ này</option>
@@ -192,21 +191,21 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
       </div>
 
       {view === 'period' && (
-        <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
-          <table className="min-w-full text-xs">
+        <div className={`${CARD} overflow-auto`}>
+          <table className="tbl min-w-full">
             <thead className="bg-slate-50 text-slate-600">
               <tr>{['TA PIC', 'Họ và Tên Cộng tác viên', 'Họ và Tên Ứng viên', 'MSNV (Ứng viên)', 'Kho', 'Vị trí', 'Note', 'Ngày nhận việc', 'Số tiền chi trả cho CTV', 'Khấu trừ TNCN', 'Thực nhận', 'Kỳ lương']
                 .map((h, i) => <th key={i} className={`px-3 py-2 font-medium whitespace-nowrap ${i >= 8 && i <= 10 ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={12} className="px-3 py-6 text-center text-slate-500">Đang tải…</td></tr>}
+              {loading && <LoadingRows cols={12} />}
               {!loading && !views.length && <tr><td colSpan={12} className="px-3 py-6 text-center text-slate-500">Không có dữ liệu.</td></tr>}
               {!loading && [...views].sort((a, b) => a.freelancer_name.localeCompare(b.freelancer_name) || String(a.ob_date).localeCompare(String(b.ob_date))).map((v) => (
                 <tr key={v.record_id ?? v.candidate_code} className="border-t border-slate-100">
                   <td className="px-3 py-1.5 whitespace-nowrap">{v.pic}</td>
                   <td className="px-3 py-1.5 whitespace-nowrap">{v.freelancer_name}</td>
                   <td className="px-3 py-1.5 whitespace-nowrap">
-                    {onOpenCandidate && v.record_id ? <button className="text-brand hover:underline" title={v.candidate_code} onClick={() => onOpenCandidate(v.record_id as number)}>{v.full_name}</button> : v.full_name}
+                    {onOpenCandidate && v.record_id ? <button className={LINK_BTN} title={v.candidate_code} onClick={() => onOpenCandidate(v.record_id as number)}>{v.full_name}</button> : v.full_name}
                   </td>
                   <td className="px-3 py-1.5 font-mono">{v.cand_emp_id || '—'}</td>
                   <td className="px-3 py-1.5 whitespace-nowrap">{v.site}</td>
@@ -235,9 +234,9 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
         </div>
       )}
       {view === 'period' && !loading && groups.length > 0 && (
-        <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto max-w-2xl">
+        <div className={`${CARD} overflow-auto max-w-2xl`}>
           <div className="px-3 py-2 text-xs font-semibold">{periodLabel(period)}</div>
-          <table className="min-w-full text-xs">
+          <table className="tbl min-w-full">
             <thead className="bg-slate-50 text-slate-600">
               <tr>{['Cộng tác viên', 'Ứng viên', 'Mức / UV', 'Số tiền chi trả cho CTV', 'Khấu trừ TNCN', 'Thực nhận']
                 .map((h, i) => <th key={i} className={`px-3 py-2 font-medium whitespace-nowrap ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
@@ -267,13 +266,13 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
       )}
 
       {view === 'records' && (
-        <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
-          <table className="min-w-full text-xs">
+        <div className={`${CARD} overflow-auto`}>
+          <table className="tbl min-w-full">
             <thead className="bg-slate-50 text-slate-600">
               <tr>{['Mã', 'Ứng viên', 'Site', 'OBD', 'Đủ ngày', 'Trạng thái NV', 'CTV', 'Cờ', 'Tình trạng', 'Lưu ý', 'Ghi chú'].map((h, i) => <th key={i} className="px-2 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}</tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={11} className="px-3 py-6 text-center text-slate-500">Đang tải…</td></tr>}
+              {loading && <LoadingRows cols={11} />}
               {!loading && !records.length && <tr><td colSpan={11} className="px-3 py-6 text-center text-slate-500">Không có dữ liệu.</td></tr>}
               {!loading && records.map((r) => (
                 <RecordRow key={r.record_id} r={r} freelancers={activeFl} flName={flName} editable={isAdmin && !busy && r.state !== 'paid_before' && !(locked && r.state === 'due')}
@@ -303,7 +302,7 @@ const RecordRow: React.FC<{
   return (
     <tr className="border-t border-slate-100">
       <td className="px-2 py-1 whitespace-nowrap">
-        {onOpenCandidate ? <button className="text-brand hover:underline" onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
+        {onOpenCandidate ? <button className={LINK_BTN} onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
       </td>
       <td className="px-2 py-1">{r.full_name}</td>
       <td className="px-2 py-1">{r.site}</td>
@@ -311,7 +310,7 @@ const RecordRow: React.FC<{
       <td className="px-2 py-1 tabular-nums">{displayDateVn(r.eligible_date)}</td>
       <td className="px-2 py-1">{r.emp_status}{r.attrition_date ? ` (${displayDateVn(r.attrition_date)})` : ''}</td>
       <td className="px-2 py-1">
-        <select className={input} value={r.freelancer_id ?? ''} disabled={!editable}
+        <select className={FIELD_SM} value={r.freelancer_id ?? ''} disabled={!editable}
           onChange={(e) => onSave({ freelancer_id: e.target.value ? Number(e.target.value) : null })}>
           <option value="">—</option>
           {!hasCurrent && <option value={r.freelancer_id!}>{flName.get(r.freelancer_id!) ?? `#${r.freelancer_id}`}</option>}
@@ -319,18 +318,18 @@ const RecordRow: React.FC<{
         </select>
       </td>
       <td className="px-2 py-1">
-        <select className={input} value={r.flag} disabled={!editable} onChange={(e) => onSave({ flag: e.target.value as FreelancerFlag })}>
+        <select className={FIELD_SM} value={r.flag} disabled={!editable} onChange={(e) => onSave({ flag: e.target.value as FreelancerFlag })}>
           {FREELANCER_FLAGS.map((f) => <option key={f} value={f}>{f || (r.suggested ? `Theo gợi ý: ${r.suggested}` : '—')}</option>)}
         </select>
       </td>
       <td className="px-2 py-1 whitespace-nowrap">
-        <span className={`px-1.5 py-0.5 rounded ${STATE_STYLE[r.state]}`}>
+        <span className={`px-1.5 py-0.5 rounded-sm ${STATE_STYLE[r.state]}`}>
           {r.state === 'paid_before' ? `Đã trả ${periodLabel(r.period)}` : FREELANCER_STATE_LABELS[r.state]}
         </span>
       </td>
       <td className="px-2 py-1 text-amber-700">{r.warnings.map((w) => FREELANCER_WARNING_LABELS[w]).join('; ')}</td>
       <td className="px-2 py-1">
-        <input className={`${input} w-40`} value={note} disabled={!editable && r.state !== 'paid_before'} onChange={(e) => setNote(e.target.value)}
+        <input className={`${FIELD_SM} w-40`} value={note} disabled={!editable && r.state !== 'paid_before'} onChange={(e) => setNote(e.target.value)}
           onBlur={() => { if (note.trim() !== r.note) onSave({ note: note.trim() }); }} />
       </td>
     </tr>
@@ -346,24 +345,24 @@ const FreelancerList: React.FC<{ freelancers: Freelancer[]; isAdmin: boolean; bu
     if (await onSave({ ...edit, name: edit.name.trim(), phone: edit.phone.trim(), note: edit.note.trim() })) setEdit(null);
   };
   return (
-    <div className="bg-white border border-line rounded-xl shadow-sm p-3 space-y-2">
+    <div className={`${CARD} p-3 space-y-2`}>
       <div className="text-xs text-slate-500">CTV không phải PIC, không có Emp ID. Mỗi CTV một dòng để đếm đúng số ứng viên / CTV; tắt CTV thì không còn trong danh sách chọn.</div>
-      {isAdmin && !edit && <button className={`${btn} border-slate-300`} onClick={() => setEdit({ ...EMPTY })}><Plus className="w-3.5 h-3.5" /> Thêm CTV</button>}
+      {isAdmin && !edit && <button className={BTN.outlineSm} onClick={() => setEdit({ ...EMPTY })}><Plus className="w-3.5 h-3.5" /> Thêm CTV</button>}
       {edit && (
-        <div className="flex flex-wrap items-center gap-2 border border-slate-200 rounded p-2">
-          <input className={`${input} w-48`} placeholder="Tên CTV" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
-          <input className={`${input} w-32`} placeholder="Số điện thoại" value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} />
-          <select className={input} value={edit.region} onChange={(e) => setEdit({ ...edit, region: e.target.value as Freelancer['region'] })}>
+        <div className="flex flex-wrap items-center gap-2 border border-slate-200 rounded-sm p-2">
+          <input className={`${FIELD_SM} w-48`} placeholder="Tên CTV" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
+          <input className={`${FIELD_SM} w-32`} placeholder="Số điện thoại" value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} />
+          <select className={FIELD_SM} value={edit.region} onChange={(e) => setEdit({ ...edit, region: e.target.value as Freelancer['region'] })}>
             <option value="">Region</option>
             {FREELANCER_REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
-          <input className={`${input} w-48`} placeholder="Ghi chú" value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} />
+          <input className={`${FIELD_SM} w-48`} placeholder="Ghi chú" value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} />
           <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> Bật</label>
           <button className={BTN.primary} disabled={busy || !edit.name.trim()} onClick={() => void save()}><Save className="w-3.5 h-3.5" /> Lưu</button>
-          <button className={`${btn} border-slate-300`} onClick={() => setEdit(null)}>Hủy</button>
+          <button className={BTN.outlineSm} onClick={() => setEdit(null)}>Hủy</button>
         </div>
       )}
-      <div className="overflow-x-auto"><table className="min-w-full text-xs">
+      <div className="overflow-x-auto"><table className="tbl min-w-full">
         <thead className="text-slate-600"><tr>{['Tên CTV', 'Số điện thoại', 'Region', 'Ghi chú', 'Bật', ''].map((h, i) => <th key={i} className="px-2 py-1 text-left font-medium">{h}</th>)}</tr></thead>
         <tbody>
           {!freelancers.length && <tr><td colSpan={6} className="px-2 py-4 text-center text-slate-500">Chưa có CTV nào.</td></tr>}
@@ -374,7 +373,7 @@ const FreelancerList: React.FC<{ freelancers: Freelancer[]; isAdmin: boolean; bu
               <td className="px-2 py-1">{f.region}</td>
               <td className="px-2 py-1">{f.note}</td>
               <td className="px-2 py-1">{f.active ? '✓' : ''}</td>
-              <td className="px-2 py-1">{isAdmin && <button className="text-brand hover:underline" onClick={() => setEdit({ ...f })}>Sửa</button>}</td>
+              <td className="px-2 py-1">{isAdmin && <button className={LINK_BTN} onClick={() => setEdit({ ...f })}>Sửa</button>}</td>
             </tr>
           ))}
         </tbody>

@@ -2,11 +2,12 @@
 // Thêm / sửa / tắt-bật / xóa nhánh; bấm 1 giá trị để đổi tên cho mọi nhánh bên dưới. Quy tắc: shared/seatOrgTree.ts.
 // Form mã ghế tải lại danh mục mỗi lần mở, nên thay đổi ở đây có hiệu lực ngay cho lần nhập sau.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pencil, Plus, Power, Trash2, X } from 'lucide-react';
+import { Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import { seatService, SeatValidationError, type SeatOrgRow } from '../services/seatService.ts';
 import { SEAT_ORG_LABEL, SEAT_ORG_LEVELS, SEAT_ORG_REGIONS, seatOrgOptions, type SeatOrgLevel, type SeatOrgPath } from '../../../shared/seatOrgTree.ts';
 
-import { BTN } from './ui.tsx';
+import { BTN, FIELD_SM, ICON_BTN, ICON_BTN_DANGER, LoadingRows, Banner } from './ui.tsx';
+import { Modal, confirmDialog, promptDialog } from './overlay.tsx';
 type PathValues = Required<SeatOrgPath>;
 const EMPTY: PathValues = { ban: '', don_vi: '', phong: '', doi: '', to_nhom: '', vung: '' };
 const pathText = (p: SeatOrgPath) => SEAT_ORG_LEVELS.map((k) => p[k]).filter(Boolean).join(' > ');
@@ -21,7 +22,6 @@ const byPath = (a: SeatOrgPath, b: SeatOrgPath) => {
   return 0;
 };
 const inputCls = 'w-full border rounded-md px-2 py-1 text-xs';
-const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
 
 /** Ô thêm/sửa 1 nhánh. Gợi ý (datalist) lấy từ nhánh có sẵn theo các cấp trên đã nhập; được gõ giá trị mới. */
 const PathForm: React.FC<{
@@ -94,7 +94,7 @@ const PathForm: React.FC<{
       </div>
       {failure && <div className="text-xs text-red-700">{failure}</div>}
       <div className="flex gap-2 justify-end">
-        <button type="button" onClick={onCancel} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`}>Hủy</button>
+        <button type="button" onClick={onCancel} className={BTN.outlineSm}>Hủy</button>
         <button type="submit" disabled={busy} className={BTN.primarySm}>
           {busy ? 'Đang lưu...' : 'Lưu'}
         </button>
@@ -129,11 +129,6 @@ export const SeatOrgTreeAdmin: React.FC<{ onClose: () => void }> = ({ onClose })
   }, []);
   useEffect(() => { void reload(); }, [reload]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !editing) onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [editing, onClose]);
 
   const run = async (fn: () => Promise<string>) => {
     setBusy(true);
@@ -156,42 +151,29 @@ export const SeatOrgTreeAdmin: React.FC<{ onClose: () => void }> = ({ onClose })
       && (!needle || pathText(r).toLowerCase().includes(needle)));
   }, [rows, showOff, banFilter, q]);
 
-  const rename = (r: SeatOrgRow, k: SeatOrgLevel) => {
+  const rename = async (r: SeatOrgRow, k: SeatOrgLevel) => {
     const i = SEAT_ORG_LEVELS.indexOf(k);
     const n = rows.filter((p) => SEAT_ORG_LEVELS.slice(0, i + 1).every((x) => p[x] === r[x])).length;
-    const to = window.prompt(`Đổi tên "${r[k]}" (${SEAT_ORG_LABEL[k]}). Áp dụng cho ${n} nhánh:`, r[k]);
+    const to = await promptDialog(`Đổi tên "${r[k]}" (${SEAT_ORG_LABEL[k]}). Áp dụng cho ${n} nhánh:`, r[k]);
     if (to === null || to.trim() === r[k]) return;
     void run(async () => `Đã đổi tên ở ${await seatService.orgRename(k, pickPath(r), to, rows)} nhánh.`);
   };
   const toggleActive = (r: SeatOrgRow) =>
     void run(async () => { await seatService.orgPathSetActive([r.id], !r.active); return r.active ? 'Đã tắt nhánh.' : 'Đã bật lại nhánh.'; });
-  const remove = (r: SeatOrgRow) => {
-    if (!window.confirm(`Xóa hẳn nhánh "${pathText(r)}"? Nếu nhánh từng được dùng, nên bấm Tắt thay vì xóa.`)) return;
+  const remove = async (r: SeatOrgRow) => {
+    if (!(await confirmDialog(`Xóa hẳn nhánh "${pathText(r)}"? Nếu nhánh từng được dùng, nên bấm Tắt thay vì xóa.`))) return;
     void run(async () => { await seatService.orgPathRemove([r.id]); return 'Đã xóa nhánh.'; });
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-6xl my-4 flex flex-col max-h-[calc(100vh-2rem)]">
-        <div className="flex items-start justify-between gap-2 px-4 py-3 border-b border-slate-200">
-          <div>
-            <div className="text-sm font-semibold text-slate-800">Cây đơn vị (Ban → Đơn vị → Phòng → Đội → Tổ)</div>
-            <div className="text-xs text-slate-500">
-              Danh mục cho dropdown ở form mã ghế. Đổi tên, tắt hoặc xóa nhánh không sửa các dòng mã ghế đã nhập.
-            </div>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Đóng" className="p-1 rounded hover:bg-slate-100 text-slate-500">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="px-4 py-3 space-y-3 overflow-y-auto">
+    <Modal onClose={onClose} title="Cây đơn vị (Ban → Đơn vị → Phòng → Đội → Tổ)" subtitle="Danh mục cho dropdown ở form mã ghế. Đổi tên, tắt hoặc xóa nhánh không sửa các dòng mã ghế đã nhập." size="2xl" dismissable={!editing} scroll={false}>
+<div className="px-4 py-3 space-y-3 overflow-y-auto">
           <div className="flex flex-wrap items-center gap-2">
-            <select className="border border-slate-300 rounded-md px-2 py-1 text-xs max-w-[16rem]" value={banFilter} onChange={(e) => setBanFilter(e.target.value)}>
+            <select className={`${FIELD_SM} max-w-[16rem]`} value={banFilter} onChange={(e) => setBanFilter(e.target.value)}>
               <option value="">Tất cả Ban</option>
               {bans.map((b) => <option key={b} value={b}>{b}</option>)}
             </select>
-            <input className="border border-slate-300 rounded-md px-2 py-1 text-xs w-52" placeholder="Tìm đơn vị, phòng, đội, tổ…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className={`${FIELD_SM} w-52`} placeholder="Tìm đơn vị, phòng, đội, tổ…" value={q} onChange={(e) => setQ(e.target.value)} />
             <label className="inline-flex items-center gap-1 text-xs text-slate-600">
               <input type="checkbox" checked={showOff} onChange={(e) => setShowOff(e.target.checked)} /> Hiện nhánh đã tắt
             </label>
@@ -204,9 +186,7 @@ export const SeatOrgTreeAdmin: React.FC<{ onClose: () => void }> = ({ onClose })
           </div>
 
           {notice && (
-            <div className={`rounded-md px-3 py-2 text-xs border ${notice.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'}`}>
-              {notice.text}
-            </div>
+            <Banner tone={notice.ok ? 'success' : 'error'}>{notice.text}</Banner>
           )}
 
           {editing && (
@@ -221,7 +201,7 @@ export const SeatOrgTreeAdmin: React.FC<{ onClose: () => void }> = ({ onClose })
 
           <div className="text-xs text-slate-500">Bấm vào một giá trị để đổi tên cho mọi nhánh bên dưới nó.</div>
           <div className="border border-slate-200 rounded-lg overflow-x-auto">
-            <table className="min-w-full text-xs">
+            <table className="tbl min-w-full">
               <thead className="bg-slate-50 text-slate-600">
                 <tr>
                   {SEAT_ORG_LEVELS.map((k) => <th key={k} className="px-2 py-2 text-left whitespace-nowrap">{SEAT_ORG_LABEL[k]}</th>)}
@@ -231,7 +211,7 @@ export const SeatOrgTreeAdmin: React.FC<{ onClose: () => void }> = ({ onClose })
                 </tr>
               </thead>
               <tbody>
-                {loading && <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-500">Đang tải...</td></tr>}
+                {loading && <LoadingRows cols={8} />}
                 {!loading && visible.length === 0 && (
                   <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-500">Không có nhánh nào.</td></tr>
                 )}
@@ -260,18 +240,18 @@ export const SeatOrgTreeAdmin: React.FC<{ onClose: () => void }> = ({ onClose })
                       })}
                       <td className="px-2 py-1.5 whitespace-nowrap">{r.vung || <span className="text-slate-300">—</span>}</td>
                       <td className="px-2 py-1.5 whitespace-nowrap">
-                        <span className={`px-1.5 py-0.5 rounded text-xs ${r.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>
+                        <span className={`px-1.5 py-0.5 rounded-sm text-xs ${r.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>
                           {r.active ? 'Đang dùng' : 'Đã tắt'}
                         </span>
                       </td>
                       <td className="px-2 py-1.5 whitespace-nowrap text-right">
-                        <button type="button" title="Sửa" disabled={busy} onClick={() => setEditing(r)} className="p-1 rounded hover:bg-slate-100 text-slate-600">
+                        <button type="button" title="Sửa" disabled={busy} onClick={() => setEditing(r)} className={ICON_BTN}>
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
-                        <button type="button" title={r.active ? 'Tắt' : 'Bật lại'} disabled={busy} onClick={() => toggleActive(r)} className="p-1 rounded hover:bg-slate-100 text-slate-600">
+                        <button type="button" title={r.active ? 'Tắt' : 'Bật lại'} disabled={busy} onClick={() => toggleActive(r)} className={ICON_BTN}>
                           <Power className="w-3.5 h-3.5" />
                         </button>
-                        <button type="button" title="Xóa" disabled={busy} onClick={() => remove(r)} className="p-1 rounded hover:bg-red-50 text-red-600">
+                        <button type="button" title="Xóa" disabled={busy} onClick={() => remove(r)} className={ICON_BTN_DANGER}>
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </td>
@@ -282,7 +262,6 @@ export const SeatOrgTreeAdmin: React.FC<{ onClose: () => void }> = ({ onClose })
             </table>
           </div>
         </div>
-      </div>
-    </div>
+</Modal>
   );
 };

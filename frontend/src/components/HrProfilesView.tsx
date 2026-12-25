@@ -4,15 +4,22 @@ import { ColumnTools } from './ColumnTools.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { EmptyState } from './EmptyState.tsx';
 import { HR_STATUS_TONE, ToneChip } from './StatusChip.tsx';
-import { FilterActions, FilterCard, FilterField, FIELD, TH, TH_R, BTN } from './ui.tsx';
+import { FilterActions, FilterCard, FilterField, FIELD, TH, TH_R, BTN, CARD, useSort, Banner } from './ui.tsx';
 import { hrProfileService, type HrProfileRow } from '../services/hrProfileService.ts';
 import { HR_FIELDS, HR_FIELD_BY_KEY, HR_GROUPS, HR_STATUS_LABELS } from '../../../shared/hrInfoRules.ts';
 import type { UserProfile } from '../services/authService.ts';
-import { RefreshCw, X } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { Modal } from './overlay.tsx';
 
 type Filter = { q: string; site: string; missing: '' | 'yes' | 'no' };
 
 const INFO_LABEL = HR_STATUS_LABELS;
+/** Giá trị để sắp xếp, theo đúng thứ tự cột của bảng (cột "Số ngày" đi ngược ngày Joined). */
+const HRP_SORT: ((r: HrProfileRow) => unknown)[] = [
+  (r) => r.candidate_code, (r) => r.full_name, (r) => r.position, (r) => r.site, (r) => r.pic, (r) => r.ob_date,
+  (r) => (r.ob_date ? -Date.parse(r.ob_date) : null), (r) => INFO_LABEL[r.info_status], (r) => r.missing_keys.length, (r) => r.form_sent_count, (r) => r.wd_done,
+];
+const HRP_COLS = HRP_SORT.map((_, i) => `#${i}`);
 
 function ddmm(iso: string | null | undefined): string {
   if (!iso) return '–';
@@ -59,6 +66,7 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
       return true;
     });
   }, [rows, filter]);
+  const table = useSort(shown, (r, k: string) => HRP_SORT[Number(k.slice(1))](r));
   const missingCount = rows.filter((r) => r.missing_keys.length > 0).length;
   const set = <K extends keyof Filter>(k: K, v: Filter[K]) => setFilter((f) => ({ ...f, [k]: v }));
 
@@ -93,16 +101,16 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
         {user.role !== 'admin' && ' · bạn chỉ thấy hồ sơ mình phụ trách'}
       </p>
 
-      {error && <div className="text-sm rounded-lg px-3 py-2 border border-red-200 bg-red-50 text-red-700">{error}</div>}
+      {error && <Banner tone="error">{error}</Banner>}
 
       {!loading && !error && rows.length === 0 ? (
         <EmptyState title="Chưa có người nào đã Joined" hint="Khi hồ sơ chuyển sang OB Joined, người đó sẽ hiện ở đây." />
       ) : !loading && !error && shown.length === 0 ? (
         <EmptyState kind="filtered" title="Không có hồ sơ nào khớp bộ lọc" />
       ) : (
-        <div data-tour="hrp-table" className="bg-white rounded-xl border border-line shadow-sm overflow-x-auto">
-<ColumnTools id="hr_profiles">
-          <table className="w-full text-sm">
+        <div data-tour="hrp-table" className={`${CARD} overflow-x-auto`}>
+<ColumnTools id="hr_profiles" sort={table.tools(HRP_COLS)}>
+          <table className="tbl w-full">
             <thead>
               <tr>
                 <th className={TH}>Mã</th>
@@ -119,7 +127,7 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
               </tr>
             </thead>
             <tbody>
-              {shown.map((r) => {
+              {table.sorted.map((r) => {
                 const missing = r.missing_keys.map((k) => HR_FIELD_BY_KEY[k]?.label ?? k);
                 return (
                   <tr key={r.record_id} className="border-t border-line">
@@ -165,11 +173,6 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
 
 /** Popup: các trường bắt buộc còn thiếu của một người, gom theo nhóm như form thông tin nhân sự. Không hiện dữ liệu cá nhân. */
 const MissingFieldsModal: React.FC<{ row: HrProfileRow; onClose: () => void }> = ({ row, onClose }) => {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const missing = new Set(row.missing_keys);
   const groups = HR_GROUPS
@@ -179,25 +182,8 @@ const MissingFieldsModal: React.FC<{ row: HrProfileRow; onClose: () => void }> =
   const unknown = row.missing_keys.filter((k) => !HR_FIELD_BY_KEY[k]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-line">
-          <div>
-            <h3 className="font-semibold text-ink">Thông tin nhân sự còn thiếu</h3>
-            <p className="text-xs text-slate-600 mt-0.5" data-no-i18n>
-              {row.full_name || '–'} · {row.candidate_code} · {row.missing_keys.length}/{HR_FIELDS.filter((f) => f.required).length}
-            </p>
-          </div>
-          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-slate-100 text-slate-500" aria-label="Đóng">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="overflow-y-auto px-4 py-3 space-y-3">
+    <Modal onClose={onClose} title="Thông tin nhân sự còn thiếu" subtitle={<span data-no-i18n>{row.full_name || '–'} · {row.candidate_code} · {row.missing_keys.length}/{HR_FIELDS.filter((f) => f.required).length}</span>} scroll={false}>
+<div className="overflow-y-auto px-4 py-3 space-y-3">
           {groups.map((g) => (
             <div key={g.id}>
               <div className="text-xs font-semibold uppercase tracking-wide text-brand mb-1">{g.title}</div>
@@ -220,7 +206,6 @@ const MissingFieldsModal: React.FC<{ row: HrProfileRow; onClose: () => void }> =
         <div className="px-4 py-3 border-t border-line flex justify-end">
           <button type="button" className={BTN.outline} onClick={onClose}>Đóng</button>
         </div>
-      </div>
-    </div>
+</Modal>
   );
 };

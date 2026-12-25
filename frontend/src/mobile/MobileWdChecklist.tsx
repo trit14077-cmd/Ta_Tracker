@@ -9,6 +9,7 @@ import { wdService } from '../services/wdService.ts';
 import { useLang } from '../i18n.tsx';
 import { WD_STEPS, WD_STEP_BY_KEY, summarizeWd, wdStepsToDoneBefore, type WdStepRow, type WdStepStatus } from '../../../shared/wdFlow.ts';
 import { defaultOpenStage, stageViews, waitDays, waitLabel, wdCanEdit, WD_LATE_DAYS } from './wdLogic.ts';
+import { confirmDialog } from '../components/overlay.tsx';
 
 interface Props {
   id: number;
@@ -98,8 +99,8 @@ export const MobileWdChecklist: React.FC<Props> = ({ id, user, onBack, onChanged
       return { ...next, [stepKey]: saved };
     });
 
-  const doneStage = (stageId: number, todo: string[]) => {
-    if (!todo.length || !window.confirm(t(`Đánh dấu Xong ${todo.length} bước còn lại của giai đoạn ${stageId}? Bước đã Xong hoặc Cut-off được giữ nguyên.`))) return;
+  const doneStage = async (stageId: number, todo: string[]) => {
+    if (!todo.length || !(await confirmDialog(t(`Đánh dấu Xong ${todo.length} bước còn lại của giai đoạn ${stageId}? Bước đã Xong hoặc Cut-off được giữ nguyên.`)))) return;
     run(`stage:${stageId}`, async () => {
       // Kèm cả bước còn sót của các giai đoạn phía trên.
       const keys = WD_STEPS.filter((d) => d.stage <= stageId && rows![d.key]?.status !== 'Done' && rows![d.key]?.status !== 'Cut-off').map((d) => d.key);

@@ -6,6 +6,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, ChevronDown, EyeOff, X } from 'lucide-react';
+import { ICON_BTN_DANGER } from './ui.tsx';
 
 interface Layout { widths: Record<string, number>; hidden: { key: string; label: string }[] }
 const EMPTY: Layout = { widths: {}, hidden: [] };
@@ -204,7 +205,7 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, widths: out
               aria-haspopup="menu" aria-expanded={menu?.key === key}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => openMenu(e.currentTarget, key, labelOf(th), hideable)}
-              className={`absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded hover:opacity-100 focus-visible:opacity-100 hover:bg-white/20 ${sort.by === key || menu?.key === key ? 'opacity-100 bg-white/20' : 'opacity-70'}`}>
+              className={`absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-sm hover:opacity-100 focus-visible:opacity-100 hover:bg-white/20 ${sort.by === key || menu?.key === key ? 'opacity-100 bg-white/20' : 'opacity-70'}`}>
               {sort.by !== key ? <ChevronDown className="w-3.5 h-3.5" />
                 : sort.dir === 'asc' ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />}
             </button>
@@ -213,7 +214,7 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, widths: out
             <button type="button" data-col-hide title="Ẩn cột này" aria-label="Ẩn cột này"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => hide(key, labelOf(th))}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded opacity-70 hover:opacity-100 focus-visible:opacity-100 hover:bg-white/20">
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-sm opacity-70 hover:opacity-100 focus-visible:opacity-100 hover:bg-white/20">
               <EyeOff className="w-3.5 h-3.5" />
             </button>
           )}
@@ -252,7 +253,7 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, widths: out
           style={{ position: 'fixed', top: hover.top, left: hover.left, zIndex: 60 }}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); hide(hover.key, hover.label); }}
-          className="p-1 rounded border border-slate-300 bg-white text-slate-600 shadow-sm hover:text-red-700">
+          className={`${ICON_BTN_DANGER} !h-6 !w-6`}>
           <EyeOff className="w-3 h-3" />
         </button>
       )}

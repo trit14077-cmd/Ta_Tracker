@@ -14,6 +14,8 @@ import {
   type HoRow,
   type RankTone,
 } from '../../../shared/hiringOperation.ts';
+import { promptDialog } from './overlay.tsx';
+import { BTN, CARD, H } from './ui.tsx';
 
 const TONE_TEXT: Record<RankTone, string> = {
   red: 'text-red-600', orange: 'text-orange-500', blue: 'text-blue-600', green: 'text-emerald-600', slate: 'text-slate-500',
@@ -23,17 +25,17 @@ const TONE_PILL: Record<RankTone, string> = {
   green: 'border-emerald-300 text-emerald-700', slate: 'border-slate-300 text-slate-600',
 };
 
-const act = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
-const actPrimary = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-brand bg-brand text-white hover:bg-brand-hover';
+const act = BTN.outlineSm;
+const actPrimary = BTN.primarySm;
 
 const CopyBtn: React.FC<{ text: string; label?: string; className?: string }> = ({ text, label = 'Copy', className = '' }) => {
   const [done, setDone] = useState(false);
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); setDone(true); window.setTimeout(() => setDone(false), 1500); }
-    catch { window.prompt('Sao chép nội dung:', text); }
+    catch { await promptDialog('Sao chép nội dung:', text, { type: 'multiline', confirmLabel: 'Đóng' }); }
   };
   return (
-    <button type="button" onClick={() => void copy()} className={className || 'px-2 py-0.5 text-xs rounded border border-slate-200 text-slate-600 hover:bg-slate-50'}>
+    <button type="button" onClick={() => void copy()} className={className || BTN.outlineSm}>
       {done ? 'Đã copy' : label}
     </button>
   );
@@ -62,7 +64,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
   );
 
   if (list.length === 0) {
-    return <div className="bg-white border border-line rounded-xl shadow-sm p-6 text-center text-xs text-slate-600">Không có vị trí nào khớp bộ lọc.</div>;
+    return <div className={`${CARD} p-6 text-center text-xs text-slate-600`}>Không có vị trí nào khớp bộ lọc.</div>;
   }
 
   const r = selected;
@@ -77,7 +79,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
       <div className={`bg-white border border-line rounded-xl shadow-sm overflow-y-auto md:max-h-[calc(100vh-14rem)] ${mobileOpen ? 'hidden md:block' : ''}`}>
         {groups.map((g) => (
           <section key={g.site}>
-            <h3 className="sticky top-0 z-10 bg-white px-4 pt-3 pb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{g.site}</h3>
+            <h3 className={`${H.group} sticky top-0 z-10 bg-white px-4 pt-3 pb-1.5`}>{g.site}</h3>
             <ul>
               {g.rows.map((x) => {
                 const on = x.id === r?.id;
@@ -87,7 +89,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
                     <button type="button" onClick={() => { onSelect(x.id); setMobileOpen(true); }}
                       className={`w-full text-left px-4 py-2.5 border-l-[3px] ${on ? 'border-brand bg-blue-50' : 'border-transparent hover:bg-slate-50'} ${x.active ? '' : 'opacity-50'}`}>
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-[13px]" data-no-i18n><span className="font-semibold text-slate-800">{x.position}</span>{positionEnTitle(x.position) && <span className="text-xs text-slate-500"> / {positionEnTitle(x.position)}</span>}</span>
+                        <span className="text-sm" data-no-i18n><span className="font-semibold text-slate-800">{x.position}</span>{positionEnTitle(x.position) && <span className="text-xs text-slate-500"> / {positionEnTitle(x.position)}</span>}</span>
                         <span className={`shrink-0 text-xs font-bold ${TONE_TEXT[rankTone(x.ranking)]}`}>{x.ranking}</span>
                       </div>
                       <div className="flex items-end justify-between gap-2 text-xs text-slate-500">
@@ -114,19 +116,19 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
               {r.ranking && <span className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${TONE_PILL[tone]}`}>Rank {r.ranking}</span>}
               <span>{[r.dept, siteLabel(r), r.region].filter(Boolean).join(' / ')}</span>
             </div>
-            <h2 className="text-2xl font-semibold text-blue-700" data-no-i18n>{r.position}{positionEnTitle(r.position) && <span className="text-sm font-normal text-slate-500"> / {positionEnTitle(r.position)}</span>}</h2>
+            <h2 className={H.section} data-no-i18n>{r.position}{positionEnTitle(r.position) && <span className="text-sm font-normal text-slate-500"> / {positionEnTitle(r.position)}</span>}</h2>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
               {r.title_sap && <span>SAP/WD: <b className="text-slate-800">{r.title_sap}</b></span>}
               {r.address && <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-red-500" />{r.address}</span>}
             </div>
             <div className="flex flex-wrap gap-2 pt-1">
               <CopyBtn text={buildCandidateSummary(r)} label="Copy tóm tắt gửi ứng viên" className={actPrimary} />
-              {jd && <a href={jd} target="_blank" rel="noopener noreferrer" className={act}><ExternalLink className="w-3.5 h-3.5" /> Xem JD</a>}
+              {jd && <a href={jd} target="_blank" rel="noopener noreferrer" className={BTN.outlineSm}><ExternalLink className="w-3.5 h-3.5" /> Xem JD</a>}
               {!jd && r.jd_link && <span className="self-center text-xs text-slate-500">JD: {r.jd_link}</span>}
-              {isAdmin && <button type="button" className={act} onClick={() => onEdit(r)}><Pencil className="w-3.5 h-3.5" /> Sửa</button>}
-              {isAdmin && <button type="button" className={act} onClick={() => onAddSameSite(r)}><Plus className="w-3.5 h-3.5" /> Thêm vị trí cùng site</button>}
-              {isAdmin && <button type="button" className={`${act} text-red-600`} onClick={() => onDelete(r)}><Trash2 className="w-3.5 h-3.5" /> Xóa</button>}
-              {map && <a href={map} target="_blank" rel="noopener noreferrer" className={act}>Bản đồ <ExternalLink className="w-3 h-3" /></a>}
+              {isAdmin && <button type="button" className={BTN.outlineSm} onClick={() => onEdit(r)}><Pencil className="w-3.5 h-3.5" /> Sửa</button>}
+              {isAdmin && <button type="button" className={BTN.outlineSm} onClick={() => onAddSameSite(r)}><Plus className="w-3.5 h-3.5" /> Thêm vị trí cùng site</button>}
+              {isAdmin && <button type="button" className={BTN.dangerOutlineSm} onClick={() => onDelete(r)}><Trash2 className="w-3.5 h-3.5" /> Xóa</button>}
+              {map && <a href={map} target="_blank" rel="noopener noreferrer" className={BTN.outlineSm}>Bản đồ <ExternalLink className="w-3 h-3" /></a>}
               {r.address && <CopyBtn text={r.address} label="Copy địa chỉ" className={act} />}
             </div>
           </header>
@@ -145,7 +147,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
           </section>
 
           <section>
-            <h3 className="text-base font-semibold text-blue-700 mb-2">Chế độ làm việc</h3>
+            <h3 className={`${H.card} mb-2`}>Chế độ làm việc</h3>
             <dl className="text-sm divide-y divide-slate-100 border-t border-slate-100">
               {([['Thời gian làm việc', r.work_time], ['BHXH', r.insurance], ['Tăng ca', r.overtime]] as const).map(([label, v]) => (
                 <div key={label} className="grid grid-cols-[130px_1fr] sm:grid-cols-[170px_1fr] gap-3 py-2.5">
@@ -158,7 +160,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
 
           <section>
             <div className="flex items-center gap-2 mb-2">
-              <h3 className="text-base font-semibold text-blue-700">Quy trình phỏng vấn</h3>
+              <h3 className={H.card}>Quy trình phỏng vấn</h3>
               {r.interview_process && <CopyBtn text={r.interview_process} />}
             </div>
             {steps.length > 0 ? (
@@ -176,14 +178,14 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
 
           <section>
             <div className="flex items-center gap-2 mb-2">
-              <h3 className="text-base font-semibold text-blue-700">Yêu cầu ứng viên</h3>
+              <h3 className={H.card}>Yêu cầu ứng viên</h3>
               {r.requirements && <CopyBtn text={r.requirements} />}
             </div>
             {r.requirements ? <p className="text-sm text-slate-700 whitespace-pre-line">{r.requirements}</p> : <Empty text="Chưa có yêu cầu" />}
           </section>
 
           <section>
-            <h3 className="text-base font-semibold text-blue-700 mb-2">Thưởng giới thiệu và nhận việc</h3>
+            <h3 className={`${H.card} mb-2`}>Thưởng giới thiệu và nhận việc</h3>
             <div className="grid gap-3 md:grid-cols-2">
               <div className="rounded-lg border border-slate-200 border-t-4 border-t-emerald-500 p-3">
                 <div className="text-xs font-semibold uppercase tracking-wide text-emerald-700 mb-1">Referral</div>
@@ -198,7 +200,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
 
           {sameSite.length > 0 && (
             <section>
-              <h3 className="text-base font-semibold text-blue-700 mb-2">Vị trí khác tại {siteLabel(r)}</h3>
+              <h3 className={`${H.card} mb-2`}>Vị trí khác tại {siteLabel(r)}</h3>
               <div className="flex flex-wrap gap-2">
                 {sameSite.map((x) => (
                   <button key={x.id} type="button" onClick={() => onSelect(x.id)}

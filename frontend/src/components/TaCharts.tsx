@@ -2,7 +2,7 @@
 // report_sources (cùng quy tắc periodSeries/sourceSeries) thay cho tính trên mảng dòng. Kỳ vẫn do usePeriods tạo.
 import React, { useEffect, useMemo, useState } from 'react';
 import { reportService, type OptionKey, type ReportFilters } from '../services/reportService.ts';
-import { SEG, segBtn } from './ui.tsx';
+import { SEG, segBtn, FIELD_SM, H, CARD } from './ui.tsx';
 import {
   Gran,
   MIN_SAMPLE,
@@ -29,7 +29,7 @@ import {
 const nf = new Intl.NumberFormat('vi-VN');
 const fmtN = (v: number | null | undefined) => (v === null || v === undefined || Number.isNaN(v) ? '–' : nf.format(Math.round(v)));
 const fmtP0 = (v: number | null) => (v === null || Number.isNaN(v) ? '–' : `${Math.round(v * 100)}%`);
-const card = 'bg-white border border-line rounded-2xl shadow-[0_1px_2px_rgba(37,47,59,0.04),0_6px_20px_rgba(37,47,59,0.05)]';
+const card = CARD;
 
 const LINES: { key: 'leads' | 'r1' | 'lu' | 'su' | 'r2'; label: string; color: string }[] = [
   { key: 'leads', label: 'Lead', color: '#00447C' },
@@ -211,11 +211,11 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
       {/* Performance × Source */}
       <div className={`${card} p-5`}>
         <div className="flex items-center gap-3 flex-wrap mb-1">
-          <h3 className="font-bold text-[15px]">Performance × Source</h3>
-          <span className="text-[12px] text-slate-500">OB, nghỉ việc và %ER của nhóm OB trong kỳ</span>
+          <h3 className={H.card}>Performance × Source</h3>
+          <span className="text-xs text-slate-500">OB, nghỉ việc và %ER của nhóm OB trong kỳ</span>
           <div className="ml-auto"><GranToggle gran={gS} set={setGS} /></div>
         </div>
-        <div className="flex items-center gap-4 text-[12px] text-slate-500 mb-1">
+        <div className="flex items-center gap-4 text-xs text-slate-500 mb-1">
           <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#00447C' }} />OB</span>
           <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#F59E0B' }} />Churn</span>
           <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#16A34A' }} />%ER</span>
@@ -235,16 +235,16 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
           ]}
           rightPct fixedMax={1}
         />
-        <p className="text-[11.5px] text-slate-500 -mt-1">Churn = toàn bộ người nghỉ việc trong kỳ. Rê chuột vào cột để xem nguồn đóng góp. %ER = số còn làm / số OB của kỳ.</p>
+        <p className="text-xs text-slate-500 -mt-1">Churn = toàn bộ người nghỉ việc trong kỳ. Rê chuột vào cột để xem nguồn đóng góp. %ER = số còn làm / số OB của kỳ.</p>
       </div>
 
       {/* Performance Achievement */}
       <div className={`${card} p-5`}>
         <div className="flex items-center gap-3 flex-wrap mb-1">
-          <h3 className="font-bold text-[15px]">Performance Achievement</h3>
-          <span className="text-[12px] text-slate-500">OB so với Target · % Achievement</span>
+          <h3 className={H.card}>Performance Achievement</h3>
+          <span className="text-xs text-slate-500">OB so với Target · % Achievement</span>
           <div className="ml-auto flex items-center gap-3">
-            <label className="flex items-center gap-1.5 text-[12px] text-slate-600">
+            <label className="flex items-center gap-1.5 text-xs text-slate-600">
               Target OB / tháng
               {isAdmin ? (
                 <input
@@ -252,15 +252,15 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
                   onChange={(e) => setDraft(e.target.value)}
                   onBlur={saveTarget}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                  className="w-20 h-8 px-2 border border-line rounded-lg text-[13px] text-right"
+                  className={`${FIELD_SM} w-20 text-right`}
                 />
-              ) : <b className="text-[13px] text-slate-900">{target || '–'}</b>}
+              ) : <b className="text-sm text-slate-900">{target || '–'}</b>}
               {tgtMsg && <span className="text-xs text-emerald-600">{tgtMsg}</span>}
             </label>
             <GranToggle gran={gA} set={setGA} />
           </div>
         </div>
-        <div className="flex items-center gap-4 text-[12px] text-slate-500 mb-1">
+        <div className="flex items-center gap-4 text-xs text-slate-500 mb-1">
           <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#4F8ABE' }} />OB</span>
           <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#95B9D8' }} />Target</span>
           <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#F59E0B' }} />% Achievement</span>
@@ -277,28 +277,28 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
           lines={tg > 0 ? [{ name: '% Achievement', color: '#F59E0B', vals: serA.map((s) => s.t.ob / tg), fmt: (v) => fmtP0(v) }] : []}
           rightPct
         />
-        {tg === 0 && <p className="text-[12px] text-slate-500 -mt-2">{isAdmin ? 'Nhập Target OB / tháng ở góc phải' : 'Admin chưa đặt Target OB'} để hiện cột Target và đường % Achievement.</p>}
+        {tg === 0 && <p className="text-xs text-slate-500 -mt-2">{isAdmin ? 'Nhập Target OB / tháng ở góc phải' : 'Admin chưa đặt Target OB'} để hiện cột Target và đường % Achievement.</p>}
       </div>
 
       {/* Performance theo TA */}
       <div className={`${card} p-5`}>
         <div className="flex items-center gap-3 flex-wrap mb-1">
-          <h3 className="font-bold text-[15px]">Performance theo TA</h3>
-          <span className="text-[12px] text-slate-500">OB và các bước funnel theo kỳ</span>
+          <h3 className={H.card}>Performance theo TA</h3>
+          <span className="text-xs text-slate-500">OB và các bước funnel theo kỳ</span>
           <div className="ml-auto flex items-center gap-2">
             <div className={SEG}>
               {([['site', '× DC'], ['source', '× Source']] as ['site' | 'source', string][]).map(([k, l]) => (
                 <button key={k} type="button" onClick={() => { setDim(k); setPick(''); }} className={segBtn(dim === k)}>{l}</button>
               ))}
             </div>
-            <select value={pick} onChange={(e) => setPick(e.target.value)} className="h-8 px-2 border border-line rounded-lg text-[12.5px] bg-white max-w-[190px]">
+            <select value={pick} onChange={(e) => setPick(e.target.value)} className={`${FIELD_SM} max-w-[190px]`}>
               <option value="">Tất cả</option>
               {choices.map((c) => <option key={c}>{c}</option>)}
             </select>
             <GranToggle gran={gB} set={setGB} />
           </div>
         </div>
-        <div className="flex items-center gap-2 flex-wrap mb-1 text-[12px]">
+        <div className="flex items-center gap-2 flex-wrap mb-1 text-xs">
           <span className="text-slate-500"><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#4F8ABE' }} />OB (cột)</span>
           {LINES.map((l) => (
             <button
@@ -318,12 +318,12 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
       {/* Conversion */}
       <div className={`${card} p-5`}>
         <div className="flex items-center gap-3 mb-2">
-          <h3 className="font-bold text-[15px]">Conversion</h3>
-          <span className="text-[12px] text-slate-500">Số người, tỷ lệ chuyển đổi và thay đổi so với kỳ liền trước</span>
+          <h3 className={H.card}>Conversion</h3>
+          <span className="text-xs text-slate-500">Số người, tỷ lệ chuyển đổi và thay đổi so với kỳ liền trước</span>
           <div className="ml-auto"><GranToggle gran={gC} set={setGC} /></div>
         </div>
         <ConversionTable ser={serC} />
-        <p className="text-[11.5px] text-slate-500 mt-2">
+        <p className="text-xs text-slate-500 mt-2">
           Đỏ = dưới ngưỡng · cam = sát ngưỡng · xanh = đạt (R1 {fmtP0(THRESH.r1p)} · LU {fmtP0(THRESH.lup)} · SU {fmtP0(THRESH.sup)} · R2 {fmtP0(THRESH.r2p)} · OB {fmtP0(THRESH.obp)} · Retention {fmtP0(RET_THRESH)}). ▲▼ so với kỳ liền trước.
           Tỷ lệ chuyển đổi chỉ hiện khi có từ {MIN_SAMPLE} người ở mẫu số; Retention/Churn khi có từ {RET_MIN} người OB đã đủ 30 / 60 ngày.
         </p>
@@ -360,7 +360,7 @@ function ConversionTable({ ser }: { ser: PeriodTotals[] }) {
   const rate = (s: Stage, t: Totals) => (s.den(t) >= MIN_SAMPLE ? s.cnt(t) / s.den(t) : null);
   return (
     <div className="overflow-auto max-h-[520px] rounded-xl border border-line">
-      <table className="w-full text-[12.5px]">
+      <table className="tbl w-full">
         <thead className="sticky top-0 z-[1]">
           <tr className="text-xs bg-slate-50 text-slate-500">
             <th className="px-3 py-2" />
@@ -368,7 +368,7 @@ function ConversionTable({ ser }: { ser: PeriodTotals[] }) {
             <th className="px-2 py-2 text-center font-bold bg-emerald-50 text-emerald-700 border-l border-slate-200" colSpan={2}>Retention</th>
             <th className="px-2 py-2 text-center font-bold bg-rose-50 text-rose-700 border-l border-slate-200" colSpan={2}>Churn</th>
           </tr>
-          <tr className="text-[11.5px] text-slate-600 bg-slate-50 border-b border-slate-200">
+          <tr className="text-xs text-slate-600 bg-slate-50 border-b border-slate-200">
             <th className="px-3 py-2 text-left font-bold">Kỳ</th>
             <th className="px-2 py-2 text-center font-bold">Leads</th>
             {stages.map((s) => <th key={s.head} className="px-2 py-2 text-center font-bold">{s.head}</th>)}

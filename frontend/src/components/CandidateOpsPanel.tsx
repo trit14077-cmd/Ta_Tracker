@@ -8,10 +8,10 @@ import { INTERVIEW_RESULTS, INTERVIEW_ROUNDS } from '../../../shared/opsRules.ts
 import { hrEligible } from '../../../shared/hrInfoRules.ts';
 import { TaskForm, TaskList, fmtIso } from './TasksView.tsx';
 
-import { BTN } from './ui.tsx';
+import { BTN, ICON_BTN_DANGER, FIELD_SM } from './ui.tsx';
+import { confirmDialog } from './overlay.tsx';
 const box = 'border border-slate-200 rounded-lg p-3';
 const h3 = 'text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 pb-1 border-b border-slate-200';
-const input = 'px-2 py-1.5 text-xs border border-slate-300 rounded bg-white';
 
 /** Interview history: R1 / R2 from the profile (read-only) plus the rounds recorded here. */
 const InterviewsBox: React.FC<{ candidateId: number; canEdit: boolean }> = ({ candidateId, canEdit }) => {
@@ -57,7 +57,7 @@ const InterviewsBox: React.FC<{ candidateId: number; canEdit: boolean }> = ({ ca
             {v.source === 'profile' ? (
               <span className="text-xs text-slate-500 shrink-0">từ hồ sơ</span>
             ) : canEdit ? (
-              <button type="button" className="text-slate-500 hover:text-red-600" title="Xóa" onClick={() => window.confirm('Xóa buổi phỏng vấn này?') && dataService.deleteInterview(v.id).then(load, (e) => setError(e instanceof Error ? e.message : 'Không xóa được.'))}>
+              <button type="button" className={ICON_BTN_DANGER} title="Xóa" onClick={async () => (await confirmDialog('Xóa buổi phỏng vấn này?')) && dataService.deleteInterview(v.id).then(load, (e) => setError(e instanceof Error ? e.message : 'Không xóa được.'))}>
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             ) : null}
@@ -66,17 +66,17 @@ const InterviewsBox: React.FC<{ candidateId: number; canEdit: boolean }> = ({ ca
       </ul>
       {canEdit && (
         <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-2">
-          <select value={form.round} onChange={(e) => setForm({ ...form, round: e.target.value })} className={input}>
+          <select value={form.round} onChange={(e) => setForm({ ...form, round: e.target.value })} className={FIELD_SM}>
             {INTERVIEW_ROUNDS.map((r) => <option key={r}>{r}</option>)}
           </select>
-          {form.round === 'Khác' && <input value={form.round_name} onChange={(e) => setForm({ ...form, round_name: e.target.value })} placeholder="Tên vòng" className={input} />}
-          <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={input} />
-          <input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} className={input} />
-          <input value={form.interviewer} onChange={(e) => setForm({ ...form, interviewer: e.target.value })} placeholder="Người phỏng vấn" className={input} data-no-i18n />
-          <select value={form.result} onChange={(e) => setForm({ ...form, result: e.target.value })} className={input}>
+          {form.round === 'Khác' && <input value={form.round_name} onChange={(e) => setForm({ ...form, round_name: e.target.value })} placeholder="Tên vòng" className={FIELD_SM} />}
+          <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={FIELD_SM} />
+          <input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} className={FIELD_SM} />
+          <input value={form.interviewer} onChange={(e) => setForm({ ...form, interviewer: e.target.value })} placeholder="Người phỏng vấn" className={FIELD_SM} data-no-i18n />
+          <select value={form.result} onChange={(e) => setForm({ ...form, result: e.target.value })} className={FIELD_SM}>
             {INTERVIEW_RESULTS.map((r) => <option key={r} value={r}>{r || '— Kết quả —'}</option>)}
           </select>
-          <input value={form.feedback} onChange={(e) => setForm({ ...form, feedback: e.target.value })} placeholder="Nhận xét" className={`${input} col-span-2`} data-no-i18n />
+          <input value={form.feedback} onChange={(e) => setForm({ ...form, feedback: e.target.value })} placeholder="Nhận xét" className={`${FIELD_SM} col-span-2`} data-no-i18n />
           <button type="button" disabled={!form.date} onClick={add} className={BTN.primarySm}>
             <Plus className="w-3.5 h-3.5" /> Thêm buổi PV
           </button>
@@ -131,7 +131,7 @@ const HiringBox: React.FC<{ candidate: CandidateRecord; candidateId: number; can
             {isAdmin && <button type="button" onClick={() => run(() => dataService.confirmHiring(candidateId, false), 'Đã mở lại.')} className="text-xs text-amber-700 underline">Mở lại</button>}
           </>
         ) : canEdit ? (
-          <button type="button" disabled={!all} onClick={() => window.confirm('Xác nhận tuyển ứng viên này? Ô Phản hồi thư mời sẽ chuyển sang Đã đồng ý nếu OB Status đang trống hoặc Pending.') && run(() => dataService.confirmHiring(candidateId, true), 'Đã xác nhận tuyển.')} className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 rounded hover:bg-emerald-700 disabled:opacity-50" title={all ? '' : 'Hoàn thành tất cả các mục trước'}>
+          <button type="button" disabled={!all} onClick={async () => (await confirmDialog('Xác nhận tuyển ứng viên này? Ô Phản hồi thư mời sẽ chuyển sang Đã đồng ý nếu OB Status đang trống hoặc Pending.')) && run(() => dataService.confirmHiring(candidateId, true), 'Đã xác nhận tuyển.')} className={BTN.excelSm} title={all ? '' : 'Hoàn thành tất cả các mục trước'}>
             Xác nhận tuyển
           </button>
         ) : null}

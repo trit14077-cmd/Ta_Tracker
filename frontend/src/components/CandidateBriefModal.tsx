@@ -1,16 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, Copy, Loader2, X } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Loader2 } from 'lucide-react';
 import type { CandidateRecord } from '../services/candidateService.ts';
 import { copyText } from '../../../shared/aiPrompts.ts';
 import { briefNeedsReview, briefPrompt, composeBrief, groupThousands, yearOfBirth } from '../../../shared/candidateBrief.ts';
 import { briefAiService, interviewSentence, type BriefAiUsage } from '../services/briefAiService.ts';
 import { BriefCvPanel } from './BriefCvPanel.tsx';
+import { Modal } from './overlay.tsx';
+import { AREA, FIELD, BTN } from './ui.tsx';
 
-const input = 'w-full rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-slate-400 focus:outline-none';
 const label = 'text-xs text-slate-500 block mb-1';
 const heading = 'text-sm font-semibold text-slate-800 mb-2';
-const btn = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-40';
-const primary = 'inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-md text-white bg-brand hover:bg-brand-hover disabled:opacity-40';
 
 /**
  * Task #13 + 31: brief ứng viên gửi Hiring Manager, một cột từ trên xuống: CV → nhận xét → thông tin → viết → brief.
@@ -94,14 +93,8 @@ export const CandidateBriefModal: React.FC<{ candidate: CandidateRecord; onClose
   const CopyIcon = ({ what }: { what: string }) => (copied === what ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />);
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-          <h3 className="font-bold text-slate-800">Brief ứng viên gửi Hiring Manager - {c.full_name}</h3>
-          <button type="button" onClick={onClose} aria-label="Đóng" className="p-1 text-slate-500 hover:text-slate-800"><X className="w-5 h-5" /></button>
-        </div>
-
-        <div className="px-6 py-5 space-y-6">
+    <Modal onClose={onClose} title={<>Brief ứng viên gửi Hiring Manager - {c.full_name}</>} size="lg" bodyClassName="">
+<div className="px-6 py-5 space-y-6">
           <p className={`flex items-center gap-2 text-xs ${needsReview ? 'text-amber-700' : 'text-slate-500'}`}>
             {needsReview ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <Check className="w-4 h-4 shrink-0" />}
             {needsReview ? 'Rank 5 trở lên: gửi anh review trước khi gửi Hiring Manager.' : 'Rank 6: không cần gửi anh review, gửi thẳng Hiring Manager.'}
@@ -123,15 +116,15 @@ export const CandidateBriefModal: React.FC<{ candidate: CandidateRecord; onClose
 
           <section>
             <div className={heading}>Nhận xét sau phỏng vấn</div>
-            <textarea className={input} rows={3} value={assessment} onChange={(e) => setAssessment(e.target.value)} placeholder="Data mới ở mức đối soát Excel; hơi thiếu tự tin với phần chưa làm" />
+            <textarea className={AREA} rows={3} value={assessment} onChange={(e) => setAssessment(e.target.value)} placeholder="Data mới ở mức đối soát Excel; hơi thiếu tự tin với phần chưa làm" />
           </section>
 
           {manual && (
             <section className="space-y-3">
               <label className="block"><span className={heading}>Kinh nghiệm</span>
-                <textarea className={input} rows={3} value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="Công ty, vai trò, thời gian, nhiệm vụ, số liệu chính" /></label>
+                <textarea className={AREA} rows={3} value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="Công ty, vai trò, thời gian, nhiệm vụ, số liệu chính" /></label>
               <label className="block"><span className={heading}>Trao đổi khi phỏng vấn</span>
-                <textarea className={input} rows={2} value={interview} onChange={(e) => setInterview(e.target.value)} placeholder="Tính chất, khối lượng công việc, thái độ sẵn sàng, cam kết" /></label>
+                <textarea className={AREA} rows={2} value={interview} onChange={(e) => setInterview(e.target.value)} placeholder="Tính chất, khối lượng công việc, thái độ sẵn sàng, cam kết" /></label>
             </section>
           )}
 
@@ -141,28 +134,28 @@ export const CandidateBriefModal: React.FC<{ candidate: CandidateRecord; onClose
               <span className="text-xs text-slate-400">Không gửi sang AI</span>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <label className="block"><span className={label}>Năm sinh</span><input className={input} value={birthYear} onChange={(e) => setBirthYear(e.target.value)} /></label>
-              <label className="block"><span className={label}>Hôn nhân</span><input className={input} value={marital} onChange={(e) => setMarital(e.target.value)} placeholder="Độc thân" /></label>
-              <label className="block"><span className={label}>Lương hiện tại</span><input className={input} inputMode="numeric" value={currentSalary} onChange={(e) => setCurrentSalary(groupThousands(e.target.value))} /></label>
-              <label className="block"><span className={label}>Lương kỳ vọng</span><input className={input} inputMode="numeric" value={salaryExpectation} onChange={(e) => setSalaryExpectation(groupThousands(e.target.value))} /></label>
-              <label className="block col-span-2"><span className={label}>Địa chỉ hiện tại</span><input className={input} value={address} onChange={(e) => setAddress(e.target.value)} /></label>
-              <label className="block col-span-2"><span className={label}>Quê quán</span><input className={input} value={hometown} onChange={(e) => setHometown(e.target.value)} /></label>
+              <label className="block"><span className={label}>Năm sinh</span><input className={FIELD} value={birthYear} onChange={(e) => setBirthYear(e.target.value)} /></label>
+              <label className="block"><span className={label}>Hôn nhân</span><input className={FIELD} value={marital} onChange={(e) => setMarital(e.target.value)} placeholder="Độc thân" /></label>
+              <label className="block"><span className={label}>Lương hiện tại</span><input className={FIELD} inputMode="numeric" value={currentSalary} onChange={(e) => setCurrentSalary(groupThousands(e.target.value))} /></label>
+              <label className="block"><span className={label}>Lương kỳ vọng</span><input className={FIELD} inputMode="numeric" value={salaryExpectation} onChange={(e) => setSalaryExpectation(groupThousands(e.target.value))} /></label>
+              <label className="block col-span-2"><span className={label}>Địa chỉ hiện tại</span><input className={FIELD} value={address} onChange={(e) => setAddress(e.target.value)} /></label>
+              <label className="block col-span-2"><span className={label}>Quê quán</span><input className={FIELD} value={hometown} onChange={(e) => setHometown(e.target.value)} /></label>
             </div>
           </section>
 
           {manual ? (
             <section className="space-y-2">
               <div className="flex flex-wrap items-center gap-3">
-                <button type="button" disabled={!hasInput} onClick={() => copy('prompt', prompt)} className={btn}>
+                <button type="button" disabled={!hasInput} onClick={() => copy('prompt', prompt)} className={BTN.outline}>
                   <CopyIcon what="prompt" /> Copy lời nhắc cho AI
                 </button>
                 <span className="text-xs text-slate-400">Không bắt buộc. Lời nhắc không có họ tên, năm sinh, địa chỉ hay lương.</span>
               </div>
-              <textarea className={input} rows={3} value={written} onChange={(e) => setWritten(e.target.value)} placeholder="Dán đoạn AI đã viết (để trống thì dùng nguyên các ý bên trên)" />
+              <textarea className={AREA} rows={3} value={written} onChange={(e) => setWritten(e.target.value)} placeholder="Dán đoạn AI đã viết (để trống thì dùng nguyên các ý bên trên)" />
             </section>
           ) : (
             <section className="flex flex-wrap items-center gap-3">
-              <button type="button" disabled={!cvText || busy || (usage?.remaining ?? 0) <= 0} onClick={write} className={primary}>
+              <button type="button" disabled={!cvText || busy || (usage?.remaining ?? 0) <= 0} onClick={write} className={BTN.primary}>
                 {busy && <Loader2 className="w-4 h-4 animate-spin" />} Viết brief bằng Gemini
               </button>
               {usage && <span className={`text-xs ${usage.remaining > 0 ? 'text-slate-500' : 'text-red-700'}`}>{`Còn ${usage.remaining} lượt hôm nay`}</span>}
@@ -181,16 +174,15 @@ export const CandidateBriefModal: React.FC<{ candidate: CandidateRecord; onClose
                 </button>
               </div>
             )}
-            <textarea className={`${input} leading-relaxed`} rows={Math.max(5, shown.split('\n').length + 1)} value={shown}
+            <textarea className={AREA} rows={Math.max(5, shown.split('\n').length + 1)} value={shown}
               onChange={(e) => setEdited({ text: e.target.value, base: edited ? edited.base : brief })} placeholder="Chưa có nội dung." />
             <div className="mt-3 flex justify-end">
-              <button type="button" disabled={!shown.trim()} onClick={() => copy('brief', shown)} className={primary}>
+              <button type="button" disabled={!shown.trim()} onClick={() => copy('brief', shown)} className={BTN.primary}>
                 <CopyIcon what="brief" /> Copy brief
               </button>
             </div>
           </section>
         </div>
-      </div>
-    </div>
+</Modal>
   );
 };

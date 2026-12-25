@@ -2,10 +2,11 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { LangProvider } from './i18n.tsx';
 import { hubSlugFromHost } from '../../shared/dcHub.ts';
+import { OverlayHost } from './components/overlay.tsx';
 import './index.css';
 
 const root = createRoot(document.getElementById('root')!);
-const show = (page: React.ReactNode) => root.render(<LangProvider>{page}</LangProvider>);
+const show = (page: React.ReactNode) => root.render(<LangProvider>{page}<OverlayHost /></LangProvider>);
 
 // Tên miền riêng của một DC (vd retailhungyen.…) mở thẳng trang hub thay cho app tuyển dụng.
 if (hubSlugFromHost(window.location.hostname)) {

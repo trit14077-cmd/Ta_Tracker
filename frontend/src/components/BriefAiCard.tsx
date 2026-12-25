@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import {
   briefAiService, briefAiSettingsError, DEFAULT_BRIEF_AI, type BriefAiSettings, type BriefAiUsage,
 } from '../services/briefAiService.ts';
+import { FIELD_SM, AREA, BTN, CARD_PAD, H } from './ui.tsx';
 
 export const BriefAiCard: React.FC = () => {
   const [s, setS] = useState<BriefAiSettings | null>(null);
@@ -31,8 +32,8 @@ export const BriefAiCard: React.FC = () => {
   };
 
   return (
-    <div className="bg-white border border-line rounded-xl shadow-sm p-4 mt-4">
-      <h3 className="text-sm font-bold text-slate-900">AI viết brief ứng viên (Gemini)</h3>
+    <div className={`${CARD_PAD} mt-4`}>
+      <h3 className={H.card}>AI viết brief ứng viên (Gemini)</h3>
       <p className="text-xs text-slate-600 mt-1">
         TA chọn CV, app che họ tên, số điện thoại, email, địa chỉ, CCCD trước khi gửi; Gemini viết 2 dòng kinh nghiệm theo đoạn mẫu dưới đây.
         Gói miễn phí: Google được dùng dữ liệu gửi lên, nên chỉ gửi phần đã che.
@@ -49,26 +50,26 @@ export const BriefAiCard: React.FC = () => {
           <span className="font-semibold">Số lượt mỗi TA mỗi ngày</span>
           <input type="number" min={1} max={200} value={s.daily_limit || ''} data-no-i18n
             onChange={(e) => setS({ ...s, daily_limit: e.target.value === '' ? 0 : Math.trunc(Number(e.target.value)) })}
-            className="w-20 px-2 py-1.5 text-xs border border-slate-300 rounded" />
+            className={`${FIELD_SM} w-20`} />
         </label>
         <label className="flex flex-col gap-1 text-xs text-slate-700">
           <span className="font-semibold">Model</span>
           <input value={s.model} data-no-i18n onChange={(e) => setS({ ...s, model: e.target.value })}
-            className="w-56 px-2 py-1.5 text-xs border border-slate-300 rounded font-mono" />
+            className={`${FIELD_SM} w-56 font-mono`} />
         </label>
       </div>
       <label className="flex flex-col gap-1 text-xs text-slate-700 mt-3">
         <span className="font-semibold">Đoạn mẫu (Gemini học cách viết, không lấy thông tin trong mẫu)</span>
         <textarea rows={6} value={s.template} data-no-i18n onChange={(e) => setS({ ...s, template: e.target.value })}
-          className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded" />
+          className={AREA} />
       </label>
       <div className="mt-3 flex items-center gap-3">
         <button type="button" disabled={busy || Boolean(err)} onClick={save}
-          className="px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded hover:bg-brand-hover disabled:opacity-50">
+          className={BTN.primarySm}>
           Lưu
         </button>
         <button type="button" disabled={busy} onClick={() => setS({ ...DEFAULT_BRIEF_AI })}
-          className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded hover:bg-slate-200">
+          className={BTN.outlineSm}>
           Về mặc định
         </button>
         {err && <span className="text-xs text-red-700">{err}</span>}

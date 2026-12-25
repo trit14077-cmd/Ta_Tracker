@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Copy, X } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import type { CandidateRecord } from '../services/candidateService.ts';
 import { getTodayIsoInHoChiMinh } from '../../../shared/validation.ts';
 import { BTN } from './ui.tsx';
@@ -16,6 +16,7 @@ import {
   flowOfRank,
   suggestEmails,
 } from '../../../shared/emailTemplates.ts';
+import { Modal } from './overlay.tsx';
 
 const SENDER_KEY = 'ta.emailSender';
 const EMPTY_SENDER: EmailSender = { name: '', title: 'Talent Acquisition Specialist', phone: '', email: '' };
@@ -99,19 +100,12 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
   const btn = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md';
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white rounded-lg border border-slate-200 shadow-xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-          <div className="text-sm font-bold text-slate-900">Soạn email theo mẫu – {String(c.full_name || '')}</div>
-          <button type="button" onClick={onClose} className="p-1.5 text-slate-500 hover:text-slate-900" aria-label="Đóng">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="flex-1 overflow-hidden grid grid-cols-1 md:grid-cols-[340px_1fr]">
+    <Modal onClose={onClose} title={<>Soạn email theo mẫu – {String(c.full_name || '')}</>} size="2xl" scroll={false}>
+<div className="flex-1 overflow-hidden grid grid-cols-1 md:grid-cols-[340px_1fr]">
           <div className="p-4 space-y-3 overflow-y-auto border-r border-slate-200 text-xs">
             <div className="flex flex-wrap gap-1.5">
               {(['rank6', 'rank5up'] as EmailFlow[]).map((f) => (
-                <button key={f} type="button" onClick={() => pickFlow(f)} className={`px-2.5 py-1 rounded border ${flow === f ? 'bg-brand text-white border-brand' : 'border-slate-300 text-slate-700'}`}>
+                <button key={f} type="button" onClick={() => pickFlow(f)} className={flow === f ? BTN.primarySm : BTN.outlineSm}>
                   {FLOW_LABEL[f]}
                 </button>
               ))}
@@ -125,19 +119,19 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
                   key={t.id}
                   type="button"
                   onClick={() => setTplId(t.id)}
-                  className={`w-full text-left px-2.5 py-1.5 rounded border ${tplId === t.id ? 'border-brand bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-sm border ${tplId === t.id ? 'border-brand bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
                 >
                   <div>
                     <span className="font-semibold">Bước {t.step}.</span> {t.label}
                   </div>
                   <div className="flex items-center gap-1.5 mt-1">
                     <span className="text-xs text-slate-500">{TIMING[t.timing]}</span>
-                    <span className={`text-xs px-1.5 py-0.5 rounded ${DUE[t.due].cls}`}>{DUE[t.due].label}</span>
+                    <span className={`text-xs px-1.5 py-0.5 rounded-sm ${DUE[t.due].cls}`}>{DUE[t.due].label}</span>
                   </div>
                 </button>
               ))}
             </div>
-            <div className="rounded bg-slate-50 border border-slate-200 p-2 space-y-1">
+            <div className="rounded-sm bg-slate-50 border border-slate-200 p-2 space-y-1">
               {meta.purpose}
             </div>
             {need[tplId].map((k) => (
@@ -159,7 +153,7 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
             <div className="p-3 border-b border-slate-200 space-y-2">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-slate-600 shrink-0">Tiêu đề</span>
-                <div className="flex-1 text-xs px-2 py-1.5 bg-slate-50 border border-slate-200 rounded font-mono truncate">{mail.subject}</div>
+                <div className="flex-1 text-xs px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-sm font-mono truncate">{mail.subject}</div>
                 <button type="button" onClick={copySubject} className={`${btn} border border-slate-300 text-slate-700 hover:bg-slate-50`}>
                   {copied === 'subject' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} Copy tiêu đề
                 </button>
@@ -168,7 +162,7 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
                 </button>
               </div>
               {mail.missing.length > 0 && (
-                <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-sm px-2 py-1">
                   Còn thiếu: {mail.missing.join(', ')}. Điền vào hồ sơ hoặc ô bên trái, hoặc sửa tay sau khi dán.
                 </div>
               )}
@@ -176,7 +170,6 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
             <div className="flex-1 overflow-y-auto p-5 bg-white" dangerouslySetInnerHTML={{ __html: mail.html }} />
           </div>
         </div>
-      </div>
-    </div>
+</Modal>
   );
 };

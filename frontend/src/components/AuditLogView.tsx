@@ -1,9 +1,10 @@
 // Chuyển từ OLD/src/components/AuditLogView.tsx (M6-5). Giữ giao diện; dữ liệu qua RPC list_audit (0019).
 import { useHeroKpis } from './PageHero.tsx';
 import React, { useState, useEffect, useCallback } from 'react';
-import { History, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { History, Search } from 'lucide-react';
 import { FIELD_BY_KEY } from '../../../shared/fieldCatalog.ts';
 import { auditService as dataService, type AuditLogItem } from '../services/auditService.ts';
+import { FIELD_SM, CARD, H, Pagination, LoadingRows } from './ui.tsx';
 
 export const AuditLogView: React.FC = () => {
   const [items, setItems] = useState<AuditLogItem[]>([]);
@@ -43,10 +44,10 @@ export const AuditLogView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white border border-line rounded-xl shadow-sm p-5 space-y-4">
+      <div className={`${CARD} p-5 space-y-4`}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <h2 className={`${H.card} flex items-center gap-2`}>
               <History className="w-5 h-5 text-blue-600" />
               <span>Nhật ký Hệ thống (Append-only Audit Log)</span>
             </h2>
@@ -70,7 +71,7 @@ export const AuditLogView: React.FC = () => {
                 setPage(1);
               }}
               placeholder="Lọc theo Mã ứng viên..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-md"
+              className={`${FIELD_SM} w-full !h-9 pl-8 pr-3`}
             />
           </div>
 
@@ -82,7 +83,7 @@ export const AuditLogView: React.FC = () => {
               setPage(1);
             }}
             placeholder="Lọc theo tài khoản thực hiện..."
-            className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-md"
+            className={`${FIELD_SM} w-full`}
           />
 
           <select
@@ -91,7 +92,7 @@ export const AuditLogView: React.FC = () => {
               setActionFilter(e.target.value);
               setPage(1);
             }}
-            className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-md bg-white"
+            className={`${FIELD_SM} w-full`}
           >
             <option value="">Tất cả loại thao tác</option>
             <option value="CREATE">CREATE (Tạo mới)</option>
@@ -107,9 +108,9 @@ export const AuditLogView: React.FC = () => {
         </div>
       </div>
 
-      <div data-tour="audit-table" className="bg-white border border-line rounded-xl shadow-sm overflow-hidden">
+      <div data-tour="audit-table" className={`${CARD} overflow-hidden`}>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="tbl w-full">
             <thead>
               <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
                 <th className="py-2.5 px-3 w-44">Thời gian (UTC)</th>
@@ -123,11 +124,7 @@ export const AuditLogView: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-200">
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-500">
-                    Đang tải nhật ký thay đổi...
-                  </td>
-                </tr>
+                <LoadingRows cols={7} rows={8} />
               ) : items.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-slate-500">
@@ -169,30 +166,7 @@ export const AuditLogView: React.FC = () => {
           </table>
         </div>
 
-        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
-          <span>Hiển thị tối đa 50 bản ghi mỗi trang</span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="p-1.5 border border-slate-300 rounded bg-white disabled:opacity-40"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <span className="px-2 font-mono-tabular">
-              Trang {page} / {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="p-1.5 border border-slate-300 rounded bg-white disabled:opacity-40"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+        <Pagination className="border-t border-line" page={page} totalPages={totalPages} onPage={setPage} total={total} pageSize={50} loading={loading} />
       </div>
     </div>
   );

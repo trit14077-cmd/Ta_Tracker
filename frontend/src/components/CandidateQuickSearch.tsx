@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Search, UserRound, XCircle } from 'lucide-react';
 import { candidateService, type CandidateSuggestion } from '../services/candidateService.ts';
+import { ICON_BTN } from './ui.tsx';
 
 export const CandidateQuickSearch: React.FC<{
   value: string; onChange: (v: string) => void; onPick: (id: number) => void;
@@ -50,7 +51,7 @@ export const CandidateQuickSearch: React.FC<{
           className="w-full min-w-0 text-sm text-slate-900 outline-none bg-transparent"
         />
         {value && (
-          <button type="button" aria-label="Xóa chữ đang tìm" className="shrink-0 text-slate-400 hover:text-slate-700"
+          <button type="button" aria-label="Xóa chữ đang tìm" className={ICON_BTN}
             onClick={() => { onChange(''); input.current?.focus(); }}>
             <XCircle className="w-5 h-5" />
           </button>

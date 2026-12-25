@@ -9,6 +9,7 @@ import {
   TA_CREDIT_DEFAULT_CONFIG, TA_LEVELS, cleanTaCreditConfig, type TaCreditConfig, type TaLevel, type TaRegion,
 } from '../../../shared/bonus/taCredit.ts';
 import { FREELANCER_DEFAULT_CONFIG, cleanFreelancerConfig, type FreelancerConfig } from '../../../shared/bonus/freelancer.ts';
+import { FIELD, BTN, ICON_BTN_DANGER, CARD, H } from './ui.tsx';
 
 type Notice = { ok: boolean; text: string } | null;
 
@@ -18,13 +19,11 @@ const toNum = (s: string) => Number(s.trim());
 const money = (n: number) => fmtDigits(String(Math.round(n)));
 
 const INPUT = 'w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand';
-const BTN_PRIMARY = 'inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-brand text-white hover:bg-brand-hover disabled:opacity-50';
-const BTN_GHOST = 'inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-md border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50';
 
 const Card: React.FC<{ title: string; desc: string; children: React.ReactNode }> = ({ title, desc, children }) => (
-  <section className="bg-white border border-slate-200 rounded-xl p-3 sm:p-6 space-y-5">
+  <section className={`${CARD} p-3 sm:p-6 space-y-5`}>
     <header className="space-y-1">
-      <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
+      <h3 className={H.section}>{title}</h3>
       <p className="text-sm text-slate-600">{desc}</p>
     </header>
     {children}
@@ -43,7 +42,7 @@ const Group: React.FC<{ title: string; hint?: string; children: React.ReactNode 
 
 const MoneyInput: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => (
   <div className="relative">
-    <input inputMode="numeric" className={`${INPUT} pr-10 text-right tabular-nums`} value={fmtDigits(value)}
+    <input inputMode="numeric" className={`${FIELD} pr-10 text-right tabular-nums`} value={fmtDigits(value)}
       onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))} />
     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">đ</span>
   </div>
@@ -59,7 +58,7 @@ const NumInput: React.FC<{ value: string; onChange: (v: string) => void; suffix?
 
 const SaveBar: React.FC<{ busy: boolean; notice: Notice; onSave: () => void; current: string }> = ({ busy, notice, onSave, current }) => (
   <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
-    <button className={BTN_PRIMARY} disabled={busy} onClick={onSave}><Save className="w-4 h-4" /> Lưu thay đổi</button>
+    <button className={BTN.primary} disabled={busy} onClick={onSave}><Save className="w-4 h-4" /> Lưu thay đổi</button>
     <span className="text-sm text-slate-500">{current}</span>
     {notice && <span className={`text-sm ${notice.ok ? 'text-emerald-700' : 'text-red-600'}`}>{notice.text}</span>}
   </div>
@@ -112,12 +111,12 @@ export const ReferralSettings: React.FC = () => {
         <div className="max-w-2xl space-y-2">
           {byDc.map(([k, v], i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-center">
-              <input className={INPUT} value={k} placeholder="Tên DC" onChange={(e) => setByDc((o) => o.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} />
+              <input className={FIELD} value={k} placeholder="Tên DC" onChange={(e) => setByDc((o) => o.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} />
               <MoneyInput value={v} onChange={(nv) => setByDc((o) => o.map((x, j) => (j === i ? [x[0], nv] : x)))} />
-              <button className="p-2 text-slate-500 hover:text-red-600" title="Xóa dòng" onClick={() => setByDc((o) => o.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></button>
+              <button className={ICON_BTN_DANGER} title="Xóa dòng" onClick={() => setByDc((o) => o.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
-          <button className={BTN_GHOST} onClick={() => setByDc((o) => [...o, ['', '']])}><Plus className="w-4 h-4" /> Thêm DC</button>
+          <button className={BTN.outline} onClick={() => setByDc((o) => [...o, ['', '']])}><Plus className="w-4 h-4" /> Thêm DC</button>
         </div>
       </Group>
       <SaveBar busy={busy} notice={notice} onSave={save}
@@ -243,18 +242,18 @@ export const TaCreditSettings: React.FC = () => {
         <div className="max-w-2xl space-y-2">
           {sites.map(([n, c], i) => (
             <div key={i} className="grid grid-cols-[1fr_9rem_auto] gap-3 items-center">
-              <input className={INPUT} value={n} placeholder="Tên site" onChange={(e) => setSites((o) => o.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} />
+              <input className={FIELD} value={n} placeholder="Tên site" onChange={(e) => setSites((o) => o.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} />
               <NumInput value={c} suffix="credit" onChange={(v) => setSites((o) => o.map((x, j) => (j === i ? [x[0], v] : x)))} />
-              <button className="p-2 text-slate-500 hover:text-red-600" title="Xóa dòng" onClick={() => setSites((o) => o.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></button>
+              <button className={ICON_BTN_DANGER} title="Xóa dòng" onClick={() => setSites((o) => o.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
-          <button className={BTN_GHOST} onClick={() => setSites((o) => [...o, ['', '']])}><Plus className="w-4 h-4" /> Thêm site</button>
+          <button className={BTN.outline} onClick={() => setSites((o) => [...o, ['', '']])}><Plus className="w-4 h-4" /> Thêm site</button>
         </div>
       </Group>
 
       <Group title="Credit theo rank" hint="Áp dụng cho ứng viên không thuộc các site ở trên. Rank 3 Back Office khác Rank 3 Operation.">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
+          <table className="tbl min-w-full">
             <thead className="text-left text-slate-600">
               <tr>
                 <th className="py-2 pr-4 font-medium">Rank</th>
@@ -279,7 +278,7 @@ export const TaCreditSettings: React.FC = () => {
 
       <Group title="Mốc chia khung theo cấp độ (Level) và vùng của TA" hint="Mỗi số là credit tối đa của khung đó. Ví dụ: Senior miền Bắc Base ≤ 15 nghĩa là từ 16 credit trở lên là Target.">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
+          <table className="tbl min-w-full">
             <thead className="text-left text-slate-600">
               <tr>
                 <th rowSpan={2} className="py-2 pr-4 font-medium align-bottom">Cấp độ</th>

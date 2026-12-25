@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { groupByFamily, shortMoney, siteLabel, type HoRow } from '../../../shared/hiringOperation.ts';
+import { LINK_BTN, CARD, H } from './ui.tsx';
 
 const Title: React.FC<{ vi: string; en: string; className?: string }> = ({ vi, en, className = '' }) => (
   <span className={className} data-no-i18n>
@@ -17,7 +18,7 @@ export const HiringOverview: React.FC<{ list: HoRow[]; onOpen: (r: HoRow) => voi
   const fam = groups.find((g) => g.id === famId) ?? null;
 
   if (!list.length) {
-    return <div className="bg-white border border-line rounded-xl shadow-sm p-6 text-center text-xs text-slate-600">Không có vị trí nào khớp bộ lọc.</div>;
+    return <div className={`${CARD} p-6 text-center text-xs text-slate-600`}>Không có vị trí nào khớp bộ lọc.</div>;
   }
 
   if (!fam) {
@@ -41,14 +42,14 @@ export const HiringOverview: React.FC<{ list: HoRow[]; onOpen: (r: HoRow) => voi
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => setFamId(null)} className="inline-flex items-center gap-1.5 text-xs text-blue-700 hover:underline">
+        <button type="button" onClick={() => setFamId(null)} className={`${LINK_BTN} inline-flex items-center gap-1.5 text-xs`}>
           <ArrowLeft className="w-4 h-4" /> Tất cả nhóm
         </button>
         <Title vi={fam.vi} en={fam.en} className="text-sm" />
       </div>
       {fam.positions.map((p) => (
-        <section key={p.position} className="bg-white border border-line rounded-xl shadow-sm overflow-hidden">
-          <h3 className="px-4 py-2.5 text-[13px] flex flex-wrap items-baseline justify-between gap-2 bg-slate-50">
+        <section key={p.position} className={`${CARD} overflow-hidden`}>
+          <h3 className={`${H.card} px-4 py-2.5 flex flex-wrap items-baseline justify-between gap-2 bg-slate-50`}>
             <Title vi={p.position} en={p.en} />
             {p.ranks.length > 0 && <span className="text-xs text-slate-500">{`Rank ${p.ranks.join(', ')}`}</span>}
           </h3>

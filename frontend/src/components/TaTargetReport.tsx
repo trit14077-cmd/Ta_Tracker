@@ -8,8 +8,8 @@ import { actionStatus, buildTaReport, type ObExtra, type ReportLine, type TaRepo
 import { useFitHeight } from './useFitHeight.ts';
 import { taSplitService, type TaSplitData } from '../services/taSplitService.ts';
 import type { UserProfile } from '../services/authService.ts';
+import { FIELD_SM, Loading, CARD } from './ui.tsx';
 
-const input = 'h-8 px-2 text-xs border border-line-strong rounded-lg bg-white';
 const num = 'px-1 py-0.5 text-right tabular-nums whitespace-nowrap';
 const EXTRA = ['INC', 'ER', 'ATT'];
 // Bảng co vừa bề ngang màn hình (không kéo qua lại): chữ ở 4 cột đầu tự xuống dòng.
@@ -66,8 +66,8 @@ export const TaTargetTable: React.FC<{ report: TaReport; extra: boolean }> = ({ 
   const actualCols = STAGES.length + (extra ? EXTRA.length : 0);
   const conversion = (values: number[]) => values.map((v, i) => (i === 0 ? '' : pct(v, values[i - 1])));
   return (
-    <div ref={fit.ref} style={fit.style} className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
-      <table className="w-full border-separate border-spacing-0 text-[11px] text-ink [&_td]:border-b [&_td]:border-slate-100">
+    <div ref={fit.ref} style={fit.style} className={`${CARD} overflow-auto`}>
+      <table className="w-full border-separate border-spacing-0 text-2xs text-ink [&_td]:border-b [&_td]:border-slate-100">
         <thead className="sticky top-0 z-10">
           <tr className="text-white font-semibold">
             <th colSpan={4} className={`${FROZEN} bg-brand px-1.5 py-1 text-left`}>VỊ TRÍ ĐANG TUYỂN</th>
@@ -180,7 +180,7 @@ export const TaTargetReport: React.FC<{ user: UserProfile; lead?: React.ReactNod
   const report = useMemo(() => buildTaReport(shown, data?.settings.funnel ?? [], extras), [shown, data, extras]);
   const options = (pick: (r: (typeof rows)[number]) => string) => [...new Set(rows.map(pick).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
   const select = (value: string, set: (v: string) => void, all: string, list: string[]) => (
-    <select value={value} onChange={(e) => set(e.target.value)} className={`${input} max-w-[210px]`}>
+    <select value={value} onChange={(e) => set(e.target.value)} className={`${FIELD_SM} max-w-[210px]`}>
       <option value="">{all}</option>
       {list.map((o) => <option key={o} value={o} data-no-i18n>{o}</option>)}
     </select>
@@ -193,7 +193,7 @@ export const TaTargetReport: React.FC<{ user: UserProfile; lead?: React.ReactNod
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         {lead}
-        <input type="week" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={`${input} bg-[#FDF3C6] text-[#92400E] font-semibold`} />
+        <input type="week" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={FIELD_SM} />
         {select(region, setRegion, 'Tất cả miền', options((r) => r.region))}
         {select(pic, setPic, 'Tất cả TA', options((r) => r.pic))}
         {select(site, setSite, 'Tất cả kho', options((r) => r.site))}
@@ -203,7 +203,7 @@ export const TaTargetReport: React.FC<{ user: UserProfile; lead?: React.ReactNod
         <span className="cursor-help text-slate-400" title={note}>ⓘ</span>
       </div>
       {error && <p className="text-xs text-red-700">{error}</p>}
-      {!data && !error && <p className="text-xs text-slate-500">Đang tải…</p>}
+      {!data && !error && <Loading />}
       {data && <TaTargetTable report={report} extra={showExtra} />}
     </div>
   );

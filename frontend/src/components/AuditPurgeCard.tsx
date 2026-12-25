@@ -2,6 +2,8 @@
 import React, { useEffect, useState } from 'react';
 import { Archive, LoaderCircle } from 'lucide-react';
 import { auditService } from '../services/auditService.ts';
+import { confirmDialog } from './overlay.tsx';
+import { BTN, CARD } from './ui.tsx';
 
 const fmtDate = (iso: string) => {
   const d = new Date(iso);
@@ -21,7 +23,7 @@ export const AuditPurgeCard: React.FC = () => {
   }, []);
 
   const run = async () => {
-    if (!info || !window.confirm(`Xuất ${info.count} dòng nhật ký trước ${fmtDate(info.before)} ra Google Drive (thư mục "TA Tracker Nhật ký") rồi xóa khỏi hệ thống?`)) return;
+    if (!info || !(await confirmDialog(`Xuất ${info.count} dòng nhật ký trước ${fmtDate(info.before)} ra Google Drive (thư mục "TA Tracker Nhật ký") rồi xóa khỏi hệ thống?`))) return;
     setBusy(true);
     setMsg(null);
     try {
@@ -39,7 +41,7 @@ export const AuditPurgeCard: React.FC = () => {
   };
 
   return (
-    <div className="bg-white border border-line rounded-xl shadow-sm p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div className={`${CARD} p-5 flex flex-wrap items-center justify-between gap-3 text-xs`}>
       <div>
         <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
           <Archive className="w-4 h-4 text-slate-600" /> Lưu trữ nhật ký cũ (chỉ Admin)
@@ -54,7 +56,7 @@ export const AuditPurgeCard: React.FC = () => {
         type="button"
         disabled={busy || !info || info.count === 0}
         onClick={run}
-        className="inline-flex items-center gap-1.5 px-3 py-2 font-semibold text-white bg-brand rounded-md hover:bg-brand-hover disabled:opacity-50"
+        className={BTN.primary}
       >
         {busy && <LoaderCircle className="w-3.5 h-3.5 animate-spin" />} Xuất ra Drive và xóa
       </button>

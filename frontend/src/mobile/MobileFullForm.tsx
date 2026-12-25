@@ -6,6 +6,7 @@ import type { UserProfile } from '../services/authService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from '../services/candidateService.ts';
 import { TopBar } from './MobileShell.tsx';
 import { CandidateFormView } from '../components/CandidateFormView.tsx';
+import { confirmDialog } from '../components/overlay.tsx';
 
 interface Props {
   user: UserProfile;
@@ -46,8 +47,8 @@ export const MobileFullForm: React.FC<Props> = ({ user, id, onClose, onSaved, in
     load();
   }, [load]);
 
-  const close = () => {
-    if (dirty && !window.confirm('Bạn chưa lưu thay đổi. Thoát không lưu?')) return;
+  const close = async () => {
+    if (dirty && !(await confirmDialog('Bạn chưa lưu thay đổi. Thoát không lưu?'))) return;
     onClose();
   };
   const ready = dropdowns && (id === null || candidate);

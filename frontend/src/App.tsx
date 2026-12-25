@@ -1,15 +1,19 @@
 // Chuyển từ OLD/src/App.tsx (M3-1): màn hình đăng nhập, khung (thanh menu kéo được, header), hộp đổi mật khẩu.
 // Giữ chữ/màu/bố cục cũ. Thay dataService (Apps Script) bằng authService (Supabase Auth). Các màn hình chưa chuyển
 // (M4+) vẫn hiện trong menu nhưng bị làm mờ, để người dùng quen vị trí. Bỏ: Workspace (D-09), tìm nhanh (cần M4-3).
-import React, { useState, useEffect, useMemo } from 'react';
-import { LangSwitch } from './i18n.tsx';
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import {
-  Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, ShieldAlert, LogOut, KeyRound,
-  ClipboardCheck, ChevronsLeft, Menu, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
-  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, Warehouse, TrendingUp, ChevronDown, LayoutDashboard, Smartphone, BriefcaseBusiness, LifeBuoy, BookOpen,
+  Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, ShieldAlert,
+  ClipboardCheck, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
+  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, Warehouse, TrendingUp, LayoutDashboard, BriefcaseBusiness, LifeBuoy, BookOpen,
 } from 'lucide-react';
 import { OverviewHome } from './components/OverviewHome.tsx';
-import { SEG, segBtn } from './components/ui.tsx';
+import { BTN, Loading, SEG, segBtn, CARD } from './components/ui.tsx';
+import { Sidebar } from './components/shell/Sidebar.tsx';
+import { Topbar, type Crumb, type Density } from './components/shell/Topbar.tsx';
+import { CommandPalette } from './components/shell/CommandPalette.tsx';
+import { PasswordDialog } from './components/shell/PasswordDialog.tsx';
+import { parseRoute, routeOf, type NavGroup } from './components/shell/navModel.ts';
 import logoUrl from './assets/the-supra-logo.png';
 import { LoginScreen } from './components/LoginScreen.tsx';
 // Task 37: giao diện điện thoại riêng
@@ -57,12 +61,15 @@ import { DcHubView } from './components/DcHubView.tsx';
 import { HeroKpiContext, HeroSlotContext, PageHero, PAGE_DESCRIPTIONS, type HeroKpi } from './components/PageHero.tsx';
 import { applicationsService } from './services/applicationsService.ts';
 import { candidateService, type CandidateRecord, type DropdownDataResponse } from './services/candidateService.ts';
+import { Modal, alertDialog, confirmDialog } from './components/overlay.tsx';
 
 type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'hiring_requests' | 'hr_profiles' | 'ctv' | 'ffm' | 'dc_hub' | 'rehire' | 'help' | 'guide';
 
 const SIDEBAR_MIN = 68; // icons only
 const SIDEBAR_DEFAULT = 240;
 const SIDEBAR_MAX = 340;
+/** Dưới bề ngang này menu trái là ngăn kéo. */
+const DRAWER_QUERY = '(max-width: 1023px)';
 const clampSidebar = (w: number) => Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, Math.round(w)));
 
 const TITLES: Record<NavTab, string> = {
@@ -91,8 +98,12 @@ const TITLES: Record<NavTab, string> = {
   help: 'Help / Góp ý: báo lỗi, góp ý và hỏi đáp để cải thiện hệ thống',
   guide: 'Hướng dẫn: cách dùng từng tab và dữ liệu đi từ đâu đến đâu',
 };
-// Màn hình đã chuyển sang hệ mới. Các mục khác hiện mờ cho tới khi chuyển xong (IMPLEMENTATION_TASKS M4–M7).
-const READY: NavTab[] = ['overview', 'users', 'candidates', 'tasks', 'calendar', 'targets', 'reports', 'follow_wd', 'audit', 'droplist', 'import_excel', 'seat_codes', 'cnb_ob', 'bonus', 'interview_flow', 'hiring_operation', 'hiring_requests', 'hr_profiles', 'ctv', 'ffm', 'dc_hub', 'rehire', 'help', 'guide'];
+const ADMIN_TABS: NavTab[] = ['import_excel', 'dc_hub', 'droplist', 'users', 'rehire'];
+/** Màn hình ghi trên địa chỉ; tên lạ thì bỏ qua. */
+function tabFromHash(): { tab: NavTab; child?: string } | null {
+  const r = parseRoute(window.location.hash);
+  return r && r.tab in TITLES ? { tab: r.tab as NavTab, child: r.child } : null;
+}
 
 export default function App() {
   const [sidebarW, setSidebarW] = useState<number>(() => {
@@ -136,18 +147,43 @@ export default function App() {
   // Điện thoại (<768px): menu trái thành ngăn kéo ẩn mặc định, mở bằng nút ☰ ở thanh trên.
   const [isMobile, setIsMobile] = useState(() => window.matchMedia(NARROW_QUERY).matches);
   const [navOpen, setNavOpen] = useState(false);
-  // Nhóm menu bấm để mở/đóng. Chưa bấm lần nào thì nhóm chứa tab đang mở sẽ mở sẵn.
-  const [navGroupState, setNavGroupState] = useState<Record<string, boolean>>({});
+  // Tablet (dưới 1024px) cũng dùng ngăn kéo: cột menu cố định chiếm mất một phần ba bề ngang.
+  const [navDrawer, setNavDrawer] = useState(() => window.matchMedia(DRAWER_QUERY).matches);
+  const closeNav = useCallback(() => setNavOpen(false), []);
   useEffect(() => {
-    const mq = window.matchMedia(NARROW_QUERY);
+    const narrow = window.matchMedia(NARROW_QUERY);
+    const drawer = window.matchMedia(DRAWER_QUERY);
     const onChange = () => {
-      setIsMobile(mq.matches);
-      if (!mq.matches) setNavOpen(false);
+      setIsMobile(narrow.matches);
+      setNavDrawer(drawer.matches);
+      if (!drawer.matches) setNavOpen(false);
     };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    narrow.addEventListener('change', onChange);
+    drawer.addEventListener('change', onChange);
+    return () => { narrow.removeEventListener('change', onChange); drawer.removeEventListener('change', onChange); };
   }, []);
-  const collapsed = !isMobile && sidebarCollapsed;
+  // Mật độ dòng của mọi bảng: bình thường / gọn, nhớ trên máy.
+  const [density, setDensityState] = useState<Density>(() => {
+    try { return localStorage.getItem('ta_density') === 'compact' ? 'compact' : 'normal'; } catch { return 'normal'; }
+  });
+  const setDensity = (d: Density) => {
+    setDensityState(d);
+    try { localStorage.setItem('ta_density', d); } catch { /* không nhớ được thì thôi */ }
+  };
+  // Tìm nhanh toàn app: Ctrl+K (⌘K).
+  const [showSearch, setShowSearch] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+        // Đang mở cửa sổ khác thì không chồng thêm ô tìm lên.
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+        e.preventDefault();
+        setShowSearch(true);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   // Task 37: màn hẹp dùng giao diện điện thoại riêng; người dùng chọn "Xem bản máy tính" thì nhớ lại.
   // ?ui=mobile | desktop | auto trên link ghi đè (để thử trước khi bật tự chuyển – xem MOBILE_AUTO).
@@ -204,21 +240,48 @@ export default function App() {
 
   // Change password modal state
   const [showPasswordModal, setShowPasswordModal] = useState<boolean>(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [currPass, setCurrPass] = useState<string>('');
-  const [newPass, setNewPass] = useState<string>('');
-  const [confirmPass, setConfirmPass] = useState<string>('');
-  const [passError, setPassError] = useState<string>('');
-  const [passDone, setPassDone] = useState<boolean>(false);
-  const [changingPass, setChangingPass] = useState<boolean>(false);
 
-  const [activeTab, setActiveTab] = useState<NavTab>('overview');
-  const [bonusTab, setBonusTab] = useState<BonusTab | undefined>(undefined);
+  // Màn hình đang mở nằm trên địa chỉ (#/candidates, #/bonus/referral): tải lại trang vẫn ở đúng chỗ, nút Back dùng được.
+  const [activeTab, setActiveTab] = useState<NavTab>(() => tabFromHash()?.tab ?? 'overview');
+  const [bonusTab, setBonusTab] = useState<BonusTab | undefined>(() => tabFromHash()?.child as BonusTab | undefined);
+  const signedIn = Boolean(user);
+  useEffect(() => {
+    if (!signedIn) return;
+    const want = routeOf(activeTab, activeTab === 'bonus' ? bonusTab : undefined);
+    if (window.location.hash === want) return;
+    // Lần đầu vào app chưa có địa chỉ màn hình thì thay tại chỗ, không thêm một bước Back thừa.
+    if (parseRoute(window.location.hash)) window.history.pushState(null, '', want);
+    else window.history.replaceState(null, '', want);
+  }, [signedIn, activeTab, bonusTab]);
+  const currentRoute = useRef('');
+  useEffect(() => { currentRoute.current = routeOf(activeTab, activeTab === 'bonus' ? bonusTab : undefined); }, [activeTab, bonusTab]);
+  useEffect(() => {
+    const onRoute = () => {
+      const stay = () => window.history.pushState(null, '', currentRoute.current);
+      // Đang mở cửa sổ (form, chi tiết...): nút Back chỉ đóng cửa sổ đó, không đổi màn. Form có thay đổi chưa lưu vẫn hỏi lại.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        stay();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        return;
+      }
+      const r = tabFromHash();
+      if (!r) {
+        if (window.location.hash.startsWith('#/')) stay();
+        return;
+      }
+      setActiveTab(r.tab);
+      if (r.tab === 'bonus') setBonusTab(r.child as BonusTab | undefined);
+    };
+    window.addEventListener('popstate', onRoute);
+    return () => window.removeEventListener('popstate', onRoute);
+  }, []);
   // Quyền xem tab (0083) và hạn chế tải file của Intern.
   useEffect(() => {
     if (!user) return;
     setDownloadsBlocked(staffKind(user) === 'intern');
-    if (SELECTABLE_TABS.some((t) => t.id === activeTab) && !canSeeTab(user, activeTab)) {
+    // Tab chỉ dành cho Admin mở bằng địa chỉ dán vào thì cũng đưa về màn đầu tiên được xem.
+    const adminOnly = ADMIN_TABS.includes(activeTab) && user.role !== 'admin' && !(activeTab === 'users' && user.can_create_interns);
+    if (adminOnly || (SELECTABLE_TABS.some((t) => t.id === activeTab) && !canSeeTab(user, activeTab))) {
       setActiveTab((SELECTABLE_TABS.find((t) => canSeeTab(user, t.id))?.id ?? 'guide') as NavTab);
     }
   }, [user, activeTab]);
@@ -281,11 +344,11 @@ export default function App() {
       setOpenError('');
       setOpenDetail(await candidateService.getCandidate(id));
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : 'Không mở được hồ sơ.');
+      void alertDialog(e instanceof Error ? e.message : 'Không mở được hồ sơ.');
     }
   };
-  const closeKanbanForm = () => {
-    if (kanbanFormDirty && !window.confirm('Có thay đổi chưa lưu. Đóng cửa sổ và bỏ các thay đổi?')) return;
+  const closeKanbanForm = async () => {
+    if (kanbanFormDirty && !(await confirmDialog('Có thay đổi chưa lưu. Đóng cửa sổ và bỏ các thay đổi?'))) return;
     setKanbanFormDirty(false);
     setKanbanForm(null);
   };
@@ -295,7 +358,6 @@ export default function App() {
       try {
         const me = await authService.getMe();
         setUser(me);
-        if (me) setActiveTab('overview');
       } catch (err: unknown) {
         setUser(null);
         setStartupError(err instanceof Error ? err.message : '');
@@ -330,46 +392,9 @@ export default function App() {
     setActiveTab('overview');
   };
 
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPassError('');
-    if (newPass.length < 8) {
-      setPassError('Mật khẩu mới phải có ít nhất 8 ký tự.');
-      return;
-    }
-    if (newPass !== confirmPass) {
-      setPassError('Mật khẩu xác nhận không khớp.');
-      return;
-    }
-    if (!user) return;
-    setChangingPass(true);
-    try {
-      await authService.changePassword(user.username, currPass, newPass);
-      setPassDone(true);
-      setCurrPass('');
-      setNewPass('');
-      setConfirmPass('');
-    } catch (err: unknown) {
-      setPassError(err instanceof Error ? err.message : 'Không thể đổi mật khẩu.');
-    } finally {
-      setChangingPass(false);
-    }
-  };
-
-  const closePasswordModal = () => {
-    setShowPasswordModal(false);
-    setPassError('');
-    setPassDone(false);
-    setCurrPass('');
-    setNewPass('');
-    setConfirmPass('');
-  };
-
   if (authChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-600 text-sm">
-        Đang khởi tạo phiên làm việc THE SUPRA - RECRUITMENT...
-      </div>
+      <div className="app-ui flex min-h-dvh items-center justify-center bg-ice"><Loading>Đang khởi tạo phiên làm việc THE SUPRA - RECRUITMENT...</Loading></div>
     );
   }
 
@@ -446,9 +471,33 @@ export default function App() {
     { title: 'Cài đặt', ids: ['import_excel', 'droplist', 'rehire', 'audit', 'users'] },
     { title: 'Hỗ trợ', ids: ['guide', 'help'] },
   ];
-  const navGroups = NAV_GROUPS
-    .map((group) => ({ title: group.title, items: group.ids.map((id) => visibleNavItems.find((item) => item.id === id)).filter((item): item is (typeof navItems)[number] => Boolean(item)) }))
+  const navGroups: NavGroup[] = NAV_GROUPS
+    .map((group) => ({
+      title: group.title,
+      items: group.ids.map((id) => visibleNavItems.find((item) => item.id === id)).filter((item): item is (typeof navItems)[number] => Boolean(item)).map((item) => ({
+        id: item.id,
+        label: item.label,
+        icon: item.icon,
+        keywords: TITLES[item.id],
+        badge: item.id === 'candidates' ? newApplications : undefined,
+        children: item.id === 'bonus' ? bonusTabs(user.role === 'admin') : undefined,
+      })),
+    }))
     .filter((group) => group.items.length > 0);
+  const openScreen = (id: string, child?: string) => {
+    setActiveTab(id as NavTab);
+    if (id === 'bonus') setBonusTab(child as BonusTab | undefined);
+    setNavOpen(false);
+  };
+  const activeGroup = navGroups.find((g) => g.items.some((it) => it.id === activeTab));
+  const activeSubs = activeTab === 'bonus' ? bonusTabs(user.role === 'admin') : [];
+  const activeSub = activeSubs.find((t) => t.id === bonusTab) ?? activeSubs[0];
+  const crumbs: Crumb[] = [
+    ...(activeGroup && activeTab !== 'overview' ? [{ label: activeGroup.title }] : []),
+    { label: navLabel, onClick: activeSub ? () => openScreen('bonus') : undefined },
+    ...(activeSub ? [{ label: activeSub.label }] : []),
+  ];
+  const roleLabel = user.role === 'admin' ? 'Admin' : user.pic_code || 'PIC';
 
   // Màn Ứng viên: nút "Ứng tuyển online" + kiểu xem Bảng / Kanban, đặt chung hàng công cụ của bảng.
   const candControls = (
@@ -456,7 +505,7 @@ export default function App() {
       <button
         type="button"
         onClick={() => setShowApplications(true)}
-        className="relative inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold text-blue-700 bg-white border border-blue-200 rounded-lg whitespace-nowrap hover:bg-blue-50"
+        className={BTN.outline}
       >
         <Inbox className="w-3.5 h-3.5" /> Ứng tuyển online
         {newApplications > 0 && (
@@ -488,7 +537,7 @@ export default function App() {
     </>
   );
   const kanbanSearchBox = (
-    <label className="inline-flex items-center gap-2.5 h-10 px-4 bg-ice border border-line-strong rounded-full min-w-0 w-full focus-within:bg-white focus-within:border-blue-500">
+    <label className="inline-flex items-center gap-2.5 h-9 px-3 bg-white border border-line-strong rounded-lg min-w-0 w-full focus-within:border-steel">
       <Search className="w-4 h-4 text-slate-500 shrink-0" />
       <input
         value={kanbanSearch}
@@ -500,230 +549,48 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex bg-ice text-slate-900">
-      {/* Left Sidebar Navigation */}
-      {isMobile && navOpen && <div className="fixed inset-0 z-30 bg-slate-900/40" onClick={() => setNavOpen(false)} aria-hidden="true" />}
-      <aside
-        style={{ width: isMobile ? 260 : sidebarW }}
-        className={`${collapsed ? 'hidden' : 'flex'} relative shrink-0 bg-brand text-slate-300 flex-col border-r border-brand-hover overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-xl max-md:transition-transform ${
-          navOpen ? '' : 'max-md:-translate-x-full'
-        } ${sidebarDragging ? '' : 'md:transition-[width] md:duration-200 md:ease-out'}`}
-      >
-        <div className={`flex items-center gap-2.5 ${collapsed ? 'flex-col py-4 px-2' : 'px-5 pt-[22px] pb-5'}`}>
-          <img src={logoUrl} alt="THE SUPRA" className="w-9 h-9 shrink-0 object-contain" />
-          {!collapsed && (
-            <span className="min-w-0 flex-1 leading-tight">
-              <b className="block text-[13px] text-white whitespace-nowrap overflow-hidden text-ellipsis" title="THE SUPRA - RECRUITMENT" data-no-i18n>THE SUPRA</b>
-              <small className="text-xs text-polo whitespace-nowrap">Quản lý tuyển dụng</small>
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            title={collapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
-            className={`max-md:hidden shrink-0 border border-brand-hover bg-brand-hover hover:text-sky-300 hover:border-sky-300 flex items-center justify-center shadow-sm ${collapsed ? 'w-10 h-10 rounded-xl text-white' : 'w-6 h-6 rounded-full text-polo'}`}
-          >
-            {collapsed ? <Menu className="w-5 h-5" /> : <ChevronsLeft className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-
-        <nav className={`flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden ${collapsed ? 'invisible' : 'px-3.5'}`}>
-          {navGroups.map((group, gIdx) => {
-            const containsActive = group.items.some((item) => item.id === activeTab);
-            const isOpen = navGroupState[group.title] ?? containsActive;
-            // Thu gọn sidebar (chỉ icon): luôn hiện hết icon, ngăn nhóm bằng đường kẻ.
-            const showItems = collapsed || isOpen;
-            return (
-              <div key={group.title} className={gIdx > 0 && collapsed ? 'pt-2 mt-2 border-t border-white/15' : ''}>
-                {collapsed ? null : (
-                  <button
-                    type="button"
-                    onClick={() => setNavGroupState((prev) => ({ ...prev, [group.title]: !isOpen }))}
-                    aria-expanded={isOpen}
-                    className={`w-full flex items-center justify-between px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide rounded-md hover:text-white ${containsActive && !isOpen ? 'text-white' : 'text-polo'}`}
-                  >
-                    <span className="whitespace-nowrap overflow-hidden text-ellipsis">{group.title}</span>
-                    <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${isOpen ? '' : '-rotate-90'}`} />
-                  </button>
-                )}
-                {showItems && (
-                  <div className="space-y-0.5">
-                    {group.items.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = activeTab === item.id;
-                      const ready = READY.includes(item.id);
-                      const subs = item.id === 'bonus' && isActive && !collapsed ? bonusTabs(user.role === 'admin') : [];
-                      return (
-                        <React.Fragment key={item.id}>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab(item.id); setNavOpen(false); }}
-                          title={collapsed ? item.label : ready ? undefined : 'Đang chuyển sang hệ thống mới'}
-                          className={`w-full flex items-center rounded-[10px] text-[13px] transition-colors whitespace-nowrap ${
-                            collapsed ? 'justify-center py-2.5' : 'gap-2.5 px-3 py-2'
-                          } ${
-                            isActive
-                              ? 'bg-white text-brand font-semibold'
-                              : 'text-slate-300 font-medium hover:bg-brand-hover hover:text-white'
-                          } ${ready ? '' : 'opacity-50'}`}
-                        >
-                          <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-brand' : 'text-polo'}`} />
-                          {!collapsed && <span>{item.label}</span>}
-                        </button>
-                        {subs.map((t, i) => {
-                          const on = bonusTab ? bonusTab === t.id : i === 0;
-                          return (
-                            <button key={t.id} type="button" aria-current={on ? 'page' : undefined} onClick={() => { setBonusTab(t.id); setNavOpen(false); }}
-                              className={`w-full text-left pl-10 pr-3 py-1.5 rounded-[10px] text-xs whitespace-nowrap ${on ? 'text-white font-semibold' : 'text-polo hover:text-white'}`}>
-                              {t.label}
-                            </button>
-                          );
-                        })}
-                        </React.Fragment>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </nav>
-
-        {collapsed ? (
-          <div
-            className="p-2 border-t border-line flex justify-center"
-            title={`${user.full_name || user.username} · ${user.role}${user.pic_code ? ' · ' + user.pic_code : ''}`}
-          >
-            <span className="w-9 h-9 rounded-full bg-tint text-steel text-xs font-bold flex items-center justify-center uppercase">
-              {(user.full_name || user.username).trim().charAt(0)}
-            </span>
-          </div>
-        ) : (
-          <div className="px-5 py-4 border-t border-brand-hover text-[11.5px] text-polo space-y-0.5 whitespace-nowrap">
-            <div className="text-white text-[13px] font-semibold truncate" data-no-i18n>{user.full_name || user.username}</div>
-            <div className="truncate">
-              Vai trò: <span className="uppercase font-mono-tabular text-slate-300">{user.role}</span>
-            </div>
-            {user.pic_code && (
-              <div className="truncate text-sky-300 font-mono-tabular" data-no-i18n>{user.pic_code}</div>
-            )}
-          </div>
-        )}
-
-        {/* Drag this edge to make the menu wider or narrower; double-click toggles it */}
-        <div
-          onPointerDown={startSidebarDrag}
-          onDoubleClick={toggleSidebar}
-          title="Kéo để đổi độ rộng, nhấp đúp để thu gọn hoặc mở rộng"
-          className="max-md:hidden absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-steel/60 active:bg-steel"
-        />
-      </aside>
+    <div className="app-ui flex min-h-dvh bg-ice text-ink" data-density={density}>
+      <Sidebar
+        groups={navGroups}
+        activeId={activeTab}
+        activeChild={activeTab === 'bonus' ? activeSub?.id : undefined}
+        onSelect={openScreen}
+        logoUrl={logoUrl}
+        user={{ name: user.full_name || user.username, role: user.role === 'admin' ? 'Admin' : 'PIC', code: user.pic_code }}
+        drawer={navDrawer}
+        open={navOpen}
+        onClose={closeNav}
+        hidden={sidebarCollapsed}
+        width={sidebarW}
+        resizing={sidebarDragging}
+        onResizeStart={startSidebarDrag}
+        onToggle={toggleSidebar}
+      />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Thanh trên cùng nền xanh đậm (brand) ở mọi tab, liền với đầu trang ảnh nền (OverviewHome.tsx / PageHero.tsx). */}
-        <header
-          className={`h-14 px-3 md:px-4 lg:px-6 flex items-center justify-between gap-2 md:gap-3 lg:gap-8 shrink-0 ${
-            'bg-brand text-white'
-          }`}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar
+          crumbs={crumbs}
+          onHome={activeTab !== 'overview' && canSeeTab(user, 'overview') ? () => openScreen('overview') : undefined}
+          onMenu={navDrawer ? () => setNavOpen(true) : sidebarCollapsed ? toggleSidebar : undefined}
+          onSearch={() => setShowSearch(true)}
+          alerts={
+            <>
+              <AlertsBell dark onOpenCandidate={openCandidateById} onGoTasks={() => setActiveTab('tasks')} onGoRehire={user.role === 'admin' ? () => setActiveTab('rehire') : undefined} onGoStuck={() => openStuckList('stuck')} />
+              <TodoLoginPopup userId={user.id} onGoTasks={() => setActiveTab('tasks')} />
+            </>
+          }
+          username={user.username}
+          roleLabel={roleLabel}
+          density={density}
+          onDensity={setDensity}
+          onPassword={() => setShowPasswordModal(true)}
+          onLogout={() => void handleLogout()}
+          onMobileUi={canUseMobileUi ? () => setUiPref('mobile') : undefined}
         >
-          <div className={`flex items-center gap-2 min-w-0 ${activeTab === 'candidates' ? 'md:flex-1' : ''}`}>
-            <button
-              type="button"
-              onClick={() => (isMobile ? setNavOpen(true) : toggleSidebar())}
-              aria-label="Mở menu"
-              className={`${collapsed ? '' : 'md:hidden'} shrink-0 p-1.5 -ml-1 rounded-md text-white hover:bg-white/10`}
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className={`text-sm font-bold whitespace-nowrap min-w-0 truncate text-white ${activeTab === 'candidates' ? '' : 'lg:shrink-0'}`}>
-              {activeTab === 'overview' ? TITLES.overview : <><span className="font-medium text-white/60">Trang chủ</span><span className="mx-1.5 text-white/40">/</span>{navLabel}</>}
-              {/* Màn Ứng viên không có đầu trang riêng: mô tả nằm luôn ở đây. */}
-              {activeTab === 'candidates' && (
-                <>
-                  <div className="hidden xl:block text-[11px] font-normal leading-4 text-white/70 truncate">{PAGE_DESCRIPTIONS.candidates}</div>
-                </>
-              )}
-            </div>
-          </div>
-
           {/* Ô tìm của màn Ứng viên (điện thoại: nằm trong thanh công cụ vì thanh này hẹp). */}
-          {activeTab === 'candidates' && !isMobile && (
-            showKanban
-              ? <div className="flex-1 min-w-0 max-w-md">{kanbanSearchBox}</div>
-              : <div ref={setHeroTitleSlotEl} className="flex-1 min-w-0 max-w-md" />
-          )}
-
-          <div className="flex items-center gap-3 shrink-0">
-            <AlertsBell dark onOpenCandidate={openCandidateById} onGoTasks={() => setActiveTab('tasks')} onGoRehire={user.role === 'admin' ? () => setActiveTab('rehire') : undefined} onGoStuck={() => openStuckList('stuck')} />
-            <TodoLoginPopup userId={user.id} onGoTasks={() => setActiveTab('tasks')} />
-
-            <LangSwitch className="border-white/30 bg-white" />
-
-            {/* Menu tài khoản: gộp Đổi mật khẩu + Đăng xuất (trước là 2 nút rời trên thanh trên cùng). */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setAccountOpen((o) => !o)}
-                aria-haspopup="menu"
-                aria-expanded={accountOpen}
-                className={`inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-2.5 text-xs transition-colors whitespace-nowrap ${
-                  'border-white/25 bg-white/10 text-white/80 hover:bg-white/15'
-                }`}
-              >
-                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold uppercase bg-white text-brand`} data-no-i18n>
-                  {(user.full_name || user.username).trim().charAt(0)}
-                </span>
-                <span className="hidden lg:inline">
-                  <strong className={'text-white'} data-no-i18n>{user.username}</strong>
-                  <span className="mx-1.5">·</span>
-                  <span>{user.role === 'admin' ? 'Admin' : user.pic_code || 'PIC'}</span>
-                </span>
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${accountOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {accountOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setAccountOpen(false)} aria-hidden />
-                  <div role="menu" className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-                    <div className="border-b border-slate-100 px-3.5 py-2.5 lg:hidden">
-                      <strong className="block text-sm text-slate-900" data-no-i18n>{user.username}</strong>
-                      <span className="text-xs text-slate-500">{user.role === 'admin' ? 'Admin' : user.pic_code || 'PIC'}</span>
-                    </div>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => { setAccountOpen(false); setShowPasswordModal(true); }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"
-                    >
-                      <KeyRound className="h-4 w-4 text-slate-500" />
-                      <span>Đổi mật khẩu</span>
-                    </button>
-                    {canUseMobileUi && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => { setAccountOpen(false); setUiPref('mobile'); }}
-                        className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"
-                      >
-                        <Smartphone className="h-4 w-4 text-slate-500" />
-                        <span>Xem bản điện thoại</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => { setAccountOpen(false); handleLogout(); }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-red-700 hover:bg-red-50"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      <span>Đăng xuất</span>
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </header>
+          {activeTab === 'candidates' && !isMobile ? (showKanban ? kanbanSearchBox : <div ref={setHeroTitleSlotEl} />) : undefined}
+        </Topbar>
 
         <HeroKpiContext.Provider value={setHeroKpis}>
         <HeroSlotContext.Provider value={heroSlot}>
@@ -826,7 +693,7 @@ export default function App() {
           ) : activeTab === 'help' ? (
             <FeedbackView user={user} />
           ) : (
-            <div className="bg-white border border-slate-200 rounded-lg p-8 text-center text-xs text-slate-600 space-y-2">
+            <div className={`${CARD} p-8 text-center text-xs text-slate-600 space-y-2`}>
               <Construction className="w-8 h-8 text-slate-500 mx-auto" />
               <div className="text-sm font-semibold text-slate-800">{TITLES[activeTab]}</div>
               <p>Màn hình này đang được chuyển sang hệ thống mới. Trong thời gian chuyển đổi, vui lòng tiếp tục dùng hệ thống cũ.</p>
@@ -840,9 +707,8 @@ export default function App() {
 
       {/* Form sửa hồ sơ mở từ Kanban, Công việc, Lịch */}
       {kanbanForm && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/60 p-3 sm:p-6 overflow-y-auto">
-          <div className="relative w-full max-w-6xl bg-slate-50 rounded-lg shadow-xl border border-slate-200">
-            <CandidateFormView
+        <Modal onClose={closeKanbanForm} label="Hồ sơ ứng viên" size="2xl" align="top" dismissable={false} className="!bg-ice">
+<CandidateFormView
               user={user}
               dropdowns={dropdowns}
               editingCandidate={kanbanForm}
@@ -855,8 +721,7 @@ export default function App() {
               onCancel={closeKanbanForm}
               onRefreshDropdowns={loadDropdowns}
             />
-          </div>
-        </div>
+</Modal>
       )}
 
       {openDetail && (
@@ -873,101 +738,15 @@ export default function App() {
         />
       )}
 
-      {showPasswordModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="bg-white rounded-lg border border-slate-200 shadow-xl max-w-md w-full overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Đổi mật khẩu cá nhân</h3>
-              <button
-                type="button"
-                onClick={closePasswordModal}
-                className="text-slate-500 hover:text-slate-700 text-xs"
-              >
-                Đóng
-              </button>
-            </div>
-            {passDone ? (
-              <div className="p-5 space-y-4">
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded text-xs text-emerald-900">
-                  Đã đổi mật khẩu. Lần đăng nhập sau dùng mật khẩu mới.
-                </div>
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={closePasswordModal}
-                    className="px-4 py-2 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover"
-                  >
-                    Đóng
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <form onSubmit={handleChangePassword} className="p-5 space-y-4">
-                {passError && (
-                  <div className="p-3 bg-red-50 border border-red-200 rounded text-xs text-red-700">
-                    {passError}
-                  </div>
-                )}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Mật khẩu hiện tại
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    value={currPass}
-                    onChange={(e) => setCurrPass(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Mật khẩu mới (Tối thiểu 8 ký tự)
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                    value={newPass}
-                    onChange={(e) => setNewPass(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Xác nhận mật khẩu mới
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    autoComplete="new-password"
-                    value={confirmPass}
-                    onChange={(e) => setConfirmPass(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
-                  />
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={closePasswordModal}
-                    className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-md"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={changingPass}
-                    className="px-4 py-2 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover"
-                  >
-                    {changingPass ? 'Đang lưu...' : 'Cập nhật mật khẩu'}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
+      {showPasswordModal && <PasswordDialog username={user.username} onClose={() => setShowPasswordModal(false)} />}
+      {showSearch && (
+        <CommandPalette
+          groups={navGroups}
+          withCandidates={canSeeTab(user, 'candidates')}
+          onClose={() => setShowSearch(false)}
+          onOpenScreen={openScreen}
+          onOpenCandidate={(id) => void openCandidateById(id)}
+        />
       )}
     </div>
   );

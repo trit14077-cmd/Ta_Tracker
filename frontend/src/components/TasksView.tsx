@@ -7,7 +7,8 @@ import type { UserProfile } from '../services/authService.ts';
 import { TASK_PRIORITIES, TASK_TYPES } from '../../../shared/opsRules.ts';
 import { CandidateTodoPanel } from './CandidateTodoPanel.tsx';
 
-import { BTN, SEG, segBtn } from './ui.tsx';
+import { BTN, SEG, segBtn, LINK_BTN, ICON_BTN_DANGER, CARD_PAD, H } from './ui.tsx';
+import { confirmDialog } from './overlay.tsx';
 export const fmtIso = (iso: string) => (iso ? iso.split('-').reverse().join('/') : '');
 const PRIO_CLS: Record<string, string> = { Cao: 'text-red-700 bg-red-50', 'Trung bình': 'text-amber-700 bg-amber-50', Thấp: 'text-slate-600 bg-slate-100' };
 
@@ -96,7 +97,7 @@ export const TaskList: React.FC<{ tasks: TaskItem[]; today: string; onChanged: (
   return (
     <div className="overflow-x-auto">
       {error && <p className="text-xs text-red-700 mb-1">{error}</p>}
-      <table className="w-full text-xs min-w-[640px]">
+      <table className="tbl w-full min-w-[640px]">
         <tbody>
           {tasks.map((t) => {
             const late = t.status === 'open' && t.due < today;
@@ -114,17 +115,17 @@ export const TaskList: React.FC<{ tasks: TaskItem[]; today: string; onChanged: (
                   {fmtIso(t.due)} {t.due_time}
                   {late && <span className="ml-1 text-xs">quá hạn</span>}
                 </td>
-                <td className="py-1.5 pr-2"><span className={`px-1.5 py-0.5 rounded text-xs ${PRIO_CLS[t.priority] || ''}`}>{t.priority}</span></td>
+                <td className="py-1.5 pr-2"><span className={`px-1.5 py-0.5 rounded-sm text-xs ${PRIO_CLS[t.priority] || ''}`}>{t.priority}</span></td>
                 {showCandidate && (
                   <td className="py-1.5 pr-2 whitespace-nowrap" data-no-i18n>
                     {t.candidate_id ? (
-                      <button type="button" className="text-blue-700 underline" onClick={() => onOpenCandidate?.(t.candidate_id)}>{t.candidate_code} · {t.full_name}</button>
+                      <button type="button" className={LINK_BTN} onClick={() => onOpenCandidate?.(t.candidate_id)}>{t.candidate_code} · {t.full_name}</button>
                     ) : <span className="text-slate-300">—</span>}
                   </td>
                 )}
                 <td className="py-1.5 pr-2 text-slate-500" data-no-i18n>{t.owner}</td>
                 <td className="py-1.5 w-6">
-                  <button type="button" onClick={() => window.confirm(`Xóa công việc "${t.title}"?`) && act(() => dataService.deleteTask(t.id))} className="text-slate-500 hover:text-red-600" title="Xóa">
+                  <button type="button" onClick={async () => (await confirmDialog(`Xóa công việc "${t.title}"?`)) && act(() => dataService.deleteTask(t.id))} className={ICON_BTN_DANGER} title="Xóa">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </td>
@@ -166,12 +167,12 @@ export const TasksView: React.FC<{ user: UserProfile; onOpenCandidate: (id: numb
   return (
     <div className="space-y-4">
       <CandidateTodoPanel onOpenCandidate={onOpenCandidate} />
-      <div data-tour="tasks-form" className="bg-white border border-line rounded-xl shadow-sm p-4">
-        <h3 className="text-sm font-bold text-slate-900 mb-2">Thêm công việc</h3>
+      <div data-tour="tasks-form" className={CARD_PAD}>
+        <h3 className={`${H.card} mb-2`}>Thêm công việc</h3>
         <TaskForm user={user} onSaved={load} />
         <p className="text-xs text-slate-500 mt-2">Việc gắn với một ứng viên thì thêm ở mục “Công việc” trong cửa sổ chi tiết hồ sơ.</p>
       </div>
-      <div className="bg-white border border-line rounded-xl shadow-sm p-4">
+      <div className={CARD_PAD}>
         <div data-tour="tasks-views" className={`${SEG} mb-3`}>
           {VIEWS.filter((v) => !v.adminOnly || user.role === 'admin').map((v) => (
             <button key={v.key} type="button" onClick={() => setView(v.key)} className={segBtn(view === v.key)}>

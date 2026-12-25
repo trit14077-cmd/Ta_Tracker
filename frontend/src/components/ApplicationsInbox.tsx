@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, Download, ExternalLink, Inbox, LoaderCircle, Mail, MapPin, Phone, RotateCcw, UserPlus, X } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, LoaderCircle, Mail, MapPin, Phone, RotateCcw, UserPlus } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
 import { type CandidateRecord, type DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
@@ -7,7 +7,8 @@ import { applicationsService as dataService, type ApplicationItem } from '../ser
 import { CandidateFormView } from './CandidateFormView.tsx';
 import { applicationPrefill } from '../../../shared/applicationPrefill.ts';
 
-import { BTN } from './ui.tsx';
+import { BTN, FIELD_SM, FIELD_BASE, LINK_BTN, subTab, Banner } from './ui.tsx';
+import { Modal } from './overlay.tsx';
 // Chép nguyên từ OLD/src/components/ApplicationsInbox.tsx (M7-3). Dữ liệu qua applicationsService (RPC 0024, Edge files).
 /**
  * "Ứng tuyển online" on the candidate page: the link to send to candidates (public form, no login) and the
@@ -155,39 +156,17 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
     load();
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !creating) onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [creating, onClose]);
 
   const picOptions = (dropdowns.lists.pic || []).filter((o) => o.active);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/60 p-3 sm:p-6 overflow-y-auto"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div role="dialog" aria-modal="true" aria-labelledby="apps-title" className="w-full max-w-4xl bg-white rounded-lg shadow-xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-          <h2 id="apps-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Inbox className="w-4 h-4 text-blue-600" /> Ứng tuyển online
-          </h2>
-          <button type="button" onClick={onClose} title="Đóng" className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-200 rounded">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Link to share */}
+    <Modal onClose={onClose} title="Ứng tuyển online" size="lg" align="top" dismissable={!creating} bodyClassName="">
+{/* Link to share */}
         <div className="px-5 py-4 border-b border-slate-200 space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold text-slate-800">Link gửi ứng viên</span>
             {isAdmin ? (
-              <select value={linkPic} onChange={(e) => setLinkPic(e.target.value)} className="px-2 py-1 text-xs border border-slate-300 rounded bg-white">
+              <select value={linkPic} onChange={(e) => setLinkPic(e.target.value)} className={FIELD_SM}>
                 <option value="">Link chung (chưa gán TA)</option>
                 {picOptions.map((o) => (
                   <option key={o.value} value={o.value}>Link của {o.value}</option>
@@ -198,12 +177,12 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <input readOnly value={link || 'Đang lấy link...'} onFocus={(e) => e.currentTarget.select()} className="flex-1 min-w-[220px] px-3 py-2 text-xs border border-slate-300 rounded-md bg-slate-50 text-slate-700" data-no-i18n />
+            <input readOnly value={link || 'Đang lấy link...'} onFocus={(e) => e.currentTarget.select()} className={`${FIELD_BASE} flex-1 min-w-[220px]`} data-no-i18n />
             <button type="button" disabled={!link} onClick={copy} className={BTN.primarySm}>
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} {copied ? 'Đã sao chép' : 'Sao chép link'}
             </button>
             {link && (
-              <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-700 border border-blue-200 rounded-md hover:bg-blue-50">
+              <a href={link} target="_blank" rel="noopener noreferrer" className={BTN.outline}>
                 <ExternalLink className="w-3.5 h-3.5" /> Mở thử
               </a>
             )}
@@ -211,7 +190,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
           <p className="text-xs text-slate-500">Ứng viên mở link là điền được ngay, không cần đăng nhập. Hồ sơ gửi về nằm ở danh sách bên dưới, chưa vào danh sách ứng viên cho đến khi bạn bấm "Tạo hồ sơ".</p>
           {isAdmin && (
             <div className="pt-1">
-              <button type="button" onClick={() => setShowPageUrl((v) => !v)} className="text-xs font-semibold text-blue-700 underline">
+              <button type="button" onClick={() => setShowPageUrl((v) => !v)} className={`${LINK_BTN} text-xs`}>
                 {pageUrlSaved ? `Trang tuyển dụng của công ty: ${pageUrlSaved}` : 'Dùng tên miền của công ty cho link'}
               </button>
               {showPageUrl && (
@@ -223,10 +202,10 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                       value={pageUrl}
                       onChange={(e) => setPageUrl(e.target.value)}
                       placeholder="https://tuyendung.thesupra.vn/"
-                      className="flex-1 min-w-[220px] px-3 py-1.5 text-xs border border-slate-300 rounded-md bg-white"
+                      className={`${FIELD_SM} flex-1 min-w-[220px]`}
                       data-no-i18n
                     />
-                    <button type="button" disabled={savingUrl} onClick={savePageUrl} className="px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover disabled:opacity-50">
+                    <button type="button" disabled={savingUrl} onClick={savePageUrl} className={BTN.primarySm}>
                       {savingUrl ? 'Đang lưu...' : 'Lưu'}
                     </button>
                   </div>
@@ -248,7 +227,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                 role="tab"
                 aria-selected={status === k}
                 onClick={() => setStatus(k)}
-                className={`px-3 py-2 text-xs font-semibold border-b-2 -mb-px ${status === k ? 'border-brand text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+                className={subTab(status === k)}
               >
                 {label}
                 {counts[k] !== undefined && <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs" data-no-i18n>{counts[k]}</span>}
@@ -256,7 +235,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
             ))}
           </div>
           {isAdmin && (
-            <select value={picFilter} onChange={(e) => setPicFilter(e.target.value)} className="mb-2 px-2 py-1 text-xs border border-slate-300 rounded bg-white">
+            <select value={picFilter} onChange={(e) => setPicFilter(e.target.value)} className={`${FIELD_SM} mb-2`}>
               <option value="">Tất cả TA</option>
               {picOptions.map((o) => (
                 <option key={o.value} value={o.value}>{o.value}</option>
@@ -265,9 +244,9 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
           )}
         </div>
 
-        <div className="px-5 py-4 space-y-3 max-h-[60vh] overflow-y-auto">
-          {createMsg && <div className="px-3 py-2 text-xs rounded border text-emerald-800 bg-emerald-50 border-emerald-200" role="status">{createMsg}</div>}
-          {error && <div className="px-3 py-2 text-xs rounded border text-red-700 bg-red-50 border-red-200">{error}</div>}
+        <div className="px-5 py-4 space-y-3">
+          {createMsg && <div className="px-3 py-2 text-xs rounded-sm border text-emerald-800 bg-emerald-50 border-emerald-200" role="status">{createMsg}</div>}
+          {error && <Banner tone="error">{error}</Banner>}
           {loading ? (
             <div className="py-10 flex justify-center text-slate-500"><LoaderCircle className="w-5 h-5 animate-spin" /></div>
           ) : items.length === 0 ? (
@@ -302,7 +281,7 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                 </div>
                 {a.note && <p className="mt-2 text-slate-700 whitespace-pre-wrap line-clamp-3" data-no-i18n>{a.note}</p>}
                 {a.rehire && (
-                  <p className="mt-2 px-2 py-1 text-xs font-bold text-red-800 bg-red-50 border border-red-300 rounded">
+                  <p className="mt-2 px-2 py-1 text-xs font-bold text-red-800 bg-red-50 border border-red-300 rounded-sm">
                     Ứng viên có trong danh sách không nên tuyển lại: {a.rehire}. Kiểm tra trước khi tạo hồ sơ.
                   </p>
                 )}
@@ -313,14 +292,14 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                 )}
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   {a.cv_name && (
-                    <button type="button" onClick={() => dataService.downloadApplicationCv(a.id, a.cv_name).catch((e) => setError(errText(e, 'Không tải được CV.')))} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-semibold text-slate-700 border border-slate-300 rounded-md bg-white hover:bg-slate-50 max-w-[260px]">
+                    <button type="button" onClick={() => dataService.downloadApplicationCv(a.id, a.cv_name).catch((e) => setError(errText(e, 'Không tải được CV.')))} className={`${BTN.outlineSm} max-w-[260px]`}>
                       <Download className="w-3.5 h-3.5 shrink-0" /> <span className="truncate" data-no-i18n>{a.cv_name}</span>
                     </button>
                   )}
                   <span className="flex-1" />
                   {a.status === 'new' && (
                     <>
-                      <button type="button" disabled={busyId === a.id} onClick={() => setAppStatus(a, 'skipped')} className="px-2.5 py-1.5 font-semibold text-slate-600 border border-slate-300 rounded-md bg-white hover:bg-slate-50 disabled:opacity-50">
+                      <button type="button" disabled={busyId === a.id} onClick={() => setAppStatus(a, 'skipped')} className={BTN.outlineSm}>
                         Bỏ qua
                       </button>
                       <button type="button" disabled={busyId === a.id} onClick={() => { setCreateMsg(''); setCreating(a); }} className={BTN.primarySm}>
@@ -329,12 +308,12 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                     </>
                   )}
                   {a.status === 'skipped' && (
-                    <button type="button" disabled={busyId === a.id} onClick={() => setAppStatus(a, 'new')} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-semibold text-slate-700 border border-slate-300 rounded-md bg-white hover:bg-slate-50 disabled:opacity-50">
+                    <button type="button" disabled={busyId === a.id} onClick={() => setAppStatus(a, 'new')} className={BTN.outlineSm}>
                       <RotateCcw className="w-3.5 h-3.5" /> Đưa lại vào Mới
                     </button>
                   )}
                   {a.status === 'done' && (
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold">
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-emerald-50 text-emerald-800 font-semibold">
                       <Check className="w-3.5 h-3.5" /> Đã tạo hồ sơ <span data-no-i18n>{a.candidate_code}</span>
                     </span>
                   )}
@@ -343,12 +322,9 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
             ))
           )}
         </div>
-      </div>
-
-      {creating && (
-        <div className="fixed inset-0 z-[60] flex items-start justify-center bg-slate-900/60 p-3 sm:p-6 overflow-y-auto">
-          <div className="relative w-full max-w-6xl bg-slate-50 rounded-lg shadow-xl border border-slate-200">
-            <CandidateFormView
+{creating && (
+        <Modal onClose={() => setCreating(null)} label="Hồ sơ ứng viên" size="2xl" align="top" dismissable={false} className="!bg-ice">
+<CandidateFormView
               user={user}
               dropdowns={dropdowns}
               editingCandidate={null}
@@ -368,9 +344,8 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
               onCancel={() => setCreating(null)}
               onRefreshDropdowns={() => undefined}
             />
-          </div>
-        </div>
+</Modal>
       )}
-    </div>
+</Modal>
   );
 };

@@ -1,8 +1,8 @@
 // Task #9 – Sign-on bonus theo kỳ lương. Thay file "Sign-on Bonus Payment _ <Mon>'<YY> Pay Period.xlsx".
 // Kỳ đang mở: tính từ hồ sơ + scheme + cờ sửa tay (shared/bonus/signon.ts) theo NGÀY CHỐT. Kỳ đã chốt: ảnh chụp đã lưu.
-import { BTN } from './ui.tsx';
+import { BTN, FIELD_SM, LINK_BTN, ICON_BTN, ICON_BTN_DANGER, LoadingRows, CARD, H, Banner } from './ui.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Lock, LockOpen, Pencil, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
+import { Download, Lock, LockOpen, Pencil, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
 import { vnTodayIso } from '../../../shared/cnbRules.ts';
 import {
@@ -22,16 +22,15 @@ import {
   type SignonScheme,
   type SignonSource,
 } from '../../../shared/bonus/signon.ts';
+import { Modal, confirmDialog, promptDialog } from './overlay.tsx';
 
-const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
-const input = 'w-full border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <label className="block space-y-1"><span className="text-xs text-slate-500">{label}</span>{children}</label>
 );
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-line rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className={`${CARD} px-3 py-2`}><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 // Bốn cột của mỗi mốc, theo đúng tên cột trong sheet Sign-on.
@@ -72,8 +71,8 @@ const CalcTable: React.FC<{ keys: string[]; people: CalcPerson[]; totals: Record
   const td = 'px-3 py-1.5 whitespace-nowrap';
   const tdR = 'px-3 py-1.5 text-right tabular-nums whitespace-nowrap';
   return (
-    <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
-      <table className="min-w-full text-xs">
+    <div className={`${CARD} overflow-auto`}>
+      <table className="tbl min-w-full">
         <thead className="bg-slate-50 text-slate-600">
           <tr>
             <th className={th}>Mã UV</th>
@@ -134,8 +133,8 @@ const MomTable: React.FC<{ rows: MomRow[] }> = ({ rows }) => {
   const retained = sum((r) => r.retained);
   const bonus = sum((r) => r.bonus ?? 0);
   return (
-    <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
-      <table className="min-w-full text-xs">
+    <div className={`${CARD} overflow-auto`}>
+      <table className="tbl min-w-full">
         <thead className="bg-slate-50 text-slate-600">
           <tr>
             <th className={th}>Tháng</th><th className={thR}>Hired</th><th className={thR}>Eligible for payment</th>
@@ -184,8 +183,8 @@ const MomDcTable: React.FC<{ keys: string[]; rows: MomDcRow[] }> = ({ keys, rows
   const retained = sum((r) => r.retained);
   const bonus = sum((r) => r.bonus);
   return (
-    <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
-      <table className="min-w-full text-xs">
+    <div className={`${CARD} overflow-auto`}>
+      <table className="tbl min-w-full">
         <thead className="bg-slate-50 text-slate-600">
           <tr>
             <th className={th}>DC</th><th className={thR}>Hired</th><th className={thR}>Eligible for payment</th>
@@ -249,17 +248,9 @@ const EditModal: React.FC<{ row: SignonRow; schemes: SignonScheme[]; onClose: ()
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-xl p-4 space-y-3" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="text-sm font-semibold">Thông tin Sign-on</div>
-            <div className="text-xs text-slate-500">{`${row.candidate_code} · ${row.full_name} · ${row.dc} · ${displayDateVn(row.ob_date)}`}</div>
-          </div>
-          <button className="p-1 text-slate-500 hover:text-slate-700" onClick={onClose} aria-label="Đóng"><X className="w-4 h-4" /></button>
-        </div>
-        <Field label="Scheme">
-          <select className={input} disabled={anyPaid} value={scheme} onChange={(e) => setScheme(e.target.value)}>
+    <Modal onClose={onClose} title="Thông tin Sign-on" subtitle={`${row.candidate_code} · ${row.full_name} · ${row.dc} · ${displayDateVn(row.ob_date)}`} bodyClassName="space-y-3 p-5">
+<Field label="Scheme">
+          <select className={`${FIELD_SM} w-full`} disabled={anyPaid} value={scheme} onChange={(e) => setScheme(e.target.value)}>
             <option value="">{`Tự gán: ${row.scheme_auto || '—'}`}</option>
             {schemes.map((s) => <option key={s.code} value={s.code}>{s.code}</option>)}
           </select>
@@ -267,7 +258,7 @@ const EditModal: React.FC<{ row: SignonRow; schemes: SignonScheme[]; onClose: ()
         <div className="grid grid-cols-2 gap-2">
           {row.milestones.map((m, i) => (
             <Field key={m.part} label={`Mốc ${i + 1} (+${m.days} ngày) · ${displayDateVn(m.date)}`}>
-              <select className={input} disabled={m.state === 'paid_before' || m.state === 'na'} value={flags[m.part] ?? ''}
+              <select className={`${FIELD_SM} w-full`} disabled={m.state === 'paid_before' || m.state === 'na'} value={flags[m.part] ?? ''}
                 onChange={(e) => setFlags((o) => ({ ...o, [m.part]: e.target.value as SignonFlag }))}>
                 <option value="">{`Theo gợi ý: ${m.suggested}`}</option>
                 {FLAG_OPTIONS.map((f) => <option key={f} value={f}>{f}</option>)}
@@ -275,16 +266,15 @@ const EditModal: React.FC<{ row: SignonRow; schemes: SignonScheme[]; onClose: ()
             </Field>
           ))}
         </div>
-        <Field label="Ghi chú (Remark)"><input className={input} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+        <Field label="Ghi chú (Remark)"><input className={`${FIELD_SM} w-full`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <div className="text-xs text-slate-500">Gợi ý: nghỉ việc trước hoặc đúng ngày mốc (chưa làm đủ số ngày) → Failed. Hold = chưa xét, để kỳ sau.</div>
         {anyPaid && <div className="text-xs text-slate-500">Mốc đã chốt ở kỳ trước không sửa được; scheme chỉ đổi được khi chưa có mốc nào chốt.</div>}
         {err && <div className="text-xs text-red-600">{err}</div>}
         <div className="flex justify-end gap-2">
-          <button className={`${btn} border-slate-300`} onClick={onClose}>Hủy</button>
+          <button className={BTN.outlineSm} onClick={onClose}>Hủy</button>
           <button className={BTN.primary} disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
         </div>
-      </div>
-    </div>
+</Modal>
   );
 };
 
@@ -458,16 +448,16 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
     }
   };
 
-  const lock = () => {
+  const lock = async () => {
     if (!result || !isIsoDate(asof)) { setNotice({ ok: false, text: 'Ngày chốt không hợp lệ.' }); return; }
-    if (!window.confirm(`Chốt ${periodLabel(period)} (ngày chốt ${displayDateVn(asof)}): ${result.totals.people} người, tổng ${fmtVnd(result.totals.total)} đ?`)) return;
+    if (!(await confirmDialog(`Chốt ${periodLabel(period)} (ngày chốt ${displayDateVn(asof)}): ${result.totals.people} người, tổng ${fmtVnd(result.totals.total)} đ?`))) return;
     void run(async () => {
       const r = await bonusService.lock('signon', period, asof, result.lines);
       return `Đã chốt kỳ: ${r.count} khoản, tổng ${fmtVnd(r.total)} đ.`;
     });
   };
-  const reopen = () => {
-    const reason = window.prompt('Lý do mở lại kỳ (bắt buộc):', '');
+  const reopen = async () => {
+    const reason = await promptDialog('Lý do mở lại kỳ (bắt buộc):', '', { type: 'multiline' });
     if (reason == null) return;
     void run(async () => { await bonusService.reopen('signon', period, reason); return 'Đã mở lại kỳ.'; });
   };
@@ -484,15 +474,15 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
   const list = base.filter((r) => !needle
     || [r.candidate_code, r.full_name, r.emp_id, r.dc, r.scheme].some((t) => String(t ?? '').toLowerCase().includes(needle)));
   const tab = (id: Show, label: string) => (
-    <button className={`${btn} ${show === id ? 'border-brand text-brand' : 'border-slate-300'}`} onClick={() => setShow(id)}>{label}</button>
+    <button className={show === id ? BTN.outlineOnSm : BTN.outlineSm} onClick={() => setShow(id)}>{label}</button>
   );
 
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-xl border border-line shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className={`${CARD} px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5`}>
         <label className="fl block min-w-[11rem]">
           <span>Kỳ lương</span>
-          <select className="border border-slate-300 rounded px-2 py-1 text-xs" value={period}
+          <select className={FIELD_SM} value={period}
             onChange={(e) => { setPeriod(e.target.value); setAsof(defaultCutoff(e.target.value, today)); }}>
             {periodOptions.map((k) => <option key={k} value={k}>{periodLabel(k)}</option>)}
           </select>
@@ -500,10 +490,10 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
         {!locked && (
           <label className="fl block min-w-[11rem]">
             <span>Ngày chốt</span>
-            <input type="date" className="border border-slate-300 rounded px-2 py-1 text-xs" value={asof} onChange={(e) => setAsof(e.target.value)} />
+            <input type="date" className={FIELD_SM} value={asof} onChange={(e) => setAsof(e.target.value)} />
           </label>
         )}
-        <span className={`text-xs px-2 py-1 rounded ${locked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+        <span className={`text-xs px-2 py-1 rounded-sm ${locked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
           {locked ? `Đã chốt ngày ${displayDateVn(cur?.asof_date)}` : 'Đang mở'}
         </span>
         <div className="flex-1" />
@@ -517,8 +507,8 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
         )}
       </div>
 
-      {notice && <div className={`text-xs px-3 py-2 rounded ${notice.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{notice.text}</div>}
-      {!result && <div className="text-xs px-3 py-2 rounded bg-red-50 text-red-700">Ngày chốt không hợp lệ.</div>}
+      {notice && <Banner tone={notice.ok ? 'success' : 'error'}>{notice.text}</Banner>}
+      {!result && <div className="text-xs px-3 py-2 rounded-sm bg-red-50 text-red-700">Ngày chốt không hợp lệ.</div>}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         <Stat label="Người được trả" value={String(result?.totals.people ?? 0)} />
@@ -531,18 +521,18 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
         {tab('period', `Vào kỳ (${result?.rows.length ?? 0})`)}
         {!locked && tab('all', `Tất cả trong phạm vi (${result?.all.length ?? 0})`)}
         {!locked && tab('unassigned', `Chưa có scheme (${result?.unassigned.length ?? 0})`)}
-        <input className="ml-auto border border-slate-300 rounded px-2 py-1 text-xs w-56" placeholder="Tìm mã, tên, Emp ID, DC, scheme…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className={`${FIELD_SM} ml-auto w-56`} placeholder="Tìm mã, tên, Emp ID, DC, scheme…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       <div className="space-y-6">
       <div className="flex gap-2">
         {([['data', 'Ghi dữ liệu'], ['calc', 'Tính toán']] as const).map(([id, label]) => (
-          <button key={id} className={`${btn} ${sub === id ? 'border-brand text-brand' : 'border-slate-300'}`} onClick={() => setSub(id)}>{label}</button>
+          <button key={id} className={sub === id ? BTN.outlineOnSm : BTN.outlineSm} onClick={() => setSub(id)}>{label}</button>
         ))}
       </div>
       {sub === 'data' && <section className="min-w-0 w-full space-y-2">
-      <div className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
-        <table className="min-w-full text-xs">
+      <div className={`${CARD} overflow-auto`}>
+        <table className="tbl min-w-full">
           <thead className="bg-slate-50 text-slate-600">
             <tr className="border-b border-slate-200">
               <th colSpan={8} className="px-3 py-2 text-left font-semibold text-slate-800">Hồ sơ</th>
@@ -558,12 +548,12 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={10 + 4 * n} className="px-3 py-6 text-center text-slate-500">Đang tải…</td></tr>}
+            {loading && <LoadingRows cols={10 + 4 * n} />}
             {!loading && !list.length && <tr><td colSpan={10 + 4 * n} className="px-3 py-6 text-center text-slate-500">Không có hồ sơ.</td></tr>}
             {!loading && list.map((r) => (
               <tr key={r.record_id} className="border-t border-slate-100 align-top">
                 <td className="px-3 py-1.5 whitespace-nowrap">
-                  {onOpenCandidate ? <button className="text-brand hover:underline" onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
+                  {onOpenCandidate ? <button className={LINK_BTN} onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
                 </td>
                 <td className="px-3 py-1.5 whitespace-nowrap">{r.full_name}</td>
                 <td className="px-3 py-1.5 font-mono">{r.emp_id || '—'}</td>
@@ -575,7 +565,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
                 {Array.from({ length: n }, (_, i) => <MilestoneCells key={i} m={r.milestones[i]} />)}
                 <td className="px-3 py-1.5 text-amber-700 border-l border-slate-200">{r.warnings.map((w) => SIGNON_WARNING_LABELS[w]).join('; ')}</td>
                 <td className="px-3 py-1.5">
-                  {isAdmin && !locked && <button className="p-1 text-slate-500 hover:text-brand" title="Sửa" onClick={() => setEditing(r)}><Pencil className="w-3.5 h-3.5" /></button>}
+                  {isAdmin && !locked && <button className={ICON_BTN} title="Sửa" onClick={() => setEditing(r)}><Pencil className="w-3.5 h-3.5" /></button>}
                 </td>
               </tr>
             ))}
@@ -585,9 +575,9 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
       </section>}
       {sub === 'calc' && <section className="min-w-0 w-full space-y-2">
         <CalcTable keys={monthKeys} people={monthly.people} totals={monthly.totals} grand={monthly.grand} />
-        <h3 className="text-sm font-semibold text-slate-800 pt-2">MoM_Sign-on Performance</h3>
+        <h3 className={`${H.card} pt-2`}>MoM_Sign-on Performance</h3>
         <MomTable rows={mom.rows} />
-        <h3 className="text-sm font-semibold text-slate-800 pt-2">MoM_Sign-on Performance by DC</h3>
+        <h3 className={`${H.card} pt-2`}>MoM_Sign-on Performance by DC</h3>
         <MomDcTable keys={monthKeys} rows={mom.dcRows} />
       </section>}
       </div>
@@ -650,33 +640,33 @@ const SchemeEditor: React.FC<{ form: SchemeForm; onCancel: () => void; onSaved: 
   return (
     <div className="border border-slate-200 rounded-lg p-3 space-y-2 bg-slate-50">
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Mã scheme"><input className={input} disabled={!f.isNew} value={f.code} onChange={(e) => setF((o) => ({ ...o, code: e.target.value }))} /></Field>
-        <Field label="Site (cách nhau bằng dấu phẩy)"><input className={input} value={f.sites} onChange={(e) => setF((o) => ({ ...o, sites: e.target.value }))} /></Field>
-        <Field label="Hiệu lực từ ngày vào"><input type="date" className={input} value={f.effective_from} onChange={(e) => setF((o) => ({ ...o, effective_from: e.target.value }))} /></Field>
-        <Field label="Hết hiệu lực (không bắt buộc)"><input type="date" className={input} value={f.effective_to} onChange={(e) => setF((o) => ({ ...o, effective_to: e.target.value }))} /></Field>
+        <Field label="Mã scheme"><input className={`${FIELD_SM} w-full`} disabled={!f.isNew} value={f.code} onChange={(e) => setF((o) => ({ ...o, code: e.target.value }))} /></Field>
+        <Field label="Site (cách nhau bằng dấu phẩy)"><input className={`${FIELD_SM} w-full`} value={f.sites} onChange={(e) => setF((o) => ({ ...o, sites: e.target.value }))} /></Field>
+        <Field label="Hiệu lực từ ngày vào"><input type="date" className={`${FIELD_SM} w-full`} value={f.effective_from} onChange={(e) => setF((o) => ({ ...o, effective_from: e.target.value }))} /></Field>
+        <Field label="Hết hiệu lực (không bắt buộc)"><input type="date" className={`${FIELD_SM} w-full`} value={f.effective_to} onChange={(e) => setF((o) => ({ ...o, effective_to: e.target.value }))} /></Field>
       </div>
       <div className="text-xs text-slate-500">Các mốc: số ngày lịch tính từ ngày vào, mức tiền (để trống = Not Applicable).</div>
       {f.milestones.map((m, i) => (
         <div key={i} className="flex items-center gap-2 text-xs">
           <span className="w-14">{`Mốc ${i + 1}`}</span>
-          <input className={`${input} w-20`} value={m.days} onChange={(e) => setM(i, 'days', e.target.value)} />
+          <input className={`${FIELD_SM} w-full w-20`} value={m.days} onChange={(e) => setM(i, 'days', e.target.value)} />
           <span>ngày</span>
-          <input className={`${input} w-32`} value={m.amount} placeholder="N/A" onChange={(e) => setM(i, 'amount', e.target.value)} />
+          <input className={`${FIELD_SM} w-full w-32`} value={m.amount} placeholder="N/A" onChange={(e) => setM(i, 'amount', e.target.value)} />
           <span>đ</span>
-          <button className="p-1 text-slate-500 hover:text-red-600" title="Xóa" onClick={() => setF((o) => ({ ...o, milestones: o.milestones.filter((_, j) => j !== i) }))}><Trash2 className="w-3.5 h-3.5" /></button>
+          <button className={ICON_BTN_DANGER} title="Xóa" onClick={() => setF((o) => ({ ...o, milestones: o.milestones.filter((_, j) => j !== i) }))}><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
       ))}
-      <button className={`${btn} border-slate-300`} disabled={f.milestones.length >= 6} onClick={() => setF((o) => ({ ...o, milestones: [...o.milestones, { days: '', amount: '' }] }))}>
+      <button className={BTN.outlineSm} disabled={f.milestones.length >= 6} onClick={() => setF((o) => ({ ...o, milestones: [...o.milestones, { days: '', amount: '' }] }))}>
         <Plus className="w-3.5 h-3.5" /> Thêm mốc
       </button>
       <label className="flex items-center gap-2 text-xs">
         <input type="checkbox" checked={f.active} onChange={(e) => setF((o) => ({ ...o, active: e.target.checked }))} />
         <span>Đang áp dụng</span>
       </label>
-      <Field label="Ghi chú"><input className={input} maxLength={500} value={f.note} onChange={(e) => setF((o) => ({ ...o, note: e.target.value }))} /></Field>
+      <Field label="Ghi chú"><input className={`${FIELD_SM} w-full`} maxLength={500} value={f.note} onChange={(e) => setF((o) => ({ ...o, note: e.target.value }))} /></Field>
       {err && <div className="text-xs text-red-600">{err}</div>}
       <div className="flex justify-end gap-2">
-        <button className={`${btn} border-slate-300`} onClick={onCancel}>Hủy</button>
+        <button className={BTN.outlineSm} onClick={onCancel}>Hủy</button>
         <button className={BTN.primary} disabled={busy} onClick={save}><Save className="w-3.5 h-3.5" /> Lưu</button>
       </div>
     </div>
@@ -693,15 +683,15 @@ export const SignonSchemeSettings: React.FC = () => {
   useEffect(load, [load]);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-6 space-y-5">
+    <div className={`${CARD} p-3 sm:p-6 space-y-5`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-lg font-semibold text-slate-900">Sign-on – chương trình thưởng ký hợp đồng</div>
           <div className="text-sm text-slate-600">Mỗi chương trình (scheme) áp dụng cho một số site trong một khoảng thời gian, gồm các mốc thưởng tính từ ngày vào làm.</div>
         </div>
-        {!form && <button className={`${btn} border-slate-300`} onClick={() => setForm(toForm(null))}><Plus className="w-3.5 h-3.5" /> Thêm scheme</button>}
+        {!form && <button className={BTN.outlineSm} onClick={() => setForm(toForm(null))}><Plus className="w-3.5 h-3.5" /> Thêm scheme</button>}
       </div>
-      <div className="overflow-x-auto"><table className="min-w-full text-xs">
+      <div className="overflow-x-auto"><table className="tbl min-w-full">
         <thead className="text-slate-500">
           <tr>{['Tên chương trình', 'Áp dụng cho site', 'Hiệu lực', 'Tiền thưởng theo mốc', ''].map((h, i) => <th key={i} className="px-2 py-1 text-left font-medium">{h}</th>)}</tr>
         </thead>
@@ -713,7 +703,7 @@ export const SignonSchemeSettings: React.FC = () => {
               <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{`${displayDateVn(s.effective_from)} → ${s.effective_to ? displayDateVn(s.effective_to) : '…'}`}</td>
               <td className="px-2 py-1.5 tabular-nums">{s.milestones.map((m) => `Ngày +${m.days}: ${m.amount == null ? 'không áp dụng' : fmtVnd(m.amount)}`).join(' · ')}</td>
               <td className="px-2 py-1.5">
-                <button className="p-1 text-slate-500 hover:text-brand" title="Sửa" onClick={() => setForm(toForm(s))}><Pencil className="w-3.5 h-3.5" /></button>
+                <button className={ICON_BTN} title="Sửa" onClick={() => setForm(toForm(s))}><Pencil className="w-3.5 h-3.5" /></button>
               </td>
             </tr>
           ))}
@@ -723,7 +713,7 @@ export const SignonSchemeSettings: React.FC = () => {
         <SchemeEditor key={form.code || 'new'} form={form} onCancel={() => setForm(null)}
           onSaved={() => { setForm(null); setNotice({ ok: true, text: 'Đã lưu scheme. Kỳ đã chốt giữ số tiền cũ.' }); load(); }} />
       )}
-      {notice && <div className={`text-xs ${notice.ok ? 'text-emerald-700' : 'text-red-600'}`}>{notice.text}</div>}
+      {notice && <Banner tone={notice.ok ? 'success' : 'error'}>{notice.text}</Banner>}
     </div>
   );
 };

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { missingEmpId, valueLabel, wdVisible } from '../../../shared/formRules.ts';
-import { X, Edit3, FileText, Download, Mail, ClipboardList } from 'lucide-react';
+import { Edit3, FileText, Download, Mail, ClipboardList } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
+import { Modal } from './overlay.tsx';
+import { BTN, LINK_BTN, FIELD_BASE, H } from './ui.tsx';
 import { StageBadge } from './StageBadge.tsx';
 import { dupText } from '../../../shared/dup.ts';
 import { formatVndDisplay } from '../../../shared/validation.ts';
@@ -86,7 +88,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
     if (STATUS_KEYS.has(key)) return <StatusChip value={v} />;
     if (key === 'cv_link') {
       return (
-        <a href={v} target="_blank" rel="noopener noreferrer" className="text-blue-700 underline break-all">
+        <a href={v} target="_blank" rel="noopener noreferrer" className={`${LINK_BTN} break-all`}>
           {v}
         </a>
       );
@@ -99,7 +101,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
       return (
         <button
           type="button"
-          className="text-blue-700 underline text-left break-all inline-flex items-center gap-1"
+          className={`${LINK_BTN} text-left break-all inline-flex items-center gap-1`}
           onClick={() => candidateService.downloadDoc(candidate.id, key, name).catch(() => undefined)}
         >
           <Download className="w-3 h-3 shrink-0" />
@@ -112,7 +114,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
       return (
         <button
           type="button"
-          className="text-blue-700 underline text-left inline-flex items-center gap-1"
+          className={`${LINK_BTN} text-left inline-flex items-center gap-1`}
           onClick={() => candidateService.downloadCv(candidate.id, name).catch(() => undefined)}
         >
           <Download className="w-3 h-3 shrink-0" />
@@ -127,72 +129,35 @@ export const CandidateDetailModal: React.FC<Props> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div className="bg-white rounded-lg border border-slate-200 shadow-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
-          <div className="min-w-0">
-            <div className="text-sm font-bold text-slate-900 truncate flex items-center gap-2">
-              <span>{String(candidate.full_name || '—')}</span>
-              <span className="font-mono-tabular text-slate-500 font-semibold">
-                ({String(candidate.candidate_code || '')})
-              </span>
-              {archived && (
-                <span className="text-xs font-semibold text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">
-                  Đã lưu trữ
-                </span>
-              )}
-            </div>
-            <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
-              <span>Chi tiết hồ sơ ứng viên</span>
-              <span data-tour="detail-stage" className="inline-flex"><StageBadge candidate={candidate as unknown as Record<string, unknown>} /></span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowCv(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-white border border-blue-200 rounded-md hover:bg-blue-50"
-            >
-              <FileText className="w-3.5 h-3.5" /> Tạo CV
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowMail(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-white border border-blue-200 rounded-md hover:bg-blue-50"
-            >
-              <Mail className="w-3.5 h-3.5" /> Soạn email
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowBrief(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-white border border-blue-200 rounded-md hover:bg-blue-50"
-            >
-              <ClipboardList className="w-3.5 h-3.5" /> Brief gửi HM
-            </button>
+    <>
+      <Modal
+        onClose={onClose}
+        size="xl"
+        scroll={false}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            <span>{String(candidate.full_name || '—')}</span>
+            <span className="font-mono-tabular font-semibold text-muted">({String(candidate.candidate_code || '')})</span>
+            {archived && <span className="rounded-sm bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">Đã lưu trữ</span>}
+          </span>
+        }
+        subtitle={
+          <span className="flex items-center gap-2">
+            <span>Chi tiết hồ sơ ứng viên</span>
+            <span data-tour="detail-stage" className="inline-flex"><StageBadge candidate={candidate as unknown as Record<string, unknown>} /></span>
+          </span>
+        }
+        actions={
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <button type="button" onClick={() => setShowCv(true)} className={BTN.outlineSm}><FileText className="w-3.5 h-3.5" /> Tạo CV</button>
+            <button type="button" onClick={() => setShowMail(true)} className={BTN.outlineSm}><Mail className="w-3.5 h-3.5" /> Soạn email</button>
+            <button type="button" onClick={() => setShowBrief(true)} className={BTN.outlineSm}><ClipboardList className="w-3.5 h-3.5" /> Brief gửi HM</button>
             {canEdit && (
-              <button
-                type="button"
-                data-tour="detail-edit"
-                onClick={onEdit}
-                disabled={busy}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded-md hover:bg-brand-hover disabled:opacity-50"
-              >
-                <Edit3 className="w-3.5 h-3.5" /> Sửa
-              </button>
+              <button type="button" data-tour="detail-edit" onClick={onEdit} disabled={busy} className={BTN.primarySm}><Edit3 className="w-3.5 h-3.5" /> Sửa</button>
             )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 text-slate-500 hover:text-slate-700 rounded"
-              title="Đóng (Esc)"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
-        </div>
+        }
+      >
         {canMove && (
           <div data-tour="detail-move" className="px-5 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold text-slate-600">Chuyển bước:</span>
@@ -200,7 +165,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
               value={moveTarget}
               onChange={(e) => setMoveTarget(e.target.value as BoardCol | '')}
               disabled={moving}
-              className="h-9 px-2 border border-slate-300 rounded-md bg-white text-slate-800 min-w-0 flex-1 sm:flex-none sm:w-60"
+              className={`${FIELD_BASE} min-w-0 flex-1 sm:flex-none sm:w-60`}
             >
               <option value="">-- Chọn ô đích --</option>
               {moveOptions.map((c) => <option key={c.key} value={c.key}>{MOVE_LABEL[c.key]}</option>)}
@@ -209,7 +174,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
               type="button"
               onClick={doMove}
               disabled={!moveTarget || moving}
-              className="h-9 px-3 font-semibold text-white bg-emerald-600 rounded-md hover:bg-emerald-700 disabled:opacity-40"
+              className={BTN.excel}
             >
               {moving ? 'Đang chuyển...' : 'Chuyển'}
             </button>
@@ -235,7 +200,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
           {candidate.sub_source === 'Freelancer' && <CandidateCtvCard recordId={candidate.id} />}
           {extra}
           {candidate.dup && (
-            <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">
+            <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-sm px-3 py-2">
               {dupText(candidate.dup)}
             </p>
           )}
@@ -259,7 +224,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
           )}
           {SECTIONS.map((section) => (
             <section key={section.id}>
-              <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 pb-1 border-b border-slate-200">
+              <h3 className={`${H.group} mb-2 pb-1 border-b border-slate-200`}>
                 {section.title}
               </h3>
               <div className="space-y-3">
@@ -274,13 +239,13 @@ export const CandidateDetailModal: React.FC<Props> = ({
                     <div key={part}>
                       {section.parts.length > 1 && <h4 className="mb-1.5 text-xs font-semibold text-blue-900">{PART_TITLES[part]}</h4>}
                       {part === 9 && missingDocs.length > 0 && (
-                        <p className="mb-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">
+                        <p className="mb-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-sm px-2 py-1">
                           Thiếu giấy tờ bắt buộc:{' '}
                           {missingDocs.map((k) => FIELD_CATALOG.find((f) => f.key === k)?.label).join(', ')}
                         </p>
                       )}
                       {part === 8 && missingEmpId(candidate) && (
-                        <p className="mb-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                        <p className="mb-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-sm px-2 py-1">
                           Đã Joined nhưng chưa có Emp_ID.
                         </p>
                       )}
@@ -315,10 +280,10 @@ export const CandidateDetailModal: React.FC<Props> = ({
           <TranslationPanel candidateId={Number(candidate.id)} canEdit={canEdit} refreshKey={Number(candidate.row_version)} />
           <CommentsPanel candidateId={Number(candidate.id)} user={user} />
         </div>
-      </div>
+      </Modal>
       {showCv && <CvBuilderModal candidate={candidate} onClose={() => setShowCv(false)} />}
       {showMail && <EmailComposerModal candidate={candidate} onClose={() => setShowMail(false)} />}
       {showBrief && <CandidateBriefModal candidate={candidate} onClose={() => setShowBrief(false)} />}
-    </div>
+    </>
   );
 };
