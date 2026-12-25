@@ -4,9 +4,11 @@
 // TA gắn hồ sơ của mình vào yêu cầu.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ClipboardPaste, Link2, Pencil, Plus, Search, Trash2, Unlink } from 'lucide-react';
-import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab, AREA, LINK_DANGER, Loading, H, CARD, SortTh, useSort, rowAction, Banner } from './ui.tsx';
+import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab, AREA, LINK_DANGER, Loading, H, CARD, useSort, rowAction, Banner } from './ui.tsx';
 import { useHeroKpis } from './PageHero.tsx';
 import { EmptyState } from './EmptyState.tsx';
+import { DataTable, FilterChips, type DataColumn, type FilterChipItem } from './DataTable.tsx';
+import type { RowAction } from './RowActionsMenu.tsx';
 import { ToneChip, type Tone } from './StatusChip.tsx';
 import { localIso } from './overviewCalc.ts';
 import type { UserProfile } from '../services/authService.ts';
@@ -305,6 +307,7 @@ const Detail: React.FC<{ view: HrView; isAdmin: boolean; onClose: () => void; on
 };
 
 // ============ bảng ============
+type TableState = Pick<React.ComponentProps<typeof DataTable>, 'failed' | 'empty'>;
 type ListKey = 'dept' | 'region' | 'site' | 'position' | 'rank' | 'status' | 'hc' | 'request_date' | 'need_by' | 'cvs' | 'r1' | 'r2' | 'offer' | 'joined' | 'waiting_ob' | 'gap' | 'remarks';
 const LIST_COLS: [ListKey, string][] = [
   ['dept', 'Phòng ban'], ['region', 'Miền'], ['site', 'Đơn vị'], ['position', 'Vị trí'], ['rank', 'Rank'], ['status', 'Trạng thái'], ['hc', 'Cần'],
@@ -313,85 +316,75 @@ const LIST_COLS: [ListKey, string][] = [
 const listValue = (v: HrView, k: ListKey): unknown =>
   k === 'cvs' || k === 'r1' || k === 'r2' || k === 'offer' || k === 'joined' || k === 'waiting_ob' ? v.stats[k] : k === 'status' ? HR_STATUS_LABELS[v.status] : v[k];
 
-const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrView) => void; emptyHint?: string }> = ({ views, total, onOpen, emptyHint }) => {
-  const { sorted, sort, toggle } = useSort(views, listValue);
+const NO_FILTER: HrFilter = { q: '', dept: '', region: '', status: '', year: '' };
+const NUM_CELL = 'tabular-nums';
+const ListTable: React.FC<{ views: HrView[]; total: HrSummary; onOpen: (v: HrView) => void; loading: boolean; failed: TableState['failed']; empty: TableState['empty']; actions?: (v: HrView) => RowAction[] }> = ({ views, total, onOpen, loading, failed, empty, actions }) => {
+  const { sorted, tools } = useSort(views, listValue);
+  const totals: Partial<Record<ListKey, React.ReactNode>> = {
+    position: `Tổng ${total.requests} yêu cầu`, hc: num(total.hc), cvs: num(total.cvs), offer: num(total.offer), joined: num(total.joined), waiting_ob: num(total.waiting_ob), gap: num(total.gap),
+  };
+  const cell = (v: HrView, k: ListKey): React.ReactNode => {
+    switch (k) {
+      case 'position': return <div className="whitespace-normal">{v.position}</div>;
+      case 'status': return <Chip s={v.status} />;
+      case 'hc': return v.hc;
+      case 'request_date': return ddmm(v.request_date);
+      case 'need_by': return ddmm(v.need_by);
+      case 'gap': return num(v.gap);
+      case 'remarks': return v.remarks;
+      case 'dept': case 'region': case 'site': case 'rank': return v[k] || '–';
+      default: return num(v.stats[k]);
+    }
+  };
+  const columns: DataColumn<HrView>[] = LIST_COLS.map(([k, header], i) => ({
+    key: k, header, raw: k !== 'status', pinned: k === 'position', align: i >= 6 && i <= 15 ? 'right' : undefined, total: totals[k],
+    cell: (v) => cell(v, k),
+    cellProps: (v) => ({
+      title: k === 'remarks' ? v.remarks : undefined,
+      className: k === 'need_by' ? `${NUM_CELL} ${v.on_time === false ? 'text-red-700 font-semibold' : ''}`
+        : k === 'gap' ? `${NUM_CELL} font-semibold ${v.gap ? 'text-amber-700' : 'text-slate-400'}`
+          : k === 'remarks' ? 'text-slate-600 max-w-[260px] truncate' : i >= 6 ? NUM_CELL : '',
+    }),
+  }));
   return (
-  <div className={`${CARD} overflow-x-auto`}>
-    <table className="tbl w-full">
-      <thead>
-        <tr>
-          {LIST_COLS.map(([k, label], i) => (
-            <SortTh key={k} k={k} sort={sort} toggle={toggle} right={i >= 6 && i <= 15}>{label}</SortTh>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        <tr className="bg-ice font-bold text-ink">
-          <td className="px-3 py-2" colSpan={6}>Tổng {total.requests} yêu cầu</td>
-          <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{num(total.hc)}</td>
-          <td colSpan={2} />
-          <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{num(total.cvs)}</td>
-          <td colSpan={2} />
-          <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{num(total.offer)}</td>
-          <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{num(total.joined)}</td>
-          <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{num(total.waiting_ob)}</td>
-          <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{num(total.gap)}</td>
-          <td />
-        </tr>
-        {emptyHint && (
-          <tr className="border-t border-line"><td className="px-3 py-6 text-center text-slate-500" colSpan={17}>{emptyHint}</td></tr>
-        )}
-        {sorted.map((v) => (
-          <tr key={v.id} className="cursor-pointer" {...rowAction(() => onOpen(v))}>
-            <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{v.dept || '–'}</td>
-            <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{v.region || '–'}</td>
-            <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{v.site || '–'}</td>
-            <td className="px-3 py-2 font-semibold text-ink min-w-[180px]" data-no-i18n>{v.position}</td>
-            <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{v.rank || '–'}</td>
-            <td className="px-3 py-2"><Chip s={v.status} /></td>
-            <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{v.hc}</td>
-            <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap" data-no-i18n>{ddmm(v.request_date)}</td>
-            <td className={`px-3 py-2 text-right tabular-nums whitespace-nowrap ${v.on_time === false ? 'text-red-700 font-semibold' : ''}`} data-no-i18n>{ddmm(v.need_by)}</td>
-            {[v.stats.cvs, v.stats.r1, v.stats.r2, v.stats.offer, v.stats.joined, v.stats.waiting_ob].map((n, i) => (
-              <td key={i} className="px-3 py-2 text-right tabular-nums" data-no-i18n>{num(n)}</td>
-            ))}
-            <td className={`px-3 py-2 text-right tabular-nums font-semibold ${v.gap ? 'text-amber-700' : 'text-slate-400'}`} data-no-i18n>{num(v.gap)}</td>
-            <td className="px-3 py-2 text-slate-600 max-w-[260px] truncate" title={v.remarks} data-no-i18n>{v.remarks}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+    <div className={CARD}>
+      <DataTable<HrView>
+        id="hiring_requests" sort={tools(LIST_COLS.map(([k]) => k))} totals="top"
+        rows={sorted} columns={columns} rowKey={(v) => v.id} loading={loading} failed={failed} empty={empty}
+        actions={actions} actionsLabel={(v) => `Thao tác: ${v.position}`}
+        rowProps={(v) => ({ ...rowAction(() => onOpen(v)), className: 'cursor-pointer' })}
+        maxHeight="max(360px, calc(100dvh - 140px))"
+      />
+    </div>
   );
 };
 
+type DeptKey = 'key' | 'requests' | 'open' | 'hc' | 'joined' | 'waiting_ob' | 'gap' | 'on_time_rate' | 'ttf_avg' | 'accept_rate';
+const DEPT_COLS: [DeptKey, string][] = [
+  ['key', 'Phòng ban'], ['requests', 'Yêu cầu'], ['open', 'Đang mở'], ['hc', 'Cần tuyển'], ['joined', 'Đã nhận việc'], ['waiting_ob', 'Chờ OB'], ['gap', 'Còn thiếu'],
+  ['on_time_rate', 'On time rate'], ['ttf_avg', 'Time to fill'], ['accept_rate', 'Accept offer rate'],
+];
+const deptCell = (s: HrSummary, k: DeptKey): React.ReactNode => {
+  const base = (n: number) => (n ? <span className="text-xs text-slate-400"> /{n}</span> : null);
+  if (k === 'key') return s.key;
+  if (k === 'on_time_rate') return <>{pct(s.on_time_rate)}{base(s.on_time_base)}</>;
+  if (k === 'ttf_avg') return days(s.ttf_avg);
+  if (k === 'accept_rate') return <>{pct(s.accept_rate)}{base(s.accept_base)}</>;
+  return num(s[k]);
+};
+
 const DeptTable: React.FC<{ rows: HrSummary[]; total: HrSummary }> = ({ rows, total }) => {
-  const line = (s: HrSummary, isTotal = false) => (
-    <tr key={s.key || '__total'} className={isTotal ? 'bg-ice font-bold text-ink border-t-2 border-line-strong' : 'border-t border-line'}>
-      <td className="px-3 py-2 font-semibold" data-no-i18n={!isTotal || undefined}>{isTotal ? 'Tổng' : s.key}</td>
-      {[s.requests, s.open, s.hc, s.joined, s.waiting_ob, s.gap].map((n, i) => (
-        <td key={i} className="px-3 py-2 text-right tabular-nums" data-no-i18n>{num(n)}</td>
-      ))}
-      <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap" data-no-i18n>{pct(s.on_time_rate)}{s.on_time_base ? <span className="text-xs text-slate-400"> /{s.on_time_base}</span> : null}</td>
-      <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap" data-no-i18n>{days(s.ttf_avg)}</td>
-      <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap" data-no-i18n>{pct(s.accept_rate)}{s.accept_base ? <span className="text-xs text-slate-400"> /{s.accept_base}</span> : null}</td>
-    </tr>
-  );
+  const { sorted, tools } = useSort(rows, (s, k: DeptKey) => s[k]);
   return (
-    <div className={`${CARD} overflow-x-auto`}>
-      <table className="tbl w-full">
-        <thead>
-          <tr>
-            {['Phòng ban', 'Yêu cầu', 'Đang mở', 'Cần tuyển', 'Đã nhận việc', 'Chờ OB', 'Còn thiếu', 'On time rate', 'Time to fill', 'Accept offer rate'].map((h, i) => (
-              <th key={h} className={`px-3 py-2.5 whitespace-nowrap ${i ? 'text-right' : 'text-left'}`}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => line(r))}
-          {line(total, true)}
-        </tbody>
-      </table>
+    <div className={CARD}>
+      <DataTable<HrSummary>
+        id="hiring_requests_dept" sort={tools(DEPT_COLS.map(([k]) => k))} totals="bottom"
+        rows={sorted} rowKey={(s) => s.key} empty={{ kind: 'filtered', title: 'Không có yêu cầu nào khớp bộ lọc' }}
+        columns={DEPT_COLS.map(([k, header], i) => ({
+          key: k, header, raw: true, pinned: i === 0, align: i ? 'right' : undefined, cell: (s) => deptCell(s, k),
+          cellProps: () => ({ className: i ? NUM_CELL : '' }), total: i ? deptCell(total, k) : 'Tổng',
+        }))}
+      />
       <p className="px-3 py-2 text-xs text-slate-500 border-t border-line">
         On time rate = yêu cầu đủ người trong hạn ÷ yêu cầu đã tới hạn hoặc đã đủ người (số nhỏ = số yêu cầu được tính; không tính Tạm dừng, Đã hủy, chưa ghi hạn).
         Time to fill = số ngày trung bình từ ngày yêu cầu tới ngày người cuối cùng nhận việc. Accept offer rate = nhận việc ÷ (nhận việc + từ chối offer); offer = đạt R2.
@@ -409,9 +402,10 @@ export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) =>
   const [rows, setRows] = useState<HrRow[]>([]);
   const [stats, setStats] = useState<HrStats[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [tab, setTab] = useState<'list' | 'dept'>('list');
-  const [filter, setFilter] = useState<HrFilter>({ q: '', dept: '', region: '', status: '', year: '' });
+  const [filter, setFilter] = useState<HrFilter>(NO_FILTER);
   const [openId, setOpenId] = useState<number | null>(null);
   const [form, setForm] = useState<{ id: number | null; init: HrInput } | null>(null);
   const [importing, setImporting] = useState(false);
@@ -421,7 +415,9 @@ export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) =>
       const [r, s] = await Promise.all([hiringRequestService.list(), hiringRequestService.stats()]);
       setRows(r);
       setStats(s);
+      setLoadFailed(false);
     } catch (e) {
+      setLoadFailed(true);
       setNotice({ ok: false, text: (e as Error).message });
     } finally {
       setLoading(false);
@@ -448,6 +444,10 @@ export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) =>
   ]);
 
   const set = <K extends keyof HrFilter>(k: K, v: HrFilter[K]) => setFilter((f) => ({ ...f, [k]: v }));
+  const chips: FilterChipItem[] = ([
+    ['q', 'Tìm', filter.q.trim()], ['dept', 'Phòng ban', filter.dept], ['region', 'Miền', filter.region],
+    ['status', 'Trạng thái', filter.status && HR_STATUS_LABELS[filter.status]], ['year', 'Năm yêu cầu', filter.year],
+  ] as const).filter(([, , v]) => v).map(([k, label, value]) => ({ key: k, label, value, raw: k !== 'status', onRemove: () => set(k, '') }));
   const save = async (v: HrInput) => {
     if (form?.id) await hiringRequestService.update(form.id, v);
     else await hiringRequestService.add(v);
@@ -518,15 +518,25 @@ export const HiringRequestsView: React.FC<{ user: UserProfile }> = ({ user }) =>
         <button className={subTab(tab === 'dept')} onClick={() => setTab('dept')}>Theo phòng ban</button>
       </div>
 
-      {loading ? (
-        <Loading />
-      ) : tab === 'list' ? (
+      <FilterChips items={chips} onClear={() => setFilter(NO_FILTER)} />
+
+      {tab === 'list' ? (
         <ListTable
           views={shown}
           total={total}
           onOpen={(v) => setOpenId(v.id)}
-          emptyHint={views.length === 0 ? (canEdit ? 'Chưa có yêu cầu nào. Bấm “Thêm yêu cầu” để bắt đầu.' : 'Chưa có yêu cầu nào. Admin hoặc TA sẽ nhập yêu cầu tuyển dụng.') : shown.length === 0 ? 'Không có yêu cầu nào khớp bộ lọc' : undefined}
+          loading={loading}
+          failed={loadFailed && rows.length === 0 ? { title: 'Không tải được yêu cầu tuyển dụng', onRetry: () => { setLoading(true); void load(); } } : null}
+          empty={views.length === 0
+            ? { title: canEdit ? 'Chưa có yêu cầu nào. Bấm “Thêm yêu cầu” để bắt đầu.' : 'Chưa có yêu cầu nào. Admin hoặc TA sẽ nhập yêu cầu tuyển dụng.' }
+            : { kind: 'filtered', title: 'Không có yêu cầu nào khớp bộ lọc', actions: [{ label: 'Xóa bộ lọc', onClick: () => setFilter(NO_FILTER) }] }}
+          actions={canEdit ? (v) => [
+            { label: 'Sửa', icon: <Pencil className="w-3.5 h-3.5" />, quick: true, onClick: () => setForm({ id: v.id, init: editInput(v) }) },
+            { label: 'Xóa', icon: <Trash2 className="w-3.5 h-3.5" />, onClick: () => void remove(v) },
+          ] : undefined}
         />
+      ) : loading ? (
+        <Loading />
       ) : views.length === 0 ? (
         <EmptyState
           title="Chưa có yêu cầu tuyển dụng nào"

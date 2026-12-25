@@ -16,6 +16,13 @@ export interface DataColumn<T> {
   pinned?: boolean;
   /** Số canh phải. */
   align?: 'right' | 'center';
+  /** Giá trị lấy từ dữ liệu, không dịch sang tiếng Anh. */
+  raw?: boolean;
+  /** Ô của dòng tổng (xem totals). */
+  total?: React.ReactNode;
+  /** Chỉ dùng với sheet: bề ngang theo % và màu nền tiêu đề. */
+  width?: number;
+  headClass?: string;
   /** Thuộc tính riêng của ô (title, style, className). */
   cellProps?: (row: T) => React.TdHTMLAttributes<HTMLTableCellElement>;
 }
@@ -25,6 +32,9 @@ export interface RowSelection<T> {
   /** on = chọn, off = bỏ chọn các dòng này. */
   set: (rows: T[], on: boolean) => void;
   label: (row: T) => string;
+  /** Dòng nào được chọn; bỏ trống = mọi dòng. */
+  can?: (row: T) => boolean;
+  allLabel?: string;
 }
 
 type ToolProps = Omit<React.ComponentProps<typeof ColumnTools>, 'children' | 'locked'>;
@@ -38,6 +48,12 @@ interface Props<T> extends ToolProps {
   empty: React.ComponentProps<typeof EmptyState>;
   actions?: (row: T) => RowAction[];
   actionsLabel?: (row: T) => string;
+  /** data-col của cột Thao tác; đổi khi màn đã dùng "#0" cho cột dữ liệu. */
+  actionsKey?: string;
+  /** Dòng tổng, lấy từ total của từng cột: ngay dưới tiêu đề hoặc cuối bảng. */
+  totals?: 'top' | 'bottom';
+  /** Bảng sửa trực tiếp kiểu Google Sheet: cột chia theo %, chữ nhỏ tự xuống dòng, không theo mức giãn dòng. */
+  sheet?: boolean;
   selection?: RowSelection<T>;
   rowProps?: (row: T, index: number) => React.HTMLAttributes<HTMLTableRowElement> & { 'data-tour'?: string };
   /** Chiều cao tối đa của khung cuộn; bỏ trống thì bảng dài theo nội dung. */
@@ -45,28 +61,29 @@ interface Props<T> extends ToolProps {
 }
 
 const TH = 'sticky top-0 py-2.5 px-2 border-r border-line';
+const SHEET = 'w-full min-w-[1100px] table-fixed text-2xs break-words border-separate border-spacing-0 [font-family:Arial,sans-serif] [&_td]:border-r [&_td]:border-b [&_td]:border-slate-300 [&_th]:border-r [&_th]:border-b [&_th]:border-slate-300';
 const ALIGN = { right: 'text-right', center: 'text-center' } as const;
 
 /** Ô chọn; dòng có một phần được chọn thì hiện gạch ngang. */
-const Check: React.FC<{ on: boolean; some?: boolean; label: string; onChange: (on: boolean) => void }> = ({ on, some, label, onChange }) => {
+const Check: React.FC<{ on: boolean; some?: boolean; disabled?: boolean; label: string; onChange: (on: boolean) => void }> = ({ on, some, disabled, label, onChange }) => {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { if (ref.current) ref.current.indeterminate = Boolean(some) && !on; }, [some, on]);
-  return <input ref={ref} type="checkbox" checked={on} aria-label={label} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 cursor-pointer rounded-sm accent-brand align-middle" />;
+  return <input ref={ref} type="checkbox" checked={on} disabled={disabled} aria-label={label} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 cursor-pointer rounded-sm accent-brand align-middle" />;
 };
 
-export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, actions, actionsLabel, selection, rowProps, maxHeight, ...tools }: Props<T>) {
+export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, actions, actionsLabel, actionsKey = '#0', totals, sheet, selection, rowProps, maxHeight, ...tools }: Props<T>) {
   const box = useRef<HTMLDivElement>(null);
   // Vị trí đứng yên của cột Thao tác (--dt-act), cột tên (--dt-pin) và bề ngang khung nhìn (--dt-view): đo thật vì người dùng kéo được độ rộng.
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return undefined;
-    const heads = [...el.querySelectorAll<HTMLElement>('thead th')].filter((th) => th.dataset.col === '_sel' || th.dataset.col === '#0');
+    const heads = [...el.querySelectorAll<HTMLElement>('thead th')].filter((th) => th.dataset.col === '_sel' || (Boolean(actions) && th.dataset.col === actionsKey));
     const measure = () => {
       const w = (key: string) => heads.find((th) => th.dataset.col === key)?.getBoundingClientRect().width ?? 0;
       // Chồng lên nhau 1px: đường kẻ giữa hai ô trôi theo bảng khi cuộn, không chồng thì lộ một khe hẹp.
       const act = Math.max(0, Math.floor(w('_sel')) - 1);
       el.style.setProperty('--dt-act', `${act}px`);
-      el.style.setProperty('--dt-pin', `${Math.max(0, act + Math.floor(w('#0')) - 1)}px`);
+      el.style.setProperty('--dt-pin', `${Math.max(0, act + (actions ? Math.floor(w(actionsKey)) - 1 : 0))}px`);
       el.style.setProperty('--dt-view', `${el.clientWidth}px`);
     };
     measure();
@@ -75,30 +92,47 @@ export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, ac
     return () => ro.disconnect();
   }, [Boolean(selection), Boolean(actions)]);
   const span = columns.length + (actions ? 1 : 0) + (selection ? 1 : 0);
-  const picked = selection ? rows.filter(selection.has).length : 0;
-  const locked = ['_sel', '#0', ...columns.filter((c) => c.pinned).map((c) => c.key)];
+  const pickable = selection ? (selection.can ? rows.filter(selection.can) : rows) : [];
+  const picked = selection ? pickable.filter(selection.has).length : 0;
+  const totalRow = totals && !loading && (
+    <tr className="bg-ice font-bold text-ink">
+      {selection && <td />}
+      {actions && <td className="sticky left-(--dt-act) z-10 border-r border-line bg-ice" />}
+      {columns.map((c) => (
+        <td key={c.key} className={`whitespace-nowrap border-r border-line px-2 py-2 tabular-nums ${c.align ? ALIGN[c.align] : ''} ${c.pinned ? 'bg-ice md:sticky md:left-(--dt-pin) md:z-10' : ''}`}>{c.total}</td>
+      ))}
+    </tr>
+  );
+  const locked = ['_sel', ...(actions ? [actionsKey] : []), ...columns.filter((c) => c.pinned).map((c) => c.key)];
   return (
     <div ref={box} className="relative overflow-auto" style={maxHeight ? { maxHeight } : undefined}>
       <ColumnTools {...tools} locked={locked}>
-        <table className="tbl w-full" aria-busy={loading || undefined}>
+        <table className={sheet ? SHEET : 'tbl w-full'} data-sheet={sheet || undefined} aria-busy={loading || undefined}>
+          {sheet && (
+            <colgroup>
+              {selection && <col style={{ width: '2.2%' }} />}
+              {columns.map((c) => <col key={c.key} style={{ width: `${c.width}%` }} />)}
+            </colgroup>
+          )}
           <thead>
-            <tr className="border-b border-line bg-slate-100 font-semibold text-slate-700">
+            <tr className={sheet ? 'text-white' : 'border-b border-line bg-slate-100 font-semibold text-slate-700'}>
               {selection && (
-                <th data-col="_sel" className={`${TH} left-0 z-30 w-10 min-w-10 bg-slate-100 text-center`}>
-                  <Check on={rows.length > 0 && picked === rows.length} some={picked > 0} label="Chọn mọi dòng của trang này" onChange={(on) => selection.set(rows, on)} />
+                <th data-col="_sel" className={sheet ? 'sticky top-0 left-0 z-30 bg-brand px-1 py-2 text-center' : `${TH} left-0 z-30 w-10 min-w-10 bg-slate-100 text-center`}>
+                  <Check on={pickable.length > 0 && picked === pickable.length} some={picked > 0} disabled={pickable.length === 0} label={selection.allLabel ?? 'Chọn mọi dòng của trang này'} onChange={(on) => selection.set(pickable, on)} />
                 </th>
               )}
               {/* data-col "#0": giữ độ rộng cột Thao tác mà người dùng đã lưu từ trước. */}
-              {actions && <th data-col="#0" className={`${TH} left-(--dt-act) z-30 w-[84px] min-w-[84px] bg-slate-100 text-center`}>Thao tác</th>}
+              {actions && <th data-col={actionsKey} className={`${TH} left-(--dt-act) z-30 w-[84px] min-w-[84px] bg-slate-100 text-center`}>Thao tác</th>}
               {columns.map((c) => (
                 <th key={c.key} data-col={c.key} aria-sort={tools.sort?.by === c.key ? (tools.sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                  className={`${TH} z-20 whitespace-nowrap bg-slate-100 ${c.align ? ALIGN[c.align] : ''} ${c.pinned ? 'w-[180px] min-w-[180px] md:left-(--dt-pin) md:z-30' : ''}`}>
+                  className={sheet ? `sticky top-0 px-1 py-2 text-left font-bold ${c.headClass ?? 'bg-brand'} ${c.pinned ? 'z-20 md:left-(--dt-pin) md:z-30' : 'z-20'}` : `${TH} z-20 whitespace-nowrap bg-slate-100 ${c.align ? ALIGN[c.align] : ''} ${c.pinned ? 'w-[180px] min-w-[180px] md:left-(--dt-pin) md:z-30' : ''}`}>
                   {c.header}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className={sheet ? undefined : 'divide-y divide-line'}>
+            {totals === 'top' && totalRow}
             {loading ? (
               Array.from({ length: 6 }, (_, i) => (
                 <tr key={i} className="animate-pulse">
@@ -119,22 +153,22 @@ export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, ac
               const on = selection?.has(row) ?? false;
               const bg = on ? 'bg-tint' : 'bg-white group-hover:bg-slate-50';
               return (
-                <tr key={rowKey(row)} {...rest} aria-selected={selection ? on : undefined} className={`group h-11 transition-colors ${on ? 'bg-tint' : ''} ${className}`}>
+                <tr key={rowKey(row)} {...rest} aria-selected={selection ? on : undefined} className={`group ${sheet ? '' : 'h-11'} transition-colors ${on ? 'bg-tint' : ''} ${className}`}>
                   {selection && (
-                    <td className={`sticky left-0 z-10 border-r border-line px-2 py-2 text-center ${bg}`} onDoubleClick={(e) => e.stopPropagation()}>
-                      <Check on={on} label={selection.label(row)} onChange={(v) => selection.set([row], v)} />
+                    <td className={`sticky left-0 z-10 text-center ${sheet ? 'px-1 py-1' : 'border-r border-line px-2 py-2'} ${bg}`} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+                      {(selection.can?.(row) ?? true) && <Check on={on} label={selection.label(row)} onChange={(v) => selection.set([row], v)} />}
                     </td>
                   )}
                   {actions && (
-                    <td className={`sticky left-(--dt-act) z-10 border-r border-line px-1 py-2 ${bg}`} onDoubleClick={(e) => e.stopPropagation()}>
+                    <td className={`sticky left-(--dt-act) z-10 border-r border-line px-1 py-2 ${bg}`} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
                       <RowActionsMenu label={actionsLabel?.(row) ?? 'Thao tác'} actions={actions(row)} />
                     </td>
                   )}
                   {columns.map((c) => {
                     const { className: tdClass = '', ...td } = c.cellProps?.(row) ?? {};
                     return (
-                      <td key={c.key} {...td}
-                        className={`whitespace-nowrap border-r border-line px-2 py-2 ${c.align ? ALIGN[c.align] : ''} ${c.pinned ? `w-[180px] min-w-[180px] font-semibold text-ink md:sticky md:left-(--dt-pin) md:z-10 ${bg}` : ''} ${tdClass}`}>
+                      <td key={c.key} {...td} data-no-i18n={c.raw || undefined}
+                        className={sheet ? `px-1 py-1 ${c.pinned ? `md:sticky md:left-(--dt-pin) md:z-10 ${bg}` : ''} ${tdClass}` : `whitespace-nowrap border-r border-line px-2 py-2 ${c.align ? ALIGN[c.align] : ''} ${c.pinned ? `w-[180px] min-w-[180px] font-semibold text-ink md:sticky md:left-(--dt-pin) md:z-10 ${bg}` : ''} ${tdClass}`}>
                         {c.cell(row)}
                       </td>
                     );
@@ -143,6 +177,7 @@ export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, ac
               );
             })}
           </tbody>
+          {totals === 'bottom' && rows.length > 0 && <tfoot>{totalRow}</tfoot>}
         </table>
       </ColumnTools>
     </div>

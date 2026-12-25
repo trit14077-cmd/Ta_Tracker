@@ -39,6 +39,10 @@ export const NEW_EN: Record<string, string> = {
   'Bấm để sắp xếp': 'Click to sort',
   'Không có dòng nào': 'No rows',
   'Số dòng mỗi trang': 'Rows per page',
+  // Bảng dùng chung, đợt A2
+  'Ưu tiên': 'Priority',
+  'Không tải được yêu cầu tuyển dụng': 'Could not load hiring requests',
+  'Không tải được hồ sơ nhân sự': 'Could not load HR profiles',
   // Thử việc và mã nhân viên
   'Điền ngày hết thử việc': 'Fill in the probation end date',
   'Tự điền ngày hết thử việc, bấm Lưu để ghi vào hồ sơ.': 'Probation end date filled in automatically. Click Save to store it.',

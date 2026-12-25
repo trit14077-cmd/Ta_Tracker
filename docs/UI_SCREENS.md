@@ -13,7 +13,7 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 |---|---|---|
 | 2 | 1 | chưa làm 1 |
 | 3 | 9 | xong, chờ nghiệm thu 9 |
-| 4A | 28 | chưa làm 27, xong chờ nghiệm thu 1 |
+| 4A | 28 | chưa làm 19, xong chờ nghiệm thu 9 |
 | 4B | 4 | chưa làm 4 |
 | 5 | 7 | chưa làm 7 |
 | 6A | 14 | chưa làm 14 |
@@ -27,21 +27,21 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 | 2 | Tổng quan | Việc hôm nay | `#/overview/today` | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/OverviewHome.tsx` |
 | 3 | Ứng viên | Danh sách ứng viên | `#/candidates` | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/CandidateTableView.tsx` |
 | 4 | Ứng viên | Kanban | `#/candidates` (nút chuyển) | Admin, TA | 5 | Chưa làm | `components/KanbanBoardView.tsx` |
-| 5 | Công việc | Công việc | `#/tasks` | Admin, TA | 4A | Chưa làm | `components/TasksView.tsx` |
+| 5 | Công việc | Công việc | `#/tasks` | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/TasksView.tsx` |
 | 6 | Lịch | Lịch ngày, tuần, tháng, danh sách | `#/calendar` | Admin, TA | 5 | Chưa làm | `components/CalendarView.tsx` |
 | 7 | Lịch | Báo kho | `#/calendar` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/CalendarSiteReport.tsx` |
 | 8 | Theo dõi WD | Tổng quan WD | `#/follow_wd` | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FollowWdDashboard.tsx` |
 | 9 | Theo dõi WD | Nhắc việc | `#/follow_wd` (tab trong trang) | Admin, TA | 5 | Chưa làm | `components/FollowWdView.tsx` |
-| 10 | Theo dõi WD | Danh sách | `#/follow_wd` (tab trong trang) | Admin, TA | 4A | Chưa làm | `components/FollowWdView.tsx` |
+| 10 | Theo dõi WD | Danh sách | `#/follow_wd` (tab trong trang) | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/FollowWdView.tsx` |
 | 11 | Chỉ tiêu | Chỉ tiêu | `#/targets` | Admin, TA | 4A | Chưa làm | `components/TargetsView.tsx` |
-| 12 | Yêu cầu tuyển dụng | Yêu cầu tuyển dụng | `#/hiring_requests` | Admin, TA | 4A | Chưa làm | `components/HiringRequestsView.tsx` |
-| 13 | Hồ sơ nhân sự | Hồ sơ nhân sự | `#/hr_profiles` | Admin, TA | 4A | Chưa làm | `components/HrProfilesView.tsx` |
+| 12 | Yêu cầu tuyển dụng | Yêu cầu tuyển dụng | `#/hiring_requests` | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/HiringRequestsView.tsx` |
+| 13 | Hồ sơ nhân sự | Hồ sơ nhân sự | `#/hr_profiles` | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/HrProfilesView.tsx` |
 | 14 | Interview Flow | Quy trình | `#/interview_flow` | Admin, TA | 5 | Chưa làm | `components/InterviewFlowView.tsx` |
 | 15 | Interview Flow | Interview Matrix | `#/interview_flow` (tab trong trang) | Admin, TA | 5 | Chưa làm | `components/InterviewFlowView.tsx` |
-| 16 | Hiring Operation | Tổng quát | `#/hiring_operation` | Admin, TA | 4A | Chưa làm | `components/HiringOverview.tsx` |
-| 17 | Hiring Operation | Chi tiết | `#/hiring_operation` (tab trong trang) | Admin, TA | 4A | Chưa làm | `components/HiringLookup.tsx` |
-| 18 | Hiring Operation | Bảng | `#/hiring_operation` (tab trong trang) | Admin, TA | 4A | Chưa làm | `components/HiringOperationView.tsx` |
-| 19 | Mã ghế | Mã ghế | `#/seat_codes` | Admin, TA | 4A | Chưa làm | `components/SeatRequestsView.tsx` |
+| 16 | Hiring Operation | Tổng quát | `#/hiring_operation` | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/HiringOverview.tsx` |
+| 17 | Hiring Operation | Chi tiết | `#/hiring_operation` (tab trong trang) | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/HiringLookup.tsx` |
+| 18 | Hiring Operation | Bảng | `#/hiring_operation` (tab trong trang) | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/HiringOperationView.tsx` |
+| 19 | Mã ghế | Mã ghế | `#/seat_codes` | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/SeatRequestsView.tsx` |
 | 20 | Chốt OB / CnB | Xem trước | `#/cnb_ob` | Admin, TA | 4B | Chưa làm | `components/CnbObView.tsx` |
 | 21 | Chốt OB / CnB | Đã chốt | `#/cnb_ob` (tab trong trang) | Admin, TA | 4B | Chưa làm | `components/CnbObView.tsx` |
 | 22 | DC Hub (quản trị) | Quản lý DC Hub | `#/dc_hub` | Admin | 4A | Chưa làm | `components/DcHubView.tsx` |
@@ -156,3 +156,9 @@ Không tính vào tổng số màn. Phase 5 phải rà hết danh sách này.
 - **FFM Week:** % của một DC chỉ bấm được khi tổng các vị trí bên trong đúng bằng số đang hiện.
 - **Tổng quan WD:** "Cần chú ý" gộp hai trạng thái; "Đang pending ở ai" khi cùng một tên được gõ nhiều kiểu; "Bước đang chờ" khi đang lọc theo bước.
 - **Bảng FFM (Tổng quan):** giữ nguyên cấu trúc sửa trực tiếp, làm lại ở Phase 4A.
+
+## 6. Phase 4A: những chỗ cố ý khác bảng dùng chung
+- **Hiring Operation, Tổng quát và Chi tiết:** là thẻ và danh sách kèm chi tiết, không phải bảng; chỉ đổi thông báo trống.
+- **Theo dõi WD, Danh sách:** dùng bảng chung ở chế độ `sheet`, giữ kiểu Google Sheet và sửa trực tiếp trong ô. Chỉ sắp xếp theo cột không sửa được, để dòng không nhảy chỗ khi đang nhập.
+- **Mã ghế:** lưới nhập liệu (`SeatSheetGrid`) giữ nguyên để nhập và dán; bảng Tổng hợp dùng bảng chung.
+- **Yêu cầu tuyển, cửa sổ chi tiết:** hai danh sách nhỏ (hồ sơ đã gắn, tìm để gắn) giữ nguyên, làm cùng form ở Phase 4B.

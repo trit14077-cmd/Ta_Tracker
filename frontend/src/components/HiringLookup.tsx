@@ -16,6 +16,7 @@ import {
 } from '../../../shared/hiringOperation.ts';
 import { promptDialog } from './overlay.tsx';
 import { BTN, CARD, H } from './ui.tsx';
+import { EmptyState } from './EmptyState.tsx';
 
 const TONE_TEXT: Record<RankTone, string> = {
   red: 'text-red-600', orange: 'text-orange-500', blue: 'text-blue-600', green: 'text-emerald-600', slate: 'text-slate-500',
@@ -64,7 +65,7 @@ export const HiringLookup: React.FC<Props> = ({ list, all, selId, onSelect, isAd
   );
 
   if (list.length === 0) {
-    return <div className={`${CARD} p-6 text-center text-xs text-slate-600`}>Không có vị trí nào khớp bộ lọc.</div>;
+    return <div className={CARD}><EmptyState kind="filtered" title="Không có vị trí nào khớp bộ lọc." /></div>;
   }
 
   const r = selected;

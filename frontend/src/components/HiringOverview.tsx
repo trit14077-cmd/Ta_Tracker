@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { groupByFamily, shortMoney, siteLabel, type HoRow } from '../../../shared/hiringOperation.ts';
 import { LINK_BTN, CARD, H } from './ui.tsx';
+import { EmptyState } from './EmptyState.tsx';
 
 const Title: React.FC<{ vi: string; en: string; className?: string }> = ({ vi, en, className = '' }) => (
   <span className={className} data-no-i18n>
@@ -18,7 +19,7 @@ export const HiringOverview: React.FC<{ list: HoRow[]; onOpen: (r: HoRow) => voi
   const fam = groups.find((g) => g.id === famId) ?? null;
 
   if (!list.length) {
-    return <div className={`${CARD} p-6 text-center text-xs text-slate-600`}>Không có vị trí nào khớp bộ lọc.</div>;
+    return <div className={CARD}><EmptyState kind="filtered" title="Không có vị trí nào khớp bộ lọc." /></div>;
   }
 
   if (!fam) {
