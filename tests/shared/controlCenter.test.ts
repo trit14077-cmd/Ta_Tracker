@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRILL, behind, centerQuery, ffmBlock, funnelSteps, lastChurn, parseCenterQuery, periodKind, reasonCounts, NO_REASON, type DrillMetric, type DrillRow } from '../../shared/controlCenter.ts';
+import { DRILL, behind, centerQuery, ffmBlock, ffmPositionLines, funnelSteps, lastChurn, parseCenterQuery, periodKind, reasonCounts, NO_REASON, type DrillMetric, type DrillRow } from '../../shared/controlCenter.ts';
 import { totals, trend, type ReportRow } from '../../shared/dashboardCalc.ts';
 import { buildFfmSites } from '../../frontend/src/components/overviewCalc.ts';
 import type { FfmPosition } from '../../shared/ffm.ts';
@@ -34,6 +34,12 @@ describe('FFM', () => {
     expect(now.sites.map((s) => [s.site, s.t.request, s.t.actual, s.t.gap, s.t.ffmRq])).toEqual(old.map((s) => [s.site, s.request, s.actual, s.gap, s.ffmRq]));
     expect(now.ratio).toBe(old.reduce((a, s) => a + s.actual, 0) / old.reduce((a, s) => a + s.request, 0));
   });
+  it('các vị trí trong một kho cộng lại đúng bằng số của kho, giữ cả vị trí không có Request', () => {
+    const one = [...list.filter((p) => p.site === 'A'), pos('A', 'z', 0, 3)];
+    const l = ffmPositionLines(one, '51');
+    expect(l.map((x) => x.position).sort()).toEqual(['x', 'y', 'z']);
+    expect([l.reduce((a, x) => a + x.t.request, 0), l.reduce((a, x) => a + x.t.actual, 0)]).toEqual([110, 95]);
+  });
   it('dưới 95% mới cần chú ý, thiếu nhiều người lên đầu; lọc miền', () => {
     expect(behind(ffmBlock(list, {}, '51')!.sites).map((s) => s.site)).toEqual(['A', 'D']);
     expect(ffmBlock(list, { regions: ['Miền Nam'] }, '51')!.sites.map((s) => s.site)).toEqual(['D']);
@@ -63,8 +69,8 @@ describe('hồ sơ đằng sau con số', () => {
   };
   it.each([['2026-10-01', '2026-10-31'], ['2026-07-01', '2026-12-10'], ['2026-11-16', '2026-11-22']])('%s → %s', (from, to) => {
     const t = totals(old, from, to, today);
-    expect({ leads: n('leads', from, to), r1: n('r1', from, to), lu: n('lu', from, to), su: n('su', from, to), r2: n('r2', from, to), ob: n('ob', from, to), er: n('er', from, to), er30n: n('er30', from, to) })
-      .toEqual({ leads: t.leads, r1: t.r1, lu: t.lu, su: t.su, r2: t.r2, ob: t.ob, er: t.er, er30n: t.er30n });
+    expect({ leads: n('leads', from, to), r1: n('r1', from, to), lu: n('lu', from, to), su: n('su', from, to), r2: n('r2', from, to), ob: n('ob', from, to), er: n('er', from, to), er30n: n('er30', from, to), att: n('att', from, to) })
+      .toEqual({ leads: t.leads, r1: t.r1, lu: t.lu, su: t.su, r2: t.r2, ob: t.ob, er: t.er, er30n: t.er30n, att: t.att });
   });
   it('số nghỉ trong tháng', () => {
     for (const p of trend(old, '2026-07-01', '2026-12-31')) expect(n('left', `${p.month}-01`, `${p.month}-31`)).toBe(p.att);

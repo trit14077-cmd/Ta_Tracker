@@ -126,6 +126,10 @@ export function subTab(on: boolean): string {
 }
 
 /* ---------- thông báo tại chỗ ---------- */
+/** Màu trạng thái dùng chung (khớp ffmTone): chữ và phần tô. */
+export const TONE_TEXT = { bad: 'text-bad', warn: 'text-warn', good: 'text-good', none: 'text-muted' } as const;
+export const TONE_FILL = { bad: 'bg-bad-fill', warn: 'bg-warn-fill', good: 'bg-good-fill', none: 'bg-slate-300' } as const;
+
 export type BannerTone = 'error' | 'success' | 'warning' | 'info';
 export const BANNER: Record<BannerTone, string> = {
   error: 'rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800',

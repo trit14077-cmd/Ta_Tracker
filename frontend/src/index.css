@@ -18,6 +18,22 @@
   --color-line: #e5eaf0;
   --color-line-strong: #cdd6e0;
 
+  /* Trạng thái: đỏ (chậm, lỗi), vàng (cần để ý), xanh lá (đạt). Bản gốc cho chữ, -fill cho thanh và chấm, -soft cho nền nhãn. */
+  --color-bad: #c10007;
+  --color-bad-fill: #e7000b;
+  --color-bad-soft: #fef2f2;
+  --color-warn: #bb4d00;
+  --color-warn-fill: #fe9a00;
+  --color-warn-soft: #fff7ed;
+  --color-good: #007a55;
+  --color-good-fill: #009966;
+  --color-good-soft: #ecfdf5;
+  /* Hai màu phụ khi biểu đồ có nhiều nhóm hơn bộ xanh. */
+  --color-chart-orange: #d98a3d;
+  --color-chart-teal: #5e9c8f;
+  /* Cam sáng cho số cần chú ý nằm trên ảnh nền xanh đậm. */
+  --color-hero-warn: #ffb27a;
+
   /* Bo góc 3 bậc: 6px nhãn nhỏ, 8px nút và ô nhập, 12px thẻ (cửa sổ 16px). Bóng đổ pha xanh, 3 bậc. */
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;

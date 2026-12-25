@@ -59,6 +59,11 @@ const group = (list: FfmPosition[], key: (p: FfmPosition) => string) => {
   for (const p of list) { const k = key(p); const a = m.get(k); if (a) a.push(p); else m.set(k, [p]); }
   return m;
 };
+/** Các vị trí sau một ô FFM Week. Giữ cả dòng không có Request để tổng khớp với ô vừa bấm. */
+export const ffmPositionLines = (list: FfmPosition[], week: string): FfmLine[] =>
+  [...group(list, (p) => `${p.site}|${p.position}`)].map(([k, l]) => ({ key: k, site: l[0].site, position: l[0].position, pic: [...new Set(l.map((p) => p.pic).filter(Boolean))].join(', '), t: totalsForWeek(l, week) }))
+    .filter((x) => x.t.request !== 0 || x.t.actual !== 0)
+    .sort((a, b) => b.t.gap - a.t.gap);
 /** Chỉ giữ dòng có Request, như bảng kho cũ (buildFfmSites). */
 function lines(list: FfmPosition[], week: string, key: (p: FfmPosition) => string): FfmLine[] {
   return [...group(list, key)].map(([k, l]) => ({ key: k, site: l[0].site, position: l[0].position, pic: [...new Set(l.map((p) => p.pic).filter(Boolean))].join(', '), t: totalsForWeek(l, week) }))
@@ -105,7 +110,7 @@ export function funnelSteps(t: Totals): FunnelStep[] {
 }
 
 /* ---------- hồ sơ đằng sau một con số ---------- */
-export type DrillMetric = StageKey | 'er' | 'er30' | 'left';
+export type DrillMetric = StageKey | 'er' | 'er30' | 'att' | 'left';
 export interface DrillRow {
   id: number; candidate_code: string; full_name: string; pic: string | null; site: string; position: string;
   created_at: string; r1_date: string | null; r1_status: string; r2_date: string | null; r2_status: string;
@@ -128,6 +133,7 @@ export const DRILL: Record<DrillMetric, DrillSpec> = {
   r2: { date: 'r2_date', in: { r2_status: ['Passed'] } },
   ob: { date: 'ob_date', in: { ob_status: ['Joined'] } },
   er: { date: 'ob_date', in: { ob_status: ['Joined'], emp_status: ['Active'] } },
+  att: { date: 'ob_date', in: { ob_status: ['Joined'], emp_status: ['Resigned'] } },
   er30: {
     date: 'ob_date', in: { ob_status: ['Joined'] },
     keep: (r, today) => (Date.parse(today) - Date.parse(r.ob_date!)) / 86400000 >= 30 && (r.emp_status !== 'Resigned' || gone(r) > 30),
