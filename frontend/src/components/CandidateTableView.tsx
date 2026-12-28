@@ -59,6 +59,11 @@ import { REASON_GROUP_LABEL } from '../../../shared/reasonRules.ts';
 import { activeFilters } from '../services/savedFiltersLogic.ts';
 import { Modal, confirmDialog } from './overlay.tsx';
 
+const DATE_FILTERS = [
+  ['Ngày R1 (R1_Date)', 'r1_from_display', 'r1_to_display'],
+  ['Ngày R2 (R2_Date)', 'r2_from_display', 'r2_to_display'],
+  ['Ngày OB (OBD)', 'ob_from_display', 'ob_to_display'],
+] as const;
 const NO_WIDTHS: Record<string, number> = {};
 const DUP_STYLE: React.CSSProperties = { backgroundColor: 'var(--color-bad-soft)', color: 'var(--color-bad)', fontWeight: 600 };
 const MONO_TYPES = new Set(['phone', 'date', 'time', 'money', 'percentage', 'readonly_timestamp']);
@@ -232,6 +237,12 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       tenor: filters.tenor,
       date_from: fromIso,
       date_to: toIso,
+      r1_date_from: parseDisplayDateToIso(filters.r1_from_display).iso,
+      r1_date_to: parseDisplayDateToIso(filters.r1_to_display).iso,
+      r2_date_from: parseDisplayDateToIso(filters.r2_from_display).iso,
+      r2_date_to: parseDisplayDateToIso(filters.r2_to_display).iso,
+      ob_date_from: parseDisplayDateToIso(filters.ob_from_display).iso,
+      ob_date_to: parseDisplayDateToIso(filters.ob_to_display).iso,
       ob_month: filters.ob_month.trim(),
       region: filters.region,
       location: filters.location,
@@ -1055,6 +1066,19 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 Chỉ hồ sơ có cờ
               </label>
             </div>
+
+            {DATE_FILTERS.map(([label, from, to]) => (
+              <DateRangeField
+                key={from}
+                label={label}
+                from={filters[from]}
+                to={filters[to]}
+                onChange={(a, b) => {
+                  setFilters((f) => ({ ...f, [from]: a, [to]: b }));
+                  setPage(1);
+                }}
+              />
+            ))}
 
             <div className="col-span-2 flex items-start gap-2">
               <div className="flex-1 min-w-0">
