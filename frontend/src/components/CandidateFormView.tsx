@@ -1433,7 +1433,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           }
                           placeholder={
                             field.key === 'birth'
-                              ? 'DD/MM/YYYY hoặc YYYY (VD: 15/08/1999 hoặc 1999)'
+                              ? 'DD/MM/YYYY hoặc YYYY'
                               : field.key === 'cv_link'
                               ? 'https://www.linkedin.com/in/... hoặc link Drive'
                               : field.type === 'date'
@@ -1461,9 +1461,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               : errText
                               ? 'bg-white border-red-500 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-200'
                               : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
-                          } ${field.type === 'date' && !disabled ? 'pr-9' : ''}`}
+                          } ${(field.type === 'date' || field.key === 'birth') && !disabled ? 'pr-9' : ''}`}
                         />
-                        {field.type === 'date' && (
+                        {(field.type === 'date' || field.key === 'birth') && (
                           <DatePickButton value={String(displayValue ?? '')} disabled={disabled} onPick={(d) => updateField(field.key, d)} />
                         )}
                         </div>

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ChevronRight, RefreshCw } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
 import { ApiError, candidateService, type DropdownDataResponse } from '../services/candidateService.ts';
+import { DatePickButton } from '../components/DatePickButton.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { useLang } from '../i18n.tsx';
 import { localIso } from '../components/overviewCalc.ts';
@@ -184,8 +185,11 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
                 {genders.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
             </Field>
-            <Field label="Năm sinh" required error={shown('birth')}>
-              <input inputMode="numeric" value={v.birth} onChange={(e) => set('birth')(e.target.value)} placeholder="VD 1999" className={`${FIELD} ${shown('birth') ? 'border-red-400' : 'border-line'}`} />
+            <Field label="Ngày/Năm sinh" error={shown('birth')}>
+              <div className="relative">
+                <input inputMode="numeric" value={v.birth} onChange={(e) => set('birth')(e.target.value)} placeholder="VD 1999" className={`${FIELD} pr-9 ${shown('birth') ? 'border-red-400' : 'border-line'}`} />
+                <DatePickButton value={v.birth} onPick={set('birth')} />
+              </div>
             </Field>
           </div>
 
