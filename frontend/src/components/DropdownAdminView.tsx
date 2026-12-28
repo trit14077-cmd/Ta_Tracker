@@ -14,7 +14,9 @@ import {
 } from 'lucide-react';
 import { adminService as dataService, type DropdownRequestItem } from '../services/adminService.ts';
 import type { DropdownDataResponse } from '../services/candidateService.ts';
-import { BTN, ICON_BTN, LABEL, FIELD, FIELD_SM, CARD, H } from './ui.tsx';
+import { matchesKeywords } from '../../../shared/keywordSearch.ts';
+import { positionSearchText } from '../../../shared/positionCatalog.ts';
+import { BTN, ICON_BTN, LABEL, FIELD, FIELD_BASE, FIELD_SM, CARD, H, SEG, segBtn } from './ui.tsx';
 
 interface DropdownAdminViewProps {
   dropdowns: DropdownDataResponse;
@@ -29,6 +31,8 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
     'lists'
   );
   const [selectedListKey, setSelectedListKey] = useState<string>('position');
+  const [optionQuery, setOptionQuery] = useState('');
+  const [optionStatus, setOptionStatus] = useState<'all' | 'active' | 'inactive'>('all');
   const [newOptionValue, setNewOptionValue] = useState<string>('');
   const [newOptionParent, setNewOptionParent] = useState<string>('');
   const [newOptionSource, setNewOptionSource] = useState<string>('');
@@ -85,6 +89,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
     setNewOptionValue('');
     setNewOptionParent('');
     setNewOptionSource('');
+    clearOptionFilter();
     setStatusMsg(`Đã thêm tùy chọn "${newOptionValue.trim()}" vào danh mục.`);
     onRefresh();
   };
@@ -145,6 +150,15 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
   };
 
   const currentOptions = dropdowns.lists[selectedListKey] || [];
+  const foundOptions = currentOptions.filter((o) =>
+    matchesKeywords(selectedListKey === 'position' ? positionSearchText(o.value) : o.value, optionQuery)
+  );
+  const activeFound = foundOptions.filter((o) => o.active).length;
+  const shownOptions = optionStatus === 'all' ? foundOptions : foundOptions.filter((o) => o.active === (optionStatus === 'active'));
+  const clearOptionFilter = () => {
+    setOptionQuery('');
+    setOptionStatus('all');
+  };
   const subSourceOptions = (dropdowns.lists.sub_source || []).map((o) => o.value);
   const regionOptions = (dropdowns.lists.region || []).filter((o) => o.active).map((o) => o.value);
   const locationOptions = (dropdowns.lists.location || [])
@@ -236,6 +250,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                     type="button"
                     onClick={() => {
                       setSelectedListKey(meta.listKey);
+                      clearOptionFilter();
                       setRenamingOption(null);
                     }}
                     className={`w-full px-4 py-2.5 text-left text-xs flex items-center justify-between transition-colors ${
@@ -332,6 +347,34 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
               </button>
             </form>
 
+            <div className="flex flex-wrap items-center gap-2.5">
+              <input
+                type="search"
+                value={optionQuery}
+                onChange={(e) => setOptionQuery(e.target.value)}
+                placeholder="Tìm trong danh mục (gõ không dấu cũng được)..."
+                aria-label="Tìm trong danh mục"
+                className={`${FIELD_BASE} flex-1 min-w-[200px]`}
+              />
+              <div className={SEG} role="group" aria-label="Lọc theo trạng thái">
+                {([
+                  ['all', 'Tất cả', foundOptions.length],
+                  ['active', 'Đang hoạt động', activeFound],
+                  ['inactive', 'Ngừng sử dụng', foundOptions.length - activeFound],
+                ] as const).map(([key, label, count]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={optionStatus === key}
+                    onClick={() => setOptionStatus(key)}
+                    className={segBtn(optionStatus === key)}
+                  >
+                    <span>{label}</span> <span className="font-mono-tabular">{count}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="overflow-x-auto max-h-[440px]">
               <table className="tbl w-full">
                 <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
@@ -342,7 +385,19 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {currentOptions.map((opt) => {
+                  {shownOptions.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="py-8 px-3 text-center text-muted">
+                        <p>Không có giá trị nào khớp.</p>
+                        {(optionQuery || optionStatus !== 'all') && (
+                          <button type="button" onClick={clearOptionFilter} className={`${BTN.outlineSm} mt-2`}>
+                            Xóa tìm kiếm và bộ lọc
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                  {shownOptions.map((opt) => {
                     const isRenaming = renamingOption?.oldValue === opt.value;
                     return (
                       <tr key={opt.value} className="hover:bg-slate-50">
