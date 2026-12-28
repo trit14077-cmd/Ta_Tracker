@@ -125,6 +125,14 @@ begin
   -- 7.2 TA vẫn biết hồ sơ của mình trùng SĐT với hồ sơ PIC khác (has_phone_dup tính trên toàn bộ hồ sơ như hệ cũ)
   assert (select has_phone_dup from public.v_records where id = id1), 'has_phone_dup tính cả hồ sơ PIC khác'; c := c + 1;
   -- 7.3 tìm kiếm coi % và _ là ký tự thường (hệ cũ tìm chuỗi con)
+  -- 0109: khoảng ngày riêng từng vòng, tính cả hai đầu; hồ sơ trống ngày đó không khớp
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"r1_date_from":"2026-11-12","r1_date_to":"2026-11-12"}');
+  assert (res ->> 'total')::int = 1 and res -> 'items' -> 0 ->> 'candidate_code' = 'CLIST03', 'lọc ngày R1: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"ob_date_to":"2026-11-01"}');
+  assert (res ->> 'total')::int = 1 and res -> 'items' -> 0 ->> 'candidate_code' = 'CLIST04', 'lọc ngày OB: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"r2_date_from":"2026-11-01"}');
+  assert (res ->> 'total')::int = 0, 'lọc ngày R2, chưa ai có: ' || (res ->> 'total'); c := c + 1;
+
   res := public.list_candidates(1, 25, 'id', 'desc', '%');
   assert (res ->> 'total')::int = 0, 'Tìm "%" không khớp mọi hồ sơ'; c := c + 1;
   -- 7.4 sắp xếp tăng dần theo mã + phân trang

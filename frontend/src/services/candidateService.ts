@@ -49,6 +49,13 @@ export interface CandidateListParams {
   tenor?: string;
   date_from?: string;
   date_to?: string;
+  /** Khoảng ngày riêng từng vòng, ISO (0109). */
+  r1_date_from?: string;
+  r1_date_to?: string;
+  r2_date_from?: string;
+  r2_date_to?: string;
+  ob_date_from?: string;
+  ob_date_to?: string;
   ob_month?: string;
   region?: string;
   location?: string;
@@ -346,7 +353,8 @@ export const candidateService = {
 
   async listCandidates(params: CandidateListParams): Promise<CandidateListResponse> {
     const filters: Record<string, string> = {};
-    const exactKeys = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'ob_month', 'region', 'location'] as const;
+    const exactKeys = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'ob_month', 'region', 'location',
+      'r1_date_from', 'r1_date_to', 'r2_date_from', 'r2_date_to', 'ob_date_from', 'ob_date_to'] as const;
     for (const k of exactKeys) if (params[k]) filters[k] = params[k]!;
     if (params.stuck) filters.stuck = params.stuck;
     if (params.loss) filters.loss = params.loss;

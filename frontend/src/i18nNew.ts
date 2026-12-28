@@ -2012,6 +2012,9 @@ export const NEW_EN: Record<string, string> = {
   'Tháng sau': 'Next month',
   'Xóa khoảng ngày': 'Clear date range',
   'Khoảng ngày (V1 / OB)': 'Date range (R1 / OB)',
+  'Ngày R1 (R1_Date)': 'R1 date',
+  'Ngày R2 (R2_Date)': 'R2 date',
+  'Ngày OB (OBD)': 'OB date',
   'Hủy': 'Cancel',
   // Giao diện mới (PR3): màn Ứng viên
   'Hồ sơ đang xem': 'Records in view',

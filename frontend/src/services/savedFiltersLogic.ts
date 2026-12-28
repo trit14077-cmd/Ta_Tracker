@@ -17,6 +17,12 @@ export interface FilterValues {
   tenor: string;
   date_from_display: string;
   date_to_display: string;
+  r1_from_display: string;
+  r1_to_display: string;
+  r2_from_display: string;
+  r2_to_display: string;
+  ob_from_display: string;
+  ob_to_display: string;
   ob_month: string;
   region: string;
   location: string;
@@ -29,7 +35,8 @@ export interface FilterValues {
 
 export const EMPTY_FILTERS: FilterValues = {
   pic: '', position: '', site: '', source: '', r1_status: '', r2_status: '', ob_status: '', emp_status: '', tenor: '',
-  date_from_display: '', date_to_display: '', ob_month: '', region: '', location: '',
+  date_from_display: '', date_to_display: '', r1_from_display: '', r1_to_display: '', r2_from_display: '', r2_to_display: '',
+  ob_from_display: '', ob_to_display: '', ob_month: '', region: '', location: '',
   archived: false, dup: false, stuck: '', loss: '', rehire: false,
 };
 
@@ -136,14 +143,20 @@ const CHIP_LABEL: [keyof FilterValues, string][] = [
   ['pic', 'PIC'], ['position', 'Vị trí'], ['site', 'Site'], ['region', 'Miền'], ['location', 'Tỉnh / thành'], ['source', 'Nguồn'],
   ['r1_status', 'R1_STT'], ['r2_status', 'R2_STT'], ['ob_status', 'OB Status'], ['emp_status', 'Emp_STT'], ['tenor', 'Tenor'], ['ob_month', 'Tháng OB'],
 ];
+const DATE_RANGES = [
+  ['date_from_display', 'date_to_display', 'Ngày V1 / OB'], ['r1_from_display', 'r1_to_display', 'Ngày R1'],
+  ['r2_from_display', 'r2_to_display', 'Ngày R2'], ['ob_from_display', 'ob_to_display', 'Ngày OB'],
+] as const;
 const LOSS_LABEL: Record<string, string> = { ...REASON_GROUP_LABEL, other: 'Khác / chưa ghi lý do' };
 export function activeFilters(all: Partial<FilterValues>): ActiveFilter[] {
   const f = compactFilters(all as Record<string, unknown>);
   const out: ActiveFilter[] = [];
   const add = (key: keyof FilterValues, label: string, value: string, raw: boolean, clear: Partial<FilterValues> = { [key]: EMPTY_FILTERS[key] }) => out.push({ key, label, value, raw, clear });
   for (const [k, label] of CHIP_LABEL) if (f[k]) add(k, label, String(f[k]), true);
-  const from = f.date_from_display ?? '', to = f.date_to_display ?? '';
-  if (from || to) add('date_from_display', 'Ngày V1 / OB', from && to ? `${from} → ${to}` : from ? `≥ ${from}` : `≤ ${to}`, true, { date_from_display: '', date_to_display: '' });
+  for (const [a, b, label] of DATE_RANGES) {
+    const from = f[a] ?? '', to = f[b] ?? '';
+    if (from || to) add(a, label, from && to ? `${from} → ${to}` : from ? `≥ ${from}` : `≤ ${to}`, true, { [a]: '', [b]: '' });
+  }
   if (f.loss) add('loss', 'Lý do mất ứng viên', LOSS_LABEL[f.loss] ?? f.loss, false);
   if (f.stuck) add('stuck', 'Kẹt bước', f.stuck === 'stuck' ? 'Chỉ hồ sơ kẹt' : 'Hồ sơ treo (chờ quá lâu)', false);
   if (f.dup) add('dup', 'Trùng SĐT', '', false);

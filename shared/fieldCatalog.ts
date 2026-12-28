@@ -694,6 +694,7 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     type: 'dropdown',
     dropdownListKey: 'cutoff_mail',
     width: 160,
+    hidden: true,
   },
   {
     index: 61,
