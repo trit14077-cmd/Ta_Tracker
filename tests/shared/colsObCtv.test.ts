@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { groupByFamily, hoFamily, positionEnTitle, emptyHoInput, type HoRow } from '../../shared/hiringOperation.ts';
 import { splitBank, CNB_FULL_HEADERS, toCnbFullRow } from '../../shared/cnbTemplate.ts';
-import { cardStatus } from '../../shared/pipelineRules.ts';
+import { cardStatus, roundCol } from '../../shared/pipelineRules.ts';
 import { cycleOf } from '../../shared/cnbRules.ts';
 import { FREELANCER_DEFAULT_CONFIG, buildFreelancerPeriod, type FreelancerSource } from '../../shared/bonus/freelancer.ts';
 
@@ -41,22 +41,26 @@ describe('Status ứng viên theo sơ đồ 28/12', () => {
     [{ r1_status: 'Failed' }, 'R1', 'Fail', true],
     [{ r1_status: 'Pending' }, 'R1', 'Pending', false],
     [{ r1_status: 'KIV' }, 'R1', 'Pending', false],
-    [P, 'LU', 'Chưa lên lịch', false],
-    [{ ...P, r2_date: '2026-12-30' }, 'LU', 'Đã lên lịch', false],
-    [{ ...P, r2_status: 'Pending' }, 'LU', 'Đã lên lịch', false],
+    [P, 'R1', 'Chưa lên lịch', false],
+    [{ ...P, r2_date: '2026-12-30' }, 'R2', 'Đã lên lịch', false],
+    [{ ...P, r2_status: 'Pending' }, 'R2', 'Đã lên lịch', false],
     [{ ...P, r2_status: 'Failed' }, 'R2', 'Fail', true],
-    [{ ...P, r2_status: 'Noshow' }, 'SU', 'No-show', true],
-    [{ ...P, r2_status: 'Canceled' }, 'SU', 'Cancel', true],
-    [PP, 'R2', 'Đang offer', false],
-    [{ ...PP, offer_status: 'Đã accept', ob_status: 'Pending' }, 'R2', 'Đang offer', false],
-    [{ ...PP, offer_status: 'Chờ phản hồi', ob_status: 'Pending', ob_date: '2027-01-02' }, 'R2', 'Đang offer', false],
-    [{ ...PP, offer_status: 'Đã accept', ob_status: 'Pending', ob_date: '2027-01-02' }, 'R2', 'Đang chờ NV', false],
-    [{ ...PP, ob_status: 'Accepted', ob_date: '2027-01-02' }, 'R2', 'Đang chờ NV', false],
+    [{ ...P, r2_status: 'Noshow' }, 'R2', 'No-show', true],
+    [{ ...P, r2_status: 'Canceled' }, 'R2', 'Cancel', true],
+    [PP, 'OB', 'Đang offer', false],
+    [{ ...PP, offer_status: 'Đã accept', ob_status: 'Pending' }, 'OB', 'Đang offer', false],
+    [{ ...PP, offer_status: 'Chờ phản hồi', ob_status: 'Pending', ob_date: '2027-01-02' }, 'OB', 'Đang offer', false],
+    [{ ...PP, offer_status: 'Đã accept', ob_status: 'Pending', ob_date: '2027-01-02' }, 'OB', 'Đang chờ NV', false],
+    [{ ...PP, ob_status: 'Accepted', ob_date: '2027-01-02' }, 'OB', 'Đang chờ NV', false],
     [{ ...PP, ob_status: 'Joined', emp_status: 'Active' }, 'OB', 'Join', false],
     [{ ...PP, ob_status: 'Joined', emp_status: 'Resigned' }, 'NV', 'Resigned', true],
     [{ ...PP, ob_status: 'Canceled' }, 'OB', 'Cancel', true],
     [{ ...PP, ob_status: 'Noshow' }, 'OB', 'No-show', true],
   ])('%j → %s %s', (c, round, value, dropped) => expect(cardStatus(c)).toMatchObject({ round, value, dropped }));
+  it.each([
+    [{}, 'lead'], [{ r1_status: 'KIV' }, 'r1'], [P, 'r1'], [{ ...P, r2_date: '2026-12-30' }, 'r2'], [{ ...P, r2_status: 'Noshow' }, 'r2'],
+    [PP, 'ob'], [{ ...PP, ob_status: 'Joined', emp_status: 'Resigned' }, 'ob'], [{ r1_status: 'Failed', ob_status: 'Pending' }, 'r1'],
+  ])('cột Kanban %j → %s', (c, col) => expect(roundCol(c)).toBe(col));
 });
 
 it('CTV theo chu kỳ lương 25 → 24: đủ 30 ngày vào 24/12 thuộc kỳ 12, 25/12 sang kỳ 01', () => {
