@@ -22,7 +22,7 @@ function mk(kind: SummaryRow['kind'], list: FfmPosition[], weeks: string[], dept
 }
 
 // ---- Thứ tự và nhãn giống Sheet ----
-const DEPT_ORDER = ['Ambient FMCG', 'Ambient Retail', 'Coldchain', 'Head Office'];
+const DEPT_ORDER = ['Ambient FMCG', 'Ambient Retail', 'Coolchain', 'Head Office'];
 const REGION_ORDER = ['North', 'South', 'Central'];
 const REGION_EN: Record<string, string> = { 'Miền Bắc': 'North', 'Miền Nam': 'South', 'Miền Trung': 'Central' };
 

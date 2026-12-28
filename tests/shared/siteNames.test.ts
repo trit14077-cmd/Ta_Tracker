@@ -5,8 +5,8 @@ import { lookupPositionInfo } from '../../shared/positionMap.ts';
 describe('đổi tên kho (0104)', () => {
   it('tên cũ thành tên mới, tên khác giữ nguyên', () => {
     const cases: [string, string][] = [
-      ['DC Hưng Yên', 'Retail Hưng Yên'], ['TTPP Sóng Thần (New)', 'FMCG Sóng Thần (New)'], ['COOLCHAIN', 'Coldchain'],
-      ['Cool Chain Hà Nam', 'Coldchain Hà Nam'], ['Retail Hưng Yên', 'Retail Hưng Yên'], ['DC Hub', 'DC Hub'],
+      ['DC Hưng Yên', 'Retail Hưng Yên'], ['TTPP Sóng Thần (New)', 'FMCG Sóng Thần (New)'], ['COOLCHAIN', 'Coolchain'],
+      ['Cool Chain Hà Nam', 'Coolchain Hà Nam'], ['Retail Hưng Yên', 'Retail Hưng Yên'], ['DC Hub', 'DC Hub'],
       ['DC', 'DC'], ['DCHP 11.05.2026', 'DCHP 11.05.2026'], ['Head Office', 'Head Office'], ['', ''],
     ];
     for (const [a, b] of cases) expect(renameSite(a), a).toBe(b);
@@ -17,9 +17,9 @@ describe('đổi tên kho (0104)', () => {
     }
     expect(lookupPositionInfo('Retail Kho Mới', '')?.dept).toBe('Ambient Retail');
     expect(lookupPositionInfo('FMCG Kho Mới', '')?.dept).toBe('Ambient FMCG');
-    expect(lookupPositionInfo('Coldchain Kho Mới', '')?.dept).toBe('Coldchain');
+    expect(lookupPositionInfo('Coolchain Kho Mới', '')?.dept).toBe('Coolchain');
   });
-  it('form chọn kho Coldchain tự điền phòng ban và hạng theo tên mới', () => {
-    expect(lookupPositionInfo('Coldchain 3FF', 'Nhân viên Quản lý Kho')).toMatchObject({ dept: 'Coldchain', unit: 'Chuỗi Cung ứng', ranks: ['5C'], exact: true });
+  it('form chọn kho Coolchain tự điền phòng ban và hạng theo tên mới', () => {
+    expect(lookupPositionInfo('Coolchain 3FF', 'Nhân viên Quản lý Kho')).toMatchObject({ dept: 'Coolchain', unit: 'Chuỗi Cung ứng', ranks: ['5C'], exact: true });
   });
 });

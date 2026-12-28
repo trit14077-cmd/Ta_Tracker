@@ -300,7 +300,7 @@ begin
   execute 'reset role';
   select count(distinct doi) into n from public.seat_org_paths where vung <> '';
   assert n = 28, '0042: 28 Đội có vùng, được ' || n; c := c + 1;
-  assert app.seat_vung_required('Chuỗi Cung Ứng', 'Coldchain Logistics', 'Kho Coldchain', '', '') is null, 'Coldchain nhiều vùng'; c := c + 1;
+  assert app.seat_vung_required('Chuỗi Cung Ứng', 'Coolchain Logistics', 'Kho Coolchain', '', '') is null, 'Coolchain nhiều vùng'; c := c + 1;
   assert not exists (select 1 from public.seat_org_paths p where p::text ~* 'cool\s*chain'), 'so do Seat con ten Cool Chain'; c := c + 1;
   assert app.seat_vung_required('Chuỗi Cung Ứng', 'Ambient Logistics', 'Kho Ambient', 'Kho Vinh - Nghệ An', 'Inbound') = 'Miền Trung', 'Kho Vinh'; c := c + 1;
   begin

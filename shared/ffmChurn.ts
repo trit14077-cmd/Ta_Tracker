@@ -15,7 +15,7 @@ export interface FfmChurnRow {
 }
 
 const BLOCKS: Record<string, string> = {
-  'AMBIENT FMCG': 'Ambient FMCG', 'AMBIENT RETAIL': 'Ambient Retail', COOLCHAIN: 'Coldchain', 'COOL CHAIN': 'Coldchain', COLDCHAIN: 'Coldchain', 'COLD CHAIN': 'Coldchain', 'HEAD OFFICE': 'Head Office',
+  'AMBIENT FMCG': 'Ambient FMCG', 'AMBIENT RETAIL': 'Ambient Retail', COOLCHAIN: 'Coolchain', 'COOL CHAIN': 'Coolchain', COLDCHAIN: 'Coolchain', 'COLD CHAIN': 'Coolchain', 'HEAD OFFICE': 'Head Office',
 };
 const REGIONS: Record<string, string> = { North: 'Miền Bắc', South: 'Miền Nam', Central: 'Miền Trung' };
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];

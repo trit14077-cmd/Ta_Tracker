@@ -158,7 +158,7 @@ describe('parseRpv2DcTable', () => {
     const out = parseRpv2DcTable(rows);
     const jan = out.filter((r) => r.month === 1);
     expect(jan.map((r) => `${r.dept}|${r.region}|${r.dc}`)).toEqual([
-      'Ambient FMCG|North|FMCG Hải Dương', 'Ambient FMCG|North|FMCG Hải Phòng', 'Ambient FMCG|South|FMCG Hậu Giang', 'Coldchain|North|Coldchain Hà Nội',
+      'Ambient FMCG|North|FMCG Hải Dương', 'Ambient FMCG|North|FMCG Hải Phòng', 'Ambient FMCG|South|FMCG Hậu Giang', 'Coolchain|North|Coolchain Hà Nội',
     ]);
     expect(jan[1]).toMatchObject({ ap: 17, request: 12, actual: 9 });
     expect(out.filter((r) => r.month === 2 && r.dc === 'FMCG Hải Phòng')[0]).toMatchObject({ request: 17, actual: 10 });
