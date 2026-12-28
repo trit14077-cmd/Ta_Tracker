@@ -8,6 +8,7 @@ import { actionStatus, buildTaReport, type ObExtra, type ReportLine, type TaRepo
 import { useFitHeight } from './useFitHeight.ts';
 import { taSplitService, type TaSplitData } from '../services/taSplitService.ts';
 import type { UserProfile } from '../services/authService.ts';
+import { HeaderFilter } from './HeaderFilter.tsx';
 import { FIELD_SM, Loading, CARD } from './ui.tsx';
 
 const num = 'px-1 py-0.5 text-right tabular-nums whitespace-nowrap';
@@ -154,10 +155,10 @@ export const TaTargetReport: React.FC<{ user: UserProfile; lead?: React.ReactNod
   const [data, setData] = useState<TaSplitData | null>(null);
   const [extras, setExtras] = useState<ObExtra[]>([]);
   const [error, setError] = useState('');
-  const [region, setRegion] = useState('');
-  const [pic, setPic] = useState('');
-  const [site, setSite] = useState('');
-  const [status, setStatus] = useState('');
+  const [region, setRegion] = useState<string[]>();
+  const [pic, setPic] = useState<string[]>();
+  const [site, setSite] = useState<string[]>();
+  const [status, setStatus] = useState<string[]>();
   // INC / ER / ATT đếm từ hồ sơ mà người xem được phép đọc, nên chỉ Admin mới ra đủ số của cả team.
   const showExtra = user.role === 'admin';
 
@@ -176,15 +177,9 @@ export const TaTargetReport: React.FC<{ user: UserProfile; lead?: React.ReactNod
   }, [year, week, from, to, showExtra]);
 
   const rows = useMemo(() => (data ? withActuals(splitWeek(needsOfWeek(data.positions, week), data.manual, data.settings), data.actuals) : []), [data, week]);
-  const shown = rows.filter((r) => (!region || r.region === region) && (!pic || r.pic === pic) && (!site || r.site === site) && (!status || r.status === status));
+  const shown = rows.filter((r) => (!region || region.includes(r.region)) && (!pic || pic.includes(r.pic)) && (!site || site.includes(r.site)) && (!status || status.includes(r.status)));
   const report = useMemo(() => buildTaReport(shown, data?.settings.funnel ?? [], extras), [shown, data, extras]);
   const options = (pick: (r: (typeof rows)[number]) => string) => [...new Set(rows.map(pick).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
-  const select = (value: string, set: (v: string) => void, all: string, list: string[]) => (
-    <select value={value} onChange={(e) => set(e.target.value)} className={`${FIELD_SM} max-w-[210px]`}>
-      <option value="">{all}</option>
-      {list.map((o) => <option key={o} value={o} data-no-i18n>{o}</option>)}
-    </select>
-  );
 
   const note = 'PLAN = Target × tỷ lệ phễu. ACTUAL: Leads theo ngày tạo hồ sơ, R1 là số Passed, LU là số hẹn R2, SU là số đã phỏng vấn R2, R2 là số Passed R2, OB là số Joined.'
     + (showExtra ? ' INC là đã accept, ER là đã join và còn làm, ATT là đã join rồi nghỉ (theo ngày OB trong tuần).' : '');
@@ -194,10 +189,10 @@ export const TaTargetReport: React.FC<{ user: UserProfile; lead?: React.ReactNod
       <div className="flex flex-wrap items-center gap-2">
         {lead}
         <input type="week" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={FIELD_SM} />
-        {select(region, setRegion, 'Tất cả miền', options((r) => r.region))}
-        {select(pic, setPic, 'Tất cả TA', options((r) => r.pic))}
-        {select(site, setSite, 'Tất cả kho', options((r) => r.site))}
-        {select(status, setStatus, 'Tất cả Status', options((r) => r.status))}
+        <HeaderFilter label="Miền" all="Tất cả miền" options={() => options((r) => r.region)} value={region} onChange={setRegion} />
+        <HeaderFilter label="TA" all="Tất cả TA" options={() => options((r) => r.pic)} value={pic} onChange={setPic} />
+        <HeaderFilter label="kho" all="Tất cả kho" options={() => options((r) => r.site)} value={site} onChange={setSite} />
+        <HeaderFilter label="Status" all="Tất cả Status" options={() => options((r) => r.status)} value={status} onChange={setStatus} />
         <span className="ml-auto text-xs text-ink-soft" data-no-i18n>{dm(from)} – {dm(to)}/{to.slice(0, 4)}</span>
         {data && <span className="text-xs text-ink-soft">📌 {report.total.positions} vị trí đang tuyển · Target {report.total.target}</span>}
         <span className="cursor-help text-slate-400" title={note}>ⓘ</span>
