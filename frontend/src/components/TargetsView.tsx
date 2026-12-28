@@ -14,6 +14,9 @@ import { TaSplitPanel } from './TaSplitPanel.tsx';
 import { TaSplitRoles } from './TaSplitRoles.tsx';
 import { TaTargetReport } from './TaTargetReport.tsx';
 import { confirmDialog } from './overlay.tsx';
+import { HeaderFilter } from './HeaderFilter.tsx';
+/** Tên dòng target chung cho cả nhóm (không gắn TA nào) trong ô lọc. */
+const COMMON = 'Target chung (Tất cả TA)';
 const TYPES: { key: string; label: string }[] = [
   { key: 'day', label: 'Ngày' },
   { key: 'week', label: 'Tuần' },
@@ -51,6 +54,9 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   // Target tự tính từ FFM (chưa lưu): hiện sẵn cho những người chưa có target tuần riêng.
   const [auto, setAuto] = useState<{ pic: string; value: number; actual: number }[]>([]);
   const [autoNote, setAutoNote] = useState('');
+  const [fPic, setFPic] = useState<string[]>();
+  const [fPosition, setFPosition] = useState<string[]>();
+  const [fDept, setFDept] = useState<string[]>();
   const [needs, setNeeds] = useState<{ week: number; total: number } | null>(null);
 
   const load = useCallback(async () => {
@@ -113,6 +119,14 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
     }
   };
 
+  // Bộ lọc chỉ áp cho bảng; số "Đã giao" vẫn tính trên mọi dòng. Dòng tự tính không có vị trí, phòng ban.
+  const hit = (pic: string, position: string, dept: string) =>
+    (!fPic || fPic.includes(pic || COMMON)) && (!fPosition || fPosition.includes(position)) && (!fDept || fDept.includes(dept));
+  const shownRows = rows.filter((r) => hit(r.pic, r.position, r.dept));
+  const shownAuto = auto.filter((a) => hit(a.pic, '', ''));
+  const lines = [...rows, ...auto.map((a) => ({ pic: a.pic, position: '', dept: '' }))];
+  const options = (pick: (r: (typeof lines)[number]) => string) => [...new Set(lines.map(pick))].sort((a, b) => a.localeCompare(b, 'vi'));
+
   const allPics = (dropdowns.lists['pic'] || []).filter((o) => o.active).map((o) => o.value);
   const pics = allPics.filter(canEditPic);
   // Tổng target đã giao cho từng người (dòng riêng từng PIC, chưa chia theo vị trí/phòng ban) = dòng đã lưu + dòng tự tính.
@@ -146,6 +160,9 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
         {type === 'month' && <input type="month" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={input} />}
         {type === 'year' && <input type="number" min={2000} max={2100} value={key} onChange={(e) => /^\d{4}$/.test(e.target.value) && setKey(e.target.value)} className={`${input} w-24`} />}
         {range && <span className="text-xs text-slate-500" data-no-i18n>{fmt(range[0])} – {fmt(range[1])}</span>}
+        <HeaderFilter label="TA" all="Tất cả TA" options={() => options((r) => r.pic || COMMON)} value={fPic} onChange={setFPic} />
+        <HeaderFilter label="Vị trí" all="Tất cả vị trí" options={() => options((r) => r.position)} value={fPosition} onChange={setFPosition} />
+        <HeaderFilter label="Phòng ban" all="Tất cả phòng ban" options={() => options((r) => r.dept)} value={fDept} onChange={setFDept} />
         <span className="ml-auto text-xs text-slate-500">Thực tế = số OB Joined có ngày OB trong kỳ.</span>
       </div>
 
@@ -171,7 +188,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
             </tr>
           </thead>
           <tbody>
-            {rows.map((t) => {
+            {shownRows.map((t) => {
               const pct = t.pct ?? 0;
               return (
                 <tr key={t.id} className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => canEditPic(t.pic) && setForm({ pic: t.pic, position: t.position, dept: t.dept, value: String(t.value) })} title={canEditPic(t.pic) ? 'Bấm để sửa' : undefined}>
@@ -198,7 +215,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
                 </tr>
               );
             })}
-            {auto.map((a) => {
+            {shownAuto.map((a) => {
               const pct = a.value > 0 ? Math.round((a.actual * 1000) / a.value) / 10 : null;
               return (
                 <tr key={`auto-${a.pic}`} className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => canEditPic(a.pic) && setForm({ pic: a.pic, position: '', dept: '', value: String(a.value) })} title={canEditPic(a.pic) ? 'Bấm để sửa' : undefined}>
@@ -219,6 +236,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
                 </tr>
               );
             })}
+            {lines.length > 0 && shownRows.length + shownAuto.length === 0 && <EmptyRow colSpan={canWrite ? 7 : 6} title="Không có target nào khớp bộ lọc." />}
             {rows.length === 0 && auto.length === 0 && (
               <EmptyRow
                 colSpan={canWrite ? 7 : 6}
