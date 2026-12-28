@@ -51,10 +51,21 @@ export const StatusChip: React.FC<{ value: string }> = ({ value }) => {
   return <ToneChip tone={statusTone(v)}>{v}</ToneChip>;
 };
 
-/** Vòng và status theo sơ đồ, ví dụ "R2 · LU ● Đã lên lịch". Dùng chung cho thẻ ứng viên và cột Họ và tên. */
+/** Nhãn hai nửa theo sơ đồ: bước (xanh Masan) + status (xanh lá = còn trong pipeline / Join, đỏ = đã rớt). Dùng chung cho thẻ ứng viên và cột Họ và tên. */
 export const RoundStatus: React.FC<{ status: CardStatus }> = ({ status }) => (
-  <span className="inline-flex items-center gap-1.5" title={status.detail || undefined}>
-    <span className="text-xs text-slate-500 whitespace-nowrap">{status.round === 'NV' ? 'Nhân sự' : status.round}</span>
-    <ToneChip tone={status.dropped ? 'fail' : 'ok'}>{status.value}</ToneChip>
+  <span className="inline-flex items-stretch overflow-hidden rounded-sm text-xs font-semibold whitespace-nowrap" title={status.detail || undefined}>
+    <span className="bg-brand px-1.5 py-0.5 text-white">{status.round === 'NV' ? 'Nhân sự' : status.round}</span>
+    <span className={`px-2 py-0.5 ${status.dropped ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}`}>{status.value}</span>
+  </span>
+);
+
+/** Việc còn thiếu hoặc cần chú ý, nằm dưới status: chỉ biểu tượng + chữ, không nền, để status vẫn nổi nhất. */
+export const NoteLine: React.FC<{ tone: 'red' | 'amber' | 'slate'; icon: React.ReactNode; title?: string; children: React.ReactNode }> = ({ tone, icon, title, children }) => (
+  <span
+    className={`inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap ${tone === 'red' ? 'text-red-700' : tone === 'amber' ? 'text-amber-800' : 'text-slate-600'}`}
+    title={title}
+  >
+    {icon}
+    <span>{children}</span>
   </span>
 );

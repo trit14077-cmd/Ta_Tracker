@@ -158,11 +158,12 @@ export function moveChanges(c: Record<string, unknown>, target: BoardCol): MoveR
 }
 
 /**
- * Status của ứng viên theo sơ đồ chốt ngày 28/12/2026 (Lead → R1 → R2 → OB, chỉ Pass mới đi tiếp).
- * LU = đã lên lịch R2 (kể cả No-show, Cancel); SU = đã đến R2 nên có kết quả Pass / Fail, cùng nghĩa với trang Báo cáo.
+ * Status của ứng viên theo sơ đồ chốt ngày 28/12/2026: Lead → R1 → LU → SU → R2 → OB, chỉ Pass mới đi tiếp.
+ * Mỗi người đứng ở đúng một bước: LU = đạt R1, chờ hoặc đã lên lịch R2; SU = có lịch nhưng không đến (No-show, Cancel);
+ * R2 = đã phỏng vấn (Fail, hoặc Pass và đang offer / chờ nhận việc).
  * KIV và "Không liên lạc được" chưa phải kết quả nên tính như Pending, giống boardSub; giá trị gốc nằm ở `detail`.
  */
-export type CardRound = 'Lead' | 'R1' | 'R2 · LU' | 'R2 · SU' | 'OB' | 'NV';
+export type CardRound = 'Lead' | 'R1' | 'LU' | 'SU' | 'R2' | 'OB' | 'NV';
 export interface CardStatus {
   round: CardRound;
   value: string;
@@ -183,10 +184,10 @@ export function cardStatus(c: Record<string, unknown>): CardStatus {
   // Cùng thứ tự với boardPosition: rớt ở vòng sớm nhất được xét trước, để nhãn khớp với ô trên bảng Kanban.
   switch (failedStage(c)) {
     case 'r1':
-      return make('R1', 'Fail R1', r1, true);
+      return make('R1', 'Fail', r1, true);
     case 'r2':
-      if (r2 === 'Failed') return make('R2 · SU', 'Fail R2', r2, true);
-      return make('R2 · LU', r2 === 'Noshow' ? 'No-show R2' : 'Cancel R2', r2, true);
+      if (r2 === 'Failed') return make('R2', 'Fail', r2, true);
+      return make('SU', r2 === 'Noshow' ? 'No-show' : 'Cancel', r2, true);
     case 'ob':
       return make('OB', ob === 'Noshow' ? 'No-show' : 'Cancel', ob, true);
   }
@@ -197,10 +198,10 @@ export function cardStatus(c: Record<string, unknown>): CardStatus {
   }
   if (r2 === 'Passed' || ob || g(c, 'ob_date')) {
     const accepted = g(c, 'offer_status') === 'Đã accept' || ob === 'Accepted';
-    return make('R2 · SU', accepted && g(c, 'ob_date') ? 'Đang chờ NV' : 'Đang offer', ob || r2);
+    return make('R2', accepted && g(c, 'ob_date') ? 'Đang chờ NV' : 'Đang offer', ob || r2);
   }
-  if (r2 || g(c, 'r2_date')) return make('R2 · LU', 'Đã lên lịch', r2);
-  if (r1 === 'Passed') return make('R1', 'Chưa lên lịch', r1);
-  if (r1) return make('R1', 'Pending R1', r1);
+  if (r2 || g(c, 'r2_date')) return make('LU', 'Đã lên lịch', r2);
+  if (r1 === 'Passed') return make('LU', 'Chưa lên lịch', r1);
+  if (r1) return make('R1', 'Pending', r1);
   return make('Lead', 'Chưa xử lý', '');
 }
