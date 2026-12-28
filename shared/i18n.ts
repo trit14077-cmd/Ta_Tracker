@@ -158,7 +158,8 @@ const EXACT: Record<string, string> = {
   'Cột của tôi': 'My columns',
   'Về mặc định': 'Reset to default',
   // ---- column customizer
-  'Chọn cột hiển thị và sắp xếp thứ tự. Cấu hình lưu riêng cho tài khoản của bạn, ẩn cột không xóa dữ liệu.': 'Choose which columns to show and their order. This is saved for your account only; hiding a column does not delete data.',
+  'Kéo để đổi thứ tự': 'Drag to reorder',
+  'Chọn cột hiển thị, kéo thả để đổi thứ tự. Cấu hình lưu riêng cho tài khoản của bạn, ẩn cột không xóa dữ liệu.': 'Choose which columns to show and drag to reorder them. This is saved for your account only; hiding a column does not delete data.',
   'Tìm cột...': 'Find a column...',
   'Lưu cấu hình': 'Save layout',
   'Đang dùng cột tùy chỉnh': 'Using custom columns',
