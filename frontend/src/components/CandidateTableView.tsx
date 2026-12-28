@@ -1080,18 +1080,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               />
             ))}
 
-            <div className="col-span-2 flex items-start gap-2">
-              <div className="flex-1 min-w-0">
-                <DateRangeField
-                  label="Khoảng ngày (V1 / OB)"
-                  from={filters.date_from_display}
-                  to={filters.date_to_display}
-                  onChange={(a, b) => {
-                    setFilters((f) => ({ ...f, date_from_display: a, date_to_display: b }));
-                    setPage(1);
-                  }}
-                />
-              </div>
+            <div className="flex items-start">
               <button
                 type="button"
                 title="Xóa toàn bộ bộ lọc"
