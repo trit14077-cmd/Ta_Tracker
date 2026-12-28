@@ -226,7 +226,7 @@
      "desc": "Admin đặt chỉ tiêu theo TA, vị trí, phòng ban.",
      "steps": [
       "Chọn kỳ cần đặt.",
-      "Ở khung “Đặt target cho kỳ đang xem”, chọn TA, vị trí, nhập phòng ban nếu cần.",
+      "Ở khung “Đặt target cho kỳ đang xem”, chọn TA, vị trí và phòng ban nếu cần.",
       "Nhập Target và bấm “Lưu target”."
      ],
      "warn": "Cùng TA, vị trí và phòng ban thì lưu lại sẽ cập nhật target cũ. Để trống nghĩa là áp dụng cho tất cả."

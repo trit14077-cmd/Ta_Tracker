@@ -228,7 +228,7 @@ export const NEW_EN: Record<string, string> = {
   // Phân quyền chia target theo miền (0096)
   'Phân quyền chia': 'Split permissions',
   'Ai được chia target miền nào': 'Who may split targets for which region',
-  'Tick miền để cho chia tay, bỏ tick để thu lại. Một người có thể chia nhiều miền. Admin luôn chia được mọi miền.': 'Tick a region to allow manual splitting, untick to revoke. One person can split several regions. Admins can always split every region.',
+  'Tick miền để cho chia thủ công, bỏ tick để thu lại. Một người có thể chia nhiều miền. Admin luôn chia được mọi miền.': 'Tick a region to allow manual splitting, untick to revoke. One person can split several regions. Admins can always split every region.',
   'Chưa giao cho ai': 'Not granted to anyone',
   'Người': 'Person',
   'Thêm người...': 'Add a person...',
@@ -236,6 +236,8 @@ export const NEW_EN: Record<string, string> = {
   'Đã lưu phân quyền chia.': 'Split permissions saved.',
   // Chia target theo kho · vị trí (0095)
   'Bạn không có quyền chia target cho kho, vị trí hoặc người này.': 'You may not split targets for this site, position or person.',
+  'Chia thủ công': 'Manual split',
+  'Giao dư so với Needs, vẫn lưu được.': 'More than Needs; you can still save.',
   'Chọn kho': 'Choose a site',
   'Chọn kho và vị trí trước.': 'Choose a site and a position first.',
   'Chọn người': 'Choose a person',
@@ -244,7 +246,7 @@ export const NEW_EN: Record<string, string> = {
   'Kho, vị trí cố định số người mỗi Intern tuyển': 'Sites and positions with a fixed number of hires per Intern',
   'Không có dòng chia nào cho bộ lọc này.': 'No split rows for this filter.',
   'Không lưu được cấu hình chia target.': 'Could not save the split settings.',
-  'Không lưu được phần chia tay.': 'Could not save the manual split.',
+  'Không lưu được phần chia thủ công.': 'Could not save the manual split.',
   'Miền Nam': 'South',
   'Miền Trung': 'Central',
   'Mỗi dòng cần có người và số target từ 0 trở lên.': 'Each row needs a person and a target of 0 or more.',
@@ -2784,6 +2786,7 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^Phản hồi của tôi \((\d+)\)$/, (_, n) => `My feedback (${n})`],
   [/^Tất cả phản hồi \((\d+)\)$/, (_, n) => `All feedback (${n})`],
   [/^Xử lý gần nhất: (.+) · (.+)$/, (_, who, at) => `Last handled: ${who} · ${at}`],
+  [/^Bạn chưa được cấp quyền chia (.+)\. Nhờ Admin vào Target → Phân quyền chia và tick miền này\.$/, (_, r) => `You have not been granted split permission for ${r}. Ask an Admin to open Target → Split permissions and tick this region.`],
   // Task 22: màn hình trống
   [/^Chưa có số FFM năm (\d{4})\.$/, (_, y) => `No FFM figures for ${y} yet.`],
   [/^Đang bật (\d+) ô lọc( và ô tìm kiếm)?\.$/, (_, n, q) => `${n} filter${n === '1' ? '' : 's'}${q ? ' and the search box' : ''} on.`],

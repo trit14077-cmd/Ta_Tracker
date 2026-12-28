@@ -131,6 +131,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   const pics = allPics.filter(canEditPic);
   // Tổng target đã giao cho từng người (dòng riêng từng PIC, chưa chia theo vị trí/phòng ban) = dòng đã lưu + dòng tự tính.
   const assigned = rows.filter((r) => r.pic && !r.position && !r.dept).reduce((s, r) => s + r.value, 0) + auto.reduce((s, a) => s + a.value, 0);
+  const depts = (dropdowns.lists['dept'] || []).filter((o) => o.active).map((o) => o.value);
   const positions = (dropdowns.lists['position'] || []).filter((o) => o.active).map((o) => o.value);
   const input = 'h-9 px-2.5 text-sm border border-line-strong rounded-lg bg-white';
 
@@ -262,7 +263,10 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
               <option value="">Mọi vị trí</option>
               {positions.map((p) => <option key={p}>{p}</option>)}
             </select>
-            <input value={form.dept} onChange={(e) => setForm({ ...form, dept: e.target.value })} placeholder="Phòng ban (để trống = tất cả)" className={input} data-no-i18n />
+            <select value={form.dept} onChange={(e) => setForm({ ...form, dept: e.target.value })} aria-label="Phòng ban" className={input}>
+              <option value="">Tất cả phòng ban</option>
+              {[...new Set([...depts, ...(form.dept ? [form.dept] : [])])].map((d) => <option key={d} data-no-i18n>{d}</option>)}
+            </select>
             <input type="number" min={0} value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder="Target" className={input} />
             <button type="button" disabled={form.value === ''} onClick={save} className={BTN.primary}>Lưu target</button>
           </div>

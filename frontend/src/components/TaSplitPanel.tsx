@@ -6,6 +6,7 @@ import { HeaderFilter } from './HeaderFilter.tsx';
 import { BTN, FIELD_BASE, FIELD_SM, LINK_BTN, H, CARD } from './ui.tsx';
 import type { DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
+import { ApiError } from '../services/candidateService.ts';
 import { taSplitService, type TaSplitData } from '../services/taSplitService.ts';
 import { isoWeekKey } from '../../../shared/opsRules.ts';
 import { weekNumberOf } from '../../../shared/targetSplit.ts';
@@ -97,7 +98,19 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
     if (!edit.site || !edit.position) { setError('Chọn kho và vị trí trước.'); return; }
     if (!list.length || list.some((x) => !Number.isFinite(x.value) || x.value < 0)) { setError('Mỗi dòng cần có người và số target từ 0 trở lên.'); return; }
     if (new Set(list.map((x) => x.pic)).size !== list.length) { setError('Một người đang xuất hiện ở hai dòng.'); return; }
-    void run(() => taSplitService.setManual(year, week, edit.site, edit.position, list), () => setEdit(null));
+    void run(() => setManual(edit, list), () => setEdit(null));
+  };
+
+  /** Bị từ chối quyền thì nói rõ kho thuộc miền nào để biết cần Admin cấp gì. */
+  const setManual = async (e: Editing, list: { pic: string; value: number }[]) => {
+    try {
+      await taSplitService.setManual(year, week, e.site, e.position, list);
+    } catch (err) {
+      const at = (data?.positions ?? []).filter((p) => p.site === e.site);
+      const lacking = [...new Set((at.some((p) => p.position === e.position) ? at.filter((p) => p.position === e.position) : at).map((p) => p.region))].filter((r) => r && !myRegions.includes(r));
+      if (!(err instanceof ApiError && err.code === 'FORBIDDEN') || !lacking.length) throw err;
+      throw new ApiError(`Bạn chưa được cấp quyền chia ${lacking.join(', ')}. Nhờ Admin vào Target → Phân quyền chia và tick miền này.`, 403, 'FORBIDDEN');
+    }
   };
 
   const total = {
@@ -176,7 +189,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
               <tr key={`${r.site}|${r.position}|${r.pic}`} className="border-t border-slate-100">
                 <td className="px-2 py-1.5 whitespace-nowrap">
                   <span data-no-i18n>{r.pic || '—'}</span>
-                  {r.manual && <span className="ml-1.5 rounded-sm bg-amber-100 px-1.5 py-0.5 text-2xs text-amber-800">Chia tay</span>}
+                  {r.manual && <span className="ml-1.5 rounded-sm bg-amber-100 px-1.5 py-0.5 text-2xs text-amber-800">Chia thủ công</span>}
                 </td>
                 <td className="px-2 py-1.5" data-no-i18n>{r.site}</td>
                 <td className="px-2 py-1.5">{r.position}</td>
@@ -187,7 +200,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
                 {funnelCells(r.target, r.actual)}
                 <td className="px-2 py-1.5 whitespace-nowrap">{actionStatus(planOf(r.target), r.actual)}</td>
                 <td className="px-2 py-1.5 text-right">
-                  {canSplit(r.region) && <button type="button" className={LINK_BTN} onClick={() => openEdit(r)}>Chia tay</button>}
+                  {canSplit(r.region) && <button type="button" className={LINK_BTN} onClick={() => openEdit(r)}>Chia thủ công</button>}
                 </td>
               </tr>
             ))}
@@ -198,7 +211,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
       <p className="text-2xs text-slate-500">Mỗi ô phễu là thực tế / kế hoạch. Leads theo ngày tạo hồ sơ, R1 là số Passed, LU là số hẹn R2, SU là số đã phỏng vấn R2, R2 là số Passed R2, OB là số Joined.</p>
 
       {edit && (
-        <Modal onClose={() => setEdit(null)} title="Chia tay" subtitle={edit.isNew ? undefined : <span data-no-i18n>{edit.site} · {edit.position} · {key}</span>} dismissable={false} bodyClassName="space-y-3 p-5">
+        <Modal onClose={() => setEdit(null)} title="Chia thủ công" subtitle={edit.isNew ? undefined : <span data-no-i18n>{edit.site} · {edit.position} · {key}</span>} dismissable={false} bodyClassName="space-y-3 p-5">
 {edit.isNew && (
               <div className="grid grid-cols-2 gap-2">
                 <select className={FIELD_BASE} value={edit.site} onChange={(e) => setEdit({ ...edit, site: e.target.value, position: '' })}>
@@ -226,10 +239,11 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
             <p className={`text-xs ${edit.needs > 0 && editTotal !== edit.needs ? 'text-amber-700' : 'text-slate-600'}`} data-no-i18n>
               Đã giao <b>{editTotal}</b> / Needs <b>{edit.needs}</b>
             </p>
+            {editTotal > edit.needs && <p className="text-xs text-slate-600">Giao dư so với Needs, vẫn lưu được.</p>}
             {error && <p className="text-xs text-red-700">{error}</p>}
             <div className="flex justify-end gap-2">
               {edit.hasManual && (
-                <button type="button" className={`${BTN.outline} mr-auto`} disabled={busy} onClick={() => void run(() => taSplitService.setManual(year, week, edit.site, edit.position, []), () => setEdit(null))}>Về chia tự động</button>
+                <button type="button" className={`${BTN.outline} mr-auto`} disabled={busy} onClick={() => void run(() => setManual(edit, []), () => setEdit(null))}>Về chia tự động</button>
               )}
               <button type="button" className={BTN.outline} onClick={() => setEdit(null)}>Hủy</button>
               <button type="button" className={BTN.primary} disabled={busy} onClick={saveEdit}>Lưu</button>
