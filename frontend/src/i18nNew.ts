@@ -66,6 +66,8 @@ export const NEW_EN: Record<string, string> = {
   'Tải lịch đang xem về Excel': 'Download this calendar view as Excel',
   'Không tải được file Excel.': 'Could not download the Excel file.',
   'Bỏ lọc': 'Clear filters',
+  'Tìm giá trị': 'Search values',
+  'Không có giá trị phù hợp.': 'No matching values.',
   'Một ngày': 'One day',
   'Cả tuần': 'Whole week',
   'Chọn kho ở trên để báo riêng từng kho.': 'Pick a site above to report one site at a time.',
@@ -2564,6 +2566,7 @@ const noun = (s: string) => NOUN_EN[s] ?? translateText(s);
 
 // [mẫu, cách dựng câu tiếng Anh] – giá trị chen vào (tên, mã, số) giữ nguyên
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [
+  [/^Đang lọc (\d+) cột: (\d+)\/(\d+) vị trí$/, (_, n, a, b) => `${n} column filter(s): ${a}/${b} positions`],
   // Lỗi máy chủ không nói lý do (services/fnErrorText.ts)
   [/^(.+) Phiên đăng nhập đã hết hạn\. Hãy đăng nhập lại ở tab mới, rồi quay lại đây thử lại\.$/, (_, x) => `${translateAll(x)} Your session has expired. Sign in again in a new tab, then come back here and retry.`],
   [/^(.+) Không nhận được trả lời từ máy chủ\. Hãy kiểm tra mạng, xem dữ liệu đã được ghi chưa rồi mới thử lại\.$/, (_, x) => `${translateAll(x)} No reply from the server. Check your connection and whether the data was saved before retrying.`],

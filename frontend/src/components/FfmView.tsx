@@ -24,6 +24,8 @@ import { ffmPositionLines, type FfmLine } from '../../../shared/controlCenter.ts
 import { ffmQuery, parseFfmQuery, type FfmSub } from '../../../shared/routeFilters.ts';
 import { useRouteState } from '../lib/useRouteState.ts';
 import { FfmDrawer } from './ControlParts.tsx';
+import { HeaderFilter } from './HeaderFilter.tsx';
+import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
 
 const thisYear = new Date().getFullYear();
 
@@ -322,15 +324,36 @@ const textOf = (x: unknown) => (typeof x === 'string' ? x : '');
 const moved = (list: FfmPosition[], week: string, field: 'transfer_in' | 'transfer_out') =>
   list.reduce((s, p) => s + Number(p.weeks[week]?.[field] ?? 0), 0);
 
-function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, onEdit }: {
+// Vạch đậm ở cột đầu mỗi tuần để thấy rõ ranh giới tuần.
+const EDGE = 'border-l-[3px] border-l-brand';
+const HEAD_EDGE = 'border-l-[3px] !border-l-white';
+const FIXED_COLS: [keyof FfmPosition, string][] = [['dept', 'Dept'], ['region', 'Region'], ['site', 'Site'], ['position', 'Position'], ['pic', 'PIC'], ['rank', 'Rank'], ['ap', 'AP']];
+const WEEK_COLS: [string, string][] = [
+  ['request', 'Request'], ['actual_begin', 'Actual Begin'], ['actual_end', 'Actual End'], ['ffm_ap', 'FFM/AP'], ['ffm_rq', 'FFM/RQ'], ['gap', 'GAP'],
+  ['attrition', 'Attrition'], ['transfer_in', 'Chuyển đến'], ['transfer_out', 'Chuyển đi'], ['status', 'Status'], ['needs', 'Needs'], ['ob', 'OB'],
+  ['incoming', 'Incoming'], ['gap_needs', 'GAP/Needs'], ['remark', 'Remark'],
+];
+
+function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWeek, editable, onEdit }: {
   positions: FfmPosition[]; year: number; week: string | null; weeks: string[]; onWeek: (w: string) => void; editable: boolean;
   onEdit: (p: FfmPosition, result: FfmPatch | string) => void;
 }) {
   const [groupTotals, setGroupTotals] = useState(false);
+  const [filters, setFilters] = useState<ColumnFilters>({});
   if (!week) return <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div>;
   // Bảng xem 4 tuần liền nhau, tuần đang chọn là tuần cuối; bấm mũi tên để kéo sang tuần trước / sau.
   const endIdx = Math.max(0, allWeeks.indexOf(week));
   const shownWeeks = allWeeks.slice(Math.max(0, endIdx - 3), endIdx + 1);
+  // Khóa dòng theo thứ tự gốc: hai dòng giống hệt nhau vẫn phân biệt được khi lọc.
+  const rowNo = new Map(allPositions.map((p, i) => [p, i]));
+  const active = activeFilters(filters, shownWeeks);
+  const positions = applyColumnFilters(allPositions, active);
+  const headFilter = (key: string, label: string) => (
+    <span className="flex items-center justify-between gap-0.5">
+      <span>{label}</span>
+      <HeaderFilter label={label} options={() => columnOptions(allPositions, active, key)} value={filters[key]} onChange={(v) => setFilters((f) => ({ ...f, [key]: v }))} />
+    </span>
+  );
   const canPrev = endIdx - 3 > 0;
   const canNext = endIdx < allWeeks.length - 1;
   // Giữ thứ tự dòng như trên Sheet; chỉ gom lại theo Dept, vùng và site (site mới thêm vẫn nằm đúng nhóm).
@@ -349,7 +372,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
     const weekCommit = (field: WeekEditField) => (raw: string) => onEdit(p, weekPatch(w, field, raw));
     return (
       <>
-        <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'request'))} initial={numText(nv(v, 'request'))} onCommit={weekCommit('request')} />
+        <EditCell className={`${td} ${EDGE} text-right`} editable={editable} display={num(nv(v, 'request'))} initial={numText(nv(v, 'request'))} onCommit={weekCommit('request')} />
         {/* Số đang hiển thị đã gồm thuyên chuyển tuần trước: trừ phần đó ra trước khi lưu. */}
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'actual_begin'))} initial={numText(nv(v, 'actual_begin'))}
           onCommit={(raw) => {
@@ -386,7 +409,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
     bucket.push(p);
     const posCommit = (field: PositionField) => (raw: string) => onEdit(p, positionPatch(field, raw));
     out.push(
-      <tr key={`${p.dept}|${p.region}|${p.site}|${p.position}|${p.pic}`} className={`hover:bg-slate-50 ${newGroup && !groupTotals ? '[&>td]:border-t-2 [&>td]:border-t-polo' : ''}`}>
+      <tr key={rowNo.get(p)} className={`hover:bg-slate-50 ${newGroup && !groupTotals ? '[&>td]:border-t-2 [&>td]:border-t-polo' : ''}`}>
         <td className={`${td} ${FZ[0]} bg-white z-[1]`}>{p.dept}</td>
         <td className={`${td} ${FZ[1]} bg-white z-[1]`}>{p.region}</td>
         <EditCell className={`${td} ${FZ[2]} bg-white z-[1]`} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
@@ -403,8 +426,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
   // Phần đầu bảng như Sheet: dải tiêu đề, một dòng tổng toàn bảng, rồi tên cột; mỗi tuần một khối cột.
   const first = totalsForWeek(rows, week);
   const pctCell = (v: number | null) => <th className={`${tdBase} text-right bg-white ${toneClass[ffmTone(v)]}`}>{pct(v)}</th>;
-  const totalCell = (v: React.ReactNode) => <th className={`${tdBase} text-right font-bold bg-tint text-brand`}>{v}</th>;
-  const heads = ['Request', 'Actual Begin', 'Actual End', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Chuyển đến', 'Chuyển đi', 'Status', 'Needs', 'OB', 'Incoming', 'GAP/Needs', 'Remark'];
+  const totalCell = (v: React.ReactNode, edge = '') => <th className={`${tdBase} ${edge} text-right font-bold bg-tint text-brand`}>{v}</th>;
   const headCls = 'px-1.5 py-1.5 text-left text-xs font-bold bg-brand text-white border-b border-slate-200';
   const navBtn = BTN.outlineSm;
   return (
@@ -419,9 +441,20 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
         <input type="checkbox" checked={groupTotals} onChange={(e) => setGroupTotals(e.target.checked)} />
         Hiện dòng tổng theo Dept và vùng
       </label>
+      {active.length > 0 && (
+        <span className="flex items-center gap-2 text-xs text-slate-600">
+          <span>{`Đang lọc ${active.length} cột: ${rows.length}/${allPositions.length} vị trí`}</span>
+          <button type="button" className={LINK_BTN} onClick={() => setFilters({})}>Bỏ lọc</button>
+        </span>
+      )}
     </div>
     <WeekScroller week={week}>
       <table className="min-w-full border-separate border-spacing-0">
+        {/* Nền xen kẽ theo tuần */}
+        <colgroup>
+          <col span={7} />
+          {shownWeeks.map((w) => <col key={w} span={WEEK_COLS.length} className={Number(w) % 2 ? 'bg-tint/50' : ''} />)}
+        </colgroup>
         <thead className="sticky top-0 z-20">
           <tr>
             <th className="sticky left-0 z-30 bg-brand-dark text-white text-left text-base font-bold px-2 py-1.5 whitespace-nowrap" colSpan={6}>FULFILLMENT UPDATE</th>
@@ -429,7 +462,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
             {shownWeeks.map((w) => {
               const range = isoWeekRange(year, Number(w));
               return (
-                <th key={w} data-week-head={w} className="bg-brand text-white text-xs font-bold px-2 text-left whitespace-nowrap border-l-2 border-l-white" colSpan={heads.length}>
+                <th key={w} data-week-head={w} className={`bg-brand text-white text-xs font-bold px-2 text-left whitespace-nowrap ${HEAD_EDGE}`} colSpan={WEEK_COLS.length}>
                   Week {w} · From {range.from} To {range.to}
                 </th>
               );
@@ -443,7 +476,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
               const sum = (field: FfmWeekField) => rows.reduce((s, p) => s + (nv(p.weeks[w] ?? {}, field) ?? 0), 0);
               return (
                 <React.Fragment key={w}>
-                  {totalCell(all.request)}
+                  {totalCell(all.request, HEAD_EDGE)}
                   {totalCell(sum('actual_begin'))}
                   {totalCell(all.actual)}
                   {pctCell(all.ffmAp)}
@@ -463,11 +496,11 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
             })}
           </tr>
           <tr>
-            {['Dept', 'Region', 'Site', 'Position', 'PIC', 'Rank', `AP${year}`].map((h, i) => <th key={h} className={`${headCls} ${FZ[i]} z-30`}>{h}</th>)}
-            {shownWeeks.flatMap((w) => heads.map((h) => <th key={`${w}-${h}`} className={headCls}>{h} W{w}</th>))}
+            {FIXED_COLS.map(([k, h], i) => <th key={k} className={`${headCls} ${FZ[i]} z-30`}>{headFilter(k, k === 'ap' ? `AP${year}` : h)}</th>)}
+            {shownWeeks.flatMap((w) => WEEK_COLS.map(([k, h], i) => <th key={`${w}-${k}`} className={`${headCls} ${i === 0 ? HEAD_EDGE : ''}`}>{headFilter(`${w}|${k}`, `${h} W${w}`)}</th>))}
           </tr>
         </thead>
-        <tbody>{out}</tbody>
+        <tbody>{out}{!rows.length && <tr><td colSpan={7 + shownWeeks.length * WEEK_COLS.length} className="px-3 py-6 text-xs text-muted">Không có vị trí nào khớp bộ lọc.</td></tr>}</tbody>
       </table>
     </WeekScroller>
     </div>
@@ -486,7 +519,7 @@ function TotalRow({ label, list, weeks }: { label: string; list: FfmPosition[]; 
         const sumOf = (field: FfmWeekField) => list.reduce((s, p) => s + (nv(p.weeks[w] ?? {}, field) ?? 0), 0);
         return (
           <React.Fragment key={w}>
-            <td className={`${c} text-right`}>{t.request}</td>
+            <td className={`${c} ${EDGE} text-right`}>{t.request}</td>
             <td className={`${c} text-right`}>{sumOf('actual_begin')}</td>
             <td className={`${c} text-right`}>{t.actual}</td>
             <td className={`${tdBase} text-right bg-white ${toneClass[ffmTone(t.ffmAp)]}`}>{pct(t.ffmAp)}</td>
