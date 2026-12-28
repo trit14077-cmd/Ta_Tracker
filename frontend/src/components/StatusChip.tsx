@@ -51,11 +51,10 @@ export const StatusChip: React.FC<{ value: string }> = ({ value }) => {
   return <ToneChip tone={statusTone(v)}>{v}</ToneChip>;
 };
 
-/** Vòng hiện tại và kết quả, ví dụ "R1 ● Passed". Dùng chung cho thẻ ứng viên và cột Họ và tên. */
+/** Vòng và status theo sơ đồ, ví dụ "R2 · LU ● Đã lên lịch". Dùng chung cho thẻ ứng viên và cột Họ và tên. */
 export const RoundStatus: React.FC<{ status: CardStatus }> = ({ status }) => (
-  <span className="inline-flex items-center gap-1.5">
-    {status.value
-      ? <><span className="text-xs text-slate-500">{status.round === 'NV' ? 'Nhân sự' : status.round}</span><StatusChip value={status.value} /></>
-      : <ToneChip tone="other">Chưa Screening</ToneChip>}
+  <span className="inline-flex items-center gap-1.5" title={status.detail || undefined}>
+    <span className="text-xs text-slate-500 whitespace-nowrap">{status.round === 'NV' ? 'Nhân sự' : status.round}</span>
+    <ToneChip tone={status.dropped ? 'fail' : 'ok'}>{status.value}</ToneChip>
   </span>
 );

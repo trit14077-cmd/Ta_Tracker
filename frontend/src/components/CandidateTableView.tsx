@@ -26,7 +26,6 @@ import {
 } from 'lucide-react';
 import { STUCK_STATE_LABEL, stuckBadge, type StuckState } from '../services/stuckService.ts';
 import { FIELD_CATALOG, VISIBLE_FIELDS, SECTIONS, sectionOfPart, type FieldDefinition } from '../../../shared/fieldCatalog.ts';
-import { StageBadge } from './StageBadge.tsx';
 import { dupText } from '../../../shared/dup.ts';
 import { ColumnCustomizer } from './ColumnCustomizer.tsx';
 import {
@@ -594,7 +593,6 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         )}
         {field.key === 'full_name' && (
           <div className="mt-0.5 flex flex-col items-start gap-1">
-            <StageBadge candidate={row as unknown as Record<string, unknown>} />
             <RoundStatus status={cardStatus(row as unknown as Record<string, unknown>)} />
             {(/^(Accepted|Joined)$/.test(String(row.ob_status || '')) || row.offer_status === 'Đã accept') &&
               requiredDocuments(String(row.position || ''), String(row.rank || '')).some((k) => !String(row[k] || '')) && (

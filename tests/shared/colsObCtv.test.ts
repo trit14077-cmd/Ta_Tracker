@@ -33,10 +33,30 @@ describe('Ngân hàng từ hồ sơ nhân sự', () => {
   });
 });
 
-it('trạng thái thẻ lấy vòng xa nhất có kết quả', () => {
-  expect(cardStatus({})).toEqual({ round: '', value: '' });
-  expect(cardStatus({ r1_status: 'Passed', r2_status: 'Pending' })).toEqual({ round: 'R2', value: 'Pending' });
-  expect(cardStatus({ r1_status: 'Passed', ob_status: 'Joined', emp_status: 'Resigned' })).toEqual({ round: 'NV', value: 'Resigned' });
+describe('Status ứng viên theo sơ đồ 28/12', () => {
+  const P = { r1_status: 'Passed' };
+  const PP = { ...P, r2_status: 'Passed' };
+  it.each([
+    [{}, 'Lead', 'Chưa xử lý', false],
+    [{ r1_status: 'Failed' }, 'R1', 'Fail R1', true],
+    [{ r1_status: 'Pending' }, 'R1', 'Pending R1', false],
+    [{ r1_status: 'KIV' }, 'R1', 'Pending R1', false],
+    [P, 'R1', 'Chưa lên lịch', false],
+    [{ ...P, r2_date: '2026-12-30' }, 'R2 · LU', 'Đã lên lịch', false],
+    [{ ...P, r2_status: 'Pending' }, 'R2 · LU', 'Đã lên lịch', false],
+    [{ ...P, r2_status: 'Failed' }, 'R2 · SU', 'Fail R2', true],
+    [{ ...P, r2_status: 'Noshow' }, 'R2 · LU', 'No-show R2', true],
+    [{ ...P, r2_status: 'Canceled' }, 'R2 · LU', 'Cancel R2', true],
+    [PP, 'R2 · SU', 'Đang offer', false],
+    [{ ...PP, offer_status: 'Đã accept', ob_status: 'Pending' }, 'R2 · SU', 'Đang offer', false],
+    [{ ...PP, offer_status: 'Chờ phản hồi', ob_status: 'Pending', ob_date: '2027-01-02' }, 'R2 · SU', 'Đang offer', false],
+    [{ ...PP, offer_status: 'Đã accept', ob_status: 'Pending', ob_date: '2027-01-02' }, 'R2 · SU', 'Đang chờ NV', false],
+    [{ ...PP, ob_status: 'Accepted', ob_date: '2027-01-02' }, 'R2 · SU', 'Đang chờ NV', false],
+    [{ ...PP, ob_status: 'Joined', emp_status: 'Active' }, 'OB', 'Join', false],
+    [{ ...PP, ob_status: 'Joined', emp_status: 'Resigned' }, 'NV', 'Resigned', true],
+    [{ ...PP, ob_status: 'Canceled' }, 'OB', 'Cancel', true],
+    [{ ...PP, ob_status: 'Noshow' }, 'OB', 'No-show', true],
+  ])('%j → %s %s', (c, round, value, dropped) => expect(cardStatus(c)).toMatchObject({ round, value, dropped }));
 });
 
 it('CTV theo chu kỳ lương 25 → 24: đủ 30 ngày vào 24/12 thuộc kỳ 12, 25/12 sang kỳ 01', () => {
