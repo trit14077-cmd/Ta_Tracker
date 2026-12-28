@@ -1,14 +1,17 @@
 // Nút lọc ngay trên tiêu đề cột, kiểu Excel: bấm phễu, tick các giá trị muốn xem.
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ListFilter } from 'lucide-react';
+import { ChevronDown, ListFilter } from 'lucide-react';
 import { FIELD_SM, LINK_BTN } from './ui.tsx';
 
 const WIDTH = 240;
 const HEIGHT = 340;
 
-/** value = các giá trị đang chọn; undefined = không lọc. */
-export const HeaderFilter: React.FC<{ label: string; options: () => string[]; value?: string[]; onChange: (v?: string[]) => void }> = ({ label, options, value, onChange }) => {
+/**
+ * value = các giá trị đang chọn; undefined = không lọc.
+ * all = chữ khi không lọc: nút hiện như một ô chọn, chưa tick gì nghĩa là tất cả.
+ */
+export const HeaderFilter: React.FC<{ label: string; all?: string; options: () => string[]; value?: string[]; onChange: (v?: string[]) => void }> = ({ label, all: allText, options, value, onChange }) => {
   const [open, setOpen] = useState<{ top: number; left: number; all: string[] } | null>(null);
   const [q, setQ] = useState('');
   const btn = useRef<HTMLButtonElement>(null);
@@ -38,32 +41,38 @@ export const HeaderFilter: React.FC<{ label: string; options: () => string[]; va
     setOpen({
       top: Math.max(8, Math.min(r.bottom + 4, window.innerHeight - HEIGHT - 8)),
       left: Math.max(8, Math.min(r.left, window.innerWidth - WIDTH - 8)),
-      all: options(),
+      all: [...new Set([...options(), ...(value ?? [])])],
     });
   };
   const all = open?.all ?? [];
   const shown = all.filter((o) => o.toLowerCase().includes(q.trim().toLowerCase()));
-  const on = (o: string) => !value || value.includes(o);
-  const pick = (next: string[]) => onChange(all.every((o) => next.includes(o)) ? undefined : next);
+  const on = (o: string) => (value ? value.includes(o) : !allText);
+  const pick = (next: string[]) => onChange(all.every((o) => next.includes(o)) || (allText && !next.length) ? undefined : next);
   const allShownOn = shown.length > 0 && shown.every(on);
 
   return (
     <>
-      <button ref={btn} type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Lọc ${label}`} title={`Lọc ${label}`}
+      {allText ? (
+        <button ref={btn} type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Lọc ${label}`} title={value?.join(', ')}
+          className={`${FIELD_SM} inline-flex max-w-[210px] items-center gap-1.5 ${value ? '!border-brand font-semibold' : ''}`}>
+          {value ? <span className="truncate" data-no-i18n>{value[0]}{value.length > 1 ? ` +${value.length - 1}` : ''}</span> : <span className="truncate">{allText}</span>}
+          <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+        </button>
+      ) : <button ref={btn} type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Lọc ${label}`} title={`Lọc ${label}`}
         className={`shrink-0 rounded-sm p-0.5 ${value ? 'bg-white [&_svg]:!text-brand' : 'opacity-70 hover:opacity-100'}`}>
         <ListFilter className="h-3 w-3" />
-      </button>
+      </button>}
       {open && createPortal(
         <div ref={box} role="dialog" aria-label={`Lọc ${label}`} style={{ top: open.top, left: open.left, width: WIDTH }}
           className="fixed z-[100] rounded-lg border border-line bg-white p-2 text-xs text-ink shadow-xl">
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm giá trị" aria-label="Tìm giá trị" className={`${FIELD_SM} w-full`} />
-          <label className="mt-1 flex items-center gap-2 border-b border-line px-1 py-1.5 font-semibold">
+          {(!allText || q.trim()) && <label className="mt-1 flex items-center gap-2 border-b border-line px-1 py-1.5 font-semibold">
             <input type="checkbox" checked={allShownOn} onChange={() => {
               const rest = all.filter((o) => on(o) && !shown.includes(o));
               pick(allShownOn ? rest : [...rest, ...shown]);
             }} />
             Chọn tất cả
-          </label>
+          </label>}
           <div className="max-h-52 overflow-y-auto py-1">
             {shown.map((o) => (
               <label key={o} className="flex items-center gap-2 rounded-sm px-1 py-1 hover:bg-tint">
