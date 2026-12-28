@@ -45,9 +45,13 @@ export function applyTransfers(positions: FfmPosition[], transfers: FfmTransfer[
   const actualWeeks = new Set<string>();
   for (const p of positions) for (const [w, v] of Object.entries(p.weeks)) if (isNum(v.actual_end)) actualWeeks.add(w);
 
+  // Ca thuyên chuyển chỉ ghi khối, vùng, kho, vị trí: nhiều dòng trùng thì tính vào dòng đầu, không cộng nhiều lần.
+  const done = new Set<string>();
   return positions.map((p) => {
-    const mine = moves.get(posKey(p));
-    if (!mine) return p;
+    const key = posKey(p);
+    const mine = moves.get(key);
+    if (!mine || done.has(key)) return p;
+    done.add(key);
     const weeks = { ...p.weeks };
     for (const w of actualWeeks) {
       const n = Number(w);
@@ -62,7 +66,6 @@ export function applyTransfers(positions: FfmPosition[], transfers: FfmTransfer[
       const end = (isNum(base.actual_end) ? base.actual_end : 0) + net;
       v.actual_end = end;
       Object.assign(v, ratios(p.ap, base, end));
-      if (isNum(base.gap_needs) && now.in) v.gap_needs = base.gap_needs - now.in;
       if (now.in) v.transfer_in = now.in;
       if (now.out) v.transfer_out = now.out;
       if (before) v.transfer_adj_begin = before;
@@ -72,16 +75,13 @@ export function applyTransfers(positions: FfmPosition[], transfers: FfmTransfer[
   });
 }
 
-/** GAP, FFM/RQ, FFM/AP theo Actual End mới, đúng công thức trên sheet. */
+/**
+ * Công thức sheet FFM_2027 theo Actual End: GAP = Request − Actual End (Request trống tính 0);
+ * FFM/RQ, FFM/AP = Actual End chia Request / AP, Request hoặc AP trống (0) thì là 100%.
+ */
 export function ratios(ap: number, base: FfmWeekValues, end: number): FfmWeekValues {
-  const out: FfmWeekValues = {};
-  if (isNum(base.request)) {
-    out.gap = base.request - end;
-    if (base.request > 0) out.ffm_rq = end / base.request;
-    else if (end > 0) out.ffm_rq = 0;
-  }
-  if (ap > 0) out.ffm_ap = end / ap;
-  return out;
+  const request = isNum(base.request) ? base.request : 0;
+  return { gap: request - end, ffm_rq: request ? end / request : 1, ffm_ap: ap ? end / ap : 1 };
 }
 
 /** Ca thuyên chuyển có đầu không còn khớp vị trí nào (vị trí bị xóa hoặc đổi tên trên Sheet). */

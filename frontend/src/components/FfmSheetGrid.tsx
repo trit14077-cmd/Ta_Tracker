@@ -1,0 +1,278 @@
+// Bảng FFM từ năm 2027, giống sheet FFM_2027: đủ mọi tuần cạnh nhau, đúng thứ tự cột và dòng, dòng "Tổng" ở trên.
+// Ô nhập nền vàng nhạt, ô công thức nền xám. Người dùng ẩn/hiện từng cột, từng tuần; lựa chọn nhớ trên máy.
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Columns3 } from 'lucide-react';
+import { totalsForWeek, type FfmPosition, type FfmWeekField, type FfmWeekValues } from '../../../shared/ffm.ts';
+import { byDeptRegion, isoWeekRange } from '../../../shared/ffmSummary.ts';
+import { positionPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField } from '../../../shared/ffmEdit.ts';
+import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
+import { frozenOffsets, visibleColumns, windowRange } from '../../../shared/ffmGrid.ts';
+import { EditCell, nv, numText, StatusCell, textOf } from './FfmCells.tsx';
+import { HeaderFilter } from './HeaderFilter.tsx';
+import { BTN, CARD, LINK_BTN } from './ui.tsx';
+
+type Lead = { key: 'region' | 'location' | 'dept' | 'sub_dept' | 'site' | 'position' | 'pic' | 'rank' | 'ap'; label: string; w: number };
+/** Cột thông tin; Region tới Position cố định khi cuộn ngang như trên Sheet. */
+const LEADS: Lead[] = [
+  { key: 'region', label: 'Region', w: 84 }, { key: 'location', label: 'Location', w: 88 }, { key: 'dept', label: 'Unit', w: 110 },
+  { key: 'sub_dept', label: 'Dept', w: 140 }, { key: 'site', label: 'Site', w: 150 }, { key: 'position', label: 'Position', w: 220 },
+  { key: 'pic', label: 'PIC', w: 110 }, { key: 'rank', label: 'Rank', w: 64 }, { key: 'ap', label: 'AP', w: 76 },
+];
+const FROZEN = new Set(['region', 'location', 'dept', 'sub_dept', 'site', 'position']);
+
+type WeekKey = FfmWeekField | 'transfer';
+const WEEKS: { key: WeekKey; label: string; w: number; kind: 'input' | 'calc' }[] = [
+  { key: 'request', label: 'Request', w: 84, kind: 'input' }, { key: 'actual_begin', label: 'Actual Begin', w: 84, kind: 'input' },
+  { key: 'actual_end', label: 'Actual End', w: 84, kind: 'calc' }, { key: 'ffm_ap', label: 'FFM/AP', w: 84, kind: 'calc' },
+  { key: 'ffm_rq', label: 'FFM/RQ', w: 84, kind: 'calc' }, { key: 'gap', label: 'GAP', w: 72, kind: 'calc' },
+  { key: 'attrition', label: 'Attrition', w: 88, kind: 'input' }, { key: 'transfer', label: 'Thuyên chuyển', w: 100, kind: 'calc' },
+  { key: 'status', label: 'Status', w: 116, kind: 'input' }, { key: 'needs', label: 'Needs', w: 76, kind: 'input' },
+  { key: 'ob', label: 'OB', w: 64, kind: 'input' }, { key: 'incoming', label: 'Incoming', w: 88, kind: 'input' },
+  { key: 'gap_needs', label: 'GAP/Needs', w: 92, kind: 'calc' }, { key: 'remark', label: 'Remark', w: 180, kind: 'input' },
+];
+
+const ROW_H = 30;
+const STORE = 'ffm-sheet-hidden';
+const readHidden = (): string[] => {
+  try { const v: unknown = JSON.parse(localStorage.getItem(STORE) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; }
+};
+
+const cell = 'px-1.5 text-xs text-slate-800 border-b border-r border-slate-200 whitespace-nowrap overflow-hidden text-ellipsis';
+const EDGE = 'border-l-2 border-l-brand';
+const BG = { input: 'bg-warn-soft', calc: 'bg-ice' };
+const pct = (v: number | null) => (v === null ? '' : `${Math.round(v * 100)}%`);
+const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+const netMove = (v: FfmWeekValues) => Number(v.transfer_in ?? 0) - Number(v.transfer_out ?? 0);
+
+/** Số của dòng Tổng, đúng công thức dòng 2 trên Sheet (không có AP / Request thì 0%). */
+function totalText(list: FfmPosition[], w: string, key: WeekKey): string {
+  if (key === 'status' || key === 'remark') return '';
+  if (key === 'ffm_ap' || key === 'ffm_rq') {
+    const t = totalsForWeek(list, w);
+    return pct((key === 'ffm_ap' ? t.ffmAp : t.ffmRq) ?? 0);
+  }
+  if (key === 'transfer') return signed(list.reduce((s, p) => s + netMove(p.weeks[w] ?? {}), 0));
+  return String(list.reduce((s, p) => s + (nv(p.weeks[w] ?? {}, key) ?? 0), 0));
+}
+
+type Line = { p: FfmPosition; no: number } | { total: string; list: FfmPosition[] };
+
+export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editable, onEdit }: {
+  positions: FfmPosition[]; year: number; week: string | null; weeks: string[]; onWeek: (w: string) => void; editable: boolean;
+  onEdit: (p: FfmPosition, result: FfmPatch | string) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState<string[]>(readHidden);
+  const [panel, setPanel] = useState(false);
+  const [groupTotals, setGroupTotals] = useState(false);
+  const [filters, setFilters] = useState<ColumnFilters>({});
+  const [view, setView] = useState({ top: 0, height: 800, width: 1200 });
+
+  const saveHidden = (next: string[]) => {
+    setHidden(next);
+    try { localStorage.setItem(STORE, JSON.stringify(next)); } catch { /* trình duyệt chặn lưu trữ: chỉ không nhớ */ }
+  };
+  const toggle = (key: string) => saveHidden(hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key]);
+
+  const leads = visibleColumns(LEADS, hidden, (c) => c.key);
+  const cols = visibleColumns(WEEKS, hidden, (c) => `w:${c.key}`);
+  const shownWeeks = cols.length ? visibleColumns(weeks, hidden, (w) => `t:${w}`) : [];
+  const offsets = frozenOffsets(leads, FROZEN, view.width);
+  const frozenW = leads.reduce((s, c, i) => s + (offsets[i] === null ? 0 : c.w), 0);
+  const leadW = leads.reduce((s, c) => s + c.w, 0);
+  const weekW = cols.reduce((s, c) => s + c.w, 0);
+
+  // Chỉ vẽ các dòng đang nhìn thấy: 13 tuần x 14 cột x hơn 350 dòng thì vẽ hết sẽ rất chậm.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const read = () => setView((v) => (v.top === el.scrollTop && v.height === el.clientHeight && v.width === el.clientWidth ? v : { top: el.scrollTop, height: el.clientHeight, width: el.clientWidth }));
+    read();
+    el.addEventListener('scroll', read, { passive: true });
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => { el.removeEventListener('scroll', read); ro.disconnect(); };
+  }, []);
+  // Cuộn ngang tới tuần đang chọn; tuần đầu thì giữ nguyên để thấy hết cột thông tin.
+  useEffect(() => {
+    const i = week ? shownWeeks.indexOf(week) : -1;
+    if (i >= 0) box.current?.scrollTo({ left: i === 0 ? 0 : leadW - frozenW + i * weekW });
+  }, [week]);
+
+  const active = activeFilters(filters, weeks);
+  const rows = useMemo(() => {
+    const kept = applyColumnFilters(all, activeFilters(filters, weeks));
+    return groupTotals ? [...kept].sort(byDeptRegion) : kept;
+  }, [all, filters, weeks, groupTotals]);
+  const lines = useMemo(() => {
+    const no = new Map(all.map((p, i) => [p, i]));
+    const out: Line[] = [];
+    let group: FfmPosition[] = [];
+    rows.forEach((p, i) => {
+      out.push({ p, no: no.get(p) ?? i });
+      if (!groupTotals) return;
+      group.push(p);
+      const next = rows[i + 1];
+      if (!next || next.dept !== p.dept || next.region !== p.region) { out.push({ total: `${p.dept} · ${p.region}`, list: group }); group = []; }
+    });
+    return out;
+  }, [all, rows, groupTotals]);
+  const win = windowRange(view.top, view.height, ROW_H, lines.length);
+
+  const headFilter = (key: string, label: string) => (
+    <span className="flex items-center justify-between gap-0.5">
+      <span className="whitespace-normal leading-tight">{label}</span>
+      <HeaderFilter label={label} options={() => columnOptions(all, active, key)} value={filters[key]} onChange={(v) => setFilters((f) => ({ ...f, [key]: v }))} />
+    </span>
+  );
+  const stick = (i: number): React.CSSProperties | undefined => (offsets[i] === null ? undefined : { position: 'sticky', left: offsets[i]! });
+  const z = (i: number, level: string) => (offsets[i] === null ? '' : level);
+
+  const leadCell = (p: FfmPosition, c: Lead, i: number) => {
+    const cls = `${cell} ${BG.input} ${z(i, 'z-[1]')} ${c.key === 'ap' ? 'text-right' : ''}`;
+    if (c.key === 'region' || c.key === 'location' || c.key === 'dept' || c.key === 'sub_dept') {
+      return <td key={c.key} className={cls} style={stick(i)} title={p[c.key]}>{p[c.key]}</td>;
+    }
+    const field: PositionField = c.key;
+    // AP trống trên Sheet lưu là 0: hiện trống cho giống.
+    const text = c.key === 'ap' ? (p.ap ? String(p.ap) : '') : p[c.key];
+    return <EditCell key={c.key} className={cls} style={stick(i)} editable={editable} display={text} initial={text} onCommit={(raw) => onEdit(p, positionPatch(field, c.key === 'ap' && !raw.trim() ? '0' : raw))} />;
+  };
+
+  const weekCell = (p: FfmPosition, w: string, c: (typeof WEEKS)[number], first: boolean) => {
+    const v = p.weeks[w] ?? {};
+    const k = `${w}-${c.key}`;
+    const edge = first ? EDGE : '';
+    if (c.key === 'transfer') {
+      return <td key={k} className={`${cell} ${edge} ${BG.calc} text-right`} title="Số này lấy từ các ca thuyên chuyển đã ghi trong app">{v.transfer_in || v.transfer_out ? signed(netMove(v)) : ''}</td>;
+    }
+    const commit = (raw: string) => onEdit(p, weekPatch(w, c.key as WeekEditField, raw));
+    if (c.key === 'status') return <StatusCell key={k} className={`${cell} ${edge} ${BG.input}`} value={textOf(v.status)} editable={editable} onCommit={commit} />;
+    if (c.key === 'remark') return <EditCell key={k} className={`${cell} ${edge} ${BG.input}`} editable={editable} display={textOf(v.remark)} initial={textOf(v.remark)} onCommit={commit} />;
+    const n = nv(v, c.key);
+    // Actual Begin từ tuần thứ hai là công thức (bằng Actual End tuần trước).
+    const input = c.kind === 'input' && !(c.key === 'actual_begin' && w !== weeks[0]);
+    const text = c.key === 'ffm_ap' || c.key === 'ffm_rq' ? pct(n) : numText(n);
+    const cls = `${cell} ${edge} ${input ? BG.input : BG.calc} text-right tabular-nums`;
+    return input
+      ? <EditCell key={k} className={cls} editable={editable} display={text} initial={text} onCommit={commit} />
+      : <td key={k} className={cls}>{text}</td>;
+  };
+
+  const totals = (list: FfmPosition[], Tag: 'th' | 'td') => shownWeeks.map((w) => cols.map((c, i) => (
+    <Tag key={`${w}-${c.key}`} className={`${cell} ${i === 0 ? EDGE : ''} !bg-tint !text-brand font-bold text-right tabular-nums`}>{totalText(list, w, c.key)}</Tag>
+  )));
+  const sumAp = (list: FfmPosition[]) => list.reduce((s, p) => s + p.ap, 0);
+
+  const at = week ? weeks.indexOf(week) : -1;
+  const check = (key: string, label: string) => (
+    <label key={key} className="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+      <input type="checkbox" checked={!hidden.includes(key)} onChange={() => toggle(key)} />
+      <span>{label}</span>
+    </label>
+  );
+  const titleKey = leads.some((c) => c.key === 'position') ? 'position' : leads[0]?.key;
+  const colCount = leads.length + shownWeeks.length * cols.length;
+  const head = 'px-1.5 py-1 text-left text-xs font-bold bg-brand text-white border-b border-r border-slate-200';
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-1.5">
+          <button type="button" className={BTN.outlineSm} disabled={at <= 0} onClick={() => onWeek(weeks[at - 1])} aria-label="Xem tuần trước">‹ Tuần trước</button>
+          <span className="text-xs font-semibold text-slate-700 tabular-nums">Tuần {week}</span>
+          <button type="button" className={BTN.outlineSm} disabled={at < 0 || at >= weeks.length - 1} onClick={() => onWeek(weeks[at + 1])} aria-label="Xem tuần sau">Tuần sau ›</button>
+        </div>
+        <button type="button" className={`${BTN.outlineSm} inline-flex items-center gap-1`} aria-expanded={panel} onClick={() => setPanel(!panel)}>
+          <Columns3 className="w-3.5 h-3.5" /><span>Ẩn/hiện cột</span>
+        </button>
+        {hidden.length > 0 && <button type="button" className={LINK_BTN} onClick={() => saveHidden([])}>Hiện tất cả cột</button>}
+        <label className="flex items-center gap-1 text-xs text-slate-600">
+          <input type="checkbox" checked={groupTotals} onChange={(e) => setGroupTotals(e.target.checked)} />
+          Hiện dòng tổng theo Unit và vùng
+        </label>
+        {active.length > 0 && (
+          <span className="flex items-center gap-2 text-xs text-slate-600">
+            <span>{`Đang lọc ${active.length} cột: ${rows.length}/${all.length} vị trí`}</span>
+            <button type="button" className={LINK_BTN} onClick={() => setFilters({})}>Bỏ lọc</button>
+          </span>
+        )}
+      </div>
+      {panel && (
+        <div className={`${CARD} p-3 space-y-3`}>
+          {([
+            ['Cột thông tin', LEADS.map((c) => [c.key, c.label])],
+            ['Cột theo tuần', WEEKS.map((c) => [`w:${c.key}`, c.label])],
+            ['Tuần', weeks.map((w) => [`t:${w}`, `W${w}`])],
+          ] as [string, [string, string][]][]).map(([title, items]) => (
+            <div key={title}>
+              <div className="flex items-center gap-3 mb-1.5">
+                <span className="text-xs font-semibold text-brand">{title}</span>
+                <button type="button" className={LINK_BTN} onClick={() => saveHidden(hidden.filter((k) => !items.some(([key]) => key === k)))}>Chọn hết</button>
+                <button type="button" className={LINK_BTN} onClick={() => saveHidden([...new Set([...hidden, ...items.map(([key]) => key)])])}>Bỏ hết</button>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5">{items.map(([key, label]) => check(key, label))}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      <div ref={box} className={`${CARD} overflow-auto max-h-[calc(100dvh-1rem)]`}>
+        <table data-sheet className="table-fixed border-separate border-spacing-0" style={{ width: leadW + shownWeeks.length * weekW }}>
+          <colgroup>
+            {leads.map((c) => <col key={c.key} style={{ width: c.w }} />)}
+            {shownWeeks.map((w) => cols.map((c) => <col key={`${w}-${c.key}`} style={{ width: c.w }} />))}
+          </colgroup>
+          <thead className="sticky top-0 z-20">
+            <tr style={{ height: ROW_H }}>
+              {leads.map((c, i) => (
+                <th key={c.key} style={stick(i)} className={`${z(i, 'z-30')} !bg-brand-dark text-white text-sm font-bold px-1.5 text-left whitespace-nowrap overflow-hidden`}>
+                  {c.key === 'ap' ? sumAp(rows) : c.key === titleKey ? 'FULFILLMENT UPDATE' : ''}
+                </th>
+              ))}
+              {shownWeeks.map((w) => {
+                const range = isoWeekRange(year, Number(w));
+                return (
+                  <th key={w} colSpan={cols.length} className={`!bg-brand-dark text-white text-xs font-bold px-1.5 !text-left whitespace-nowrap overflow-clip ${EDGE}`}>
+                    <span className="sticky" style={{ left: frozenW + 6 }}>Week {w} · From {range.from} To {range.to}</span>
+                  </th>
+                );
+              })}
+            </tr>
+            <tr style={{ height: ROW_H }}>
+              {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${cell} ${z(i, 'z-30')} !bg-tint !text-brand font-bold text-left`}>{i === 0 ? 'Tổng' : ''}</th>)}
+              {totals(rows, 'th')}
+            </tr>
+            <tr>
+              {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${head} ${z(i, 'z-30')}`}>{headFilter(c.key, c.key === 'ap' ? `AP${year}` : c.label)}</th>)}
+              {shownWeeks.map((w) => cols.map((c, i) => (
+                <th key={`${w}-${c.key}`} className={`${head} ${i === 0 ? EDGE : ''}`}>
+                  {c.key === 'transfer' ? <span className="leading-tight">{`${c.label} W${w}`}</span> : headFilter(`${w}|${c.key}`, `${c.label} W${w}`)}
+                </th>
+              )))}
+            </tr>
+          </thead>
+          <tbody>
+            {win.before > 0 && <tr style={{ height: win.before }}><td colSpan={colCount} /></tr>}
+            {lines.slice(win.from, win.to).map((l) => ('p' in l ? (
+              <tr key={l.no} style={{ height: ROW_H }}>
+                {leads.map((c, i) => leadCell(l.p, c, i))}
+                {shownWeeks.map((w) => cols.map((c, i) => weekCell(l.p, w, c, i === 0)))}
+              </tr>
+            ) : (
+              <tr key={`t-${l.total}`} style={{ height: ROW_H }}>
+                {leads.map((c, i) => (
+                  <td key={c.key} style={stick(i)} title={l.total} className={`${cell} ${z(i, 'z-[1]')} !bg-tint !text-brand font-bold`}>
+                    {c.key === 'position' || (i === 0 && !leads.some((x) => x.key === 'position')) ? `Tổng · ${l.total}` : c.key === 'ap' ? sumAp(l.list) : ''}
+                  </td>
+                ))}
+                {totals(l.list, 'td')}
+              </tr>
+            )))}
+            {win.after > 0 && <tr style={{ height: win.after }}><td colSpan={colCount} /></tr>}
+          </tbody>
+        </table>
+        {!rows.length && <div className="px-3 py-6 text-xs text-muted">Không có vị trí nào khớp bộ lọc.</div>}
+      </div>
+    </div>
+  );
+}

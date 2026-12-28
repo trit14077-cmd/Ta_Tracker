@@ -7,7 +7,7 @@ export const POSITION_FIELDS = ['site', 'position', 'pic', 'rank', 'ap'] as cons
 export type PositionField = (typeof POSITION_FIELDS)[number];
 
 /** Trường theo tuần, hiển thị trên bảng FFM. */
-export type WeekEditField = 'request' | 'actual_begin' | 'actual_end' | 'incoming' | 'ffm_ap' | 'ffm_rq' | 'gap' | 'attrition' | 'status' | 'ob' | 'remark';
+export type WeekEditField = 'request' | 'actual_begin' | 'actual_end' | 'incoming' | 'ffm_ap' | 'ffm_rq' | 'gap' | 'attrition' | 'status' | 'needs' | 'ob' | 'remark';
 
 /** Các lựa chọn của cột Status (đúng chữ đang dùng trên Sheet). */
 export const STATUS_OPTIONS = ['Critical', 'Urgent', 'On-hold', 'Closed'] as const;
@@ -67,7 +67,8 @@ export function applyPositionPatch(p: FfmPosition, patch: FfmPatch): FfmPosition
 }
 
 /**
- * App tự tính lại sau khi sửa: Actual End = Actual Begin + OB − Attrition, rồi GAP, FFM/RQ, FFM/AP.
+ * App tự tính lại sau khi sửa, theo công thức sheet FFM_2027: Actual End = Actual Begin + OB − Attrition,
+ * GAP/Needs = Needs − OB, rồi GAP, FFM/RQ, FFM/AP. Thuyên chuyển cộng/trừ riêng khi hiển thị (ffmTransfer.ts).
  * Actual End đổi bao nhiêu thì Actual Begin và Actual End của các tuần sau dịch bấy nhiêu.
  * p là số đã lưu (chưa cộng thuyên chuyển). Trả về patch đã kèm các ô tính lại.
  */
@@ -82,10 +83,13 @@ export function recalcPatch(p: FfmPosition, patch: FfmPatch): FfmPatch {
   for (const [w, fields] of Object.entries(patch.weeks ?? {})) {
     const next = { ...(p.weeks[w] ?? {}), ...fields };
     const flow = ['actual_begin', 'ob', 'attrition'].some((f) => f in fields);
+    if ('ob' in fields || 'needs' in fields) set(w, { gap_needs: (isNum(next.needs) ? next.needs : 0) - (isNum(next.ob) ? next.ob : 0) });
     if (!flow && !('request' in fields)) continue;
     let end = next.actual_end;
-    if (flow && isNum(next.actual_begin)) {
-      end = next.actual_begin + (isNum(next.ob) ? next.ob : 0) - (isNum(next.attrition) ? next.attrition : 0);
+    // Actual Begin trống tính là 0, trừ khi tuần đó đã có Actual End khác 0 (số cũ nhập thiếu Begin).
+    const begin = isNum(next.actual_begin) ? next.actual_begin : end ? null : 0;
+    if (flow && begin !== null) {
+      end = begin + (isNum(next.ob) ? next.ob : 0) - (isNum(next.attrition) ? next.attrition : 0);
       set(w, { actual_end: end });
       const delta = isNum(p.weeks[w]?.actual_end) ? end - (p.weeks[w].actual_end as number) : 0;
       if (delta) {
@@ -102,7 +106,7 @@ export function recalcPatch(p: FfmPosition, patch: FfmPatch): FfmPatch {
   if (patch.ap !== undefined) {
     for (const w of all) {
       const e = p.weeks[w].actual_end;
-      if (isNum(e) && ap > 0) set(w, { ffm_ap: e / ap });
+      if (isNum(e)) set(w, { ffm_ap: ap ? e / ap : 1 });
     }
   }
   return Object.keys(weeks).length ? { ...patch, weeks } : patch;
