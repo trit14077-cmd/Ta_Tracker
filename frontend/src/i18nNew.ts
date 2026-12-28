@@ -101,6 +101,8 @@ export const NEW_EN: Record<string, string> = {
   'Bộ lọc chung': 'Global filters',
   'Khoảng ngày': 'Date range',
   'Tất cả phòng ban': 'All departments',
+  'Target chung (Tất cả TA)': 'Overall target (all TAs)',
+  'Không có target nào khớp bộ lọc.': 'No targets match the filters.',
   'Kho dưới 95% FFM': 'Sites below 95% FFM',
   'Không có kho nào dưới 95%.': 'No site is below 95%.',
   'Vị trí thiếu nhiều người': 'Positions short of people',
