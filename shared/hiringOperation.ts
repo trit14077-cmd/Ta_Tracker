@@ -207,7 +207,7 @@ export interface HoFamily { id: string; vi: string; en: string }
 const HO_FAMILIES: (HoFamily & { re: RegExp })[] = [
   { id: 'forklift', vi: 'Nhân viên lái xe nâng', en: 'Forklift Driver', re: /lai xe nang/ },
   { id: 'driver', vi: 'Nhân viên lái xe', en: 'Driver', re: /lai xe/ },
-  { id: 'data', vi: 'Kiểm soát dữ liệu kho vận', en: 'Warehouse Data Control', re: /kiem soat (du lieu|so lieu)/ },
+  { id: 'data', vi: 'Kiểm soát số liệu kho vận', en: 'Warehouse Data Control', re: /kiem soat (du lieu|so lieu)/ },
   { id: 'coordination', vi: 'Điều phối kho vận, giao vận', en: 'Logistics Coordination', re: /dieu phoi/ },
   { id: 'safety', vi: 'An toàn và An ninh', en: 'Safety & Security', re: /an toan|an ninh|\b(she|hse)\b/ },
   { id: 'staff', vi: 'Nhân viên kho', en: 'Warehouse Staff', re: /^(nhan vien|cong nhan)\b.*\bkho\b/ },
