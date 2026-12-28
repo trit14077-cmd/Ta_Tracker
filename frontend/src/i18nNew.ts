@@ -2013,7 +2013,6 @@ export const NEW_EN: Record<string, string> = {
   'Tháng trước': 'Last month',
   'Tháng sau': 'Next month',
   'Xóa khoảng ngày': 'Clear date range',
-  'Khoảng ngày (V1 / OB)': 'Date range (R1 / OB)',
   'Ngày R1 (R1_Date)': 'R1 date',
   'Ngày R2 (R2_Date)': 'R2 date',
   'Ngày OB (OBD)': 'OB date',
