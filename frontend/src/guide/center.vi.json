@@ -72,7 +72,7 @@
         { "type": "h2", "text": "Ô bắt buộc khi tạo mới" },
         { "type": "table", "rows": [
           ["Mục", "Ô"],
-          ["1. Định danh", "PIC, Họ và tên, Giới tính, Ngày/Năm sinh"],
+          ["1. Định danh", "PIC, Họ và tên, Số điện thoại, Giới tính"],
           ["2. Vị trí tuyển", "Vị trí (Position), Kho (Site)"],
           ["3. Nguồn", "Nguồn chi tiết (Sub_Source)"]
         ] },
