@@ -32,6 +32,8 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
   const [error, setError] = useState('');
   const [pic, setPic] = useState<string[]>();
   const [region, setRegion] = useState<string[]>();
+  const [site, setSite] = useState<string[]>();
+  const [status, setStatus] = useState<string[]>();
   const [edit, setEdit] = useState<Editing | null>(null);
   const [cfg, setCfg] = useState<SplitSettings | null>(null);
   const [busy, setBusy] = useState(false);
@@ -62,7 +64,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
 
   const needs = useMemo(() => (data ? needsOfWeek(data.positions, week) : []), [data, week]);
   const rows = useMemo(() => (data ? withActuals(splitWeek(needs, data.manual, data.settings), data.actuals) : []), [data, needs]);
-  const shown = rows.filter((r) => (!pic || pic.includes(r.pic)) && (!region || region.includes(r.region)));
+  const shown = rows.filter((r) => (!pic || pic.includes(r.pic)) && (!region || region.includes(r.region)) && (!site || site.includes(r.site)) && (!status || status.includes(r.status)));
   const people = [...new Set(rows.map((r) => r.pic))].sort();
   const regions = [...new Set(rows.map((r) => r.region).filter(Boolean))];
   const funnel = data?.settings.funnel ?? [];
@@ -123,6 +125,8 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
         <span className="text-xs text-slate-500" data-no-i18n>{dm(from)} – {dm(to)}</span>
         <HeaderFilter label="TA" all="Tất cả TA" options={() => people} value={pic} onChange={setPic} />
         <HeaderFilter label="Miền" all="Tất cả miền" options={() => regions} value={region} onChange={setRegion} />
+        <HeaderFilter label="kho" all="Tất cả kho" options={() => [...new Set(rows.map((r) => r.site).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'))} value={site} onChange={setSite} />
+        <HeaderFilter label="Status" all="Tất cả Status" options={() => [...new Set(rows.map((r) => r.status).filter(Boolean))].sort()} value={status} onChange={setStatus} />
         <div className="ml-auto flex gap-2">
           {canWrite && (
             <button type="button" className={BTN.outline} onClick={() => setEdit({ site: '', position: '', needs: 0, isNew: true, hasManual: false, rows: [{ pic: '', value: '' }] })}>
