@@ -67,7 +67,7 @@ export const TaSplitRoles: React.FC = () => {
     <div className={`${CARD_PAD} space-y-3 max-w-3xl`}>
       <div>
         <h3 className={H.card}>Ai được chia target miền nào</h3>
-        <p className="text-xs text-slate-500 mt-1">Tick miền để cho chia tay, bỏ tick để thu lại. Một người có thể chia nhiều miền. Admin luôn chia được mọi miền.</p>
+        <p className="text-xs text-slate-500 mt-1">Tick miền để cho chia thủ công, bỏ tick để thu lại. Một người có thể chia nhiều miền. Admin luôn chia được mọi miền.</p>
       </div>
       <div className="overflow-x-auto">
         <table className="tbl w-full">

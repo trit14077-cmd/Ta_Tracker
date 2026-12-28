@@ -17,7 +17,7 @@ export interface SplitSettings {
   overrides: { site: string; position: string; perIntern: number }[];
   /** Kế hoạch phễu = target × hệ số, theo thứ tự STAGES. */
   funnel: number[];
-  /** Người được chia tay mọi kho · vị trí của một miền (0096). */
+  /** Người được chia thủ công mọi kho · vị trí của một miền (0096). */
   splitters: { username: string; region: string }[];
 }
 

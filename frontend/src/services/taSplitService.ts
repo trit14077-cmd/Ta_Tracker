@@ -31,7 +31,7 @@ export const taSplitService = {
       supabase.rpc('ta_split_actuals', { p_from: from, p_to: to }),
     ]);
     if (set.error) fail(set.error, 'Không tải được cấu hình chia target.');
-    if (man.error) fail(man.error, 'Không tải được phần chia tay.');
+    if (man.error) fail(man.error, 'Không tải được phần chia thủ công.');
     if (act.error) fail(act.error, 'Không tải được số thực tế của tuần.');
     return {
       positions: ffm.positions,
@@ -59,10 +59,10 @@ export const taSplitService = {
     }
   },
 
-  /** Thay phần chia tay của một kho · vị trí trong tuần. rows rỗng = về chia tự động. */
+  /** Thay phần chia thủ công của một kho · vị trí trong tuần. rows rỗng = về chia tự động. */
   async setManual(year: number, week: number, site: string, position: string, rows: { pic: string; value: number }[]): Promise<void> {
     const { error } = await supabase.rpc('ta_split_set', { p_year: year, p_week: week, p_site: site, p_position: position, p_rows: rows });
-    if (error) fail(error, 'Không lưu được phần chia tay.');
+    if (error) fail(error, 'Không lưu được phần chia thủ công.');
   },
 
   async loadSettings(): Promise<SplitSettings> {
