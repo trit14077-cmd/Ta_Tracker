@@ -13,6 +13,7 @@ import {
 import { INITIAL_DROPDOWN_LISTS } from '../../../shared/seedData.ts';
 import { buildConfig } from '../../../supabase/functions/records-save/logic.ts';
 import { downloadXlsx } from './xlsxDownload.ts';
+import { unexplainedError } from './fnErrorText.ts';
 import { translationHash } from '../../../shared/attachmentRules.ts';
 import type { DupInfo } from '../../../shared/dup.ts';
 import type { StuckLevel, StuckState } from '../../../shared/stuckRules.ts';
@@ -249,11 +250,12 @@ type DupRow = { id: number; candidate_code: string; full_name: string; pic: stri
 export async function fnError(error: unknown, fallback: string): Promise<ApiError> {
   const ctx = (error as { context?: Response }).context;
   let status = 500;
+  let httpStatus: number | null = null;
   let body: { error?: { code?: string; message?: string; fields?: Record<string, string>; details?: { current?: Record<string, unknown>; [k: string]: unknown } } } = {};
   if (ctx && typeof ctx.json === 'function') {
-    status = ctx.status || 500;
+    status = httpStatus = ctx.status || 500;
     try {
-      body = await ctx.json();
+      body = (await ctx.json()) ?? {};
     } catch {
       body = {};
     }
@@ -263,7 +265,7 @@ export async function fnError(error: unknown, fallback: string): Promise<ApiErro
     const cur = e.details?.current;
     return new ApiError(e.message || 'Hồ sơ vừa được người khác cập nhật.', 409, 'ROW_CONFLICT', undefined, cur ? hydrateCandidate(cur) : undefined);
   }
-  const out = new ApiError(e.message || fallback, status, e.code || 'ERROR', e.fields);
+  const out = new ApiError(e.message || unexplainedError(fallback, httpStatus), status, e.code || 'ERROR', e.fields);
   if (e.details && typeof e.details === 'object') out.details = e.details;
   return out;
 }
