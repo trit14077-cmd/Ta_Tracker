@@ -10,14 +10,14 @@ import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } 
 import { frozenOffsets, visibleColumns, windowRange } from '../../../shared/ffmGrid.ts';
 import { readFfmView, saveFfmView, viewKey } from '../lib/ffmSheetView.ts';
 import { useFillHeight } from '../lib/useFillHeight.ts';
-import { EditCell, nv, numText, StatusCell, textOf } from './FfmCells.tsx';
+import { EditCell, nv, numText, RowHead, StatusCell, textOf } from './FfmCells.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
 import { BTN, CARD, LINK_BTN } from './ui.tsx';
 
 type Lead = { key: 'region' | 'location' | 'dept' | 'sub_dept' | 'site' | 'position' | 'pic' | 'rank' | 'ap'; label: string; w: number };
 /** Cột thông tin; Region tới Position cố định khi cuộn ngang như trên Sheet. */
 const LEADS: Lead[] = [
-  { key: 'region', label: 'Region', w: 80 }, { key: 'location', label: 'Location', w: 82 }, { key: 'dept', label: 'Unit', w: 104 },
+  { key: 'region', label: 'Region', w: 96 }, { key: 'location', label: 'Location', w: 82 }, { key: 'dept', label: 'Unit', w: 104 },
   { key: 'sub_dept', label: 'Dept', w: 130 }, { key: 'site', label: 'Site', w: 140 }, { key: 'position', label: 'Position', w: 200 },
   { key: 'pic', label: 'PIC', w: 96 }, { key: 'rank', label: 'Rank', w: 60 }, { key: 'ap', label: 'AP', w: 70 },
 ];
@@ -67,9 +67,10 @@ function totalTone(list: FfmPosition[], w: string, key: WeekKey): string {
 
 type Line = { p: FfmPosition; no: number } | { total: string; list: FfmPosition[] };
 
-export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editable, onEdit, filter, bar }: {
+export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editable, onEdit, onDelete, filter, bar }: {
   positions: FfmPosition[]; year: number; week: string | null; weeks: string[]; onWeek: (w: string) => void; editable: boolean;
   onEdit: (p: FfmPosition, result: FfmPatch | string) => void;
+  onDelete: (p: FfmPosition) => void;
   /** Bộ lọc đang chọn trên thanh lọc, lưu cùng view. */
   filter: FfmFilter;
   /** Chỗ trống cùng hàng với các tab con để đặt thanh nút. */
@@ -160,14 +161,15 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
   const z = (i: number, level: string) => (offsets[i] === null ? '' : level);
 
   const leadCell = (p: FfmPosition, c: Lead, i: number) => {
+    const head = (text: string) => <RowHead text={text} name={`${p.site} · ${p.position}`} onDelete={editable ? () => onDelete(p) : undefined} />;
     const cls = `${cell} bg-white ${z(i, 'z-[1]')} ${c.key === 'ap' ? 'text-right' : ''}`;
     if (c.key === 'region' || c.key === 'location' || c.key === 'dept' || c.key === 'sub_dept') {
-      return <td key={c.key} className={cls} style={stick(i)} title={p[c.key]}>{p[c.key]}</td>;
+      return <td key={c.key} className={cls} style={stick(i)} title={p[c.key]}>{i === 0 ? head(p[c.key] ?? '') : p[c.key]}</td>;
     }
     const field: PositionField = c.key;
     // AP trống trên Sheet lưu là 0: hiện trống cho giống.
     const text = c.key === 'ap' ? (p.ap ? String(p.ap) : '') : p[c.key];
-    return <EditCell key={c.key} className={cls} style={stick(i)} editable={editable} display={text} initial={text} onCommit={(raw) => onEdit(p, positionPatch(field, c.key === 'ap' && !raw.trim() ? '0' : raw))} />;
+    return <EditCell key={c.key} className={cls} style={stick(i)} editable={editable} display={i === 0 ? head(text) : text} initial={text} onCommit={(raw) => onEdit(p, positionPatch(field, c.key === 'ap' && !raw.trim() ? '0' : raw))} />;
   };
 
   const weekCell = (p: FfmPosition, w: string, c: (typeof WEEKS)[number], first: boolean) => {

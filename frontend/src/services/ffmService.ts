@@ -118,6 +118,20 @@ export const ffmService = {
     }
   },
 
+  /** Xóa một dòng vị trí (admin, migration 0116). Dòng cũ còn trong nhật ký. */
+  async deletePosition(p: FfmPosition): Promise<void> {
+    const { error } = await supabase.rpc('ffm_position_delete', { p_id: p.id, p_site: p.site, p_position: p.position });
+    if (!error) return;
+    if (error.code === 'PGRST202') throw new ApiError('Máy chủ chưa có chức năng xóa dòng FFM (cần áp migration 0116).', 501, 'NOT_READY');
+    if (error.code === 'PT404') throw new ApiError('Dòng này đã được xóa trước đó. Tải lại trang để xem số mới.', 404, 'NOT_FOUND');
+    if (error.code === 'PT409') {
+      throw new ApiError(error.details === 'has_transfers'
+        ? 'Vị trí này đang có ca thuyên chuyển. Xóa ca thuyên chuyển trước rồi xóa dòng.'
+        : 'Dòng này vừa được người khác sửa. Tải lại trang rồi thử lại.', 409, 'CONFLICT');
+    }
+    throw dbError(error, 'Không xóa được dòng FFM.');
+  },
+
   /** Sửa AP hoặc FFM/RQ theo tháng (admin, tab RPV2). */
   async saveMonthly(year: number, month: number, dept: string, region: string, patch: { ap?: number | null; ffm_rq?: number | null }): Promise<void> {
     const { error } = await supabase.rpc('ffm_monthly_save', { p_year: year, p_month: month, p_dept: dept, p_region: region, p: patch });

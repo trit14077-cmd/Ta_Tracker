@@ -26,7 +26,8 @@ import { ffmQuery, NO_FFM_FILTER, parseFfmQuery, type FfmSub } from '../../../sh
 import { useFillHeight } from '../lib/useFillHeight.ts';
 import { readFfmView } from '../lib/ffmSheetView.ts';
 import { useRouteState } from '../lib/useRouteState.ts';
-import { EditCell, nv, numText, pctText, StatusCell, tdBase, textOf } from './FfmCells.tsx';
+import { confirmDialog, toast } from './overlay.tsx';
+import { EditCell, nv, numText, pctText, RowHead, StatusCell, tdBase, textOf } from './FfmCells.tsx';
 import { FfmSheetGrid } from './FfmSheetGrid.tsx';
 import { FfmDrawer } from './ControlParts.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
@@ -131,6 +132,24 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
       await ffmService.savePosition(p.id, patch);
       setError(null);
       setPositions((list) => list.map((x) => (x.id === p.id ? applyPositionPatch(x, patch) : x)));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  /** Xóa hẳn một dòng vị trí (admin): hỏi lại, kèm số người để khỏi xóa nhầm. */
+  const deletePosition = async (p: FfmPosition) => {
+    if (p.id === undefined) return;
+    const people = week ? nv(p.weeks[week] ?? {}, 'actual_end') : null;
+    const what = `${p.site} · ${p.position}${p.rank ? ` (${p.rank})` : ''}`;
+    if (!await confirmDialog(people
+      ? `Xóa dòng "${what}" khỏi FFM năm ${year}? Dòng này đang có ${people} người ở tuần ${week}. Số của mọi tuần trên dòng sẽ mất theo.`
+      : `Xóa dòng "${what}" khỏi FFM năm ${year}? Số của mọi tuần trên dòng sẽ mất theo.`)) return;
+    try {
+      await ffmService.deletePosition(p);
+      setError(null);
+      setPositions((list) => list.filter((x) => x.id !== p.id));
+      toast('Đã xóa dòng FFM.');
     } catch (e) {
       setError((e as Error).message);
     }
@@ -277,8 +296,8 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
       ) : sub === 'ffm' ? (
         <>
           {hasUnit
-            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} filter={shown} bar={bar} />
-            : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} bar={bar} />}
+            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} onDelete={deletePosition} filter={shown} bar={bar} />
+            : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} onDelete={deletePosition} bar={bar} />}
         </>
       ) : sub === 'summary' ? (
         <FfmSummary positions={filtered} year={year} week={week} onOpenList={onOpenList}
@@ -307,7 +326,8 @@ const WEEK_COLS: [string, string][] = [
   ['incoming', 'Incoming'], ['gap_needs', 'GAP/Needs'], ['remark', 'Remark'],
 ];
 
-function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWeek, editable, onEdit, bar }: {
+function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWeek, editable, onEdit, onDelete, bar }: {
+  onDelete: (p: FfmPosition) => void;
   /** Chỗ trống cùng hàng với các tab con để đặt thanh nút. */
   bar: HTMLElement | null;
   positions: FfmPosition[]; year: number; week: string | null; weeks: string[]; onWeek: (w: string) => void; editable: boolean;
@@ -385,7 +405,7 @@ function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWee
     const posCommit = (field: PositionField) => (raw: string) => onEdit(p, positionPatch(field, raw));
     out.push(
       <tr key={rowNo.get(p)} className={`hover:bg-slate-50 ${newGroup && !groupTotals ? '[&>td]:border-t-2 [&>td]:border-t-polo' : ''}`}>
-        <td className={`${td} ${FZ[0]} bg-white z-[1]`}>{p.dept}</td>
+        <td className={`${td} ${FZ[0]} bg-white z-[1]`}><RowHead text={p.dept} name={`${p.site} · ${p.position}`} onDelete={editable ? () => onDelete(p) : undefined} /></td>
         <td className={`${td} ${FZ[1]} bg-white z-[1]`}>{p.region}</td>
         <EditCell className={`${td} ${FZ[2]} bg-white z-[1]`} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
         <EditCell className={`${td} ${FZ[3]} bg-white z-[1]`} editable={editable} display={p.position} initial={p.position} onCommit={posCommit('position')} />
