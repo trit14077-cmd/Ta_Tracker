@@ -94,6 +94,8 @@ const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform
 
 export const Topbar: React.FC<React.ComponentProps<typeof AccountMenu> & {
   crumbs: Crumb[];
+  /** Mô tả ngắn cạnh tên màn hình, cho màn không có đầu trang riêng. */
+  note?: string;
   onHome?: () => void;
   /** Có thì hiện nút ☰ (menu đang ẩn hoặc là ngăn kéo). */
   onMenu?: () => void;
@@ -101,12 +103,13 @@ export const Topbar: React.FC<React.ComponentProps<typeof AccountMenu> & {
   /** Ô tìm riêng của màn hình (Ứng viên): chiếm chỗ giữa, tìm nhanh thu thành nút. */
   children?: React.ReactNode;
   alerts: React.ReactNode;
-}> = ({ crumbs, onHome, onMenu, onSearch, children, alerts, ...account }) => (
+}> = ({ crumbs, note, onHome, onMenu, onSearch, children, alerts, ...account }) => (
   <header className="on-dark sticky top-0 z-[35] flex h-14 shrink-0 items-center gap-2 bg-brand px-3 text-white md:gap-4 md:px-6">
     {onMenu && (
       <button type="button" onClick={onMenu} aria-label="Mở menu" title="Mở menu" className="-ml-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition-colors hover:bg-white/10"><Menu className="h-5 w-5" /></button>
     )}
     <Breadcrumb crumbs={crumbs} onHome={onHome} />
+    {note && <span className="hidden min-w-0 truncate text-sm text-white/75 lg:block">{note}</span>}
     <div className="flex min-w-0 flex-1 justify-center">{children && <div className="w-full max-w-md">{children}</div>}</div>
     <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
       <button type="button" onClick={onSearch} aria-label="Tìm nhanh" title={`Tìm nhanh (${isMac ? '⌘' : 'Ctrl'} K)`}

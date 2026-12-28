@@ -7,6 +7,7 @@ import { byDeptRegion, isoWeekRange } from '../../../shared/ffmSummary.ts';
 import { positionPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField } from '../../../shared/ffmEdit.ts';
 import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
 import { frozenOffsets, visibleColumns, windowRange } from '../../../shared/ffmGrid.ts';
+import { useFillHeight } from '../lib/useFillHeight.ts';
 import { EditCell, nv, numText, StatusCell, textOf } from './FfmCells.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
 import { BTN, CARD, LINK_BTN } from './ui.tsx';
@@ -14,21 +15,21 @@ import { BTN, CARD, LINK_BTN } from './ui.tsx';
 type Lead = { key: 'region' | 'location' | 'dept' | 'sub_dept' | 'site' | 'position' | 'pic' | 'rank' | 'ap'; label: string; w: number };
 /** Cột thông tin; Region tới Position cố định khi cuộn ngang như trên Sheet. */
 const LEADS: Lead[] = [
-  { key: 'region', label: 'Region', w: 84 }, { key: 'location', label: 'Location', w: 88 }, { key: 'dept', label: 'Unit', w: 110 },
-  { key: 'sub_dept', label: 'Dept', w: 140 }, { key: 'site', label: 'Site', w: 150 }, { key: 'position', label: 'Position', w: 220 },
-  { key: 'pic', label: 'PIC', w: 110 }, { key: 'rank', label: 'Rank', w: 64 }, { key: 'ap', label: 'AP', w: 76 },
+  { key: 'region', label: 'Region', w: 80 }, { key: 'location', label: 'Location', w: 82 }, { key: 'dept', label: 'Unit', w: 104 },
+  { key: 'sub_dept', label: 'Dept', w: 130 }, { key: 'site', label: 'Site', w: 140 }, { key: 'position', label: 'Position', w: 200 },
+  { key: 'pic', label: 'PIC', w: 96 }, { key: 'rank', label: 'Rank', w: 60 }, { key: 'ap', label: 'AP', w: 70 },
 ];
 const FROZEN = new Set(['region', 'location', 'dept', 'sub_dept', 'site', 'position']);
 
 type WeekKey = FfmWeekField | 'transfer';
 const WEEKS: { key: WeekKey; label: string; w: number; kind: 'input' | 'calc' }[] = [
-  { key: 'request', label: 'Request', w: 84, kind: 'input' }, { key: 'actual_begin', label: 'Actual Begin', w: 84, kind: 'input' },
-  { key: 'actual_end', label: 'Actual End', w: 84, kind: 'calc' }, { key: 'ffm_ap', label: 'FFM/AP', w: 84, kind: 'calc' },
-  { key: 'ffm_rq', label: 'FFM/RQ', w: 84, kind: 'calc' }, { key: 'gap', label: 'GAP', w: 72, kind: 'calc' },
-  { key: 'attrition', label: 'Attrition', w: 88, kind: 'input' }, { key: 'transfer', label: 'Thuyên chuyển', w: 100, kind: 'calc' },
-  { key: 'status', label: 'Status', w: 116, kind: 'input' }, { key: 'needs', label: 'Needs', w: 76, kind: 'input' },
-  { key: 'ob', label: 'OB', w: 64, kind: 'input' }, { key: 'incoming', label: 'Incoming', w: 88, kind: 'input' },
-  { key: 'gap_needs', label: 'GAP/Needs', w: 92, kind: 'calc' }, { key: 'remark', label: 'Remark', w: 180, kind: 'input' },
+  { key: 'request', label: 'Request', w: 76, kind: 'input' }, { key: 'actual_begin', label: 'Actual Begin', w: 70, kind: 'input' },
+  { key: 'actual_end', label: 'Actual End', w: 70, kind: 'calc' }, { key: 'ffm_ap', label: 'FFM/AP', w: 76, kind: 'calc' },
+  { key: 'ffm_rq', label: 'FFM/RQ', w: 76, kind: 'calc' }, { key: 'gap', label: 'GAP', w: 62, kind: 'calc' },
+  { key: 'attrition', label: 'Attrition', w: 80, kind: 'input' }, { key: 'transfer', label: 'Thuyên chuyển', w: 76, kind: 'calc' },
+  { key: 'status', label: 'Status', w: 104, kind: 'input' }, { key: 'needs', label: 'Needs', w: 68, kind: 'input' },
+  { key: 'ob', label: 'OB', w: 56, kind: 'input' }, { key: 'incoming', label: 'Incoming', w: 82, kind: 'input' },
+  { key: 'gap_needs', label: 'GAP/Needs', w: 88, kind: 'calc' }, { key: 'remark', label: 'Remark', w: 130, kind: 'input' },
 ];
 
 const ROW_H = 30;
@@ -77,10 +78,15 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
   const leads = visibleColumns(LEADS, hidden, (c) => c.key);
   const cols = visibleColumns(WEEKS, hidden, (c) => `w:${c.key}`);
   const shownWeeks = cols.length ? visibleColumns(weeks, hidden, (w) => `t:${w}`) : [];
-  const offsets = frozenOffsets(leads, FROZEN, view.width);
-  const frozenW = leads.reduce((s, c, i) => s + (offsets[i] === null ? 0 : c.w), 0);
   const leadW = leads.reduce((s, c) => s + c.w, 0);
   const weekW = cols.reduce((s, c) => s + c.w, 0);
+  // Thu bảng để trọn một tuần nằm trong khung: đủ chỗ thì kèm mọi cột thông tin, chật thì chỉ kèm cột cố định.
+  // Không dưới 65% (nhỏ hơn thì không đọc được); màn hẹp như điện thoại thì giữ cỡ thật.
+  const fitAll = view.width / (leadW + weekW + 4);
+  const stuckW = leads.reduce((s, c) => s + (FROZEN.has(c.key) ? c.w : 0), 0);
+  const zoom = view.width < 768 ? 1 : Math.min(1, fitAll >= 0.7 ? fitAll : Math.max(0.65, view.width / (stuckW + weekW + 4)));
+  const offsets = frozenOffsets(leads, FROZEN, view.width / zoom);
+  const frozenW = leads.reduce((s, c, i) => s + (offsets[i] === null ? 0 : c.w), 0);
 
   // Chỉ vẽ các dòng đang nhìn thấy: 13 tuần x 14 cột x hơn 350 dòng thì vẽ hết sẽ rất chậm.
   useLayoutEffect(() => {
@@ -93,11 +99,12 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     ro.observe(el);
     return () => { el.removeEventListener('scroll', read); ro.disconnect(); };
   }, []);
-  // Cuộn ngang tới tuần đang chọn; tuần đầu thì giữ nguyên để thấy hết cột thông tin.
+  // Cuộn ngang tới tuần đang chọn; tuần đầu mà đủ chỗ thì giữ nguyên để thấy hết cột thông tin.
   useEffect(() => {
     const i = week ? shownWeeks.indexOf(week) : -1;
-    if (i >= 0) box.current?.scrollTo({ left: i === 0 ? 0 : leadW - frozenW + i * weekW });
-  }, [week]);
+    if (i >= 0) box.current?.scrollTo({ left: i === 0 && (view.width < 768 || fitAll >= 0.7) ? 0 : (leadW - frozenW + i * weekW) * zoom });
+  }, [week, zoom]);
+  useFillHeight(box);
 
   const active = activeFilters(filters, weeks);
   const rows = useMemo(() => {
@@ -117,7 +124,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     });
     return out;
   }, [all, rows, groupTotals]);
-  const win = windowRange(view.top, view.height, ROW_H, lines.length);
+  const win = windowRange(view.top / zoom, view.height / zoom, ROW_H, lines.length);
 
   const headFilter = (key: string, label: string) => (
     <span className="flex items-center justify-between gap-0.5">
@@ -216,8 +223,8 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
           ))}
         </div>
       )}
-      <div ref={box} className={`${CARD} overflow-auto max-h-[calc(100dvh-1rem)]`}>
-        <table data-sheet className="table-fixed border-separate border-spacing-0" style={{ width: leadW + shownWeeks.length * weekW }}>
+      <div ref={box} className={`${CARD} overflow-auto`}>
+        <table data-sheet className="table-fixed border-separate border-spacing-0" style={{ width: leadW + shownWeeks.length * weekW, zoom }}>
           <colgroup>
             {leads.map((c) => <col key={c.key} style={{ width: c.w }} />)}
             {shownWeeks.map((w) => cols.map((c) => <col key={`${w}-${c.key}`} style={{ width: c.w }} />))}

@@ -590,6 +590,7 @@ export default function App() {
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           crumbs={crumbs}
+          note={activeTab === 'ffm' ? PAGE_DESCRIPTIONS.ffm : undefined}
           onHome={activeTab !== 'overview' && canSeeTab(user, 'overview') ? () => openScreen('overview') : undefined}
           onMenu={navDrawer ? () => setNavOpen(true) : sidebarCollapsed ? toggleSidebar : undefined}
           onSearch={() => setShowSearch(true)}
@@ -615,7 +616,7 @@ export default function App() {
         <HeroSlotContext.Provider value={heroSlot}>
         <GuideTourProvider userKey={user.username} activeTab={activeTab} onOpenTab={(id) => setActiveTab(id as NavTab)}>
         <main className="app-main flex-1 p-3 md:p-6 overflow-y-auto">
-          {activeTab !== 'overview' && activeTab !== 'follow_wd' && activeTab !== 'targets' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} filled={heroFilled} compact={activeTab === 'candidates'} />}
+          {activeTab !== 'overview' && activeTab !== 'follow_wd' && activeTab !== 'targets' && <PageHero title={navLabel} description={PAGE_DESCRIPTIONS[activeTab]} kpis={heroKpis} slotRef={setHeroSlotEl} filled={heroFilled} compact={activeTab === 'candidates' || activeTab === 'ffm'} />}
           {activeTab === 'overview' && overviewTab !== 'today' ? (
             <ControlCenter user={user} dropdowns={dropdowns} onNavigate={(tab) => setActiveTab(tab)} onOpenCandidate={openCandidateById} onOpenStuck={openStuckList} onOpenList={openFilteredList} />
           ) : activeTab === 'overview' ? (
