@@ -98,6 +98,7 @@ export const AuditLogView: React.FC = () => {
             <option value="CREATE">CREATE (Tạo mới)</option>
             <option value="UPDATE">UPDATE (Cập nhật trường)</option>
             <option value="STAGE_MOVE">STAGE_MOVE (Chuyển vòng Kanban)</option>
+            <option value="DELETE">DELETE (Xóa hẳn hồ sơ)</option>
             <option value="ARCHIVE">ARCHIVE (Lưu trữ / Khôi phục)</option>
             <option value="IMPORT">IMPORT (Nhập Excel)</option>
             <option value="IMPORT_ROLLBACK">IMPORT_ROLLBACK (Hoàn tác lô nhập)</option>

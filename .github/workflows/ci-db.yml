@@ -55,6 +55,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/candidate_list_test.sql 2>&1 | tee clist.log
           grep -q "CANDIDATE_LIST_TEST_PASSED" clist.log
+      - name: Test xóa hẳn hồ sơ (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/record_delete_test.sql 2>&1 | tee recdel.log
+          grep -q "RECORD_DELETE_TEST_PASSED" recdel.log
       - name: SQL khớp logic hệ cũ trên golden fixture (rr_board_col/sub, rr_tenor)
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/sql_parity_test.sql 2>&1 | tee parity.log

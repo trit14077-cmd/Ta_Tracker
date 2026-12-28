@@ -679,6 +679,10 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
           error={detailError}
           extra={historyBlock}
           onClose={() => setDetail(null)}
+          onDeleted={() => {
+            setDetail(null);
+            void load();
+          }}
           onEdit={() => onEditCandidate(detail)}
         />
       )}
