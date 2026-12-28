@@ -2,7 +2,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Settings2, Trash2 } from 'lucide-react';
 import { EmptyRow } from './EmptyState.tsx';
-import { BTN, FIELD_BASE, LINK_BTN, H, CARD } from './ui.tsx';
+import { HeaderFilter } from './HeaderFilter.tsx';
+import { BTN, FIELD_BASE, FIELD_SM, LINK_BTN, H, CARD } from './ui.tsx';
 import type { DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { taSplitService, type TaSplitData } from '../services/taSplitService.ts';
@@ -29,8 +30,8 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
   const [key, setKey] = useState(() => isoWeekKey(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)));
   const [data, setData] = useState<TaSplitData | null>(null);
   const [error, setError] = useState('');
-  const [pic, setPic] = useState('');
-  const [region, setRegion] = useState('');
+  const [pic, setPic] = useState<string[]>();
+  const [region, setRegion] = useState<string[]>();
   const [edit, setEdit] = useState<Editing | null>(null);
   const [cfg, setCfg] = useState<SplitSettings | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,7 +62,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
 
   const needs = useMemo(() => (data ? needsOfWeek(data.positions, week) : []), [data, week]);
   const rows = useMemo(() => (data ? withActuals(splitWeek(needs, data.manual, data.settings), data.actuals) : []), [data, needs]);
-  const shown = rows.filter((r) => (!pic || r.pic === pic) && (!region || r.region === region));
+  const shown = rows.filter((r) => (!pic || pic.includes(r.pic)) && (!region || region.includes(r.region)));
   const people = [...new Set(rows.map((r) => r.pic))].sort();
   const regions = [...new Set(rows.map((r) => r.region).filter(Boolean))];
   const funnel = data?.settings.funnel ?? [];
@@ -118,16 +119,10 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
   return (
     <div className="space-y-4">
       <div className={`${card} p-3 flex flex-wrap items-center gap-2`}>
-        <input type="week" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={FIELD_BASE} />
+        <input type="week" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={FIELD_SM} />
         <span className="text-xs text-slate-500" data-no-i18n>{dm(from)} – {dm(to)}</span>
-        <select value={pic} onChange={(e) => setPic(e.target.value)} className={FIELD_BASE}>
-          <option value="">Tất cả TA</option>
-          {people.map((p) => <option key={p} value={p} data-no-i18n>{p}</option>)}
-        </select>
-        <select value={region} onChange={(e) => setRegion(e.target.value)} className={FIELD_BASE}>
-          <option value="">Tất cả miền</option>
-          {regions.map((r) => <option key={r} value={r} data-no-i18n>{r}</option>)}
-        </select>
+        <HeaderFilter label="TA" all="Tất cả TA" options={() => people} value={pic} onChange={setPic} />
+        <HeaderFilter label="Miền" all="Tất cả miền" options={() => regions} value={region} onChange={setRegion} />
         <div className="ml-auto flex gap-2">
           {canWrite && (
             <button type="button" className={BTN.outline} onClick={() => setEdit({ site: '', position: '', needs: 0, isNew: true, hasManual: false, rows: [{ pic: '', value: '' }] })}>
