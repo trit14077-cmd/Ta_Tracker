@@ -1461,6 +1461,8 @@ export const NEW_EN: Record<string, string> = {
   'Không tìm thấy khối Coolchain và Head Office trong dữ liệu FFM_summary đã dán.': 'No Coolchain or Head Office block was found in the pasted FFM_summary data.',
   'Tab FFM_summary (tuỳ chọn, lấy Coolchain và Head Office)': 'FFM_summary tab (optional, for Coolchain and Head Office)',
   'Tất cả Dept': 'All Dept',
+  'Hiện dòng tổng theo Unit và vùng': 'Show totals by Unit and region',
+  'Hiện dòng tổng theo Dept và vùng': 'Show totals by Dept and region',
   'Tất cả Region': 'All Region',
   'Đóng nhập liệu': 'Close import',
   'Nhập từ Sheets': 'Import from Sheets',
@@ -2611,6 +2613,7 @@ const noun = (s: string) => NOUN_EN[s] ?? translateText(s);
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^Xóa hẳn hồ sơ (.+)\? Lịch hẹn, ghi chú và thông tin nhân sự của hồ sơ này cũng bị xóa\. Không khôi phục được\.$/, (_, who) => `Permanently delete ${who}? Its interviews, notes and HR information will also be deleted. This cannot be undone.`],
   [/^Đang lọc (\d+) cột: (\d+)\/(\d+) vị trí$/, (_, n, a, b) => `${n} column filter(s): ${a}/${b} positions`],
+  [/^(\d+)\/(\d+) vị trí$/, (_, a, b) => `${a}/${b} positions`],
   // Lỗi máy chủ không nói lý do (services/fnErrorText.ts)
   [/^(.+) Phiên đăng nhập đã hết hạn\. Hãy đăng nhập lại ở tab mới, rồi quay lại đây thử lại\.$/, (_, x) => `${translateAll(x)} Your session has expired. Sign in again in a new tab, then come back here and retry.`],
   [/^(.+) Không nhận được trả lời từ máy chủ\. Hãy kiểm tra mạng, xem dữ liệu đã được ghi chưa rồi mới thử lại\.$/, (_, x) => `${translateAll(x)} No reply from the server. Check your connection and whether the data was saved before retrying.`],
