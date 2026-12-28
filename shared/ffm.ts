@@ -1,5 +1,6 @@
 // Tab FFM (migration 0060): dữ liệu lấy từ 3 tab của sheet "Recruitment The Supra": FFM (chi tiết theo vị trí, theo tuần),
 // FFM_summary (tổng theo Dept/Region, tính lại từ chi tiết) và rpv2 (so theo tháng). Hàm thuần, không phụ thuộc React/Supabase.
+import { renameSite } from './siteNames.ts';
 
 /** 13 cột mỗi tuần trên sheet FFM, theo đúng thứ tự cột. */
 export const FFM_WEEK_FIELDS = [
@@ -95,9 +96,9 @@ export function parseFfmTable(rows: string[][]): FfmPosition[] {
       weeks[b.week] = vals;
     }
     out.push({
-      dept: (row[0] ?? '').trim(),
+      dept: renameSite((row[0] ?? '').trim()),
       region: (row[1] ?? '').trim(),
-      site: (row[2] ?? '').trim(),
+      site: renameSite((row[2] ?? '').trim()),
       position,
       pic: (row[4] ?? '').trim(),
       rank: (row[5] ?? '').trim(),
@@ -131,7 +132,7 @@ export function parseRpv2Table(rows: string[][]): FfmMonthly[] {
       // Nhãn "End Jan'26" nằm ở cột Request; Actual và FFM/RQ là hai cột kế tiếp.
       out.push({
         month: m.month,
-        dept,
+        dept: renameSite(dept),
         region,
         ap,
         request: numOrNull(parseFfmCell(row[m.start])),
@@ -145,7 +146,7 @@ export function parseRpv2Table(rows: string[][]): FfmMonthly[] {
 
 // Tên khối trong tab rpv2 (dòng tiêu đề khối, ví dụ "AMBIENT FMCG") → tên Dept dùng trong app.
 const RPV2_BLOCK_DEPT: Record<string, string> = {
-  'AMBIENT FMCG': 'Ambient FMCG', 'AMBIENT RETAIL': 'Ambient Retail', COOLCHAIN: 'Cool Chain', 'COOL CHAIN': 'Cool Chain', 'HEAD OFFICE': 'Head Office',
+  'AMBIENT FMCG': 'Ambient FMCG', 'AMBIENT RETAIL': 'Ambient Retail', COOLCHAIN: 'Coldchain', 'COOL CHAIN': 'Coldchain', COLDCHAIN: 'Coldchain', 'COLD CHAIN': 'Coldchain', 'HEAD OFFICE': 'Head Office',
 };
 
 /**
@@ -171,7 +172,7 @@ export function parseRpv2DcTable(rows: string[][]): FfmMonthlyDc[] {
     if (!dept) continue;
     if (skipHeader) { skipHeader = false; continue; }
     if (first !== '' && !/^Total\s/.test(first)) region = first;
-    const dc = (row[2] ?? '').trim();
+    const dc = renameSite((row[2] ?? '').trim());
     if (dc === '' || /^Total\s/.test(first) || region === '') continue;
     const ap = numOrNull(parseFfmCell(row[3])) ?? 0;
     for (const m of months) {
@@ -297,10 +298,10 @@ export function distinctValues(positions: FfmPosition[], key: 'dept' | 'region' 
   return [...new Set(positions.map((p) => p[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
 }
 
-// ---- FFM_summary: Cool Chain và Head Office (migration 0077) ----
+// ---- FFM_summary: Coldchain và Head Office (migration 0077) ----
 // Hai khối này không có trong tab FFM, số được gõ tay theo tuần ở tab FFM_summary.
 
-/** Số một tuần của một DC thuộc Cool Chain / Head Office. */
+/** Số một tuần của một DC thuộc Coldchain / Head Office. */
 export interface FfmWeeklyDc {
   week: number;
   dept: string;
@@ -315,7 +316,7 @@ export interface FfmWeeklyDc {
   churn: number | null;
 }
 
-const SUMMARY_EXTRA_DEPT: Record<string, string> = { COOLCHAIN: 'Cool Chain', 'COOL CHAIN': 'Cool Chain', 'HEAD OFFICE': 'Head Office' };
+const SUMMARY_EXTRA_DEPT: Record<string, string> = { COOLCHAIN: 'Coldchain', 'COOL CHAIN': 'Coldchain', COLDCHAIN: 'Coldchain', 'COLD CHAIN': 'Coldchain', 'HEAD OFFICE': 'Head Office' };
 const SUMMARY_REGION: Record<string, string> = { North: 'Miền Bắc', South: 'Miền Nam', Central: 'Miền Trung' };
 
 /**
@@ -362,7 +363,7 @@ export function parseFfmSummaryExtra(rows: string[][]): FfmWeeklyDc[] {
     const first = cell(row, c0);
     if (/^Total\b/i.test(first)) continue;
     if (first !== '') region = SUMMARY_REGION[first] ?? first;
-    const dc = cell(row, c0 + 1);
+    const dc = renameSite(cell(row, c0 + 1));
     if (dc === '' || region === '') continue;
     const ap = numOrNull(parseFfmCell(row[apCol])) ?? 0;
     ord += 1;
@@ -380,7 +381,7 @@ export function parseFfmSummaryExtra(rows: string[][]): FfmWeeklyDc[] {
 }
 
 /**
- * Đổi số Cool Chain / Head Office thành "vị trí" (mỗi DC một dòng) để cộng chung với tab FFM trên màn FFM Week.
+ * Đổi số Coldchain / Head Office thành "vị trí" (mỗi DC một dòng) để cộng chung với tab FFM trên màn FFM Week.
  */
 export function weeklyDcAsPositions(list: FfmWeeklyDc[]): FfmPosition[] {
   const byDc = new Map<string, FfmPosition>();
@@ -398,13 +399,13 @@ export function weeklyDcAsPositions(list: FfmWeeklyDc[]): FfmPosition[] {
 
 /** Dept của tab FFM xếp vào khối nào của FFM_summary: kho giữ nguyên, phòng ban ngồi ở Head Office gom làm một. */
 export function summaryDept(p: Pick<FfmPosition, 'dept' | 'site'>): string {
-  if (/^cool ?chain$/i.test(p.dept)) return 'Cool Chain';
+  if (/^(cool|cold) ?chain$/i.test(p.dept)) return 'Coldchain';
   if (/^ambient /i.test(p.dept)) return p.dept;
   return /^head office/i.test(p.site) ? 'Head Office' : p.dept;
 }
 
 /**
- * Số cho màn FFM Week, chia khối như tab FFM_summary. Khối nào đã nhập từ FFM_summary (Cool Chain, Head Office)
+ * Số cho màn FFM Week, chia khối như tab FFM_summary. Khối nào đã nhập từ FFM_summary (Coldchain, Head Office)
  * thì lấy số đó, không cộng thêm số tab FFM của cùng khối để khỏi đếm hai lần.
  */
 export function summaryPositions(fromFfmTab: FfmPosition[], extra: FfmPosition[]): FfmPosition[] {

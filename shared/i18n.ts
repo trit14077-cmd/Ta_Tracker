@@ -213,7 +213,7 @@ const EXACT: Record<string, string> = {
   'PDF, Word hoặc ảnh, tối đa 10 MB. Có thể chỉ dán link ở ô bên trên.': 'PDF, Word or image, max 10 MB. You can also just paste a link in the box above.',
   'Chọn Vùng/Miền trước...': 'Choose the Region first...',
   'Chọn...': 'Choose...',
-  'DD/MM/YYYY hoặc YYYY (VD: 15/08/1999 hoặc 1999)': 'DD/MM/YYYY or YYYY (e.g. 15/08/1999 or 1999)',
+  'DD/MM/YYYY hoặc YYYY': 'DD/MM/YYYY or YYYY',
   'https://www.linkedin.com/in/... hoặc link Drive': 'https://www.linkedin.com/in/... or a Drive link',
   '9 chữ số (VD: 854498989)': '9 digits (e.g. 854498989)',
   'VD: 9,500,000': 'e.g. 9,500,000',

@@ -52,8 +52,7 @@ export function quickAddErrors(v: QuickAddValues, today: Date = new Date()): Par
   if (!v.full_name.trim()) e.full_name = 'Nhập họ và tên.';
   if (!v.phone.trim()) e.phone = 'Nhập số điện thoại.';
   if (!v.gender) e.gender = 'Chọn giới tính.';
-  if (!v.birth.trim()) e.birth = 'Nhập năm sinh.';
-  else {
+  if (v.birth.trim()) {
     const b = normalizeBirth(v.birth, today);
     if (b.error) e.birth = b.error;
   }

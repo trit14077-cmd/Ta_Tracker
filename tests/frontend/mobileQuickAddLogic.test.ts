@@ -32,10 +32,11 @@ describe('thêm nhanh', () => {
   const ok = { ...EMPTY_QUICK_ADD, full_name: ' Nguyễn  Văn A ', phone: '0912345678', gender: 'Nam', birth: '1999', position: 'Nhân viên kho', site: 'Sóng Thần', sub_source: 'Facebook' };
   const today = new Date('2026-12-04T00:00:00');
   it('báo đủ ô thiếu', () => {
-    expect(Object.keys(quickAddErrors(EMPTY_QUICK_ADD, today)).sort()).toEqual(['birth', 'full_name', 'gender', 'phone', 'position', 'site', 'sub_source']);
+    expect(Object.keys(quickAddErrors(EMPTY_QUICK_ADD, today)).sort()).toEqual(['full_name', 'gender', 'phone', 'position', 'site', 'sub_source']);
     expect(quickAddErrors(ok, today)).toEqual({});
   });
   it('năm sinh sai thì báo theo quy tắc chung', () => {
+    expect(quickAddErrors({ ...ok, birth: '' }, today).birth).toBeUndefined();
     expect(quickAddErrors({ ...ok, birth: '2020' }, today).birth).toMatch(/Năm sinh phải từ/);
     expect(quickAddErrors({ ...ok, birth: 'abc' }, today).birth).toMatch(/không hợp lệ/);
     expect(quickAddErrors({ ...ok, birth: '15/08/1999' }, today).birth).toBeUndefined();

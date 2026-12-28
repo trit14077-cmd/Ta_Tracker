@@ -85,7 +85,7 @@ describe('applyTransfersMonthly', () => {
 
 describe('applyTransfersToSummary', () => {
   it('số dán Cool Chain/Head Office cũng cộng trừ theo kho', () => {
-    const dc: FfmPosition = { dept: 'Cool Chain', region: 'Miền Nam', site: 'Cool Chain HCM', position: '', pic: '', rank: '', ap: 5, weeks: { '10': { request: 5, actual_end: 5 } } };
+    const dc: FfmPosition = { dept: 'Coldchain', region: 'Miền Nam', site: 'Cool Chain HCM', position: '', pic: '', rank: '', ap: 5, weeks: { '10': { request: 5, actual_end: 5 } } };
     const to: FfmPosKey = { dept: 'Coolchain', region: 'Miền Nam', site: 'Cool Chain HCM', position: 'Picker' };
     const [out] = applyTransfersToSummary([dc], [{ id: 1, year: 2026, week: 10, effective_date: '2026-03-05', qty: 2, note: '', from: null, to }]);
     expect(out.weeks['10'].actual_end).toBe(7);

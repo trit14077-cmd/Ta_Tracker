@@ -7,10 +7,11 @@
  *  - Eligible nhập tay (Yes / No), hai cờ như Excel: ứng viên (cột L) và người giới thiệu (cột U).
  *  - Ứng viên: Eligible = Yes → 500.000, khác → 0.
  *  - Người giới thiệu: chỉ được khi ứng viên Yes VÀ người giới thiệu Yes; mức theo DC của ứng viên
- *    (DC Hưng Yên 1.500.000, nơi khác 1.000.000). Excel cũ trả 1.000.000 cả khi Eligible = No – đã sửa.
+ *    (Retail Hưng Yên 1.500.000, nơi khác 1.000.000). Excel cũ trả 1.000.000 cả khi Eligible = No – đã sửa.
  *  - Mức tiền cấu hình được (bonus_settings 'referral'); ảnh chụp mức lưu theo kỳ khi chốt.
  *  - Mỗi phần (ứng viên / người giới thiệu) của một hồ sơ chỉ chốt một lần. Phần đã chốt ở kỳ khác không vào kỳ này.
  */
+import { renameSite } from '../siteNames.ts';
 import { periodLabel, type BonusLineInput } from './period.ts';
 
 export type YesNo = 'Yes' | 'No' | '';
@@ -25,7 +26,7 @@ export interface ReferralRates {
 export const REFERRAL_DEFAULT_RATES: ReferralRates = {
   candidate: 500_000,
   referrerDefault: 1_000_000,
-  referrerByDc: { 'DC Hưng Yên': 1_500_000 },
+  referrerByDc: { 'Retail Hưng Yên': 1_500_000 },
 };
 
 /** Một hồ sơ Referral: cột của recruitment_records + bonus_referrals. */
@@ -105,7 +106,7 @@ export function cleanReferralRates(raw: unknown): ReferralRates {
   const byDc: Record<string, number> = {};
   const src = o.referrerByDc && typeof o.referrerByDc === 'object' ? (o.referrerByDc as Record<string, unknown>) : REFERRAL_DEFAULT_RATES.referrerByDc;
   for (const [k, v] of Object.entries(src)) {
-    const key = norm(k);
+    const key = renameSite(norm(k));
     if (key && typeof v === 'number' && Number.isInteger(v) && v >= 0) byDc[key] = v;
   }
   return {
@@ -116,7 +117,7 @@ export function cleanReferralRates(raw: unknown): ReferralRates {
 }
 
 export function referrerRate(dc: string, rates: ReferralRates): number {
-  const k = norm(dc);
+  const k = renameSite(norm(dc));
   return Object.prototype.hasOwnProperty.call(rates.referrerByDc, k) ? rates.referrerByDc[k] : rates.referrerDefault;
 }
 

@@ -133,6 +133,7 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     aliases: ['SĐT', 'Số điện thoại'],
     sectionId: 1,
     type: 'phone',
+    requiredOnCreate: true,
     width: 135,
   },
   {
@@ -724,7 +725,6 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     aliases: ['Ngày sinh', 'Năm sinh', 'Ngày/Năm sinh', 'Date of Birth', 'DOB'],
     sectionId: 1,
     type: 'text',
-    requiredOnCreate: true,
     width: 130,
     description: 'Nhập ngày sinh DD/MM/YYYY hoặc chỉ năm sinh YYYY.',
   },
