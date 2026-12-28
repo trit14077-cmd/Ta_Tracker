@@ -6,7 +6,7 @@ import { SORT_COLS } from '../services/adminCatalog.ts';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { PipelineKpiStrip, type DraggedCandidate } from './PipelineKpiStrip.tsx';
 import { BTN, LABEL, FIELD_SM, LINK_BTN, ICON_BTN, CARD, chipBtn, Pagination, Banner, BulkBar } from './ui.tsx';
-import { boardPosition, BOARD_SUBS } from '../../../shared/pipelineRules.ts';
+import { boardPosition, BOARD_SUBS, cardStatus } from '../../../shared/pipelineRules.ts';
 import {
   Filter,
   Plus,
@@ -22,11 +22,13 @@ import {
   Hourglass,
   FilterX,
   Users,
-  FileSpreadsheet
+  FileSpreadsheet,
+  FileWarning,
+  IdCard,
+  Copy
 } from 'lucide-react';
 import { STUCK_STATE_LABEL, stuckBadge, type StuckState } from '../services/stuckService.ts';
 import { FIELD_CATALOG, VISIBLE_FIELDS, SECTIONS, sectionOfPart, type FieldDefinition } from '../../../shared/fieldCatalog.ts';
-import { StageBadge } from './StageBadge.tsx';
 import { dupText } from '../../../shared/dup.ts';
 import { ColumnCustomizer } from './ColumnCustomizer.tsx';
 import {
@@ -42,7 +44,7 @@ import {
   ApiError,
 } from '../services/candidateService.ts';
 import { canEditPic, type UserProfile } from '../services/authService.ts';
-import { StatusChip } from './StatusChip.tsx';
+import { NoteLine, RoundStatus, StatusChip } from './StatusChip.tsx';
 import { MenuButton } from './RowActionsMenu.tsx';
 import { SearchableSelect } from './SearchableSelect.tsx';
 import { CandidateQuickSearch } from './CandidateQuickSearch.tsx';
@@ -592,34 +594,24 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         ) : (
           <span className="text-slate-300">—</span>
         )}
-        {field.key === 'full_name' &&
-          (/^(Accepted|Joined)$/.test(String(row.ob_status || '')) || row.offer_status === 'Đã accept') &&
-          requiredDocuments(String(row.position || ''), String(row.rank || '')).some((k) => !String(row[k] || '')) && (
-            <span
-              className="ml-2 px-1.5 py-0.5 text-xs font-bold text-red-700 bg-red-100 rounded-sm"
-              title="Thiếu giấy tờ bắt buộc (mục 7)"
-            >
-              Thiếu giấy tờ
-            </span>
-          )}
-        {field.key === 'full_name' && missingEmpId(row as unknown as Record<string, unknown>) && (
-          <span className="ml-2 px-1.5 py-0.5 text-xs font-bold text-amber-800 bg-amber-100 rounded-sm" title="Đã Joined nhưng chưa có Emp_ID.">
-            Thiếu Emp_ID
-          </span>
-        )}
         {field.key === 'full_name' && (
-          <div className="mt-0.5 flex flex-wrap items-center gap-1">
-            <StageBadge candidate={row as unknown as Record<string, unknown>} />
+          <div className="mt-0.5 flex flex-col items-start gap-1">
+            <RoundStatus status={cardStatus(row as unknown as Record<string, unknown>)} />
+            {(/^(Accepted|Joined)$/.test(String(row.ob_status || '')) || row.offer_status === 'Đã accept') &&
+              requiredDocuments(String(row.position || ''), String(row.rank || '')).some((k) => !String(row[k] || '')) && (
+                <NoteLine tone="red" icon={<FileWarning className="w-3 h-3" />} title="Thiếu giấy tờ bắt buộc (mục 7)">Thiếu giấy tờ</NoteLine>
+              )}
+            {missingEmpId(row as unknown as Record<string, unknown>) && (
+              <NoteLine tone="amber" icon={<IdCard className="w-3 h-3" />} title="Đã Joined nhưng chưa có Emp_ID.">Thiếu Emp_ID</NoteLine>
+            )}
             {(row.stuck_level === 'stuck' || row.stuck_level === 'treo') && (
-              <span
-                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xs font-bold ${
-                  row.stuck_level === 'stuck' ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-600 border border-slate-300'
-                }`}
+              <NoteLine
+                tone={row.stuck_level === 'stuck' ? 'amber' : 'slate'}
+                icon={<Hourglass className="w-3 h-3" />}
                 title={`Đang ở bước "${STUCK_STATE_LABEL[row.stuck_state as StuckState] || ''}" ${row.stuck_days} ngày (ngưỡng ${row.stuck_limit} ngày)`}
               >
-                <Hourglass className="w-3 h-3" />
                 {row.stuck_level === 'stuck' ? stuckBadge(Number(row.stuck_days)) : `Treo ${row.stuck_days} ngày`}
-              </span>
+              </NoteLine>
             )}
             {rehireFlags[String(row.id)] && (
               <span
@@ -630,12 +622,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               </span>
             )}
             {row.cccd_dup && (
-              <span
-                className="px-1.5 py-0.5 rounded-sm text-xs font-bold bg-red-50 text-red-700 border border-red-200"
-                title={dupText(row.cccd_dup).replace('số điện thoại', 'số CCCD')}
-              >
-                Trùng CCCD
-              </span>
+              <NoteLine tone="red" icon={<Copy className="w-3 h-3" />} title={dupText(row.cccd_dup).replace('số điện thoại', 'số CCCD')}>Trùng CCCD</NoteLine>
             )}
           </div>
         )}

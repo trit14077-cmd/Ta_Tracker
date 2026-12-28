@@ -33,10 +33,30 @@ describe('Ngân hàng từ hồ sơ nhân sự', () => {
   });
 });
 
-it('trạng thái thẻ lấy vòng xa nhất có kết quả', () => {
-  expect(cardStatus({})).toEqual({ round: '', value: '' });
-  expect(cardStatus({ r1_status: 'Passed', r2_status: 'Pending' })).toEqual({ round: 'R2', value: 'Pending' });
-  expect(cardStatus({ r1_status: 'Passed', ob_status: 'Joined', emp_status: 'Resigned' })).toEqual({ round: 'NV', value: 'Resigned' });
+describe('Status ứng viên theo sơ đồ 28/12', () => {
+  const P = { r1_status: 'Passed' };
+  const PP = { ...P, r2_status: 'Passed' };
+  it.each([
+    [{}, 'Lead', 'Chưa xử lý', false],
+    [{ r1_status: 'Failed' }, 'R1', 'Fail', true],
+    [{ r1_status: 'Pending' }, 'R1', 'Pending', false],
+    [{ r1_status: 'KIV' }, 'R1', 'Pending', false],
+    [P, 'LU', 'Chưa lên lịch', false],
+    [{ ...P, r2_date: '2026-12-30' }, 'LU', 'Đã lên lịch', false],
+    [{ ...P, r2_status: 'Pending' }, 'LU', 'Đã lên lịch', false],
+    [{ ...P, r2_status: 'Failed' }, 'R2', 'Fail', true],
+    [{ ...P, r2_status: 'Noshow' }, 'SU', 'No-show', true],
+    [{ ...P, r2_status: 'Canceled' }, 'SU', 'Cancel', true],
+    [PP, 'R2', 'Đang offer', false],
+    [{ ...PP, offer_status: 'Đã accept', ob_status: 'Pending' }, 'R2', 'Đang offer', false],
+    [{ ...PP, offer_status: 'Chờ phản hồi', ob_status: 'Pending', ob_date: '2027-01-02' }, 'R2', 'Đang offer', false],
+    [{ ...PP, offer_status: 'Đã accept', ob_status: 'Pending', ob_date: '2027-01-02' }, 'R2', 'Đang chờ NV', false],
+    [{ ...PP, ob_status: 'Accepted', ob_date: '2027-01-02' }, 'R2', 'Đang chờ NV', false],
+    [{ ...PP, ob_status: 'Joined', emp_status: 'Active' }, 'OB', 'Join', false],
+    [{ ...PP, ob_status: 'Joined', emp_status: 'Resigned' }, 'NV', 'Resigned', true],
+    [{ ...PP, ob_status: 'Canceled' }, 'OB', 'Cancel', true],
+    [{ ...PP, ob_status: 'Noshow' }, 'OB', 'No-show', true],
+  ])('%j → %s %s', (c, round, value, dropped) => expect(cardStatus(c)).toMatchObject({ round, value, dropped }));
 });
 
 it('CTV theo chu kỳ lương 25 → 24: đủ 30 ngày vào 24/12 thuộc kỳ 12, 25/12 sang kỳ 01', () => {

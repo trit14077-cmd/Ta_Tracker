@@ -1,4 +1,4 @@
-import { cardStatus, type CardStatus } from '../../../shared/pipelineRules.ts';
+import { CARD_STATUS_FIELDS, cardStatus, type CardStatus } from '../../../shared/pipelineRules.ts';
 import { vnSearchPattern } from '../../../shared/vnSearch.ts';
 import { supabase } from '../lib/supabase.ts';
 import { assertDownloadAllowed } from '../lib/downloadGuard.ts';
@@ -168,8 +168,8 @@ export interface BoardCard {
 /** Trạng thái hiện trên thẻ: kết quả của vòng xa nhất đã có dữ liệu. */
 async function withCardStatus(cards: BoardCard[]): Promise<void> {
   if (!cards.length) return;
-  const { data } = await supabase.from('recruitment_records').select('id, r1_status, r2_status, ob_status, emp_status').in('id', cards.map((c) => c.id));
-  const by = new Map(((data ?? []) as Record<string, unknown>[]).map((r) => [Number(r.id), r]));
+  const { data } = await supabase.from('recruitment_records').select(['id', ...CARD_STATUS_FIELDS].join(', ')).in('id', cards.map((c) => c.id));
+  const by = new Map(((data ?? []) as unknown as Record<string, unknown>[]).map((r) => [Number(r.id), r]));
   for (const c of cards) c.status = by.has(c.id) ? cardStatus(by.get(c.id)!) : undefined; // lỗi tải thì thẻ chỉ thiếu chip, không chặn bảng
 }
 export interface BoardFilters {
