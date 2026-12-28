@@ -575,11 +575,13 @@ export const candidateService = {
   },
 
   // ===== thẻ KPI: đếm ở server (RPC board_counts), không tải dòng về trình duyệt =====
-  /** Số thẻ + 30 thẻ đầu mỗi ô. pic chỉ có tác dụng với Admin (server bỏ qua với TA, như hệ cũ). */
+  /** Số thẻ + 30 thẻ đầu mỗi cột, chia 4 vòng Lead / R1 / R2 / OB (0112). pic chỉ có tác dụng với Admin (server bỏ qua với TA, như hệ cũ). */
   async getBoard(pic: string, q: string, extra: BoardFilters = {}): Promise<BoardData> {
-    const { data, error } = await supabase.rpc('board_page', { p_filters: { pic, ...extra }, p_q: q });
+    const { data, error } = await supabase.rpc('board_page', { p_filters: { pic, ...extra, layout: 'round' }, p_q: q });
     if (error || !data) throw new ApiError('Không tải được Kanban.', 500, error?.code || 'BOARD_FAILED');
     const board = data as BoardData;
+    // Máy chủ chưa có 0112 thì vẫn chia 5 ô: báo rõ, không để người ở ô LU/SU biến mất khỏi bảng.
+    if (board.counts && 'lusu' in board.counts) throw new ApiError('Kanban 4 cột cần cập nhật cơ sở dữ liệu (0112). Vui lòng báo Admin.', 500, 'BOARD_OUTDATED');
     await withCardStatus(Object.values(board.columns ?? {}).flat());
     return board;
   },
@@ -587,7 +589,7 @@ export const candidateService = {
     return null; // hệ cũ giữ bản sao trong bộ nhớ đệm trình duyệt; bản mới tải thẳng (RPC nhanh)
   },
   async getBoardCards(col: string, offset: number, pic: string, q: string, extra: BoardFilters = {}): Promise<{ cards: BoardCard[]; total: number }> {
-    const { data, error } = await supabase.rpc('board_cards', { p_col: col, p_offset: offset, p_filters: { pic, ...extra }, p_q: q });
+    const { data, error } = await supabase.rpc('board_cards', { p_col: col, p_offset: offset, p_filters: { pic, ...extra, layout: 'round' }, p_q: q });
     if (error || !data) throw new ApiError('Không tải thêm được thẻ.', 500, error?.code || 'BOARD_FAILED');
     const page = data as { cards: BoardCard[]; total: number };
     await withCardStatus(page.cards ?? []);
