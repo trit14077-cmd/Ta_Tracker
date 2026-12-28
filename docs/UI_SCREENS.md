@@ -29,7 +29,7 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 | 4 | Ứng viên | Kanban | `#/candidates` (nút chuyển) | Admin, TA | 5 | Chưa làm | `components/KanbanBoardView.tsx` |
 | 5 | Công việc | Công việc | `#/tasks` | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/TasksView.tsx` |
 | 6 | Lịch | Lịch ngày, tuần, tháng, danh sách | `#/calendar` | Admin, TA | 5 | Chưa làm | `components/CalendarView.tsx` |
-| 7 | Lịch | Báo kho | `#/calendar` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/CalendarSiteReport.tsx` |
+| 7 | Lịch | Phỏng vấn gửi kho (trước là tab Báo kho) | `#/calendar` (ô lọc loại lịch) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/CalendarSiteReport.tsx` |
 | 8 | Theo dõi WD | Tổng quan WD | `#/follow_wd` | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FollowWdDashboard.tsx` |
 | 9 | Theo dõi WD | Nhắc việc | `#/follow_wd` (tab trong trang) | Admin, TA | 5 | Chưa làm | `components/FollowWdView.tsx` |
 | 10 | Theo dõi WD | Danh sách | `#/follow_wd` (tab trong trang) | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/FollowWdView.tsx` |

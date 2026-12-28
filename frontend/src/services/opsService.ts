@@ -47,6 +47,8 @@ export interface CalendarEvent extends CandidateBrief {
   phone?: string;
   position?: string;
   site?: string;
+  region?: string;
+  dept?: string;
 }
 export interface AlertsData {
   counts: { overdue: number; due_soon: number; passed_no_hr: number; missing_docs: number };
@@ -279,14 +281,14 @@ export const opsService = {
     const { data, error } = await supabase.rpc('calendar_range', { p_from: from, p_to: to, p_pic: pic });
     if (error) throw dbError(error, 'Không tải được lịch.');
     const res = data as { events: CalendarEvent[]; truncated: boolean; people_per_pic?: Record<string, number>; people_total?: number };
-    // RPC chưa trả SĐT, vị trí, kho: lấy thêm từ hồ sơ (cùng RLS), 300 hồ sơ mỗi lượt
+    // RPC chưa trả SĐT, vị trí, kho, miền, phòng ban: lấy thêm từ hồ sơ (cùng RLS), 300 hồ sơ mỗi lượt
     const ids = [...new Set(res.events.map((e) => e.candidate_id).filter(Boolean))];
     const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 300) }, (_, i) =>
-      supabase.from('recruitment_records').select('id, phone, position, site').in('id', ids.slice(i * 300, (i + 1) * 300))));
-    const info = new Map<number, { phone: string; position: string; site: string }>();
+      supabase.from('recruitment_records').select('id, phone, position, site, region, dept').in('id', ids.slice(i * 300, (i + 1) * 300))));
+    const info = new Map<number, { phone: string; position: string; site: string; region: string; dept: string }>();
     for (const p of parts) {
       if (p.error) throw dbError(p.error, 'Không tải được lịch.');
-      for (const { id, phone, position, site } of p.data || []) info.set(Number(id), { phone, position, site });
+      for (const { id, ...rest } of p.data || []) info.set(Number(id), rest);
     }
     return { ...res, events: res.events.map((e) => ({ ...e, ...info.get(e.candidate_id) })) };
   },
