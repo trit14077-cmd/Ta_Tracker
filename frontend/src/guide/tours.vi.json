@@ -48,7 +48,7 @@
         {
           "target": "field-birth",
           "title": "Ngày/Năm sinh",
-          "body": "Ô bắt buộc khi tạo mới. Chọn bằng lịch. Năm sinh không hợp lệ sẽ có thông báo đỏ ngay dưới ô.",
+          "body": "Không bắt buộc. Bấm nút lịch để chọn ngày, hoặc gõ tay ngày đầy đủ hay chỉ năm sinh. Năm sinh không hợp lệ sẽ có thông báo đỏ ngay dưới ô.",
           "needs": "Mở form nhập ứng viên mới, mục 1.",
           "place": "bottom"
         },

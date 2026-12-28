@@ -93,7 +93,7 @@ export function unmatchedTransfers(positions: FfmPosition[], transfers: FfmTrans
 /** Khối, vùng, kho mà một đầu thuyên chuyển rơi vào ở bảng tổng hợp (tên như tab FFM_summary, rpv2). */
 const summarySide = (k: FfmPosKey): FfmPosKey => ({ dept: summaryDept(k), region: k.region, site: k.site, position: '' });
 
-/** Bảng tuần: số Cool Chain, Head Office dán từ FFM_summary cũng cộng/trừ thuyên chuyển. extra: theo kho. */
+/** Bảng tuần: số Coldchain, Head Office dán từ FFM_summary cũng cộng/trừ thuyên chuyển. extra: theo kho. */
 export function applyTransfersToSummary(extra: FfmPosition[], transfers: FfmTransfer[]): FfmPosition[] {
   return applyTransfers(extra, transfers.map((t) => ({ ...t, from: t.from && summarySide(t.from), to: t.to && summarySide(t.to) })));
 }

@@ -1,4 +1,5 @@
 // Tab Attrition: số theo tháng của từng DC (tab "Rpv2(1)" trên Sheet) và cách tính % Churn như tab Churn_QoQ.
+import { renameSite } from './siteNames.ts';
 
 export interface FfmChurnRow {
   month: number; // 1..12
@@ -14,7 +15,7 @@ export interface FfmChurnRow {
 }
 
 const BLOCKS: Record<string, string> = {
-  'AMBIENT FMCG': 'Ambient FMCG', 'AMBIENT RETAIL': 'Ambient Retail', COOLCHAIN: 'Cool Chain', 'COOL CHAIN': 'Cool Chain', 'HEAD OFFICE': 'Head Office',
+  'AMBIENT FMCG': 'Ambient FMCG', 'AMBIENT RETAIL': 'Ambient Retail', COOLCHAIN: 'Coldchain', 'COOL CHAIN': 'Coldchain', COLDCHAIN: 'Coldchain', 'COLD CHAIN': 'Coldchain', 'HEAD OFFICE': 'Head Office',
 };
 const REGIONS: Record<string, string> = { North: 'Miền Bắc', South: 'Miền Nam', Central: 'Miền Trung' };
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -69,7 +70,7 @@ export function parseChurnTable(rows: string[][]): { year: number; rows: FfmChur
     const first = cell(row, c0);
     if (/^Total\b/i.test(first)) continue;
     if (first !== '') region = REGIONS[first] ?? first;
-    const dc = cell(row, c0 + 1);
+    const dc = renameSite(cell(row, c0 + 1));
     if (dc === '' || region === '') continue;
     ord += 1;
     for (const m of months) {

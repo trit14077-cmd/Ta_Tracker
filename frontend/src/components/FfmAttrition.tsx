@@ -10,13 +10,13 @@ import { confirmDialog } from './overlay.tsx';
 import { TrendingDown } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
 
-const DEPTS = ['Ambient FMCG', 'Ambient Retail', 'Cool Chain', 'Head Office'];
+const DEPTS = ['Ambient FMCG', 'Ambient Retail', 'Coldchain', 'Head Office'];
 const REGION_ORDER = ['North', 'South', 'Central'];
 const SUB_COLS = ['Actual Begin', 'Actual End', 'OB', 'Churn', '% Churn'] as const;
 // Màu theo Dept, giữ nguyên dù lọc; toàn quốc dùng màu chữ.
 const LINES = [
   { name: 'Ambient FMCG', color: 'var(--color-steel)' }, { name: 'Ambient Retail', color: 'var(--color-chart-orange)' },
-  { name: 'Cool Chain', color: 'var(--color-polo)' }, { name: 'Head Office', color: 'var(--color-chart-teal)' }, { name: 'Nation Wide', color: 'var(--color-brand)' },
+  { name: 'Coldchain', color: 'var(--color-polo)' }, { name: 'Head Office', color: 'var(--color-chart-teal)' }, { name: 'Nation Wide', color: 'var(--color-brand)' },
 ];
 const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

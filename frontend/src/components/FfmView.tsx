@@ -167,7 +167,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
 
   const weeks = useMemo(() => allWeeksOf(positions), [positions]);
   const week = useMemo(() => (route.week && weeks.includes(route.week) ? route.week : defaultWeek(stored) ?? weeks[weeks.length - 1] ?? null), [route.week, weeks, stored]);
-  // FFM Week cộng thêm Cool Chain và Head Office (từ tab FFM_summary); tab FFM (Tổng quan) chỉ có số tab FFM.
+  // FFM Week cộng thêm Coldchain và Head Office (từ tab FFM_summary); tab FFM (Tổng quan) chỉ có số tab FFM.
   const extra = useMemo(() => applyTransfersToSummary(weeklyDcAsPositions(weeklyDc), transfers), [weeklyDc, transfers]);
   const weekPositions = useMemo(() => summaryPositions(positions, extra), [positions, extra]);
   const depts = useMemo(
@@ -512,20 +512,20 @@ interface Open { title: string; week: string; total: { request: number; actual: 
 /* ---------- FFM Week: giống tab FFM_summary (các bảng Dept × vùng và theo DC, mỗi tuần một cụm cột) ---------- */
 function FfmSummary({ positions, year, week, extraWeeks, onOpenList }: {
   positions: FfmPosition[]; year: number; week: string | null; onOpenList?: (f: { site: string; position: string }) => void;
-  /** Các tuần đã có số Cool Chain / Head Office. */
+  /** Các tuần đã có số Coldchain / Head Office. */
   extraWeeks: Set<string>;
 }) {
   const [open, setOpen] = useState<Open | null>(null);
   if (!week) return <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div>;
   // Như Sheet: các tuần xếp cạnh nhau, tới tuần đang chọn.
   const weeks = allWeeksOf(positions).filter((w) => Number(w) <= Number(week));
-  // Cool Chain / Head Office (position trống) giữ thứ tự dòng của Sheet, còn lại xếp theo tên DC.
+  // Coldchain / Head Office (position trống) giữ thứ tự dòng của Sheet, còn lại xếp theo tên DC.
   const sorted = [...positions].sort((a, b) => byDeptRegion(a, b) || (a.position && b.position ? a.site.localeCompare(b.site, 'vi') : 0));
   const missing = extraWeeks.size ? weeks.filter((w) => !extraWeeks.has(w)) : [];
   return (
     <div className="space-y-3">
       {missing.length > 0 && (
-        <div className="text-xs text-warn"><span>Các tuần chưa có số Cool Chain và Head Office:</span> {missing.map((w) => `W${w}`).join(', ')}</div>
+        <div className="text-xs text-warn"><span>Các tuần chưa có số Coldchain và Head Office:</span> {missing.map((w) => `W${w}`).join(', ')}</div>
       )}
       <p className="text-xs text-muted">Bấm % FFM/RQ của một DC để xem các vị trí bên trong.</p>
       <WeekTables positions={sorted} year={year} weeks={weeks} onOpen={setOpen} />
@@ -582,7 +582,7 @@ function WeekTables({ positions, year, weeks, onOpen }: { positions: FfmPosition
             const first = r.region !== lastRegion;
             lastRegion = r.region;
             const line = row(`s${i}`, 'data', r, [{ text: first ? regionEn(r.region) : '' }, { text: <b>{r.label}</b> }]);
-            // Cool Chain, Head Office lấy từ FFM_summary: chỉ có số theo DC, không có vị trí để mở.
+            // Coldchain, Head Office lấy từ FFM_summary: chỉ có số theo DC, không có vị trí để mở.
             const inside = positions.filter((p) => p.dept === dept && p.region === r.region && p.site === r.label);
             if (line.kind === 'gap' || !inside.length || inside.some((p) => !p.position)) return line;
             return {

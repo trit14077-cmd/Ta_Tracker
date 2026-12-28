@@ -1,6 +1,6 @@
 /**
  * Task #9 – Sign-on Bonus. Quy tắc chốt ngày 27/11/2026 (docs/bonus/PHAN_TICH_BONUS.md, không vào Git):
- *  - Đối tượng: Rank 6 đã Joined tại các site có scheme (DC Hải Phòng, DC Hưng Yên, TTPP Hải Phòng, TTPP Hưng Yên).
+ *  - Đối tượng: Rank 6 đã Joined tại các site có scheme (Retail Hải Phòng, Retail Hưng Yên, FMCG Hải Phòng, FMCG Hưng Yên).
  *  - Scheme gán tự động theo site + ngày vào (scheme mới nhất có hiệu lực ≤ ngày vào), admin sửa tay được.
  *  - Mốc = Join Date + days (NGÀY LỊCH, như công thức Excel E+6/E+14/E+29/E+59). Mức tiền theo scheme;
  *    amount = null → "Not Applicable" (scheme DCHP 11.05.2026 không có mốc 1, 2).
@@ -10,6 +10,7 @@
  *    Mốc Failed cũng tạo khoản 0 đ để không quay lại kỳ sau. Mỗi mốc của một hồ sơ chỉ chốt một lần.
  * DB: migration 0046 (bonus_signon_schemes, bonus_signon_records); khoản tiền ở bonus_lines (kind 'signon', part 'm1'…).
  */
+import { renameSite } from '../siteNames.ts';
 import { addDays, toIsoDate, type BonusLineInput } from './period.ts';
 
 export interface SignonMilestone {
@@ -38,11 +39,11 @@ const STD: SignonMilestone[] = [
 /** 3 scheme đang áp dụng theo file Nov'26 (seed của migration 0046). */
 export const SIGNON_DEFAULT_SCHEMES: SignonScheme[] = [
   {
-    code: 'DCHP 11.05.2026', sites: ['DC Hải Phòng'], effective_from: '2026-05-11', effective_to: null, active: true, note: '',
+    code: 'DCHP 11.05.2026', sites: ['Retail Hải Phòng'], effective_from: '2026-05-11', effective_to: null, active: true, note: '',
     milestones: [{ days: 6, amount: null }, { days: 14, amount: null }, { days: 29, amount: 1_000_000 }, { days: 59, amount: 1_000_000 }],
   },
-  { code: 'DCHP + DCHY 01.06.2026', sites: ['DC Hải Phòng', 'DC Hưng Yên'], effective_from: '2026-06-01', effective_to: null, active: true, note: '', milestones: STD },
-  { code: 'TTPP HY + TTPPHP_13.08.2026', sites: ['TTPP Hưng Yên', 'TTPP Hải Phòng'], effective_from: '2026-08-13', effective_to: null, active: true, note: '', milestones: STD },
+  { code: 'DCHP + DCHY 01.06.2026', sites: ['Retail Hải Phòng', 'Retail Hưng Yên'], effective_from: '2026-06-01', effective_to: null, active: true, note: '', milestones: STD },
+  { code: 'TTPP HY + TTPPHP_13.08.2026', sites: ['FMCG Hưng Yên', 'FMCG Hải Phòng'], effective_from: '2026-08-13', effective_to: null, active: true, note: '', milestones: STD },
 ];
 
 export const SIGNON_MAX_MILESTONES = 6;
@@ -140,7 +141,7 @@ export function cleanSignonFlag(v: unknown): SignonFlag {
 export function cleanSignonScheme(raw: Partial<SignonScheme> & Record<string, unknown>): { scheme: SignonScheme | null; error: string } {
   const code = norm(raw.code);
   if (!code || code.length > 80) return { scheme: null, error: 'Mã scheme trống hoặc quá dài.' };
-  const sites = [...new Set((Array.isArray(raw.sites) ? raw.sites : []).map(norm).filter(Boolean))];
+  const sites = [...new Set((Array.isArray(raw.sites) ? raw.sites : []).map((s) => renameSite(norm(s))).filter(Boolean))];
   if (!sites.length) return { scheme: null, error: 'Cần ít nhất một site.' };
   const from = toIsoDate(raw.effective_from);
   if (!from) return { scheme: null, error: 'Ngày hiệu lực không hợp lệ.' };
@@ -169,7 +170,7 @@ export function autoScheme(dc: string, obDate: string | null, schemes: SignonSch
   const site = norm(dc);
   if (!d || !site) return null;
   const hit = schemes
-    .filter((s) => s.active && s.sites.includes(site) && s.effective_from <= d && (!s.effective_to || d <= s.effective_to))
+    .filter((s) => s.active && s.sites.some((x) => renameSite(x) === renameSite(site)) && s.effective_from <= d && (!s.effective_to || d <= s.effective_to))
     .sort((a, b) => b.effective_from.localeCompare(a.effective_from));
   return hit[0] ?? null;
 }
@@ -177,7 +178,7 @@ export function autoScheme(dc: string, obDate: string | null, schemes: SignonSch
 /** Hồ sơ thuộc phạm vi Sign-on: có scheme chọn tay, hoặc Rank 6 tại một site có scheme đang dùng. */
 export function inSignonScope(src: Pick<SignonSource, 'rank' | 'dc' | 'scheme_code'>, schemes: SignonScheme[]): boolean {
   if (norm(src.scheme_code)) return true;
-  return isSignonRank(src.rank) && schemes.some((s) => s.active && s.sites.includes(norm(src.dc)));
+  return isSignonRank(src.rank) && schemes.some((s) => s.active && s.sites.some((x) => renameSite(x) === renameSite(norm(src.dc))));
 }
 
 const resigned = (src: Pick<SignonSource, 'emp_status' | 'attrition_date'>) => norm(src.emp_status) === 'Resigned' || Boolean(toIsoDate(src.attrition_date));
