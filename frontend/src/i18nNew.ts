@@ -43,6 +43,9 @@ export const NEW_EN: Record<string, string> = {
   'Ưu tiên': 'Priority',
   'Không tải được yêu cầu tuyển dụng': 'Could not load hiring requests',
   'Không tải được hồ sơ nhân sự': 'Could not load HR profiles',
+  'Không tải được dữ liệu bonus': 'Could not load bonus data',
+  'Loại bonus': 'Bonus type',
+  'Số tiền': 'Amount',
   // Thử việc và mã nhân viên
   'Điền ngày hết thử việc': 'Fill in the probation end date',
   'Tự điền ngày hết thử việc, bấm Lưu để ghi vào hồ sơ.': 'Probation end date filled in automatically. Click Save to store it.',

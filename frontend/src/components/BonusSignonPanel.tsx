@@ -1,6 +1,7 @@
 // Task #9 – Sign-on bonus theo kỳ lương. Thay file "Sign-on Bonus Payment _ <Mon>'<YY> Pay Period.xlsx".
 // Kỳ đang mở: tính từ hồ sơ + scheme + cờ sửa tay (shared/bonus/signon.ts) theo NGÀY CHỐT. Kỳ đã chốt: ảnh chụp đã lưu.
-import { BTN, FIELD_SM, LINK_BTN, ICON_BTN, ICON_BTN_DANGER, LoadingRows, CARD, H, Banner } from './ui.tsx';
+import { BTN, FIELD_SM, LINK_BTN, ICON_BTN_DANGER, CARD, H, Banner } from './ui.tsx';
+import { SortedTable, NUM, type DataColumn } from './DataTable.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Lock, LockOpen, Pencil, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
@@ -33,6 +34,8 @@ const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className={`${CARD} px-3 py-2`}><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
+type SignonItem = ReturnType<typeof buildSignonPeriod>['rows'][number];
+
 // Bốn cột của mỗi mốc, theo đúng tên cột trong sheet Sign-on.
 const eligibleText = (m: SignonMilestoneRow): string => {
   if (m.state === 'na') return 'Not Applicable';
@@ -48,63 +51,32 @@ const paymentText = (m: SignonMilestoneRow): string => {
   if (m.state === 'paid_before') return `Đã trả ${periodShort(m.period)}`;
   return `${m.flag}${m.overridden ? '*' : ''}`;
 };
-const MilestoneCells: React.FC<{ m: SignonMilestoneRow | undefined }> = ({ m }) => {
-  const cls = 'px-3 py-1.5 whitespace-nowrap border-l border-slate-100';
-  if (!m) return <><td className={cls}>—</td><td className={cls}>—</td><td className={cls}>—</td><td className={cls}>—</td></>;
-  const paid = m.state === 'due' || m.state === 'paid_before';
-  return (
-    <>
-      <td className={`${cls} tabular-nums`}>{displayDateVn(m.date)}</td>
-      <td className={cls}>{eligibleText(m)}</td>
-      <td className={`${cls} text-right tabular-nums`}>{paid ? fmtVnd(m.bonus) : '—'}</td>
-      <td className={cls}>{paymentText(m)}</td>
-    </>
-  );
+const milestoneCols = (i: number): DataColumn<SignonItem>[] => {
+  const g = { group: `Mốc ${i + 1}` };
+  const paid = (r: SignonItem) => ['due', 'paid_before'].includes(r.milestones[i]?.state ?? '');
+  const at = (f: (m: SignonMilestoneRow) => React.ReactNode) => (r: SignonItem) => (r.milestones[i] ? f(r.milestones[i]) : '—');
+  return [
+    { key: `m${i}_date`, header: 'Ngày đạt', ...g, sort: (r) => r.milestones[i]?.date, cell: at((m) => displayDateVn(m.date)), cellProps: () => ({ className: 'tabular-nums' }) },
+    { key: `m${i}_ok`, header: 'Eligible for payment', ...g, sort: (r) => r.milestones[i] && eligibleText(r.milestones[i]), cell: at(eligibleText) },
+    { key: `m${i}_bonus`, header: 'Bonus', ...g, ...NUM, sort: (r) => (paid(r) ? r.milestones[i].bonus : null), cell: (r) => (paid(r) ? fmtVnd(r.milestones[i].bonus) : '—') },
+    { key: `m${i}_pay`, header: 'Payment Status', ...g, sort: (r) => r.milestones[i] && paymentText(r.milestones[i]), cell: at(paymentText) },
+  ];
 };
 
 // Khu "Tính thưởng kỳ lương": giống sheet, mỗi kỳ một cột tháng, cộng tổng và Remark.
 interface CalcPerson { record_id: number; candidate_code: string; full_name: string; dc: string; note: string; amounts: Record<string, number>; sum: number }
 const CalcTable: React.FC<{ keys: string[]; people: CalcPerson[]; totals: Record<string, number>; grand: number }> = ({ keys, people, totals, grand }) => {
   const sorted = [...people].sort((a, b) => a.dc.localeCompare(b.dc, 'vi') || a.full_name.localeCompare(b.full_name, 'vi'));
-  const th = 'px-3 py-2 text-left font-medium whitespace-nowrap';
-  const thR = `${th} text-right`;
-  const td = 'px-3 py-1.5 whitespace-nowrap';
-  const tdR = 'px-3 py-1.5 text-right tabular-nums whitespace-nowrap';
   return (
-    <div className={`${CARD} overflow-auto`}>
-      <table className="tbl min-w-full">
-        <thead className="bg-slate-50 text-slate-600">
-          <tr>
-            <th className={th}>Mã UV</th>
-            <th className={th}>Họ tên</th>
-            <th className={th}>DC</th>
-            {keys.map((k) => <th key={k} className={`${thR} border-l border-slate-200`}>{periodShort(k)}</th>)}
-            <th className={`${thR} border-l border-slate-200`}>Tổng</th>
-            <th className={`${th} border-l border-slate-200`}>Ghi chú (Remark)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {!sorted.length && <tr><td colSpan={keys.length + 5} className="px-3 py-6 text-center text-slate-500">Không có khoản nào.</td></tr>}
-          {sorted.map((p) => (
-            <tr key={p.record_id} className="border-t border-slate-100">
-              <td className={td}>{p.candidate_code}</td>
-              <td className={td}>{p.full_name}</td>
-              <td className={td}>{p.dc}</td>
-              {keys.map((k) => <td key={k} className={`${tdR} border-l border-slate-100`}>{p.amounts[k] ? fmtVnd(p.amounts[k]) : '—'}</td>)}
-              <td className={`${tdR} font-medium border-l border-slate-200`}>{fmtVnd(p.sum)}</td>
-              <td className={`${td} text-slate-600 border-l border-slate-200`}>{p.note}</td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot className="bg-slate-50 font-semibold">
-          <tr>
-            <td colSpan={3} className="px-3 py-2">Tổng</td>
-            {keys.map((k) => <td key={k} className="px-3 py-2 text-right tabular-nums border-l border-slate-200">{fmtVnd(totals[k] ?? 0)}</td>)}
-            <td className="px-3 py-2 text-right tabular-nums border-l border-slate-200">{fmtVnd(grand)}</td>
-            <td className="border-l border-slate-200" />
-          </tr>
-        </tfoot>
-      </table>
+    <div className={CARD}>
+      <SortedTable<CalcPerson> id="bonus_signon_calc" rows={sorted} rowKey={(p) => p.record_id} totals="bottom" empty={{ title: 'Không có khoản nào.' }} columns={[
+        { key: 'code', header: 'Mã UV', sort: (p) => p.candidate_code, cell: (p) => p.candidate_code, total: 'Tổng' },
+        { key: 'name', header: 'Họ tên', pinned: true, sort: (p) => p.full_name, cell: (p) => <div className="whitespace-normal">{p.full_name}</div> },
+        { key: 'dc', header: 'DC', sort: (p) => p.dc, cell: (p) => p.dc },
+        ...keys.map((k): DataColumn<CalcPerson> => ({ key: k, header: periodShort(k), ...NUM, sort: (p) => p.amounts[k] || null, cell: (p) => (p.amounts[k] ? fmtVnd(p.amounts[k]) : '—'), total: fmtVnd(totals[k] ?? 0) })),
+        { key: 'sum', header: 'Tổng', align: 'right', sort: (p) => p.sum, cell: (p) => fmtVnd(p.sum), cellProps: () => ({ className: 'tabular-nums font-medium' }), total: fmtVnd(grand) },
+        { key: 'note', header: 'Ghi chú (Remark)', cell: (p) => p.note, cellProps: () => ({ className: 'text-slate-600' }) },
+      ]} />
     </div>
   );
 };
@@ -113,10 +85,6 @@ interface MomRow { key: string; hired: number; eligible: number; retained: numbe
 interface MomDcRow { dc: string; hired: number; eligible: number; retained: number; bonus: number; byKey: Record<string, number> }
 
 const pctOf = (a: number, b: number): string => `${Math.round((b ? a / b : 0) * 100)}%`;
-const th = 'px-3 py-2 text-left font-medium whitespace-nowrap';
-const thR = `${th} text-right`;
-const td = 'px-3 py-1.5 whitespace-nowrap';
-const tdR = 'px-3 py-1.5 text-right tabular-nums whitespace-nowrap';
 
 // Mũi tên so với tháng trước (▲ cao hơn, ▼ thấp hơn, ► bằng nhau hoặc tháng đầu).
 const trendOf = (cur: number, prev: number | null): { sym: string; cls: string } => {
@@ -132,46 +100,20 @@ const MomTable: React.FC<{ rows: MomRow[] }> = ({ rows }) => {
   const eligible = sum((r) => r.eligible);
   const retained = sum((r) => r.retained);
   const bonus = sum((r) => r.bonus ?? 0);
+  const pct = (r: MomRow) => (r.hired ? r.eligible / r.hired : 0);
+  // Mũi tên luôn so với tháng liền trước, kể cả khi bảng đang sắp xếp theo cột khác.
+  const trend = new Map(rows.map((r, i) => [r.key, trendOf(pct(r), i === 0 ? null : pct(rows[i - 1]))]));
   return (
-    <div className={`${CARD} overflow-auto`}>
-      <table className="tbl min-w-full">
-        <thead className="bg-slate-50 text-slate-600">
-          <tr>
-            <th className={th}>Tháng</th><th className={thR}>Hired</th><th className={thR}>Eligible for payment</th>
-            <th className={thR}>% Eligible</th><th className={thR}>% Retention</th><th className={thR}>Sign-on Bonus</th><th className={th}>Remark</th>
-          </tr>
-        </thead>
-        <tbody>
-          {!rows.length && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-500">Không có hồ sơ.</td></tr>}
-          {rows.map((r, i) => {
-            const pct = r.hired ? r.eligible / r.hired : 0;
-            const prev = i === 0 ? null : (rows[i - 1].hired ? rows[i - 1].eligible / rows[i - 1].hired : 0);
-            const tr = trendOf(pct, prev);
-            return (
-              <tr key={r.key} className="border-t border-slate-100">
-                <td className={td}>{periodShort(r.key)}</td>
-                <td className={tdR}>{r.hired}</td>
-                <td className={tdR}>{r.eligible}</td>
-                <td className={`${tdR} font-medium`}><span className={tr.cls}>{tr.sym}</span> {pctOf(r.eligible, r.hired)}</td>
-                <td className={tdR}>{`${pctOf(r.retained, r.hired)} (${r.retained}/${r.hired})`}</td>
-                <td className={tdR}>{r.bonus === null ? '' : fmtVnd(r.bonus)}</td>
-                <td className={`${td} italic text-slate-500`}>{r.remark}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-        <tfoot className="bg-slate-50 font-semibold">
-          <tr>
-            <td className={td}>Total Sign-on</td>
-            <td className={tdR}>{hired}</td>
-            <td className={tdR}>{eligible}</td>
-            <td className={tdR}>{pctOf(eligible, hired)}</td>
-            <td className={tdR}>{`${pctOf(retained, hired)} (${retained}/${hired})`}</td>
-            <td className={tdR}>{fmtVnd(bonus)}</td>
-            <td />
-          </tr>
-        </tfoot>
-      </table>
+    <div className={CARD}>
+      <SortedTable<MomRow> id="bonus_signon_mom" rows={rows} rowKey={(r) => r.key} totals="bottom" empty={{ title: 'Không có hồ sơ.' }} columns={[
+        { key: 'month', header: 'Tháng', pinned: true, sort: (r) => r.key, cell: (r) => periodShort(r.key), total: 'Total Sign-on' },
+        { key: 'hired', header: 'Hired', ...NUM, sort: (r) => r.hired, cell: (r) => r.hired, total: hired },
+        { key: 'eligible', header: 'Eligible for payment', ...NUM, sort: (r) => r.eligible, cell: (r) => r.eligible, total: eligible },
+        { key: 'pct', header: '% Eligible', align: 'right', sort: pct, cell: (r) => <><span className={trend.get(r.key)?.cls}>{trend.get(r.key)?.sym}</span> {pctOf(r.eligible, r.hired)}</>, cellProps: () => ({ className: 'tabular-nums font-medium' }), total: pctOf(eligible, hired) },
+        { key: 'retention', header: '% Retention', ...NUM, sort: (r) => (r.hired ? r.retained / r.hired : 0), cell: (r) => `${pctOf(r.retained, r.hired)} (${r.retained}/${r.hired})`, total: `${pctOf(retained, hired)} (${retained}/${hired})` },
+        { key: 'bonus', header: 'Sign-on Bonus', ...NUM, sort: (r) => r.bonus, cell: (r) => (r.bonus === null ? '' : fmtVnd(r.bonus)), total: fmtVnd(bonus) },
+        { key: 'remark', header: 'Remark', cell: (r) => r.remark, cellProps: () => ({ className: 'italic text-slate-500' }) },
+      ]} />
     </div>
   );
 };
@@ -183,41 +125,16 @@ const MomDcTable: React.FC<{ keys: string[]; rows: MomDcRow[] }> = ({ keys, rows
   const retained = sum((r) => r.retained);
   const bonus = sum((r) => r.bonus);
   return (
-    <div className={`${CARD} overflow-auto`}>
-      <table className="tbl min-w-full">
-        <thead className="bg-slate-50 text-slate-600">
-          <tr>
-            <th className={th}>DC</th><th className={thR}>Hired</th><th className={thR}>Eligible for payment</th>
-            <th className={thR}>% Eligible</th><th className={thR}>% Retention</th><th className={thR}>Sign-on Bonus</th>
-            {keys.map((k) => <th key={k} className={`${thR} border-l border-slate-200`}>{periodShort(k)}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {!rows.length && <tr><td colSpan={6 + keys.length} className="px-3 py-6 text-center text-slate-500">Không có hồ sơ.</td></tr>}
-          {rows.map((r) => (
-            <tr key={r.dc} className="border-t border-slate-100">
-              <td className={td}>{r.dc}</td>
-              <td className={tdR}>{r.hired}</td>
-              <td className={tdR}>{r.eligible}</td>
-              <td className={tdR}>{pctOf(r.eligible, r.hired)}</td>
-              <td className={tdR}>{`${pctOf(r.retained, r.hired)} (${r.retained}/${r.hired})`}</td>
-              <td className={tdR}>{fmtVnd(r.bonus)}</td>
-              {keys.map((k) => <td key={k} className={`${tdR} border-l border-slate-100`}>{r.byKey[k] ? fmtVnd(r.byKey[k]) : '—'}</td>)}
-            </tr>
-          ))}
-        </tbody>
-        <tfoot className="bg-slate-50 font-semibold">
-          <tr>
-            <td className={td}>Total Sign-on</td>
-            <td className={tdR}>{hired}</td>
-            <td className={tdR}>{eligible}</td>
-            <td className={tdR}>{pctOf(eligible, hired)}</td>
-            <td className={tdR}>{`${pctOf(retained, hired)} (${retained}/${hired})`}</td>
-            <td className={tdR}>{fmtVnd(bonus)}</td>
-            {keys.map((k) => <td key={k} className={`${tdR} border-l border-slate-200`}>{fmtVnd(rows.reduce((s, r) => s + (r.byKey[k] ?? 0), 0))}</td>)}
-          </tr>
-        </tfoot>
-      </table>
+    <div className={CARD}>
+      <SortedTable<MomDcRow> id="bonus_signon_mom_dc" rows={rows} rowKey={(r) => r.dc} totals="bottom" empty={{ title: 'Không có hồ sơ.' }} columns={[
+        { key: 'dc', header: 'DC', pinned: true, sort: (r) => r.dc, cell: (r) => r.dc, total: 'Total Sign-on' },
+        { key: 'hired', header: 'Hired', ...NUM, sort: (r) => r.hired, cell: (r) => r.hired, total: hired },
+        { key: 'eligible', header: 'Eligible for payment', ...NUM, sort: (r) => r.eligible, cell: (r) => r.eligible, total: eligible },
+        { key: 'pct', header: '% Eligible', ...NUM, sort: (r) => (r.hired ? r.eligible / r.hired : 0), cell: (r) => pctOf(r.eligible, r.hired), total: pctOf(eligible, hired) },
+        { key: 'retention', header: '% Retention', ...NUM, sort: (r) => (r.hired ? r.retained / r.hired : 0), cell: (r) => `${pctOf(r.retained, r.hired)} (${r.retained}/${r.hired})`, total: `${pctOf(retained, hired)} (${retained}/${hired})` },
+        { key: 'bonus', header: 'Sign-on Bonus', ...NUM, sort: (r) => r.bonus, cell: (r) => fmtVnd(r.bonus), total: fmtVnd(bonus) },
+        ...keys.map((k): DataColumn<MomDcRow> => ({ key: k, header: periodShort(k), ...NUM, sort: (r) => r.byKey[k] || null, cell: (r) => (r.byKey[k] ? fmtVnd(r.byKey[k]) : '—'), total: fmtVnd(sum((r) => r.byKey[k] ?? 0)) })),
+      ]} />
     </div>
   );
 };
@@ -309,6 +226,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
   const [sources, setSources] = useState<SignonSource[]>([]);
   const [schemes, setSchemes] = useState<SignonScheme[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [show, setShow] = useState<Show>('period');
@@ -318,6 +236,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
 
   const reload = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const [ps, sc] = await Promise.all([bonusService.periods('signon'), bonusService.signonSchemes()]);
       const active = sc.filter((s) => s.active);
@@ -330,6 +249,7 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
       setSources(src);
       setLines(ls);
     } catch (e) {
+      setLoadFailed(true);
       setNotice({ ok: false, text: (e as Error).message });
     } finally {
       setLoading(false);
@@ -473,6 +393,19 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
   const base = !result ? [] : show === 'period' ? result.rows : show === 'all' ? result.all : result.unassigned;
   const list = base.filter((r) => !needle
     || [r.candidate_code, r.full_name, r.emp_id, r.dc, r.scheme].some((t) => String(t ?? '').toLowerCase().includes(needle)));
+  const passed = (r: SignonItem) => (r.ob_date && dayRef ? daysBetween(r.ob_date, dayRef) : null);
+  const cols: DataColumn<SignonItem>[] = [
+    { key: 'code', header: 'Mã UV', sort: (r) => r.candidate_code, cell: (r) => (onOpenCandidate ? <button className={LINK_BTN} onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code) },
+    { key: 'name', header: 'Họ tên', pinned: true, sort: (r) => r.full_name, cell: (r) => <div className="whitespace-normal">{r.full_name}</div> },
+    { key: 'emp_id', header: 'Emp ID', sort: (r) => r.emp_id, cell: (r) => r.emp_id || '—', cellProps: () => ({ className: 'font-mono' }) },
+    { key: 'dc', header: 'DC', sort: (r) => r.dc, cell: (r) => r.dc },
+    { key: 'ob_date', header: 'Ngày vào', sort: (r) => r.ob_date, cell: (r) => displayDateVn(r.ob_date), cellProps: () => ({ className: 'tabular-nums' }) },
+    { key: 'passed', header: 'Đã qua (ngày)', ...NUM, sort: passed, cell: (r) => passed(r) ?? '—' },
+    { key: 'attrition_date', header: 'Ngày nghỉ', sort: (r) => r.attrition_date, cell: (r) => displayDateVn(r.attrition_date), cellProps: () => ({ className: 'tabular-nums' }) },
+    { key: 'scheme', header: 'Scheme', sort: (r) => r.scheme, cell: (r) => r.scheme || <span className="text-red-600">—</span> },
+    ...Array.from({ length: n }, (_, i) => milestoneCols(i)).flat(),
+    { key: 'warnings', header: 'Lưu ý', cell: (r) => r.warnings.length > 0 && <div className="min-w-[180px] whitespace-normal">{r.warnings.map((w) => SIGNON_WARNING_LABELS[w]).join('; ')}</div>, cellProps: () => ({ className: 'text-amber-700' }) },
+  ];
   const tab = (id: Show, label: string) => (
     <button className={show === id ? BTN.outlineOnSm : BTN.outlineSm} onClick={() => setShow(id)}>{label}</button>
   );
@@ -531,46 +464,12 @@ export const BonusSignonPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?: (i
         ))}
       </div>
       {sub === 'data' && <section className="min-w-0 w-full space-y-2">
-      <div className={`${CARD} overflow-auto`}>
-        <table className="tbl min-w-full">
-          <thead className="bg-slate-50 text-slate-600">
-            <tr className="border-b border-slate-200">
-              <th colSpan={8} className="px-3 py-2 text-left font-semibold text-slate-800">Hồ sơ</th>
-              {Array.from({ length: n }, (_, i) => <th key={`g${i}`} colSpan={4} className="px-3 py-2 text-left font-semibold text-slate-800 border-l border-slate-200">{`Mốc ${i + 1}`}</th>)}
-              <th colSpan={2} className="px-3 py-2 text-left font-semibold text-slate-800 border-l border-slate-200">Ghi chú</th>
-            </tr>
-            <tr>
-              {['Mã UV', 'Họ tên', 'Emp ID', 'DC', 'Ngày vào', 'Đã qua (ngày)', 'Ngày nghỉ', 'Scheme'].map((h) => <th key={h} className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}
-              {Array.from({ length: n }, (_, i) => ['Ngày đạt', 'Eligible for payment', 'Bonus', 'Payment Status'].map((h) => (
-                <th key={`m${i}${h}`} className={`px-3 py-2 text-left font-medium whitespace-nowrap ${h === 'Ngày đạt' ? 'border-l border-slate-200' : 'border-l border-slate-100'}`}>{h}</th>
-              )))}
-              {['Lưu ý', ''].map((h, i) => <th key={`t${i}`} className={`px-3 py-2 text-left font-medium whitespace-nowrap ${i === 0 ? 'border-l border-slate-200' : ''}`}>{h}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {loading && <LoadingRows cols={10 + 4 * n} />}
-            {!loading && !list.length && <tr><td colSpan={10 + 4 * n} className="px-3 py-6 text-center text-slate-500">Không có hồ sơ.</td></tr>}
-            {!loading && list.map((r) => (
-              <tr key={r.record_id} className="border-t border-slate-100 align-top">
-                <td className="px-3 py-1.5 whitespace-nowrap">
-                  {onOpenCandidate ? <button className={LINK_BTN} onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
-                </td>
-                <td className="px-3 py-1.5 whitespace-nowrap">{r.full_name}</td>
-                <td className="px-3 py-1.5 font-mono">{r.emp_id || '—'}</td>
-                <td className="px-3 py-1.5 whitespace-nowrap">{r.dc}</td>
-                <td className="px-3 py-1.5 tabular-nums">{displayDateVn(r.ob_date)}</td>
-                <td className="px-3 py-1.5 tabular-nums text-right">{r.ob_date && dayRef ? daysBetween(r.ob_date, dayRef) : '—'}</td>
-                <td className="px-3 py-1.5 tabular-nums">{displayDateVn(r.attrition_date)}</td>
-                <td className="px-3 py-1.5 whitespace-nowrap">{r.scheme || <span className="text-red-600">—</span>}</td>
-                {Array.from({ length: n }, (_, i) => <MilestoneCells key={i} m={r.milestones[i]} />)}
-                <td className="px-3 py-1.5 text-amber-700 border-l border-slate-200">{r.warnings.map((w) => SIGNON_WARNING_LABELS[w]).join('; ')}</td>
-                <td className="px-3 py-1.5">
-                  {isAdmin && !locked && <button className={ICON_BTN} title="Sửa" onClick={() => setEditing(r)}><Pencil className="w-3.5 h-3.5" /></button>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className={CARD}>
+        <SortedTable<SignonItem> id="bonus_signon" rows={list} columns={cols} rowKey={(r) => r.record_id} loading={loading}
+          failed={loadFailed ? { title: 'Không tải được dữ liệu bonus', onRetry: () => void reload() } : null}
+          empty={{ title: 'Không có hồ sơ.' }} maxHeight="max(360px, calc(100dvh - 140px))"
+          actions={isAdmin && !locked ? (r) => [{ label: 'Sửa', icon: <Pencil className="w-3.5 h-3.5" />, quick: true, onClick: () => setEditing(r) }] : undefined}
+          actionsLabel={(r) => `Thao tác: ${r.full_name}`} />
       </div>
       </section>}
       {sub === 'calc' && <section className="min-w-0 w-full space-y-2">
@@ -691,24 +590,14 @@ export const SignonSchemeSettings: React.FC = () => {
         </div>
         {!form && <button className={BTN.outlineSm} onClick={() => setForm(toForm(null))}><Plus className="w-3.5 h-3.5" /> Thêm scheme</button>}
       </div>
-      <div className="overflow-x-auto"><table className="tbl min-w-full">
-        <thead className="text-slate-500">
-          <tr>{['Tên chương trình', 'Áp dụng cho site', 'Hiệu lực', 'Tiền thưởng theo mốc', ''].map((h, i) => <th key={i} className="px-2 py-1 text-left font-medium">{h}</th>)}</tr>
-        </thead>
-        <tbody>
-          {schemes.map((s) => (
-            <tr key={s.code} className={`border-t border-slate-100 ${s.active ? '' : 'text-slate-500'}`}>
-              <td className="px-2 py-1.5 whitespace-nowrap">{s.code}</td>
-              <td className="px-2 py-1.5">{s.sites.join(', ')}</td>
-              <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{`${displayDateVn(s.effective_from)} → ${s.effective_to ? displayDateVn(s.effective_to) : '…'}`}</td>
-              <td className="px-2 py-1.5 tabular-nums">{s.milestones.map((m) => `Ngày +${m.days}: ${m.amount == null ? 'không áp dụng' : fmtVnd(m.amount)}`).join(' · ')}</td>
-              <td className="px-2 py-1.5">
-                <button className={ICON_BTN} title="Sửa" onClick={() => setForm(toForm(s))}><Pencil className="w-3.5 h-3.5" /></button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
+      <SortedTable<(typeof schemes)[number]> id="bonus_signon_schemes" rows={schemes} rowKey={(s) => s.code} empty={{ title: 'Không có dữ liệu.', compact: true }}
+        actions={(s) => [{ label: 'Sửa', icon: <Pencil className="w-3.5 h-3.5" />, quick: true, onClick: () => setForm(toForm(s)) }]} actionsLabel={(s) => `Thao tác: ${s.code}`}
+        rowProps={(s) => ({ className: s.active ? '' : 'text-slate-500' })} columns={[
+          { key: 'code', header: 'Tên chương trình', pinned: true, sort: (s) => s.code, cell: (s) => s.code },
+          { key: 'sites', header: 'Áp dụng cho site', cell: (s) => <div className="whitespace-normal">{s.sites.join(', ')}</div> },
+          { key: 'effective', header: 'Hiệu lực', sort: (s) => s.effective_from, cell: (s) => `${displayDateVn(s.effective_from)} → ${s.effective_to ? displayDateVn(s.effective_to) : '…'}`, cellProps: () => ({ className: 'tabular-nums' }) },
+          { key: 'milestones', header: 'Tiền thưởng theo mốc', cell: (s) => <div className="whitespace-normal">{s.milestones.map((m) => `Ngày +${m.days}: ${m.amount == null ? 'không áp dụng' : fmtVnd(m.amount)}`).join(' · ')}</div>, cellProps: () => ({ className: 'tabular-nums' }) },
+        ]} />
       {form && (
         <SchemeEditor key={form.code || 'new'} form={form} onCancel={() => setForm(null)}
           onSaved={() => { setForm(null); setNotice({ ok: true, text: 'Đã lưu scheme. Kỳ đã chốt giữ số tiền cũ.' }); load(); }} />

@@ -13,7 +13,7 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 |---|---|---|
 | 2 | 1 | chưa làm 1 |
 | 3 | 9 | xong, chờ nghiệm thu 9 |
-| 4A | 28 | chưa làm 19, xong chờ nghiệm thu 9 |
+| 4A | 28 | chưa làm 11, xong chờ nghiệm thu 17 |
 | 4B | 4 | chưa làm 4 |
 | 5 | 7 | chưa làm 7 |
 | 6A | 14 | chưa làm 14 |
@@ -48,14 +48,14 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 | 23 | DC Hub (quản trị) | Nhân sự theo DC | `#/dc_hub` (tab trong trang) | Admin | 4A | Chưa làm | `components/DcHubView.tsx` |
 | 24 | DC Hub (quản trị) | Biến động nhân sự | `#/dc_hub` (tab trong trang) | Admin | 4A | Chưa làm | `components/DcHubView.tsx` |
 | 25 | DC Hub (quản trị) | Yêu cầu từ DC | `#/dc_hub` (tab trong trang) | Admin | 5 | Chưa làm | `components/DcHubView.tsx` |
-| 26 | Bonus | Referral | `#/bonus/referral` | Admin | 4A | Chưa làm | `components/BonusReferralPanel.tsx` |
-| 27 | Bonus | Sign-on | `#/bonus/signon` | Admin | 4A | Chưa làm | `components/BonusSignonPanel.tsx` |
-| 28 | Bonus | TA Credit | `#/bonus/ta_credit` | Admin | 4A | Chưa làm | `components/BonusTaCreditPanel.tsx` |
-| 29 | Bonus | Onsite | `#/bonus/onsite` | Admin | 4A | Chưa làm | `components/BonusOnsitePanel.tsx` |
-| 30 | Bonus | CTV / Freelancer | `#/bonus/freelancer` | Admin | 4A | Chưa làm | `components/BonusFreelancerPanel.tsx` |
-| 31 | Bonus | Tổng hợp | `#/bonus/summary` | Admin | 4A | Chưa làm | `components/BonusSummaryPanel.tsx` |
-| 32 | Bonus | Cấu hình | `#/bonus/settings` | Admin | 4A | Chưa làm | `components/BonusSettings.tsx` |
-| 33 | Bonus | Bonus của tôi | `#/bonus/mine` | TA | 4A | Chưa làm | `components/BonusView.tsx` |
+| 26 | Bonus | Referral | `#/bonus/referral` | Admin | 4A | Xong, chờ nghiệm thu | `components/BonusReferralPanel.tsx` |
+| 27 | Bonus | Sign-on | `#/bonus/signon` | Admin | 4A | Xong, chờ nghiệm thu | `components/BonusSignonPanel.tsx` |
+| 28 | Bonus | TA Credit | `#/bonus/ta_credit` | Admin | 4A | Xong, chờ nghiệm thu | `components/BonusTaCreditPanel.tsx` |
+| 29 | Bonus | Onsite | `#/bonus/onsite` | Admin | 4A | Xong, chờ nghiệm thu | `components/BonusOnsitePanel.tsx` |
+| 30 | Bonus | CTV / Freelancer | `#/bonus/freelancer` | Admin | 4A | Xong, chờ nghiệm thu | `components/BonusFreelancerPanel.tsx` |
+| 31 | Bonus | Tổng hợp | `#/bonus/summary` | Admin | 4A | Xong, chờ nghiệm thu | `components/BonusSummaryPanel.tsx` |
+| 32 | Bonus | Cấu hình | `#/bonus/settings` | Admin | 4A | Xong, chờ nghiệm thu | `components/BonusSettings.tsx` |
+| 33 | Bonus | Bonus của tôi | `#/bonus/mine` | TA | 4A | Xong, chờ nghiệm thu | `components/BonusView.tsx` |
 | 34 | Bonus | Đăng ký Onsite | `#/bonus/onsite_register` | TA | 4B | Chưa làm | `components/OnsiteRegisterPanel.tsx` |
 | 35 | CTV | Hồ sơ CTV | `#/ctv` | Admin, TA | 4A | Chưa làm | `components/CtvView.tsx` |
 | 36 | CTV | Sheet quản lý | `#/ctv` (tab trong trang) | Admin, TA | 4A | Chưa làm | `components/CtvSheet.tsx` |
@@ -162,3 +162,6 @@ Không tính vào tổng số màn. Phase 5 phải rà hết danh sách này.
 - **Theo dõi WD, Danh sách:** dùng bảng chung ở chế độ `sheet`, giữ kiểu Google Sheet và sửa trực tiếp trong ô. Chỉ sắp xếp theo cột không sửa được, để dòng không nhảy chỗ khi đang nhập.
 - **Mã ghế:** lưới nhập liệu (`SeatSheetGrid`) giữ nguyên để nhập và dán; bảng Tổng hợp dùng bảng chung.
 - **Yêu cầu tuyển, cửa sổ chi tiết:** hai danh sách nhỏ (hồ sơ đã gắn, tìm để gắn) giữ nguyên, làm cùng form ở Phase 4B.
+- **Bonus Onsite:** lưới chấm ngày giữ nguyên, chỉ thêm cột ngày đứng yên.
+- **Bonus Cấu hình:** các bảng ô nhập (credit theo rank, mốc theo cấp độ, hồ sơ TA) là form nên giữ nguyên; danh sách scheme Sign-on dùng bảng chung.
+- **Bonus Referral, Sign-on:** hàng nhóm cột trên tiêu đề chuyển thành nhãn nhỏ ở từng cột (UVDGT, NVGT, Mốc 1–4), để vẫn đúng khi ẩn cột.

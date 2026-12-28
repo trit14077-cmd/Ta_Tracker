@@ -1,8 +1,9 @@
 // Task #10 (4) – Recruitment Bonus cho Freelancer / CTV theo kỳ lương (theo ngày chốt). Thay sheet "Freelancer Bonus"
 // của file TA_Credit_Bonus_<Mon><YY>.xlsx. Admin quản lý danh sách CTV, gán CTV cho hồ sơ, chốt kỳ. Quy tắc: shared/bonus/freelancer.ts.
-import { BTN, FIELD_SM, LINK_BTN, LoadingRows, CARD, Banner } from './ui.tsx';
+import { BTN, FIELD_SM, LINK_BTN, CARD, Banner } from './ui.tsx';
+import { SortedTable, NUM, type DataColumn } from './DataTable.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Lock, LockOpen, Plus, RefreshCw, Save } from 'lucide-react';
+import { Download, Lock, LockOpen, Plus, RefreshCw, Save, Pencil } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod } from '../services/bonusService.ts';
 import { currentCycleKey, cycleOf, vnTodayIso } from '../../../shared/cnbRules.ts';
 import { displayDateVn, fmtVnd, isIsoDate, periodLabel, periodMonthRange, recentPeriodKeys, shiftPeriod } from '../../../shared/bonus/period.ts';
@@ -54,6 +55,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
   const [freelancers, setFreelancers] = useState<Freelancer[]>([]);
   const [cfg, setCfg] = useState<FreelancerConfig>(FREELANCER_DEFAULT_CONFIG);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [view, setView] = useState<View>('period');
@@ -61,6 +63,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
 
   const reload = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const [ps, c, fl, src] = await Promise.all([
         bonusService.periods('freelancer'), bonusService.freelancerConfig(), bonusService.freelancers(),
@@ -72,6 +75,7 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
       setSources(src);
       setLines(await bonusService.lines(ps.filter((p) => p.status === 'da_chot').map((p) => p.id)));
     } catch (e) {
+      setLoadFailed(true);
       setNotice({ ok: false, text: (e as Error).message });
     } finally {
       setLoading(false);
@@ -135,6 +139,66 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
   }), [result, filter]);
   const activeFl = freelancers.filter((f) => f.active);
 
+  type PeriodView = (typeof views)[number];
+  type CtvGroup = (typeof groups)[number];
+  const periodRows = [...views].sort((a, b) => a.freelancer_name.localeCompare(b.freelancer_name) || String(a.ob_date).localeCompare(String(b.ob_date)));
+  const periodCols: DataColumn<PeriodView>[] = [
+    { key: 'pic', header: 'TA PIC', sort: (v) => v.pic, cell: (v) => v.pic, total: 'Tổng' },
+    { key: 'ctv', header: 'Họ và Tên Cộng tác viên', sort: (v) => v.freelancer_name, cell: (v) => v.freelancer_name },
+    {
+      key: 'name', header: 'Họ và Tên Ứng viên', pinned: true, sort: (v) => v.full_name,
+      cell: (v) => (onOpenCandidate && v.record_id ? <button className={`${LINK_BTN} whitespace-normal text-left`} title={v.candidate_code} onClick={() => onOpenCandidate(v.record_id as number)}>{v.full_name}</button> : v.full_name),
+    },
+    { key: 'emp_id', header: 'MSNV (Ứng viên)', sort: (v) => v.cand_emp_id, cell: (v) => v.cand_emp_id || '—', cellProps: () => ({ className: 'font-mono' }) },
+    { key: 'site', header: 'Kho', sort: (v) => v.site, cell: (v) => v.site },
+    { key: 'position', header: 'Vị trí', sort: (v) => v.position, cell: (v) => v.position },
+    { key: 'note', header: 'Note', cell: (v) => v.note && <div className="min-w-[160px] whitespace-normal">{v.note}</div> },
+    { key: 'ob_date', header: 'Ngày nhận việc', sort: (v) => v.ob_date, cell: (v) => displayDateVn(v.ob_date), cellProps: () => ({ className: 'tabular-nums' }) },
+    { key: 'amount', header: 'Số tiền chi trả cho CTV', ...NUM, sort: (v) => v.amount, cell: (v) => fmtVnd(v.amount), total: fmtVnd(totals.amount) },
+    { key: 'pit', header: 'Khấu trừ TNCN', ...NUM, sort: (v) => v.pit, cell: (v) => fmtVnd(v.pit), total: fmtVnd(totals.pit) },
+    { key: 'net', header: 'Thực nhận', align: 'right', sort: (v) => v.net, cell: (v) => fmtVnd(v.net), cellProps: () => ({ className: 'tabular-nums font-medium' }), total: fmtVnd(totals.net) },
+    { key: 'period', header: 'Kỳ lương', cell: () => periodLabel(period) },
+  ];
+  const groupCols: DataColumn<CtvGroup>[] = [
+    { key: 'name', header: 'Cộng tác viên', pinned: true, sort: (g) => g.name, cell: (g) => g.name, total: 'Grand Total' },
+    { key: 'count', header: 'Ứng viên', ...NUM, sort: (g) => g.count, cell: (g) => g.count, total: views.length },
+    { key: 'rate', header: 'Mức / UV', ...NUM, sort: (g) => g.rate, cell: (g) => fmtVnd(g.rate) },
+    { key: 'amount', header: 'Số tiền chi trả cho CTV', ...NUM, sort: (g) => g.amount, cell: (g) => fmtVnd(g.amount), total: fmtVnd(totals.amount) },
+    { key: 'pit', header: 'Khấu trừ TNCN', ...NUM, sort: (g) => g.pit, cell: (g) => fmtVnd(g.pit), total: fmtVnd(totals.pit) },
+    { key: 'net', header: 'Thực nhận', align: 'right', sort: (g) => g.net, cell: (g) => fmtVnd(g.net), cellProps: () => ({ className: 'tabular-nums font-medium' }), total: fmtVnd(totals.net) },
+  ];
+  const canEdit = (r: FreelancerRow) => isAdmin && !busy && r.state !== 'paid_before' && !(locked && r.state === 'due');
+  // CTV, Cờ, Ghi chú sửa trực tiếp nên không cho sắp xếp, để dòng không nhảy chỗ khi đang nhập.
+  const recordCols: DataColumn<FreelancerRow>[] = [
+    { key: 'code', header: 'Mã', sort: (r) => r.candidate_code, cell: (r) => (onOpenCandidate ? <button className={LINK_BTN} onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code) },
+    { key: 'name', header: 'Ứng viên', pinned: true, sort: (r) => r.full_name, cell: (r) => <div className="whitespace-normal">{r.full_name}</div> },
+    { key: 'site', header: 'Site', sort: (r) => r.site, cell: (r) => r.site },
+    { key: 'ob_date', header: 'OBD', sort: (r) => r.ob_date, cell: (r) => displayDateVn(r.ob_date), cellProps: () => ({ className: 'tabular-nums' }) },
+    { key: 'eligible_date', header: 'Đủ ngày', sort: (r) => r.eligible_date, cell: (r) => displayDateVn(r.eligible_date), cellProps: () => ({ className: 'tabular-nums' }) },
+    { key: 'emp_status', header: 'Trạng thái NV', sort: (r) => r.emp_status, cell: (r) => <>{r.emp_status}{r.attrition_date ? ` (${displayDateVn(r.attrition_date)})` : ''}</> },
+    {
+      key: 'ctv', header: 'CTV',
+      cell: (r) => (
+        <select className={FIELD_SM} value={r.freelancer_id ?? ''} disabled={!canEdit(r)} onChange={(e) => saveRecord(r.record_id, { freelancer_id: e.target.value ? Number(e.target.value) : null })}>
+          <option value="">—</option>
+          {r.freelancer_id != null && !activeFl.some((x) => x.id === r.freelancer_id) && <option value={r.freelancer_id}>{flName.get(r.freelancer_id) ?? `#${r.freelancer_id}`}</option>}
+          {activeFl.map((x) => <option key={x.id} value={x.id}>{x.phone ? `${x.name} · ${x.phone}` : x.name}</option>)}
+        </select>
+      ),
+    },
+    {
+      key: 'flag', header: 'Cờ',
+      cell: (r) => (
+        <select className={FIELD_SM} value={r.flag} disabled={!canEdit(r)} onChange={(e) => saveRecord(r.record_id, { flag: e.target.value as FreelancerFlag })}>
+          {FREELANCER_FLAGS.map((x) => <option key={x} value={x}>{x || (r.suggested ? `Theo gợi ý: ${r.suggested}` : '—')}</option>)}
+        </select>
+      ),
+    },
+    { key: 'state', header: 'Tình trạng', cell: (r) => <span className={`px-1.5 py-0.5 rounded-sm ${STATE_STYLE[r.state]}`}>{r.state === 'paid_before' ? `Đã trả ${periodLabel(r.period)}` : FREELANCER_STATE_LABELS[r.state]}</span> },
+    { key: 'warnings', header: 'Lưu ý', cell: (r) => r.warnings.length > 0 && <div className="min-w-[160px] whitespace-normal">{r.warnings.map((w) => FREELANCER_WARNING_LABELS[w]).join('; ')}</div>, cellProps: () => ({ className: 'text-amber-700' }) },
+    { key: 'note', header: 'Ghi chú', cell: (r) => <NoteCell value={r.note} disabled={!canEdit(r) && r.state !== 'paid_before'} onSave={(note) => saveRecord(r.record_id, { note })} /> },
+  ];
+
   return (
     <div className="space-y-3">
       <div className={`${CARD} px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5`}>
@@ -191,95 +255,24 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
       </div>
 
       {view === 'period' && (
-        <div className={`${CARD} overflow-auto`}>
-          <table className="tbl min-w-full">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>{['TA PIC', 'Họ và Tên Cộng tác viên', 'Họ và Tên Ứng viên', 'MSNV (Ứng viên)', 'Kho', 'Vị trí', 'Note', 'Ngày nhận việc', 'Số tiền chi trả cho CTV', 'Khấu trừ TNCN', 'Thực nhận', 'Kỳ lương']
-                .map((h, i) => <th key={i} className={`px-3 py-2 font-medium whitespace-nowrap ${i >= 8 && i <= 10 ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {loading && <LoadingRows cols={12} />}
-              {!loading && !views.length && <tr><td colSpan={12} className="px-3 py-6 text-center text-slate-500">Không có dữ liệu.</td></tr>}
-              {!loading && [...views].sort((a, b) => a.freelancer_name.localeCompare(b.freelancer_name) || String(a.ob_date).localeCompare(String(b.ob_date))).map((v) => (
-                <tr key={v.record_id ?? v.candidate_code} className="border-t border-slate-100">
-                  <td className="px-3 py-1.5 whitespace-nowrap">{v.pic}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">{v.freelancer_name}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">
-                    {onOpenCandidate && v.record_id ? <button className={LINK_BTN} title={v.candidate_code} onClick={() => onOpenCandidate(v.record_id as number)}>{v.full_name}</button> : v.full_name}
-                  </td>
-                  <td className="px-3 py-1.5 font-mono">{v.cand_emp_id || '—'}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">{v.site}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">{v.position}</td>
-                  <td className="px-3 py-1.5">{v.note}</td>
-                  <td className="px-3 py-1.5 tabular-nums whitespace-nowrap">{displayDateVn(v.ob_date)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(v.amount)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(v.pit)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums font-medium">{fmtVnd(v.net)}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">{periodLabel(period)}</td>
-                </tr>
-              ))}
-            </tbody>
-            {!loading && views.length > 0 && (
-              <tfoot className="bg-slate-50 font-semibold">
-                <tr className="border-t border-slate-200">
-                  <td colSpan={8} className="px-3 py-1.5">Tổng</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.amount)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.pit)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.net)}</td>
-                  <td />
-                </tr>
-              </tfoot>
-            )}
-          </table>
+        <div className={CARD}>
+          <SortedTable<PeriodView> id="bonus_freelancer" rows={periodRows} columns={periodCols} rowKey={(v) => v.record_id ?? v.candidate_code} totals="bottom" loading={loading}
+            failed={loadFailed ? { title: 'Không tải được dữ liệu bonus', onRetry: () => void reload() } : null}
+            empty={{ title: 'Không có dữ liệu.' }} maxHeight="max(360px, calc(100dvh - 140px))" />
         </div>
       )}
       {view === 'period' && !loading && groups.length > 0 && (
-        <div className={`${CARD} overflow-auto max-w-2xl`}>
+        <div className={`${CARD} overflow-hidden max-w-3xl`}>
           <div className="px-3 py-2 text-xs font-semibold">{periodLabel(period)}</div>
-          <table className="tbl min-w-full">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>{['Cộng tác viên', 'Ứng viên', 'Mức / UV', 'Số tiền chi trả cho CTV', 'Khấu trừ TNCN', 'Thực nhận']
-                .map((h, i) => <th key={i} className={`px-3 py-2 font-medium whitespace-nowrap ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {groups.map((g) => (
-                <tr key={g.freelancer_id} className="border-t border-slate-100">
-                  <td className="px-3 py-1.5 whitespace-nowrap">{g.name}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{g.count}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(g.rate)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(g.amount)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(g.pit)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums font-medium">{fmtVnd(g.net)}</td>
-                </tr>
-              ))}
-              <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
-                <td className="px-3 py-1.5">Grand Total</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{views.length}</td>
-                <td />
-                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.amount)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.pit)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(totals.net)}</td>
-              </tr>
-            </tbody>
-          </table>
+          <SortedTable<CtvGroup> id="bonus_freelancer_groups" rows={groups} columns={groupCols} rowKey={(g) => g.freelancer_id} totals="bottom" empty={{ title: 'Không có dữ liệu.' }} />
         </div>
       )}
 
       {view === 'records' && (
-        <div className={`${CARD} overflow-auto`}>
-          <table className="tbl min-w-full">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>{['Mã', 'Ứng viên', 'Site', 'OBD', 'Đủ ngày', 'Trạng thái NV', 'CTV', 'Cờ', 'Tình trạng', 'Lưu ý', 'Ghi chú'].map((h, i) => <th key={i} className="px-2 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {loading && <LoadingRows cols={11} />}
-              {!loading && !records.length && <tr><td colSpan={11} className="px-3 py-6 text-center text-slate-500">Không có dữ liệu.</td></tr>}
-              {!loading && records.map((r) => (
-                <RecordRow key={r.record_id} r={r} freelancers={activeFl} flName={flName} editable={isAdmin && !busy && r.state !== 'paid_before' && !(locked && r.state === 'due')}
-                  onSave={(p) => saveRecord(r.record_id, p)} onOpenCandidate={onOpenCandidate} />
-              ))}
-            </tbody>
-          </table>
+        <div className={CARD}>
+          <SortedTable<FreelancerRow> id="bonus_freelancer_records" rows={records} columns={recordCols} rowKey={(r) => r.record_id} loading={loading}
+            failed={loadFailed ? { title: 'Không tải được dữ liệu bonus', onRetry: () => void reload() } : null}
+            empty={{ title: 'Không có dữ liệu.' }} maxHeight="max(360px, calc(100dvh - 140px))" />
         </div>
       )}
 
@@ -288,52 +281,19 @@ export const BonusFreelancerPanel: React.FC<{ isAdmin: boolean; onOpenCandidate?
   );
 };
 
-const RecordRow: React.FC<{
-  r: FreelancerRow;
-  freelancers: Freelancer[];
-  flName: Map<number, string>;
-  editable: boolean;
-  onSave: (p: { freelancer_id?: number | null; flag?: FreelancerFlag; note?: string }) => void;
-  onOpenCandidate?: (id: number) => void;
-}> = ({ r, freelancers, flName, editable, onSave, onOpenCandidate }) => {
-  const [note, setNote] = useState(r.note);
-  useEffect(() => setNote(r.note), [r.note]);
-  const hasCurrent = r.freelancer_id == null || freelancers.some((f) => f.id === r.freelancer_id);
-  return (
-    <tr className="border-t border-slate-100">
-      <td className="px-2 py-1 whitespace-nowrap">
-        {onOpenCandidate ? <button className={LINK_BTN} onClick={() => onOpenCandidate(r.record_id)}>{r.candidate_code}</button> : r.candidate_code}
-      </td>
-      <td className="px-2 py-1">{r.full_name}</td>
-      <td className="px-2 py-1">{r.site}</td>
-      <td className="px-2 py-1 tabular-nums">{displayDateVn(r.ob_date)}</td>
-      <td className="px-2 py-1 tabular-nums">{displayDateVn(r.eligible_date)}</td>
-      <td className="px-2 py-1">{r.emp_status}{r.attrition_date ? ` (${displayDateVn(r.attrition_date)})` : ''}</td>
-      <td className="px-2 py-1">
-        <select className={FIELD_SM} value={r.freelancer_id ?? ''} disabled={!editable}
-          onChange={(e) => onSave({ freelancer_id: e.target.value ? Number(e.target.value) : null })}>
-          <option value="">—</option>
-          {!hasCurrent && <option value={r.freelancer_id!}>{flName.get(r.freelancer_id!) ?? `#${r.freelancer_id}`}</option>}
-          {freelancers.map((f) => <option key={f.id} value={f.id}>{f.phone ? `${f.name} · ${f.phone}` : f.name}</option>)}
-        </select>
-      </td>
-      <td className="px-2 py-1">
-        <select className={FIELD_SM} value={r.flag} disabled={!editable} onChange={(e) => onSave({ flag: e.target.value as FreelancerFlag })}>
-          {FREELANCER_FLAGS.map((f) => <option key={f} value={f}>{f || (r.suggested ? `Theo gợi ý: ${r.suggested}` : '—')}</option>)}
-        </select>
-      </td>
-      <td className="px-2 py-1 whitespace-nowrap">
-        <span className={`px-1.5 py-0.5 rounded-sm ${STATE_STYLE[r.state]}`}>
-          {r.state === 'paid_before' ? `Đã trả ${periodLabel(r.period)}` : FREELANCER_STATE_LABELS[r.state]}
-        </span>
-      </td>
-      <td className="px-2 py-1 text-amber-700">{r.warnings.map((w) => FREELANCER_WARNING_LABELS[w]).join('; ')}</td>
-      <td className="px-2 py-1">
-        <input className={`${FIELD_SM} w-40`} value={note} disabled={!editable && r.state !== 'paid_before'} onChange={(e) => setNote(e.target.value)}
-          onBlur={() => { if (note.trim() !== r.note) onSave({ note: note.trim() }); }} />
-      </td>
-    </tr>
-  );
+const FREELANCER_COLS: DataColumn<Freelancer>[] = [
+  { key: 'name', header: 'Tên CTV', pinned: true, sort: (f) => f.name, cell: (f) => f.name },
+  { key: 'phone', header: 'Số điện thoại', cell: (f) => f.phone },
+  { key: 'region', header: 'Region', sort: (f) => f.region, cell: (f) => f.region },
+  { key: 'note', header: 'Ghi chú', cell: (f) => <div className="whitespace-normal">{f.note}</div> },
+  { key: 'active', header: 'Bật', sort: (f) => (f.active ? 0 : 1), cell: (f) => (f.active ? '✓' : '') },
+];
+
+/** Ô ghi chú: gõ xong rời ô mới lưu. */
+const NoteCell: React.FC<{ value: string; disabled: boolean; onSave: (v: string) => void }> = ({ value, disabled, onSave }) => {
+  const [note, setNote] = useState(value);
+  useEffect(() => setNote(value), [value]);
+  return <input className={`${FIELD_SM} w-40`} value={note} disabled={disabled} onChange={(e) => setNote(e.target.value)} onBlur={() => { if (note.trim() !== value) onSave(note.trim()); }} />;
 };
 
 const EMPTY: Omit<Freelancer, 'id'> & { id: number | null } = { id: null, name: '', phone: '', region: '', note: '', active: true };
@@ -362,22 +322,9 @@ const FreelancerList: React.FC<{ freelancers: Freelancer[]; isAdmin: boolean; bu
           <button className={BTN.outlineSm} onClick={() => setEdit(null)}>Hủy</button>
         </div>
       )}
-      <div className="overflow-x-auto"><table className="tbl min-w-full">
-        <thead className="text-slate-600"><tr>{['Tên CTV', 'Số điện thoại', 'Region', 'Ghi chú', 'Bật', ''].map((h, i) => <th key={i} className="px-2 py-1 text-left font-medium">{h}</th>)}</tr></thead>
-        <tbody>
-          {!freelancers.length && <tr><td colSpan={6} className="px-2 py-4 text-center text-slate-500">Chưa có CTV nào.</td></tr>}
-          {freelancers.map((f) => (
-            <tr key={f.id} className={`border-t border-slate-100 ${f.active ? '' : 'text-slate-500'}`}>
-              <td className="px-2 py-1">{f.name}</td>
-              <td className="px-2 py-1">{f.phone}</td>
-              <td className="px-2 py-1">{f.region}</td>
-              <td className="px-2 py-1">{f.note}</td>
-              <td className="px-2 py-1">{f.active ? '✓' : ''}</td>
-              <td className="px-2 py-1">{isAdmin && <button className={LINK_BTN} onClick={() => setEdit({ ...f })}>Sửa</button>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
+      <SortedTable<Freelancer> id="bonus_freelancer_list" rows={freelancers} columns={FREELANCER_COLS} rowKey={(f) => f.id} empty={{ title: 'Chưa có CTV nào.', compact: true }}
+        actions={isAdmin ? (f) => [{ label: 'Sửa', icon: <Pencil className="w-3.5 h-3.5" />, quick: true, onClick: () => setEdit({ ...f }) }] : undefined}
+        actionsLabel={(f) => `Thao tác: ${f.name}`} rowProps={(f) => ({ className: f.active ? '' : 'text-slate-500' })} />
     </div>
   );
 };
