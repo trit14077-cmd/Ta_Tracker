@@ -1,4 +1,5 @@
 import React from 'react';
+import type { CardStatus } from '../../../shared/pipelineRules.ts';
 
 // Giao diện mới (PR3): trạng thái hiện bằng chấm màu + chữ cùng màu, không khung.
 const TONES = {
@@ -49,3 +50,12 @@ export const StatusChip: React.FC<{ value: string }> = ({ value }) => {
   if (!v) return <span className="text-slate-500 text-xs">—</span>;
   return <ToneChip tone={statusTone(v)}>{v}</ToneChip>;
 };
+
+/** Vòng hiện tại và kết quả, ví dụ "R1 ● Passed". Dùng chung cho thẻ ứng viên và cột Họ và tên. */
+export const RoundStatus: React.FC<{ status: CardStatus }> = ({ status }) => (
+  <span className="inline-flex items-center gap-1.5">
+    {status.value
+      ? <><span className="text-xs text-slate-500">{status.round === 'NV' ? 'Nhân sự' : status.round}</span><StatusChip value={status.value} /></>
+      : <ToneChip tone="other">Chưa Screening</ToneChip>}
+  </span>
+);

@@ -1,7 +1,7 @@
 // Chuyển từ OLD/src/components/KanbanBoardView.tsx (M5-4). Giữ giao diện, kéo thả, xác nhận, cập nhật tại chỗ.
 // Dữ liệu: RPC board_page / board_cards (0013) thay /api/board; lưu bằng Edge records-save (op move, kiểm row_version);
 // lịch sử chuyển vòng: RPC stage_history (status_history) thay audit log STAGE_MOVE của sheet.
-import { StatusChip, ToneChip } from './StatusChip.tsx';
+import { RoundStatus } from './StatusChip.tsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Briefcase, GripVertical, History, Hourglass, LoaderCircle, MapPin, Phone, RefreshCw, Search, ShieldAlert, UserRound } from 'lucide-react';
 import { BOARD_COLS, BoardCol, FAIL_LABEL, FailStage, boardPosition, boxStatuses } from '../../../shared/pipelineRules.ts';
@@ -524,11 +524,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                         </div>
                         <div className="mt-0.5 text-sm font-bold text-slate-900 leading-snug break-words" data-no-i18n>{card.full_name || '—'}</div>
                         {card.status && (
-                          <div className="mt-1 flex items-center gap-1.5">
-                            {card.status.value
-                              ? <><span className="text-xs text-slate-500">{card.status.round === 'NV' ? 'Nhân sự' : card.status.round}</span><StatusChip value={card.status.value} /></>
-                              : <ToneChip tone="other">Chưa Screening</ToneChip>}
-                          </div>
+                          <div className="mt-1 flex items-center"><RoundStatus status={card.status} /></div>
                         )}
                         {(card.stuck_state || rehireFlags[String(card.id)]) && (
                           <div className="mt-1 flex flex-wrap items-center gap-1">

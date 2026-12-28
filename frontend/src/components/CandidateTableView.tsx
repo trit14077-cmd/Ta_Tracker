@@ -6,7 +6,7 @@ import { SORT_COLS } from '../services/adminCatalog.ts';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { PipelineKpiStrip, type DraggedCandidate } from './PipelineKpiStrip.tsx';
 import { BTN, LABEL, FIELD_SM, LINK_BTN, ICON_BTN, CARD, chipBtn, Pagination, Banner, BulkBar } from './ui.tsx';
-import { boardPosition, BOARD_SUBS } from '../../../shared/pipelineRules.ts';
+import { boardPosition, BOARD_SUBS, cardStatus } from '../../../shared/pipelineRules.ts';
 import {
   Filter,
   Plus,
@@ -42,7 +42,7 @@ import {
   ApiError,
 } from '../services/candidateService.ts';
 import { canEditPic, type UserProfile } from '../services/authService.ts';
-import { StatusChip } from './StatusChip.tsx';
+import { RoundStatus, StatusChip } from './StatusChip.tsx';
 import { MenuButton } from './RowActionsMenu.tsx';
 import { SearchableSelect } from './SearchableSelect.tsx';
 import { CandidateQuickSearch } from './CandidateQuickSearch.tsx';
@@ -592,24 +592,24 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         ) : (
           <span className="text-slate-300">—</span>
         )}
-        {field.key === 'full_name' &&
-          (/^(Accepted|Joined)$/.test(String(row.ob_status || '')) || row.offer_status === 'Đã accept') &&
-          requiredDocuments(String(row.position || ''), String(row.rank || '')).some((k) => !String(row[k] || '')) && (
-            <span
-              className="ml-2 px-1.5 py-0.5 text-xs font-bold text-red-700 bg-red-100 rounded-sm"
-              title="Thiếu giấy tờ bắt buộc (mục 7)"
-            >
-              Thiếu giấy tờ
-            </span>
-          )}
-        {field.key === 'full_name' && missingEmpId(row as unknown as Record<string, unknown>) && (
-          <span className="ml-2 px-1.5 py-0.5 text-xs font-bold text-amber-800 bg-amber-100 rounded-sm" title="Đã Joined nhưng chưa có Emp_ID.">
-            Thiếu Emp_ID
-          </span>
-        )}
         {field.key === 'full_name' && (
-          <div className="mt-0.5 flex flex-wrap items-center gap-1">
+          <div className="mt-0.5 flex flex-col items-start gap-1">
             <StageBadge candidate={row as unknown as Record<string, unknown>} />
+            <RoundStatus status={cardStatus(row as unknown as Record<string, unknown>)} />
+            {(/^(Accepted|Joined)$/.test(String(row.ob_status || '')) || row.offer_status === 'Đã accept') &&
+              requiredDocuments(String(row.position || ''), String(row.rank || '')).some((k) => !String(row[k] || '')) && (
+                <span
+                  className="px-1.5 py-0.5 text-xs font-bold text-red-700 bg-red-100 rounded-sm"
+                  title="Thiếu giấy tờ bắt buộc (mục 7)"
+                >
+                  Thiếu giấy tờ
+                </span>
+              )}
+            {missingEmpId(row as unknown as Record<string, unknown>) && (
+              <span className="px-1.5 py-0.5 text-xs font-bold text-amber-800 bg-amber-100 rounded-sm" title="Đã Joined nhưng chưa có Emp_ID.">
+                Thiếu Emp_ID
+              </span>
+            )}
             {(row.stuck_level === 'stuck' || row.stuck_level === 'treo') && (
               <span
                 className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xs font-bold ${
