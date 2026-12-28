@@ -5,11 +5,12 @@ import { applyTransfers } from '../../../shared/ffmTransfer.ts';
 import { DC_MOVE_LABELS, movementsOfHub, type DcHubTab, type DcHubViewData } from '../../../shared/dcHub.ts';
 import { FfmChart } from './HubFfmChart.tsx';
 import { Boxes, card, num, Table, td, todayVn, viDate } from './HubTable.tsx';
+import { H } from './ui.tsx';
 
 const pct = (v: unknown) => (typeof v === 'number' ? `${Math.round(v * 1000) / 10}%` : '—');
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <section className="space-y-2 min-w-0">
-    <h2 className="text-sm font-bold text-[#10205E]">{title}</h2>
+    <h2 className={H.card}>{title}</h2>
     {children}
   </section>
 );

@@ -5,7 +5,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { BTN } from './ui.tsx';
+import { BTN, ICON_BTN } from './ui.tsx';
 import { finishTour, getProgress, setTourStep } from '../guide/progress.ts';
 import { tourById, type TourStep } from '../guide/content.ts';
 
@@ -186,22 +186,22 @@ const TourOverlay: React.FC<{
             left: rect.left - PAD,
             width: rect.width + PAD * 2,
             height: rect.height + PAD * 2,
-            boxShadow: '0 0 0 2px #fff, 0 0 0 4px #10205E, 0 0 0 9999px rgba(16,32,94,.28)',
+            boxShadow: '0 0 0 2px #fff, 0 0 0 4px #00447C, 0 0 0 9999px rgba(0,68,124,.28)',
             transition: reducedMotion() ? undefined : 'top .15s, left .15s, width .15s, height .15s',
           }}
         />
       )}
-      <div role="dialog" aria-label={title} aria-live="polite" className="fixed z-[90] bg-white rounded-xl border border-[#D5DBE6] shadow-xl p-4" style={cardStyle}>
+      <div role="dialog" aria-label={title} aria-live="polite" className="fixed z-[90] bg-white rounded-xl border border-line-strong shadow-xl p-4" style={cardStyle}>
         <div className="flex items-start justify-between gap-3">
-          <div className="text-[11px] font-semibold text-[#56607F]">
+          <div className="text-2xs font-semibold text-ink-soft">
             {title} · Bước {index + 1}/{total}
           </div>
-          <button type="button" onClick={onClose} aria-label="Đóng hướng dẫn" className="-mt-1 -mr-1 p-1 rounded text-slate-500 hover:bg-slate-100">
+          <button type="button" onClick={onClose} aria-label="Đóng hướng dẫn" className={`${ICON_BTN} -mt-1 -mr-1`}>
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="mt-1 text-sm font-bold text-slate-900">{step.title}</div>
-        <p className="mt-1 text-[13px] leading-relaxed text-slate-700">{step.body}</p>
+        <p className="mt-1 text-sm leading-relaxed text-slate-700">{step.body}</p>
         {!rect && step.needs && (
           <p className="mt-2 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
             Chưa thấy chỗ cần chỉ. {step.needs}

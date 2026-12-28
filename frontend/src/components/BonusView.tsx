@@ -1,6 +1,6 @@
 // Bonus hàng tháng (task #8–#10). Admin: tính, chốt kỳ, xuất Excel trình duyệt, cấu hình mức tiền.
 // TA: "Bonus của tôi" – chỉ các khoản đã chốt có ta_pic = PIC của mình (RLS 0045). Quy tắc: shared/bonus/*.ts.
-import { SEG, segBtn, subTab } from './ui.tsx';
+import { SEG, segBtn, subTab, Loading, CARD } from './ui.tsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Gift } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
@@ -63,11 +63,11 @@ const MyBonusPanel: React.FC = () => {
     return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   }, [lines]);
 
-  if (loading) return <div className="text-xs text-slate-500">Đang tải…</div>;
+  if (loading) return <Loading />;
   if (err) return <div className="text-xs text-red-600">{err}</div>;
   if (!groups.length) {
     return (
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm">
+      <div className={CARD}>
         <EmptyState icon={Gift} title="Chưa có bonus nào được chốt cho bạn." hint="Bonus TA Credit, Onsite, Recruitment sẽ hiện ở đây sau khi Admin chốt kỳ." />
       </div>
     );
@@ -77,11 +77,11 @@ const MyBonusPanel: React.FC = () => {
       {groups.map(([k, ls]) => {
         const total = ls.reduce((s, l) => s + l.net, 0);
         return (
-          <div key={k} className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
+          <div key={k} className={`${CARD} overflow-x-auto`}>
             <div className="px-3 py-2 bg-slate-50 flex justify-between text-xs font-semibold">
               <span>{k ? periodLabel(k) : '—'}</span><span className="tabular-nums">{`${fmtVnd(total)} đ`}</span>
             </div>
-            <table className="min-w-full text-xs">
+            <table className="tbl min-w-full">
               <tbody>
                 {ls.map((l) => (
                   <tr key={l.id} className="border-t border-slate-100">

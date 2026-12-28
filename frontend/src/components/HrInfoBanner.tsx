@@ -2,8 +2,8 @@
 // PO 20/11/2026: gộp "Link trả lời" vào "Mở form thông tin nhân sự" – mở form là tự tìm câu trả lời Google Form của ứng viên
 // (theo SĐT rồi CCCD) và điền sẵn các ô còn trống; ô đã có giá trị khác thì chỉ đổi khi người dùng bấm.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ClipboardList, Link2, X } from 'lucide-react';
-import { BTN } from './ui.tsx';
+import { AlertTriangle, ClipboardList, Link2 } from 'lucide-react';
+import { BTN, LABEL, Loading, H } from './ui.tsx';
 import { ApiError, candidateService } from '../services/candidateService.ts';
 import { hrService as dataService, type HrDuplicates, type HrFormResponse, type HrInfoRecord } from '../services/hrService.ts';
 import { copyText } from '../../../shared/aiPrompts.ts';
@@ -11,6 +11,7 @@ import { rehireService, type RehireMatch } from '../services/rehireService.ts';
 import { HR_STATUS_TONE, ToneChip } from './StatusChip.tsx';
 import { RehireWarningBox } from './RehireWarningBox.tsx';
 import { HR_FIELDS, HR_GROUPS, HR_STATUS_LABELS, HrField, hrEligible, hrMissingCount } from '../../../shared/hrInfoRules.ts';
+import { Modal, confirmDialog } from './overlay.tsx';
 
 
 function dupMessage(d: HrDuplicates | null): string {
@@ -53,12 +54,22 @@ export const HrInfoBanner: React.FC<{ candidate: CandidateLike; canEdit: boolean
     if (eligible) refresh();
   }, [eligible, refresh]);
 
+  // Chưa nhập thì hỏi luôn xem ứng viên đã gửi form chưa; lỗi thì bỏ qua, mở form vẫn báo rõ.
+  const [sentAt, setSentAt] = useState('');
+  useEffect(() => {
+    setSentAt('');
+    if (!eligible || status !== 'none') return;
+    let off = false;
+    dataService.hrFormStatus(id).then((r) => { if (!off && r.found) setSentAt(r.submitted_at || '—'); }, () => {});
+    return () => { off = true; };
+  }, [eligible, status, id]);
+
   const copyFormLink = async () => {
     setNote(null);
     try {
       const r = await dataService.hrFormLink(id);
       const ok = await copyText(r.url);
-      setNote({ type: ok ? 'ok' : 'err', text: ok ? `Đã sao chép link form (lần gửi thứ ${r.sends.length}). Gửi cho ứng viên qua Zalo hoặc SMS.` : `Không sao chép tự động được. Link: ${r.url}` });
+      setNote({ type: ok ? 'ok' : 'err', text: ok ? `${r.personal ? `Đã sao chép link riêng của ứng viên này, dùng được ${r.days ?? 14} ngày` : 'Đã sao chép link form'} (lần gửi thứ ${r.sends.length}). Gửi cho ứng viên qua Zalo hoặc SMS.` : `Không sao chép tự động được. Link: ${r.url}` });
     } catch (e) {
       setNote({ type: 'err', text: e instanceof Error ? e.message : 'Không lấy được link form.' });
     }
@@ -69,16 +80,19 @@ export const HrInfoBanner: React.FC<{ candidate: CandidateLike; canEdit: boolean
   return (
     <>
       <div className="px-5 py-2.5 border-b border-emerald-200 bg-emerald-50 flex flex-wrap items-center gap-3 text-xs">
-        <button type="button" onClick={copyFormLink} className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-emerald-800 bg-white border border-emerald-300 rounded-md hover:bg-emerald-100">
+        <button type="button" onClick={copyFormLink} className={BTN.outlineSm}>
           <Link2 className="w-3.5 h-3.5" /> Link form
         </button>
         <ClipboardList className="w-4 h-4 text-emerald-700 shrink-0" />
         <span className="text-emerald-900 font-semibold">Ứng viên đã đạt vòng 2 — cần thu thập thông tin nhân sự.</span>
         <ToneChip tone={HR_STATUS_TONE[status] ?? 'other'}>{HR_STATUS_LABELS[status]}</ToneChip>
+        {sentAt && (
+          <span className="font-semibold text-blue-700"><span>Ứng viên đã gửi form, bấm mở để lấy thông tin</span> <span data-no-i18n>({sentAt})</span></span>
+        )}
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="ml-auto px-3 py-1.5 font-semibold text-white bg-emerald-600 rounded-md hover:bg-emerald-700"
+          className={`${BTN.excelSm} ml-auto`}
         >
           {status === 'none' ? 'Mở form thông tin nhân sự' : canEdit && status !== 'verified' ? 'Mở form để nhập / xác nhận' : 'Xem thông tin nhân sự'}
         </button>
@@ -101,7 +115,7 @@ export const HrInfoBanner: React.FC<{ candidate: CandidateLike; canEdit: boolean
 };
 
 const inputCls = (err: boolean, disabled: boolean) =>
-  `w-full px-3 py-2 text-sm rounded-md border ${disabled ? 'bg-slate-100 text-slate-600 border-slate-200' : err ? 'bg-white border-red-500' : 'bg-white border-slate-300 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'}`;
+  `w-full px-3 py-2 text-sm rounded-md border ${disabled ? 'bg-slate-100 text-slate-600 border-slate-200' : err ? 'bg-white border-red-500' : 'bg-white border-slate-300 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'}`;
 
 /** The HR Information form of one candidate: fill it in, save a draft, submit it complete, then the TA verifies and locks it. */
 export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean; onClose: () => void }> = ({ candidate, canEdit, onClose }) => {
@@ -150,12 +164,8 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
             (res) => {
               setAnswer(res);
               if (!res.found) {
-                setAnswerNote({
-                  type: 'info',
-                  text: res.reason === 'empty'
-                    ? 'Sheet trả lời Google Form chưa có câu trả lời nào.'
-                    : `Chưa thấy ứng viên gửi Google Form (tìm theo SĐT ${res.searched?.phone || '—'}${res.searched?.cccd ? ' và số CCCD' : ''}).`,
-                });
+                if (r.info?.status === 'submitted') return; // đã nhập đủ (thường qua link riêng), không cần nhắc Google Form
+                setAnswerNote({ type: 'info', text: 'Ứng viên chưa gửi thông tin. Bấm “Link form” để lấy link riêng gửi cho ứng viên.' });
                 return;
               }
               if (!canEdit) return setAnswerNote({ type: 'info', text: `Ứng viên đã gửi Google Form lúc ${res.submitted_at}.` });
@@ -227,7 +237,7 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
     };
     return (
       <div key={f.key} className={f.type === 'textarea' ? 'md:col-span-2' : ''}>
-        <label className="block text-xs font-semibold text-slate-700 mb-1">
+        <label className={LABEL}>
           {f.label} {f.required && <span className="text-red-600">*</span>}
         </label>
         {f.type === 'select' ? (
@@ -261,25 +271,8 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white rounded-lg border border-slate-200 shadow-xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-sm font-bold text-slate-900 truncate">
-              Thông tin nhân sự — {String(candidate.full_name || '')} <span className="text-slate-500 font-semibold">({String(candidate.candidate_code || '')})</span>
-            </div>
-            <div className="text-xs text-slate-500 flex items-center gap-2">
-              <ToneChip tone={HR_STATUS_TONE[info ? info.status : 'none'] ?? 'other'}>{HR_STATUS_LABELS[info ? info.status : 'none']}</ToneChip>
-              {info?.status === 'verified' && <span data-no-i18n>Xác nhận bởi {info.verified_by}</span>}
-              {!locked && missing > 0 && <span>Còn {missing} trường bắt buộc chưa nhập</span>}
-            </div>
-          </div>
-          <button type="button" onClick={onClose} className="p-1.5 text-slate-500 hover:text-slate-900" aria-label="Đóng">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {msg && (
+    <Modal onClose={onClose} title={<>Thông tin nhân sự — {String(candidate.full_name || '')} <span className="text-muted font-semibold">({String(candidate.candidate_code || '')})</span></>} subtitle={<span className="flex items-center gap-2"><ToneChip tone={HR_STATUS_TONE[info ? info.status : 'none'] ?? 'other'}>{HR_STATUS_LABELS[info ? info.status : 'none']}</ToneChip>{info?.status === 'verified' && <span data-no-i18n>Xác nhận bởi {info.verified_by}</span>}{!locked && missing > 0 && <span>Còn {missing} trường bắt buộc chưa nhập</span>}</span>} size="xl" scroll={false}>
+{msg && (
           <div className={`px-5 py-2 text-xs border-b ${msg.type === 'ok' ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-red-700 bg-red-50 border-red-200'}`}>{msg.text}</div>
         )}
         {answerNote && (
@@ -299,7 +292,7 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
                     return next;
                   })
                 }
-                className="ml-auto px-2.5 py-1 font-semibold text-emerald-800 bg-white border border-emerald-300 rounded-md hover:bg-emerald-100"
+                className={`${BTN.outlineSm} ml-auto`}
                 title={differing.map((f) => f.label).join(', ')}
               >
                 Lấy theo Google Form cho {differing.length} ô đang khác
@@ -316,11 +309,11 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
 
         <div className="overflow-y-auto p-5 space-y-5">
           {loading ? (
-            <p className="text-xs text-slate-500">Đang tải...</p>
+            <Loading />
           ) : (
             HR_GROUPS.map((g) => (
               <section key={g.id}>
-                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 pb-1 border-b border-slate-200">{g.title}</h3>
+                <h3 className={`${H.group} mb-2 pb-1 border-b border-slate-200`}>{g.title}</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">{HR_FIELDS.filter((f) => f.group === g.id).map(renderField)}</div>
               </section>
             ))
@@ -332,16 +325,16 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
           <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-end gap-2">
             <button type="button" onClick={onClose} className={BTN.outlineSm}>Đóng</button>
             {canEdit && eligible && info?.status === 'verified' && (
-              <button type="button" disabled={busy} onClick={() => act(() => dataService.verifyHrInfo(id, false), 'Đã mở lại. Bạn có thể sửa thông tin.')} className="px-3 py-1.5 text-xs font-semibold text-amber-800 border border-amber-300 rounded-md bg-white hover:bg-amber-50 disabled:opacity-50">
+              <button type="button" disabled={busy} onClick={() => act(() => dataService.verifyHrInfo(id, false), 'Đã mở lại. Bạn có thể sửa thông tin.')} className={BTN.outlineSm}>
                 Mở lại để sửa
               </button>
             )}
             {!locked && (
               <>
-                <button type="button" disabled={busy} onClick={() => act(() => dataService.saveHrInfo(id, data, 'draft'), 'Đã lưu nháp.')} className="px-3 py-1.5 text-xs font-semibold text-slate-700 border border-slate-300 rounded-md bg-white hover:bg-slate-50 disabled:opacity-50">
+                <button type="button" disabled={busy} onClick={() => act(() => dataService.saveHrInfo(id, data, 'draft'), 'Đã lưu nháp.')} className={BTN.outlineSm}>
                   Lưu nháp
                 </button>
-                <button type="button" disabled={busy} onClick={() => act(() => dataService.saveHrInfo(id, data, 'submit'), 'Đã lưu thông tin đầy đủ. Hãy kiểm tra lại rồi bấm Xác nhận.')} className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50">
+                <button type="button" disabled={busy} onClick={() => act(() => dataService.saveHrInfo(id, data, 'submit'), 'Đã lưu thông tin đầy đủ. Hãy kiểm tra lại rồi bấm Xác nhận.')} className={BTN.primarySm}>
                   Lưu (đã nhập đủ)
                 </button>
               </>
@@ -350,18 +343,17 @@ export const HrInfoModal: React.FC<{ candidate: CandidateLike; canEdit: boolean;
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => {
-                  if (!window.confirm('Xác nhận bạn đã đối chiếu thông tin với giấy tờ của ứng viên? Sau khi xác nhận sẽ bị khóa cho đến khi mở lại.')) return;
+                onClick={async () => {
+                  if (!(await confirmDialog('Xác nhận bạn đã đối chiếu thông tin với giấy tờ của ứng viên? Sau khi xác nhận sẽ bị khóa cho đến khi mở lại.'))) return;
                   act(() => dataService.verifyHrInfo(id, true), 'Đã xác nhận thông tin nhân sự.');
                 }}
-                className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 rounded-md hover:bg-emerald-700 disabled:opacity-50"
+                className={BTN.excelSm}
               >
                 Xác nhận
               </button>
             )}
           </div>
         )}
-      </div>
-    </div>
+</Modal>
   );
 };

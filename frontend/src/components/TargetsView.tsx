@@ -9,10 +9,11 @@ import { isoWeekKey } from '../../../shared/opsRules.ts';
 import { ffmService } from '../services/ffmService.ts';
 import { INTERN_WEIGHT, TA_WEIGHT, previousWeek, splitTargets, totalNeeds } from '../../../shared/targetSplit.ts';
 
-import { BTN, SEG, segBtn } from './ui.tsx';
+import { BTN, SEG, segBtn, ICON_BTN_DANGER, CARD, H } from './ui.tsx';
 import { TaSplitPanel } from './TaSplitPanel.tsx';
 import { TaSplitRoles } from './TaSplitRoles.tsx';
 import { TaTargetReport } from './TaTargetReport.tsx';
+import { confirmDialog } from './overlay.tsx';
 const TYPES: { key: string; label: string }[] = [
   { key: 'day', label: 'Ngày' },
   { key: 'week', label: 'Tuần' },
@@ -117,7 +118,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   // Tổng target đã giao cho từng người (dòng riêng từng PIC, chưa chia theo vị trí/phòng ban) = dòng đã lưu + dòng tự tính.
   const assigned = rows.filter((r) => r.pic && !r.position && !r.dept).reduce((s, r) => s + r.value, 0) + auto.reduce((s, a) => s + a.value, 0);
   const positions = (dropdowns.lists['position'] || []).filter((o) => o.active).map((o) => o.value);
-  const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
+  const input = 'h-9 px-2.5 text-sm border border-line-strong rounded-lg bg-white';
 
   const modeSwitch = (
     <div className={`${SEG} w-fit`}>
@@ -134,7 +135,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   return (
     <div className="space-y-4">
       {modeSwitch}
-      <div data-tour="tgt-period" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
+      <div data-tour="tgt-period" className={`${CARD} p-3 flex flex-wrap items-center gap-2`}>
         <div className={SEG}>
           {TYPES.map((t) => (
             <button key={t.key} type="button" onClick={() => { setType(t.key); setKey(currentKey(t.key)); }} className={segBtn(type === t.key)}>{t.label}</button>
@@ -156,8 +157,8 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
         </div>
       )}
 
-      <div data-tour="tgt-table" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
-        <table className="w-full text-xs">
+      <div data-tour="tgt-table" className={`${CARD} overflow-x-auto`}>
+        <table className="tbl w-full">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
               <th className="px-3 py-2 text-left">TA</th>
@@ -181,15 +182,15 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
                   <td className="px-3 py-2 text-right font-bold" data-no-i18n>{t.actual}</td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 h-2 bg-slate-100 rounded">
-                        <div className={`h-2 rounded ${pct >= 100 ? 'bg-emerald-500' : pct >= 70 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${Math.min(100, pct)}%` }} />
+                      <div className="flex-1 h-2 bg-slate-100 rounded-sm">
+                        <div className={`h-2 rounded-sm ${pct >= 100 ? 'bg-emerald-500' : pct >= 70 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${Math.min(100, pct)}%` }} />
                       </div>
                       <span className="w-12 text-right" data-no-i18n>{t.pct === null ? '—' : `${t.pct}%`}</span>
                     </div>
                   </td>
                   {canWrite && (
                     <td className="px-3 py-2 text-right">
-                      {canEditPic(t.pic) && <button type="button" onClick={(e) => { e.stopPropagation(); if (window.confirm('Xóa target này?')) dataService.deleteTarget(t.id).then(load, (err) => setError(err instanceof Error ? err.message : 'Không xóa được.')); }} className="text-slate-500 hover:text-red-600" title="Xóa">
+                      {canEditPic(t.pic) && <button type="button" onClick={async (e) => { e.stopPropagation(); if (await confirmDialog('Xóa target này?')) dataService.deleteTarget(t.id).then(load, (err) => setError(err instanceof Error ? err.message : 'Không xóa được.')); }} className={ICON_BTN_DANGER} title="Xóa">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>}
                     </td>
@@ -201,15 +202,15 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
               const pct = a.value > 0 ? Math.round((a.actual * 1000) / a.value) / 10 : null;
               return (
                 <tr key={`auto-${a.pic}`} className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => canEditPic(a.pic) && setForm({ pic: a.pic, position: '', dept: '', value: String(a.value) })} title={canEditPic(a.pic) ? 'Bấm để sửa' : undefined}>
-                  <td className="px-3 py-2 font-semibold" data-no-i18n>{a.pic} <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Tự tính</span></td>
+                  <td className="px-3 py-2 font-semibold" data-no-i18n>{a.pic} <span className="ml-1 rounded-sm bg-slate-100 px-1.5 py-0.5 text-2xs font-medium text-slate-500">Tự tính</span></td>
                   <td className="px-3 py-2">—</td>
                   <td className="px-3 py-2">—</td>
                   <td className="px-3 py-2 text-right" data-no-i18n>{a.value}</td>
                   <td className="px-3 py-2 text-right font-bold" data-no-i18n>{a.actual}</td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 h-2 bg-slate-100 rounded">
-                        <div className={`h-2 rounded ${(pct ?? 0) >= 100 ? 'bg-emerald-500' : (pct ?? 0) >= 70 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${Math.min(100, pct ?? 0)}%` }} />
+                      <div className="flex-1 h-2 bg-slate-100 rounded-sm">
+                        <div className={`h-2 rounded-sm ${(pct ?? 0) >= 100 ? 'bg-emerald-500' : (pct ?? 0) >= 70 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${Math.min(100, pct ?? 0)}%` }} />
                       </div>
                       <span className="w-12 text-right" data-no-i18n>{pct === null ? '—' : `${pct}%`}</span>
                     </div>
@@ -232,8 +233,8 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
       </div>
 
       {canWrite && (
-        <div id="target-form" data-tour="tgt-form" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
-          <h3 className="text-sm font-bold text-slate-900 mb-2">Đặt target cho kỳ đang xem</h3>
+        <div id="target-form" data-tour="tgt-form" className={`${CARD} p-3`}>
+          <h3 className={`${H.card} mb-2`}>Đặt target cho kỳ đang xem</h3>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
             <select value={form.pic} onChange={(e) => setForm({ ...form, pic: e.target.value })} className={input}>
               {isAdmin && <option value="">Tất cả TA</option>}

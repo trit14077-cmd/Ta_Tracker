@@ -2,7 +2,9 @@
 import React, { useMemo } from 'react';
 import type { CalendarEvent } from '../services/opsService.ts';
 import { showPhone, siteReport } from '../../../shared/calendarReport.ts';
-import { SEG, segBtn } from './ui.tsx';
+import { CalendarDays } from 'lucide-react';
+import { EmptyState } from './EmptyState.tsx';
+import { SEG, segBtn, Loading, CARD_PAD, H } from './ui.tsx';
 
 interface Props {
   events: CalendarEvent[];
@@ -19,10 +21,10 @@ const fmt = (iso: string) => iso.split('-').reverse().join('/');
 
 export const CalendarSiteReport: React.FC<Props> = ({ events, site, from, to, span, onSpan, loading, failed }) => {
   const r = useMemo(() => siteReport(events, site), [events, site]);
-  const cell = 'border border-slate-300 px-2.5 py-1.5';
+  const cell = 'border border-line-strong px-2.5 py-1.5';
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
         <div className={SEG}>
           <button type="button" onClick={() => onSpan('day')} className={segBtn(span === 'day')}>Một ngày</button>
           <button type="button" onClick={() => onSpan('week')} className={segBtn(span === 'week')}>Cả tuần</button>
@@ -31,25 +33,25 @@ export const CalendarSiteReport: React.FC<Props> = ({ events, site, from, to, sp
         {r.canceled > 0 && <span>Đã bỏ các buổi phỏng vấn bị hủy: <b data-no-i18n>{r.canceled}</b></span>}
       </div>
       {loading ? (
-        <p className="text-sm text-slate-500">Đang tải...</p>
+        <Loading />
       ) : failed && !r.rows.length ? null : (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 overflow-x-auto">
-          <h3 className="text-lg font-bold text-[#10205E]">
+        <div className={`${CARD_PAD} overflow-x-auto`}>
+          <h3 className={H.section}>
             <span>Lịch phỏng vấn</span> <span data-no-i18n>· {site ? `${site} · ` : ''}{from === to ? fmt(from) : `${fmt(from)} – ${fmt(to)}`}</span>
           </h3>
           {r.rows.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-500">Không có lịch phỏng vấn.</p>
+            <EmptyState icon={CalendarDays} title="Không có lịch phỏng vấn." hint={site ? 'Thử chọn ngày khác hoặc "Cả tuần".' : undefined} />
           ) : (
             <>
-              <p className="mt-1 text-sm text-slate-800"><span>Tổng số người phỏng vấn:</span> <b data-no-i18n>{r.people}</b></p>
+              <p className="mt-1 text-sm text-ink"><span>Tổng số người phỏng vấn:</span> <b data-no-i18n>{r.people}</b></p>
               <div className="mt-1.5 mb-3 flex flex-wrap gap-1.5 text-sm">
                 {r.positions.map((p) => (
-                  <span key={p.position} className="rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-sky-900" data-no-i18n>{p.position || '—'}: <b>{p.people}</b></span>
+                  <span key={p.position} className="rounded-sm border border-polo bg-tint px-2 py-0.5 text-brand" data-no-i18n>{p.position || '—'}: <b>{p.people}</b></span>
                 ))}
               </div>
-              <table className="w-full border-collapse text-sm text-center text-slate-900">
+              <table className="w-full border-collapse text-sm text-center text-ink">
                 <thead>
-                  <tr className="bg-[#10205E] text-white">
+                  <tr className="bg-brand text-white">
                     <th className={cell}>Họ tên</th>
                     <th className={cell}>SĐT</th>
                     <th className={cell}>Vị trí</th>

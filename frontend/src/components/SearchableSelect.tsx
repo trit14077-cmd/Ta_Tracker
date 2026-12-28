@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Search, X, PlusCircle } from 'lucide-react';
+import { BTN } from './ui.tsx';
 
 interface SearchableSelectProps {
   value: string;
@@ -117,7 +118,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             : error
             ? 'border-red-500 focus:ring-2 focus:ring-red-200 cursor-pointer'
             : open
-            ? 'border-[#10205E] ring-2 ring-blue-100 cursor-pointer'
+            ? 'border-brand ring-2 ring-blue-100 cursor-pointer'
             : 'border-slate-300 hover:border-slate-400 cursor-pointer'
         }`}
       >
@@ -134,7 +135,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 e.stopPropagation();
                 onChange('');
               }}
-              className="p-0.5 text-slate-500 hover:text-slate-700 rounded"
+              className="p-0.5 text-slate-500 hover:text-slate-700 rounded-sm"
             >
               <X className="w-3.5 h-3.5" />
             </span>
@@ -207,7 +208,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                   setOpen(false);
                   onProposeNewValue();
                 }}
-                className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 rounded transition-colors"
+                className={`${BTN.ghostSm} w-full`}
               >
                 <PlusCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>Đề xuất thêm giá trị mới...</span>

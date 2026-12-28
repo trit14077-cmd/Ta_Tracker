@@ -1,5 +1,5 @@
 // Đầu trang có ảnh nền cho mọi tab (sếp yêu cầu 04/12: giống tab Tổng quan, OverviewHome.tsx).
-// Ảnh tòa nhà phủ xanh royal #10205E: đậm ở mép trên (nối thanh trên cùng) và bên trái (chữ luôn đọc được),
+// Ảnh tòa nhà phủ xanh đậm #00447C: đậm ở mép trên (nối thanh trên cùng) và bên trái (chữ luôn đọc được),
 // nhạt dần sang phải, mép dưới mờ dần vào nền trang. Tab nào có sẵn số chính thì truyền kpis (thẻ kính mờ).
 import { useLang } from '../i18n.tsx';
 import { translateAll } from '../i18nNew.ts';
@@ -68,16 +68,16 @@ export const PageHero: React.FC<{
     style={{
       // Có khối thẻ trên ảnh: nền liền tới mép dưới như Tổng quan (OverviewHome.tsx), không mờ dần vào nền trang.
       backgroundImage: filled
-        ? `linear-gradient(180deg, rgba(16,32,94,1) 0%, rgba(16,32,94,0) 26%), linear-gradient(90deg, rgba(16,32,94,.84) 0%, rgba(16,32,94,.55) 45%, rgba(16,32,94,.2) 100%), url(${buildingUrl})`
-        : `linear-gradient(180deg, rgba(245,248,250,0) 72%, rgba(245,248,250,1) 100%), linear-gradient(180deg, rgba(16,32,94,1) 0%, rgba(16,32,94,0) 30%), linear-gradient(90deg, rgba(16,32,94,.88) 0%, rgba(16,32,94,.6) 45%, rgba(16,32,94,.25) 100%), url(${buildingUrl})`,
+        ? `linear-gradient(180deg, rgba(0,68,124,1) 0%, rgba(0,68,124,0) 26%), linear-gradient(90deg, rgba(0,68,124,.84) 0%, rgba(0,68,124,.55) 45%, rgba(0,68,124,.2) 100%), url(${buildingUrl})`
+        : `linear-gradient(180deg, rgba(243,246,249,0) 72%, rgba(243,246,249,1) 100%), linear-gradient(180deg, rgba(0,68,124,1) 0%, rgba(0,68,124,0) 30%), linear-gradient(90deg, rgba(0,68,124,.88) 0%, rgba(0,68,124,.6) 45%, rgba(0,68,124,.25) 100%), url(${buildingUrl})`,
     }}
   >
-    {!compact && <h2 className="text-2xl md:text-[28px] font-extrabold leading-tight tracking-[-0.02em]" data-no-i18n>{lang === 'en' ? en : title}</h2>}
+    {!compact && <h2 className="text-2xl md:text-3xl font-extrabold leading-tight tracking-[-0.02em]" data-no-i18n>{lang === 'en' ? en : title}</h2>}
     {!compact && description && <p className="mt-1 text-sm text-white/80 max-w-3xl">{description}</p>}
     {kpis && kpis.length > 0 && (
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="-mx-3 mt-4 flex gap-2 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:gap-3 md:overflow-visible md:px-0 md:pb-0">
         {kpis.map((k) => (
-          <div key={k.label} className="min-w-[140px] rounded-2xl border border-white/20 bg-[#10205E]/45 backdrop-blur-md px-4 py-3">
+          <div key={k.label} className="min-w-[124px] shrink-0 rounded-xl border border-white/20 bg-brand/45 backdrop-blur-md px-3.5 py-2.5 md:min-w-[140px] md:px-4 md:py-3">
             <div className="text-xs text-white/75">{k.label}</div>
             <div className="mt-0.5 text-2xl font-extrabold tabular-nums" data-no-i18n>{typeof k.value === 'number' ? k.value.toLocaleString('vi-VN') : k.value}</div>
           </div>

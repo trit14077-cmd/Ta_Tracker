@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Search, ShieldAlert } from 'lucide-react';
 import { fmtRehireDate, rehireService, type RehireEntry } from '../services/rehireService.ts';
 
-import { BTN } from './ui.tsx';
+import { BTN, FIELD_BASE, LINK_BTN, FIELD_SM, LoadingRows, CARD, subTab } from './ui.tsx';
 type Tab = 'pending' | 'active' | 'closed';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'pending', label: 'Chờ duyệt' },
@@ -56,7 +56,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
   };
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm text-xs">
+    <div className={`${CARD} text-xs`}>
       <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center gap-3">
         <ShieldAlert className="w-5 h-5 text-red-600" />
         <div className="flex-1 min-w-[200px]">
@@ -66,7 +66,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
         <form onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }} className="flex items-center gap-1.5">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-2.5 top-3 text-slate-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, mã UV hoặc SĐT" className="h-10 pl-8 pr-2 w-60 border border-[#D5DBE6] rounded-lg focus:outline-none focus:border-[#10205E]" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, mã UV hoặc SĐT" className={`${FIELD_BASE} w-60 pl-8 pr-2`} />
           </div>
           <button type="submit" className={BTN.primary}>Tìm</button>
         </form>
@@ -77,7 +77,8 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`px-3 py-1.5 -mb-px border-b-2 font-semibold ${tab === t.id ? 'border-red-600 text-red-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+            aria-pressed={tab === t.id}
+            className={subTab(tab === t.id)}
           >
             {t.label} ({counts[t.id] ?? 0})
           </button>
@@ -85,7 +86,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
       </div>
       {error && <p className="px-4 py-2 text-red-700 bg-red-50 border-b border-red-200">{error}</p>}
       <div data-tour="rh-table" className="overflow-x-auto">
-        <table className="w-full">
+        <table className="tbl w-full">
           <thead className="bg-slate-50 text-slate-600 text-left">
             <tr>
               <th className="px-3 py-2 font-semibold">Ứng viên</th>
@@ -96,14 +97,14 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-500">Đang tải...</td></tr>}
+            {loading && <LoadingRows cols={5} />}
             {!loading && items.length === 0 && <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-500">Không có dòng nào.</td></tr>}
             {!loading && items.map((d) => (
               <tr key={d.id} className="border-t border-slate-100 align-top">
                 <td className="px-3 py-2">
                   <p className="font-semibold text-slate-900" data-no-i18n>{d.full_name}</p>
                   {d.record_id ? (
-                    <button type="button" onClick={() => onOpenCandidate(d.record_id!)} className="font-mono-tabular text-blue-700 hover:underline" data-no-i18n>
+                    <button type="button" onClick={() => onOpenCandidate(d.record_id!)} className={`${LINK_BTN} font-mono-tabular`} data-no-i18n>
                       {d.candidate_code}
                     </button>
                   ) : <span className="font-mono-tabular text-slate-500" data-no-i18n>{d.candidate_code}</span>}
@@ -124,9 +125,9 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
                 <td className="px-3 py-2">
                   {d.status === 'pending' && (
                     <div className="space-y-1.5">
-                      <input value={notes[d.id] ?? ''} onChange={(e) => setNotes((n) => ({ ...n, [d.id]: e.target.value }))} placeholder="Ghi chú (bắt buộc khi từ chối)" className="w-full h-8 px-2 border border-slate-300 rounded-md" />
+                      <input value={notes[d.id] ?? ''} onChange={(e) => setNotes((n) => ({ ...n, [d.id]: e.target.value }))} placeholder="Ghi chú (bắt buộc khi từ chối)" className={`${FIELD_SM} w-full`} />
                       <div className="flex items-center gap-1.5">
-                        <select value={perm[d.id] ? 'p' : '12'} onChange={(e) => setPerm((p) => ({ ...p, [d.id]: e.target.value === 'p' }))} className="h-8 px-1.5 border border-slate-300 rounded-md bg-white">
+                        <select value={perm[d.id] ? 'p' : '12'} onChange={(e) => setPerm((p) => ({ ...p, [d.id]: e.target.value === 'p' }))} className={FIELD_SM}>
                           <option value="12">12 tháng</option>
                           <option value="p">Vĩnh viễn</option>
                         </select>
@@ -149,7 +150,7 @@ export const RehireAdminView: React.FC<{ onOpenCandidate: (id: number) => void }
                     <div className="space-y-1.5">
                       <p className="text-slate-500">Duyệt bởi <span data-no-i18n>{d.reviewed_by}</span>, {fmtRehireDate(d.approved_at)}</p>
                       <div className="flex items-center gap-1.5">
-                        <input value={notes[d.id] ?? ''} onChange={(e) => setNotes((n) => ({ ...n, [d.id]: e.target.value }))} placeholder="Lý do gỡ" className="flex-1 h-8 px-2 border border-slate-300 rounded-md" />
+                        <input value={notes[d.id] ?? ''} onChange={(e) => setNotes((n) => ({ ...n, [d.id]: e.target.value }))} placeholder="Lý do gỡ" className={`${FIELD_SM} flex-1`} />
                         <button
                           type="button"
                           disabled={busyId === d.id || !(notes[d.id] ?? '').trim()}

@@ -7,7 +7,9 @@ import type { UserProfile } from '../services/authService.ts';
 import { TASK_PRIORITIES, TASK_TYPES } from '../../../shared/opsRules.ts';
 import { CandidateTodoPanel } from './CandidateTodoPanel.tsx';
 
-import { BTN, SEG, segBtn } from './ui.tsx';
+import { BTN, SEG, segBtn, LINK_BTN, CARD_PAD, H, useSort } from './ui.tsx';
+import { DataTable, type DataColumn } from './DataTable.tsx';
+import { confirmDialog } from './overlay.tsx';
 export const fmtIso = (iso: string) => (iso ? iso.split('-').reverse().join('/') : '');
 const PRIO_CLS: Record<string, string> = { Cao: 'text-red-700 bg-red-50', 'Trung bình': 'text-amber-700 bg-amber-50', Thấp: 'text-slate-600 bg-slate-100' };
 
@@ -80,8 +82,12 @@ export const TaskForm: React.FC<{ user: UserProfile; candidateId?: number; onSav
   );
 };
 
+type TaskKey = 'done' | 'title' | 'type' | 'due' | 'priority' | 'candidate' | 'owner';
+const taskValue = (t: TaskItem, k: TaskKey): unknown =>
+  k === 'done' ? (t.status === 'done' ? 1 : 0) : k === 'due' ? `${t.due} ${t.due_time || ''}` : k === 'priority' ? TASK_PRIORITIES.indexOf(t.priority) : k === 'candidate' ? (t.candidate_id ? t.full_name : '') : t[k];
+
 /** A list of tasks with tick-to-finish and delete. */
-export const TaskList: React.FC<{ tasks: TaskItem[]; today: string; onChanged: () => void; onOpenCandidate?: (id: number) => void; showCandidate?: boolean }> = ({ tasks, today, onChanged, onOpenCandidate, showCandidate = true }) => {
+export const TaskList: React.FC<{ tasks: TaskItem[]; today: string; onChanged: () => void; onOpenCandidate?: (id: number) => void; showCandidate?: boolean; loading?: boolean; failed?: { title: string; onRetry: () => void } | null }> = ({ tasks, today, onChanged, onOpenCandidate, showCandidate = true, loading, failed }) => {
   const [error, setError] = useState('');
   const act = async (fn: () => Promise<unknown>) => {
     setError('');
@@ -92,47 +98,45 @@ export const TaskList: React.FC<{ tasks: TaskItem[]; today: string; onChanged: (
       setError(e instanceof Error ? e.message : 'Không thực hiện được.');
     }
   };
-  if (!tasks.length) return <p className="text-xs text-slate-500 py-3">Không có công việc.</p>;
+  const table = useSort(tasks, taskValue);
+  // Trong cửa sổ hồ sơ: chưa có việc thì một dòng chữ là đủ, không cần cả khung bảng.
+  if (!showCandidate && !tasks.length) return <p className="text-xs text-slate-500 py-3">Không có công việc.</p>;
+  const late = (t: TaskItem) => t.status === 'open' && t.due < today;
+  const columns: DataColumn<TaskItem>[] = [
+    { key: 'done', header: 'Xong', align: 'center', cell: (t) => <input type="checkbox" className="h-4 w-4 cursor-pointer accent-brand align-middle" checked={t.status === 'done'} onChange={(e) => act(() => dataService.updateTask(t.id, { status: e.target.checked ? 'done' : 'open' }))} title="Đánh dấu đã xong" aria-label={`Đánh dấu đã xong: ${t.title}`} /> },
+    {
+      key: 'title', header: 'Tên công việc', raw: true,
+      cell: (t) => <div className="whitespace-normal">{t.title}{t.note && <div className="text-xs text-slate-500 font-normal">{t.note}</div>}</div>,
+      cellProps: (t) => ({ className: `min-w-[180px] ${t.status === 'done' ? 'line-through text-slate-500' : 'font-medium text-slate-900'}` }),
+    },
+    { key: 'type', header: 'Loại', cell: (t) => t.type, cellProps: () => ({ className: 'text-slate-600' }) },
+    {
+      key: 'due', header: 'Hạn', raw: true, cell: (t) => <>{fmtIso(t.due)} {t.due_time}{late(t) && <span className="ml-1 text-xs">quá hạn</span>}</>,
+      cellProps: (t) => ({ className: `tabular-nums ${late(t) ? 'text-red-700 font-bold' : 'text-slate-700'}` }),
+    },
+    { key: 'priority', header: 'Ưu tiên', cell: (t) => <span className={`px-1.5 py-0.5 rounded-sm text-xs ${PRIO_CLS[t.priority] || ''}`}>{t.priority}</span> },
+    ...(showCandidate ? [{
+      key: 'candidate', header: 'Ứng viên', raw: true,
+      cell: (t: TaskItem) => (t.candidate_id ? <button type="button" className={LINK_BTN} onClick={() => onOpenCandidate?.(t.candidate_id)}>{t.candidate_code} · {t.full_name}</button> : <span className="text-slate-300">—</span>),
+    }] : []),
+    { key: 'owner', header: 'Người phụ trách', raw: true, cell: (t) => t.owner, cellProps: () => ({ className: 'text-slate-500' }) },
+  ];
   return (
-    <div className="overflow-x-auto">
+    <div>
       {error && <p className="text-xs text-red-700 mb-1">{error}</p>}
-      <table className="w-full text-xs min-w-[640px]">
-        <tbody>
-          {tasks.map((t) => {
-            const late = t.status === 'open' && t.due < today;
-            return (
-              <tr key={t.id} className="border-t border-slate-100">
-                <td className="py-1.5 pr-2 w-6">
-                  <input type="checkbox" checked={t.status === 'done'} onChange={(e) => act(() => dataService.updateTask(t.id, { status: e.target.checked ? 'done' : 'open' }))} title="Đánh dấu đã xong" />
-                </td>
-                <td className={`py-1.5 pr-2 min-w-[180px] ${t.status === 'done' ? 'line-through text-slate-500' : 'font-medium text-slate-900'}`} data-no-i18n>
-                  {t.title}
-                  {t.note && <div className="text-xs text-slate-500 font-normal">{t.note}</div>}
-                </td>
-                <td className="py-1.5 pr-2 text-slate-600 whitespace-nowrap">{t.type}</td>
-                <td className={`py-1.5 pr-2 whitespace-nowrap ${late ? 'text-red-700 font-bold' : 'text-slate-700'}`} data-no-i18n>
-                  {fmtIso(t.due)} {t.due_time}
-                  {late && <span className="ml-1 text-xs">quá hạn</span>}
-                </td>
-                <td className="py-1.5 pr-2"><span className={`px-1.5 py-0.5 rounded text-xs ${PRIO_CLS[t.priority] || ''}`}>{t.priority}</span></td>
-                {showCandidate && (
-                  <td className="py-1.5 pr-2 whitespace-nowrap" data-no-i18n>
-                    {t.candidate_id ? (
-                      <button type="button" className="text-blue-700 underline" onClick={() => onOpenCandidate?.(t.candidate_id)}>{t.candidate_code} · {t.full_name}</button>
-                    ) : <span className="text-slate-300">—</span>}
-                  </td>
-                )}
-                <td className="py-1.5 pr-2 text-slate-500" data-no-i18n>{t.owner}</td>
-                <td className="py-1.5 w-6">
-                  <button type="button" onClick={() => window.confirm(`Xóa công việc "${t.title}"?`) && act(() => dataService.deleteTask(t.id))} className="text-slate-500 hover:text-red-600" title="Xóa">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <DataTable<TaskItem>
+        id={showCandidate ? 'tasks' : 'tasks_candidate'}
+        sort={table.tools(columns.map((c) => c.key as TaskKey))}
+        rows={table.sorted}
+        columns={columns}
+        rowKey={(t) => t.id}
+        loading={loading}
+        failed={failed}
+        empty={{ title: 'Không có công việc.', compact: true }}
+        actions={(t) => [{ label: 'Xóa', icon: <Trash2 className="w-3.5 h-3.5" />, quick: true, onClick: async () => { if (await confirmDialog(`Xóa công việc "${t.title}"?`)) void act(() => dataService.deleteTask(t.id)); } }]}
+        actionsLabel={(t) => `Thao tác: ${t.title}`}
+        maxHeight={showCandidate ? 'max(360px, calc(100dvh - 140px))' : undefined}
+      />
     </div>
   );
 };
@@ -142,6 +146,7 @@ export const TasksView: React.FC<{ user: UserProfile; onOpenCandidate: (id: numb
   const [view, setView] = useState('mine');
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [today, setToday] = useState('');
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     try {
@@ -151,6 +156,8 @@ export const TasksView: React.FC<{ user: UserProfile; onOpenCandidate: (id: numb
       setError('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không tải được công việc.');
+    } finally {
+      setLoading(false);
     }
   }, [view]);
   useEffect(() => {
@@ -166,12 +173,12 @@ export const TasksView: React.FC<{ user: UserProfile; onOpenCandidate: (id: numb
   return (
     <div className="space-y-4">
       <CandidateTodoPanel onOpenCandidate={onOpenCandidate} />
-      <div data-tour="tasks-form" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4">
-        <h3 className="text-sm font-bold text-slate-900 mb-2">Thêm công việc</h3>
+      <div data-tour="tasks-form" className={CARD_PAD}>
+        <h3 className={`${H.card} mb-2`}>Thêm công việc</h3>
         <TaskForm user={user} onSaved={load} />
         <p className="text-xs text-slate-500 mt-2">Việc gắn với một ứng viên thì thêm ở mục “Công việc” trong cửa sổ chi tiết hồ sơ.</p>
       </div>
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4">
+      <div className={CARD_PAD}>
         <div data-tour="tasks-views" className={`${SEG} mb-3`}>
           {VIEWS.filter((v) => !v.adminOnly || user.role === 'admin').map((v) => (
             <button key={v.key} type="button" onClick={() => setView(v.key)} className={segBtn(view === v.key)}>
@@ -179,8 +186,8 @@ export const TasksView: React.FC<{ user: UserProfile; onOpenCandidate: (id: numb
             </button>
           ))}
         </div>
-        {error && <p className="text-xs text-red-700 mb-2">{error}</p>}
-        <div data-tour="tasks-list"><TaskList tasks={tasks} today={today} onChanged={load} onOpenCandidate={onOpenCandidate} /></div>
+        {error && tasks.length > 0 && <p className="text-xs text-red-700 mb-2">{error}</p>}
+        <div data-tour="tasks-list"><TaskList tasks={tasks} today={today} onChanged={load} onOpenCandidate={onOpenCandidate} loading={loading} failed={error && !tasks.length ? { title: error, onRetry: () => { setLoading(true); void load(); } } : null} /></div>
       </div>
     </div>
   );

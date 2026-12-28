@@ -22,7 +22,7 @@ interface Props {
 }
 
 export const TONE_CLASS: Record<Tone, string> = {
-  blue: 'bg-[#EFF6FF] text-[#1D4ED8]',
+  blue: 'bg-tint text-brand',
   green: 'bg-[#ECFDF5] text-[#047857]',
   red: 'bg-[#FEF2F2] text-[#B91C1C]',
   gray: 'bg-slate-100 text-slate-600',
@@ -81,7 +81,7 @@ export const MobileSearch: React.FC<Props> = ({ user, text: q, onTextChange: set
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Mã, tên hoặc SĐT"
-            className="h-12 w-full rounded-xl border border-[#E2E8F0] bg-white pl-11 pr-3 text-[15px] focus:border-[#2563EB] focus:outline-none focus:ring-4 focus:ring-[#2563EB]/15"
+            className="h-12 w-full rounded-xl border border-line bg-white pl-11 pr-3 text-[15px] focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
           />
         </label>
         <div className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
@@ -91,7 +91,7 @@ export const MobileSearch: React.FC<Props> = ({ user, text: q, onTextChange: set
               type="button"
               onClick={() => onFilterChange(f.key)}
               aria-pressed={filter === f.key}
-              className={`h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold ${filter === f.key ? 'border-[#10205E] bg-[#10205E] text-white' : 'border-[#E2E8F0] bg-white text-slate-700'}`}
+              className={`h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold ${filter === f.key ? 'border-brand bg-brand text-white' : 'border-line bg-white text-slate-700'}`}
             >
               {f.label}
             </button>
@@ -113,7 +113,7 @@ export const MobileSearch: React.FC<Props> = ({ user, text: q, onTextChange: set
           </div>
         ) : items.length === 0 ? (
           !error && (
-            <div className="rounded-[14px] border border-[#E2E8F0] bg-white">
+            <div className="rounded-[14px] border border-line bg-white">
               {filtered ? (
                 <EmptyState kind="filtered" icon={SearchX} title="Không có hồ sơ khớp." actions={[{ label: 'Xóa bộ lọc', onClick: () => { setQ(''); setQuery(''); onFilterChange('all'); } }]} />
               ) : (
@@ -127,7 +127,7 @@ export const MobileSearch: React.FC<Props> = ({ user, text: q, onTextChange: set
           </ul>
         )}
         {items && items.length < total && (
-          <button type="button" onClick={() => fetchPage(page + 1)} disabled={loadingMore} className="mt-3 h-11 w-full rounded-xl border border-[#E2E8F0] bg-white text-sm font-semibold text-[#2563EB] disabled:opacity-60">
+          <button type="button" onClick={() => fetchPage(page + 1)} disabled={loadingMore} className="mt-3 h-11 w-full rounded-xl border border-line bg-white text-sm font-semibold text-brand disabled:opacity-60">
             {loadingMore ? 'Đang tải...' : 'Xem thêm'}
           </button>
         )}
@@ -142,7 +142,7 @@ const CandidateCard: React.FC<{ c: CandidateRecord; onOpen: () => void }> = ({ c
   const where = [c.position, c.site].map((v) => String(v ?? '').trim()).filter(Boolean).join(' · ');
   const stuck = c.stuck_level === 'stuck';
   return (
-    <li className="flex items-center gap-2 rounded-[14px] border border-[#E2E8F0] bg-white py-1 pl-3.5 pr-1.5">
+    <li className="flex items-center gap-2 rounded-[14px] border border-line bg-white py-1 pl-3.5 pr-1.5">
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2 py-2.5 text-left">
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-semibold" data-no-i18n>
@@ -160,7 +160,7 @@ const CandidateCard: React.FC<{ c: CandidateRecord; onOpen: () => void }> = ({ c
         <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-300" />
       </button>
       {tel && (
-        <a href={`tel:${tel}`} aria-label="Gọi" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+        <a href={`tel:${tel}`} aria-label="Gọi" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-tint text-brand">
           <Phone className="h-5 w-5" />
         </a>
       )}

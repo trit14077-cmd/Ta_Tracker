@@ -5,6 +5,8 @@ import {
   type AttachmentInfo,
   type AttachmentKindInfo,
 } from '../services/candidateService.ts';
+import { confirmDialog } from './overlay.tsx';
+import { BTN, LINK_BTN, LINK_DANGER, H, Banner } from './ui.tsx';
 
 const fmtTime = (iso: string) => {
   const d = new Date(iso);
@@ -86,7 +88,7 @@ export const AttachmentsPanel: React.FC<{ candidateId: number; canEdit: boolean 
 
   return (
     <section>
-      <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 pb-1 border-b border-slate-200">Salary Proposal và Payslips</h3>
+      <h3 className={`${H.group} mb-2 pb-1 border-b border-slate-200`}>Salary Proposal và Payslips</h3>
       <p className="text-xs text-slate-500 mb-2">Chỉ Admin và TA phụ trách hồ sơ này xem được. PDF, Word, Excel hoặc ảnh, tối đa 10 MB mỗi file, tối đa {max} file mỗi loại.</p>
       <input
         ref={pick}
@@ -100,8 +102,8 @@ export const AttachmentsPanel: React.FC<{ candidateId: number; canEdit: boolean 
           e.target.value = '';
         }}
       />
-      {error && <p className="mb-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">{error}</p>}
-      {msg && <p className="mb-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">{msg}</p>}
+      {error && <Banner tone="error" className="mb-2">{error}</Banner>}
+      {msg && <Banner tone="success" className="mb-2">{msg}</Banner>}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {kinds.map((k) => {
           const mine = items.filter((a) => a.kind === k.key);
@@ -120,7 +122,7 @@ export const AttachmentsPanel: React.FC<{ candidateId: number; canEdit: boolean 
                       target.current = { kind: k.key, replaceId: 0 };
                       pick.current?.click();
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200 rounded hover:bg-blue-50 disabled:opacity-50"
+                    className={BTN.outlineSm}
                   >
                     <Upload className="w-3 h-3" /> Tải lên
                   </button>
@@ -141,7 +143,7 @@ export const AttachmentsPanel: React.FC<{ candidateId: number; canEdit: boolean 
                         onClick={() =>
                           candidateService.downloadAttachment(candidateId, a.id, a.file_name).catch((e) => setError(e instanceof Error ? e.message : 'Không tải được file.'))
                         }
-                        className="inline-flex items-center gap-1 text-blue-700 underline disabled:opacity-50"
+                        className={`${LINK_BTN} inline-flex items-center gap-1`}
                       >
                         <Download className="w-3 h-3" /> Tải xuống
                       </button>
@@ -161,14 +163,14 @@ export const AttachmentsPanel: React.FC<{ candidateId: number; canEdit: boolean 
                           <button
                             type="button"
                             disabled={busy !== ''}
-                            onClick={() => {
-                              if (!window.confirm(`Xóa file "${a.file_name}"? Không thể khôi phục.`)) return;
+                            onClick={async () => {
+                              if (!(await confirmDialog(`Xóa file "${a.file_name}"? Không thể khôi phục.`))) return;
                               run(`x:${a.id}`, async () => {
                                 await candidateService.deleteAttachment(candidateId, a.id);
                                 return 'Đã xóa file.';
                               });
                             }}
-                            className="inline-flex items-center gap-1 text-red-600 underline disabled:opacity-50"
+                            className={`${LINK_DANGER} inline-flex items-center gap-1`}
                           >
                             <Trash2 className="w-3 h-3" /> Xóa
                           </button>

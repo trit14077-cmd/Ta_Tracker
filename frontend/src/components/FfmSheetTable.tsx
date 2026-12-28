@@ -4,10 +4,11 @@ import type { ffmTone } from '../../../shared/ffm.ts';
 
 export type SheetTone = ReturnType<typeof ffmTone>;
 export const toneClass: Record<SheetTone, string> = {
-  bad: 'text-[#CC0000] font-bold', warn: 'text-[#FF6D01] font-bold', good: 'text-[#34A853] font-bold', none: 'text-slate-500',
+  bad: 'text-bad font-bold', warn: 'text-warn font-bold', good: 'text-good font-bold', none: 'text-slate-500',
 };
 
-export interface SheetCell { text: string; tone?: SheetTone }
+/** onOpen: bấm ô để xem các dòng tạo ra số đó. */
+export interface SheetCell { text: string; tone?: SheetTone; onOpen?: () => void; label?: string }
 /** Ô cột đầu: chữ thường, gộp nhiều cột (span), hoặc tự vẽ <td> (ô sửa được). */
 export type SheetLead =
   | { text: React.ReactNode; span?: number }
@@ -17,14 +18,14 @@ export type SheetRow =
   | { key: string; kind: 'data' | 'region' | 'dept' | 'grand'; lead: SheetLead[]; periods: SheetCell[][]; tail?: string };
 
 const ROW = {
-  data: 'bg-white text-black',
-  region: 'bg-[#CFE2F3] text-[#1C4587]',
-  dept: 'bg-[#073763] text-white',
-  grand: 'bg-black text-white',
+  data: 'bg-white text-ink',
+  region: 'bg-tint text-brand',
+  dept: 'bg-brand-dark text-white',
+  grand: 'bg-charcoal text-white',
 };
-const HEAD = 'bg-[#073763] text-white font-bold text-left whitespace-nowrap';
-// Sheet dùng Montserrat cỡ 10pt (≈13px); ô phần trăm ở dòng tổng cỡ 12pt (≈16px) đậm.
-const CELL = 'px-2 py-1 text-[13px] font-[Montserrat,sans-serif] whitespace-nowrap border-b border-r border-slate-200';
+const HEAD = 'bg-brand-dark text-white font-bold text-left whitespace-nowrap';
+// Ô phần trăm ở dòng tổng cỡ lớn hơn và đậm, giống Sheet.
+const CELL = 'px-2 py-1 text-sm tabular-nums whitespace-nowrap border-b border-r border-slate-200';
 
 export function FfmSheetTable({ title, cols, periods, subCols, rows, tailHead }: {
   title: string;
@@ -46,7 +47,7 @@ export function FfmSheetTable({ title, cols, periods, subCols, rows, tailHead }:
   };
 
   return (
-    <div ref={box} className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
+    <div ref={box} className="bg-white border border-line rounded-xl shadow-sm overflow-auto">
       <table className="min-w-full border-separate border-spacing-0">
         <thead>
           <tr>
@@ -79,7 +80,7 @@ export function FfmSheetTable({ title, cols, periods, subCols, rows, tailHead }:
                 {r.periods.flatMap((cells, p) => cells.map((c, i) => (
                   // Ô phần trăm nền trắng, chữ màu theo ngưỡng, kể cả trên dòng tổng (giống Sheet).
                   <td key={`${p}-${i}`}
-                    className={`${CELL} ${c.tone ? `bg-white ${toneClass[c.tone]}` : bg} ${c.tone && (r.kind === 'dept' || r.kind === 'grand') ? 'text-base font-bold' : ''} ${i === 0 ? 'border-l-4 border-l-white' : ''}`}>{c.text}</td>
+                    className={`${CELL} ${c.tone ? `bg-white ${toneClass[c.tone]}` : bg} ${c.tone && (r.kind === 'dept' || r.kind === 'grand') ? 'text-base font-bold' : ''} ${i === 0 ? 'border-l-4 border-l-white' : ''}`}>{c.onOpen ? <button type="button" className="underline-offset-2 hover:underline" onClick={c.onOpen} aria-label={c.label}>{c.text}</button> : c.text}</td>
                 )))}
                 {tailHead && <td className={`${CELL} ${bg} border-l-4 border-l-white`}>{r.tail}</td>}
               </tr>

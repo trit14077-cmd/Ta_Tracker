@@ -69,7 +69,7 @@ export const MobileAdminHome: React.FC<Props> = ({ user, onOpenAccount, onGoStuc
     <>
       <MobileHero user={user} title="Số tổng" sub="Cả team" today={today} onOpenAccount={onOpenAccount} />
       <div className="flex flex-col gap-3.5 p-4">
-        <div role="tablist" aria-label="Kỳ số liệu" className="grid grid-cols-3 gap-1 rounded-xl bg-[#E2E8F0] p-1">
+        <div role="tablist" aria-label="Kỳ số liệu" className="grid grid-cols-3 gap-1 rounded-xl bg-ice p-1">
           {FUNNEL_PERIODS.map((p) => (
             <button
               key={p.key}
@@ -84,7 +84,7 @@ export const MobileAdminHome: React.FC<Props> = ({ user, onOpenAccount, onGoStuc
           ))}
         </div>
 
-        <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-3.5">
+        <section className="rounded-[14px] border border-line bg-white p-3.5">
           <h2 className="text-[13px] font-bold">{period === 'now' ? 'Đang theo dõi theo bước' : 'Phát sinh trong kỳ'}</h2>
           {funnelError ? (
             <div role="alert" className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">
@@ -94,7 +94,7 @@ export const MobileAdminHome: React.FC<Props> = ({ user, onOpenAccount, onGoStuc
           ) : (
             <div className="mt-2.5 grid grid-cols-3 gap-2">
               {(funnel || FUNNEL_SKELETON).map((c) => (
-                <div key={c.key} className="rounded-xl bg-[#F5F7FB] px-2.5 py-2">
+                <div key={c.key} className="rounded-xl bg-ice px-2.5 py-2">
                   <div className="text-xs font-semibold text-slate-600">{c.label}</div>
                   {funnel ? (
                     <div className="mt-0.5 text-xl font-bold tabular-nums text-slate-900" data-no-i18n>{fmt(c.value)}</div>
@@ -107,13 +107,13 @@ export const MobileAdminHome: React.FC<Props> = ({ user, onOpenAccount, onGoStuc
           )}
         </section>
 
-        <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-3.5">
+        <section className="rounded-[14px] border border-line bg-white p-3.5">
           <button type="button" onClick={onGoStuck} className="flex w-full items-center justify-between gap-2 text-left">
             <span>
               <span className="block text-[13px] font-bold">Hồ sơ kẹt</span>
               <span className="block text-2xl font-bold tabular-nums text-[#C2410C]" data-no-i18n>{stuck ? fmt(stuck.stuck) : '–'}</span>
             </span>
-            <span className="flex items-center gap-0.5 text-[13px] font-semibold text-[#2563EB]">Xem danh sách<ChevronRight className="h-4 w-4" /></span>
+            <span className="flex items-center gap-0.5 text-[13px] font-semibold text-brand">Xem danh sách<ChevronRight className="h-4 w-4" /></span>
           </button>
           {stuckError && (
             <div role="alert" className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">
@@ -130,7 +130,7 @@ export const MobileAdminHome: React.FC<Props> = ({ user, onOpenAccount, onGoStuc
                     type="button"
                     onClick={() => setStuckView(v)}
                     aria-pressed={stuckView === v}
-                    className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold ${stuckView === v ? 'border-[#10205E] bg-[#10205E] text-white' : 'border-[#E2E8F0] bg-white text-slate-700'}`}
+                    className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold ${stuckView === v ? 'border-brand bg-brand text-white' : 'border-line bg-white text-slate-700'}`}
                   >
                     {v === 'state' ? 'Kẹt theo bước' : 'Theo TA'}
                   </button>
@@ -143,7 +143,7 @@ export const MobileAdminHome: React.FC<Props> = ({ user, onOpenAccount, onGoStuc
                       <span className="min-w-0 truncate" data-no-i18n={r.noI18n ? true : undefined}>{r.label}</span>
                       <span className="font-bold tabular-nums" data-no-i18n>{fmt(r.n)}</span>
                     </div>
-                    <div className="mt-1 h-1.5 rounded-full bg-[#F1F5F9]">
+                    <div className="mt-1 h-1.5 rounded-full bg-ice">
                       <div className="h-1.5 rounded-full bg-[#F97316]" style={{ width: `${Math.max(4, Math.round((r.n / max) * 100))}%` }} />
                     </div>
                   </li>

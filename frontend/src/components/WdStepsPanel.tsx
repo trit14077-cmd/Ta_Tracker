@@ -5,6 +5,8 @@ import {
   WD_STAGES, WD_STEPS, WD_STEP_STATUSES, summarizeWd, wdStepsToDoneBefore,
   type WdStepRow, type WdStepStatus, type WdSummary,
 } from '../../../shared/wdFlow.ts';
+import { confirmDialog } from './overlay.tsx';
+import { BTN, FIELD_SM, CARD, H } from './ui.tsx';
 
 /**
  * Checklist quy trình Workday của một ứng viên: mỗi bước có 3 trạng thái In-Progress / Done / Cut-off.
@@ -99,7 +101,7 @@ export const WdStepsPanel: React.FC<{
     if (!canEdit || busyKey) return;
     const keys = WD_STEPS.filter((d) => d.stage <= stageId && rows[d.key]?.status !== 'Done' && rows[d.key]?.status !== 'Cut-off').map((d) => d.key);
     if (!keys.length) return;
-    if (!window.confirm(`Đánh dấu Done ${keys.length} bước của giai đoạn "${stageName}"? Bước đã Done hoặc Cut-off được giữ nguyên.`)) return;
+    if (!(await confirmDialog(`Đánh dấu Done ${keys.length} bước của giai đoạn "${stageName}"? Bước đã Done hoặc Cut-off được giữ nguyên.`))) return;
     setBusyKey(`stage:${stageId}`);
     setError('');
     try {
@@ -128,9 +130,9 @@ export const WdStepsPanel: React.FC<{
   const pct = Math.round((finished / summary.total) * 100);
 
   return (
-    <section className="border border-slate-200 rounded-xl bg-white">
+    <section className={CARD}>
       <header className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center gap-3">
-        <h3 className="text-sm font-extrabold text-slate-900">Checklist Workday (WD)</h3>
+        <h3 className={H.card}>Checklist Workday (WD)</h3>
         <div className="flex items-center gap-2 text-xs text-slate-600">
           <div className="w-28 h-2 rounded-full bg-slate-200 overflow-hidden">
             <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
@@ -166,7 +168,7 @@ export const WdStepsPanel: React.FC<{
           <div key={stage.id}>
             <div className="mb-1.5 flex items-start justify-between gap-2">
               <div>
-                <div className="text-[13px] font-extrabold text-slate-800">{stage.id}. {stage.name}</div>
+                <div className="text-sm font-extrabold text-slate-800">{stage.id}. {stage.name}</div>
                 <div className="text-xs text-slate-500">{stage.hint}</div>
               </div>
               {canEdit && (
@@ -174,7 +176,7 @@ export const WdStepsPanel: React.FC<{
                   type="button"
                   onClick={() => doneStage(stage.id, stage.name)}
                   disabled={Boolean(busyKey) || WD_STEPS.every((d) => d.stage !== stage.id || rows[d.key]?.status === 'Done' || rows[d.key]?.status === 'Cut-off')}
-                  className="shrink-0 px-2.5 py-1 text-[12px] font-semibold rounded-lg border border-emerald-300 text-emerald-700 bg-white hover:bg-emerald-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className={BTN.outlineSm}
                 >
                   Done cả giai đoạn
                 </button>
@@ -187,7 +189,7 @@ export const WdStepsPanel: React.FC<{
                   <li key={def.key} className={`border border-slate-200 border-l-4 ${STAGE_BORDER[stage.id]} rounded-lg px-3 py-2 ${row ? 'bg-white' : 'bg-slate-50/60'}`}>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                       <div className="min-w-[220px] flex-1">
-                        <div className="text-[13px] font-semibold text-slate-900 leading-snug">{def.step}</div>
+                        <div className="text-sm font-semibold text-slate-900 leading-snug">{def.step}</div>
                         <div className="text-xs text-slate-500">{def.owner}{def.core ? ' · Bước chính' : ''}</div>
                       </div>
                       <div className="inline-flex gap-1">
@@ -221,7 +223,7 @@ export const WdStepsPanel: React.FC<{
                             maxLength={200}
                             onBlur={(e) => setText(def.key, 'pending_at', e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-                            className="h-7 w-64 px-2 text-xs border border-slate-300 rounded-md disabled:bg-transparent disabled:border-transparent"
+                            className={`${FIELD_SM} w-64`}
                           />
                         )}
                         <input
@@ -232,7 +234,7 @@ export const WdStepsPanel: React.FC<{
                           maxLength={1000}
                           onBlur={(e) => setText(def.key, 'note', e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-                          className="h-7 flex-1 min-w-[160px] px-2 text-xs border border-slate-300 rounded-md disabled:bg-transparent disabled:border-transparent"
+                          className={`${FIELD_SM} flex-1 min-w-[160px]`}
                         />
                       </div>
                     )}

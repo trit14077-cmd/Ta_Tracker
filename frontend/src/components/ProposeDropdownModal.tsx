@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { X, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { candidateService, type DropdownDataResponse } from '../services/candidateService.ts';
+import { Modal } from './overlay.tsx';
+import { LABEL, FIELD, AREA, BTN } from './ui.tsx';
 
 interface ProposeDropdownModalProps {
   initialListKey?: string;
@@ -73,30 +75,16 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-      <div className="bg-white rounded-lg border border-slate-200 shadow-xl max-w-md w-full overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-900">
-            Đề xuất thêm giá trị mới vào Drop-list
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 text-slate-500 hover:text-slate-700 rounded"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+    <Modal onClose={onClose} title="Đề xuất thêm giá trị mới vào Drop-list" size="sm" dismissable={false} bodyClassName="">
+<form onSubmit={handleSubmit} className="p-5 space-y-4">
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded text-xs text-red-700">
+            <div className="p-3 bg-red-50 border border-red-200 rounded-sm text-xs text-red-700">
               {error}
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className={LABEL}>
               Danh mục cần bổ sung
             </label>
             <select
@@ -105,7 +93,7 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
                 setListKey(e.target.value);
                 setParentValue('');
               }}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#10205E]"
+              className={FIELD}
             >
               {listMeta.map((m) => (
                 <option key={m.listKey} value={m.listKey}>
@@ -116,7 +104,7 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className={LABEL}>
               Giá trị đề xuất thêm mới *
             </label>
             <input
@@ -124,19 +112,19 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
               value={proposedValue}
               onChange={(e) => setProposedValue(e.target.value)}
               placeholder="Nhập tên tùy chọn muốn bổ sung..."
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-[#10205E]"
+              className={FIELD}
             />
           </div>
 
           {listKey === 'location' && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className={LABEL}>
                 Thuộc Vùng / Miền (Region) *
               </label>
               <select
                 value={parentValue}
                 onChange={(e) => setParentValue(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
+                className={FIELD}
               >
                 <option value="">-- Chọn Vùng/Miền --</option>
                 {regions.map((r) => (
@@ -150,13 +138,13 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
 
           {listKey === 'site' && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className={LABEL}>
                 Thuộc Tỉnh / Thành (Location) *
               </label>
               <select
                 value={parentValue}
                 onChange={(e) => setParentValue(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
+                className={FIELD}
               >
                 <option value="">-- Chọn Tỉnh/Thành --</option>
                 {locations.map((l) => (
@@ -170,7 +158,7 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
 
           {listKey === 'sub_source' && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className={LABEL}>
                 Ánh xạ sang Nguồn chính (Source) *
               </label>
               <input
@@ -178,13 +166,13 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
                 value={mappedSource}
                 onChange={(e) => setMappedSource(e.target.value)}
                 placeholder="Ví dụ: Social Media, Job Board, Campus & Event..."
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                className={FIELD}
               />
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className={LABEL}>
               Lý do / Ghi chú gửi Admin
             </label>
             <textarea
@@ -192,7 +180,7 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Ví dụ: Mở thêm cơ sở mới hoặc kênh tuyển dụng mới..."
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+              className={AREA}
             />
           </div>
 
@@ -200,21 +188,20 @@ export const ProposeDropdownModal: React.FC<ProposeDropdownModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-md hover:bg-slate-200"
+              className={BTN.outline}
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50"
+              className={BTN.primary}
             >
               <Send className="w-3.5 h-3.5" />
               <span>{submitting ? 'Đang gửi...' : 'Gửi đề xuất'}</span>
             </button>
           </div>
         </form>
-      </div>
-    </div>
+</Modal>
   );
 };

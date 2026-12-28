@@ -4,7 +4,8 @@ import type { DcHubViewData } from '../../../shared/dcHub.ts';
 import { dcRequestCode, interviewOf, requestProgress } from '../../../shared/dcHubReport.ts';
 import { hubViewService, type DcRequestInput } from '../services/hubViewService.ts';
 import { card, num, Table, td, todayVn, viDate } from './HubTable.tsx';
-import { BTN, FIELD, FilterField } from './ui.tsx';
+import { BTN, FIELD, FilterField, Banner } from './ui.tsx';
+import { confirmDialog } from './overlay.tsx';
 
 const TONE: Record<string, string> = {
   'Chờ duyệt': 'bg-amber-50 text-amber-800', 'Từ chối': 'bg-red-50 text-red-700', 'Quá hạn': 'bg-red-50 text-red-700',
@@ -12,7 +13,7 @@ const TONE: Record<string, string> = {
   'Chờ nhận việc': 'bg-sky-50 text-sky-700', 'Hẹn phỏng vấn': 'bg-indigo-50 text-indigo-700',
 };
 const Chip: React.FC<{ text: string }> = ({ text }) => (
-  <span className={`inline-block rounded px-1.5 py-0.5 whitespace-nowrap ${TONE[text] ?? 'bg-slate-100 text-slate-600'}`}>{text}</span>
+  <span className={`inline-block rounded-sm px-1.5 py-0.5 whitespace-nowrap ${TONE[text] ?? 'bg-slate-100 text-slate-600'}`}>{text}</span>
 );
 const EMPTY = { position: '', rank: '', hc: '1', need_by: '', note: '' };
 
@@ -53,8 +54,8 @@ export const HubRequests: React.FC<{ data: DcHubViewData; reload: () => Promise<
     if (input.need_by && input.need_by < today) return setMessage({ ok: false, text: 'Ngày cần có người không được ở quá khứ.' });
     if (await run(() => hubViewService.addRequest(input), 'Đã gửi yêu cầu, chờ TA duyệt.')) setForm(EMPTY);
   };
-  const withdraw = (id: number) => {
-    if (window.confirm('Rút yêu cầu này?')) void run(() => hubViewService.withdrawRequest(id), 'Đã rút yêu cầu.');
+  const withdraw = async (id: number) => {
+    if (await confirmDialog('Rút yêu cầu này?')) void run(() => hubViewService.withdrawRequest(id), 'Đã rút yêu cầu.');
   };
 
   return (
@@ -70,7 +71,7 @@ export const HubRequests: React.FC<{ data: DcHubViewData; reload: () => Promise<
           <FilterField label="Ghi chú" className="w-64"><input className={FIELD} value={form.note} maxLength={500} onChange={(e) => set('note', e.target.value)} /></FilterField>
           <button type="submit" className={BTN.primary} disabled={busy}>Gửi TA duyệt</button>
         </div>
-        {message && <div role="status" className={`text-xs ${message.ok ? 'text-emerald-700' : 'text-red-700'}`}>{message.text}</div>}
+        {message && <Banner tone={message.ok ? 'success' : 'error'}>{message.text}</Banner>}
       </form>
       <Table head={['Mã yêu cầu', 'Vị trí', 'Cần tuyển', 'Ứng viên', 'Hẹn PV', 'Chờ OB', 'Đã OB', 'Còn thiếu', 'Ngày gửi', 'Cần trước', 'Trạng thái', '']}
         empty="Chưa có yêu cầu tuyển nào.">

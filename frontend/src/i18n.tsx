@@ -141,7 +141,7 @@ export const LangSwitch: React.FC<{ className?: string; variant?: 'default' | 'p
   if (variant === 'pill') {
     return (
       <span
-        className={`inline-flex rounded-full border border-white bg-white/85 p-1 text-xs font-bold shadow-[0_2px_8px_rgba(28,46,140,0.08)] ${className || ''}`}
+        className={`inline-flex rounded-full border border-white bg-white/85 p-1 text-xs font-bold shadow-[0_2px_8px_rgba(0,68,124,0.08)] ${className || ''}`}
         data-no-i18n
       >
         {(['vi', 'en'] as Lang[]).map((l) => (
@@ -150,7 +150,7 @@ export const LangSwitch: React.FC<{ className?: string; variant?: 'default' | 'p
             type="button"
             onClick={() => setLang(l)}
             aria-pressed={lang === l}
-            className={`h-8 min-w-11 rounded-full px-3 transition ${lang === l ? 'bg-[#1C2E8C] text-white' : 'text-[#4A5478] hover:text-[#1C2E8C]'}`}
+            className={`h-8 min-w-11 rounded-full px-3 transition ${lang === l ? 'bg-brand text-white' : 'text-ink-soft hover:text-brand'}`}
             title={l === 'vi' ? 'Tiếng Việt' : 'English'}
           >
             {l.toUpperCase()}
@@ -166,7 +166,7 @@ export const LangSwitch: React.FC<{ className?: string; variant?: 'default' | 'p
           key={l}
           type="button"
           onClick={() => setLang(l)}
-          className={`px-2 py-1 ${lang === l ? 'bg-[#10205E] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}
+          className={`px-2 py-1 ${lang === l ? 'bg-brand text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}
           title={l === 'vi' ? 'Tiếng Việt' : 'English'}
         >
           {l.toUpperCase()}

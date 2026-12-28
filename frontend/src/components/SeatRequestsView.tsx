@@ -1,6 +1,7 @@
 // Quy trình 1 – Mã ghế. TA nhập dòng ở tài khoản riêng, gửi HRBP; HRSS (admin) xác nhận, cấp mã và xuất file.
 // Quy tắc: shared/seatCodeRules.ts, shared/seatOrgTree.ts (docs/SEAT_CODE_RULES.md). Dữ liệu: seatService (0038, 0041).
-import { BTN, FIELD, FilterField } from './ui.tsx';
+import { BTN, FIELD, FilterField, CARD, Banner, useSort } from './ui.tsx';
+import { DataTable, type DataColumn } from './DataTable.tsx';
 import { useHeroKpis } from './PageHero.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, Briefcase, CheckCircle2, Download, Hash, Network, Plus, RotateCcw, Send, Trash2 } from 'lucide-react';
@@ -15,6 +16,7 @@ import {
   SEAT_STATUSES,
   type SeatStatus,
 } from '../../../shared/seatCodeRules.ts';
+import { promptDialog } from './overlay.tsx';
 
 /** Tab "Tổng hợp" (bước 1, TongHop): số ghế theo tháng gửi × TA, tách theo trạng thái. Dữ liệu từ RPC seat_summary (0039). */
 const SeatSummaryPanel: React.FC<{ rows: SeatSummaryRow[] }> = ({ rows }) => {
@@ -30,39 +32,18 @@ const SeatSummaryPanel: React.FC<{ rows: SeatSummaryRow[] }> = ({ rows }) => {
     return [...m.values()];
   }, [rows]);
   const sum = (s?: SeatStatus) => groups.reduce((n, g) => n + (s ? g.by[s] ?? 0 : g.total), 0);
+  type Group = (typeof groups)[number];
+  const { sorted, tools } = useSort(groups, (g, k: string) => (k === 'thang' || k === 'ta' || k === 'total' ? g[k] : g.by[k as SeatStatus] ?? 0));
+  const columns: DataColumn<Group>[] = [
+    { key: 'thang', header: 'Tháng', pinned: true, cell: (g) => `${g.thang.slice(5)}/${g.thang.slice(0, 4)}`, total: 'Cộng' },
+    { key: 'ta', header: 'TA', cell: (g) => g.ta || '—' },
+    ...SEAT_STATUSES.map((s): DataColumn<Group> => ({ key: s, header: SEAT_STATUS_LABEL[s], align: 'right', cell: (g) => g.by[s] ?? 0, cellProps: () => ({ className: 'tabular-nums' }), total: sum(s) })),
+    { key: 'total', header: 'Tổng ghế', align: 'right', cell: (g) => g.total, cellProps: () => ({ className: 'font-semibold tabular-nums' }), total: sum() },
+  ];
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
-      <div className="px-3 pt-3 text-xs font-semibold text-slate-700">Tổng hợp số ghế theo tháng gửi</div>
-      <table className="min-w-full text-xs mt-2">
-        <thead className="bg-slate-50 text-slate-600">
-          <tr>
-            <th className="px-3 py-2 text-left">Tháng</th>
-            <th className="px-3 py-2 text-left">TA</th>
-            {SEAT_STATUSES.map((s) => <th key={s} className="px-3 py-2 text-right">{SEAT_STATUS_LABEL[s]}</th>)}
-            <th className="px-3 py-2 text-right">Tổng ghế</th>
-          </tr>
-        </thead>
-        <tbody>
-          {groups.length === 0 && <tr><td colSpan={SEAT_STATUSES.length + 3} className="px-3 py-4 text-center text-slate-500">Chưa có dữ liệu.</td></tr>}
-          {groups.map((g) => (
-            <tr key={`${g.thang}|${g.ta}`} className="border-t border-slate-100">
-              <td className="px-3 py-1.5">{g.thang.slice(5)}/{g.thang.slice(0, 4)}</td>
-              <td className="px-3 py-1.5">{g.ta || '—'}</td>
-              {SEAT_STATUSES.map((s) => <td key={s} className="px-3 py-1.5 text-right tabular-nums">{g.by[s] ?? 0}</td>)}
-              <td className="px-3 py-1.5 text-right font-semibold tabular-nums">{g.total}</td>
-            </tr>
-          ))}
-        </tbody>
-        {groups.length > 0 && (
-          <tfoot className="bg-slate-50 font-semibold">
-            <tr>
-              <td className="px-3 py-2" colSpan={2}>Cộng</td>
-              {SEAT_STATUSES.map((s) => <td key={s} className="px-3 py-2 text-right tabular-nums">{sum(s)}</td>)}
-              <td className="px-3 py-2 text-right tabular-nums">{sum()}</td>
-            </tr>
-          </tfoot>
-        )}
-      </table>
+    <div className={CARD}>
+      <div className="px-3 py-3 text-xs font-semibold text-slate-700">Tổng hợp số ghế theo tháng gửi</div>
+      <DataTable<Group> id="seat_summary" sort={tools(columns.map((c) => c.key))} totals="bottom" rows={sorted} columns={columns} rowKey={(g) => `${g.thang}|${g.ta}`} empty={{ title: 'Chưa có dữ liệu.', compact: true }} />
     </div>
   );
 };
@@ -188,7 +169,7 @@ export const SeatRequestsView: React.FC<{ user: UserProfile; dropdowns?: import(
     }
   };
   const setCounterValue = () => run(async () => {
-    const raw = window.prompt('Mã đã cấp gần nhất (8 chữ số). Chỉ được tăng, không được lùi:', counter ? String(counter) : '');
+    const raw = await promptDialog('Mã đã cấp gần nhất (8 chữ số). Chỉ được tăng, không được lùi:', counter ? String(counter) : '');
     if (raw === null) return 'Đã hủy.';
     const v = await seatService.counterSet(Number(raw.trim()));
     setCounter(v);
@@ -237,12 +218,10 @@ export const SeatRequestsView: React.FC<{ user: UserProfile; dropdowns?: import(
       </div>
 
       {notice && (
-        <div className={`rounded-md px-3 py-2 text-xs border ${notice.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'}`}>
-          {notice.text}
-        </div>
+        <Banner tone={notice.ok ? 'success' : 'error'}>{notice.text}</Banner>
       )}
 
-      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className={`${CARD} px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5`}>
         <FilterField label="Trạng thái" className="w-56">
           <select className={FIELD} value={filter} onChange={(e) => setFilter(e.target.value as 'all' | SeatStatus)}>
             <option value="all">Tất cả trạng thái ({rows.length})</option>

@@ -27,7 +27,7 @@ interface Props {
 
 type Dup = { id: number; candidate_code: string; full_name: string; pic: string };
 
-const FIELD = 'h-12 w-full rounded-xl border bg-white px-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-[#2563EB]/15';
+const FIELD = 'h-12 w-full rounded-xl border bg-white px-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-brand/15';
 
 export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCandidate, onCreated, fromApp, title, sub, onBack, choosePic }) => {
   const { t } = useLang();
@@ -128,7 +128,7 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
     return (
       <>
         {top}
-        <div className="p-4"><div className="rounded-[14px] border border-[#E2E8F0] bg-white"><EmptyState kind="no_access" title="Tài khoản chưa gán mã PIC nên chưa thêm được hồ sơ." hint="Nhờ Admin gán mã PIC cho tài khoản." /></div></div>
+        <div className="p-4"><div className="rounded-[14px] border border-line bg-white"><EmptyState kind="no_access" title="Tài khoản chưa gán mã PIC nên chưa thêm được hồ sơ." hint="Nhờ Admin gán mã PIC cho tài khoản." /></div></div>
       </>
     );
   }
@@ -148,18 +148,18 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
         <form className="flex flex-col gap-3.5 p-4" onSubmit={(e) => { e.preventDefault(); save(false); }} noValidate>
           {choosePic && (
             <Field label="TA phụ trách" required hint="Mã ứng viên theo TA này" error={tried && !pic ? t('Chọn TA phụ trách.') : undefined}>
-              <select value={picChoice} onChange={(e) => setPicChoice(e.target.value)} className={`${FIELD} ${tried && !pic ? 'border-red-400' : 'border-[#E2E8F0]'}`}>
+              <select value={picChoice} onChange={(e) => setPicChoice(e.target.value)} className={`${FIELD} ${tried && !pic ? 'border-red-400' : 'border-line'}`}>
                 <option value="">Chọn TA</option>
                 {pics.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
             </Field>
           )}
           <Field label="Họ và tên" required error={shown('full_name')}>
-            <input value={v.full_name} onChange={(e) => set('full_name')(e.target.value)} autoComplete="off" className={`${FIELD} ${shown('full_name') ? 'border-red-400' : 'border-[#E2E8F0]'}`} />
+            <input value={v.full_name} onChange={(e) => set('full_name')(e.target.value)} autoComplete="off" className={`${FIELD} ${shown('full_name') ? 'border-red-400' : 'border-line'}`} />
           </Field>
 
           <Field label="Số điện thoại" required error={shown('phone')}>
-            <input type="tel" inputMode="tel" value={v.phone} onChange={(e) => set('phone')(e.target.value)} autoComplete="off" className={`${FIELD} ${shown('phone') ? 'border-red-400' : 'border-[#E2E8F0]'}`} />
+            <input type="tel" inputMode="tel" value={v.phone} onChange={(e) => set('phone')(e.target.value)} autoComplete="off" className={`${FIELD} ${shown('phone') ? 'border-red-400' : 'border-line'}`} />
           </Field>
           {dups.length > 0 && (
             <div role="alert" className="rounded-xl border border-orange-200 bg-orange-50 p-3 text-[13px] text-orange-900">
@@ -169,7 +169,7 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
                   <li key={d.id}>
                     <button type="button" onClick={() => onOpenCandidate(d.id)} className="flex min-h-11 w-full items-center gap-2 text-left">
                       <span className="min-w-0 flex-1 truncate" data-no-i18n><b>{d.candidate_code}</b> · {d.full_name} · {d.pic}</span>
-                      <span className="flex items-center font-semibold text-[#2563EB]">Xem hồ sơ<ChevronRight className="h-4 w-4" /></span>
+                      <span className="flex items-center font-semibold text-brand">Xem hồ sơ<ChevronRight className="h-4 w-4" /></span>
                     </button>
                   </li>
                 ))}
@@ -179,36 +179,36 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Giới tính" required error={shown('gender')}>
-              <select value={v.gender} onChange={(e) => set('gender')(e.target.value)} className={`${FIELD} ${shown('gender') ? 'border-red-400' : 'border-[#E2E8F0]'}`}>
+              <select value={v.gender} onChange={(e) => set('gender')(e.target.value)} className={`${FIELD} ${shown('gender') ? 'border-red-400' : 'border-line'}`}>
                 <option value="">Chọn</option>
                 {genders.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
             </Field>
             <Field label="Năm sinh" required error={shown('birth')}>
-              <input inputMode="numeric" value={v.birth} onChange={(e) => set('birth')(e.target.value)} placeholder="VD 1999" className={`${FIELD} ${shown('birth') ? 'border-red-400' : 'border-[#E2E8F0]'}`} />
+              <input inputMode="numeric" value={v.birth} onChange={(e) => set('birth')(e.target.value)} placeholder="VD 1999" className={`${FIELD} ${shown('birth') ? 'border-red-400' : 'border-line'}`} />
             </Field>
           </div>
 
           <Field label="Vị trí" required error={shown('position')}>
-            <select value={v.position} onChange={(e) => set('position')(e.target.value)} className={`${FIELD} ${shown('position') ? 'border-red-400' : 'border-[#E2E8F0]'}`}>
+            <select value={v.position} onChange={(e) => set('position')(e.target.value)} className={`${FIELD} ${shown('position') ? 'border-red-400' : 'border-line'}`}>
               <option value="">Chọn vị trí</option>
               {positions.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
           </Field>
           <Field label="Site" required error={shown('site')}>
-            <select value={v.site} onChange={(e) => set('site')(e.target.value)} className={`${FIELD} ${shown('site') ? 'border-red-400' : 'border-[#E2E8F0]'}`}>
+            <select value={v.site} onChange={(e) => set('site')(e.target.value)} className={`${FIELD} ${shown('site') ? 'border-red-400' : 'border-line'}`}>
               <option value="">Chọn site</option>
               {sites.map((s) => <option key={s.site} value={s.site}>{s.site} · {s.location}</option>)}
             </select>
           </Field>
           <Field label="Nguồn" required error={shown('sub_source')}>
-            <select value={v.sub_source} onChange={(e) => set('sub_source')(e.target.value)} className={`${FIELD} ${shown('sub_source') ? 'border-red-400' : 'border-[#E2E8F0]'}`}>
+            <select value={v.sub_source} onChange={(e) => set('sub_source')(e.target.value)} className={`${FIELD} ${shown('sub_source') ? 'border-red-400' : 'border-line'}`}>
               <option value="">Chọn nguồn</option>
               {subSources.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </Field>
           <Field label="Ngày hẹn R1" hint="Có ngày thì R1 = Pending">
-            <input type="date" value={v.r1_date} min={localIso()} onChange={(e) => set('r1_date')(e.target.value)} className={`${FIELD} border-[#E2E8F0]`} />
+            <input type="date" value={v.r1_date} min={localIso()} onChange={(e) => set('r1_date')(e.target.value)} className={`${FIELD} border-line`} />
           </Field>
 
           {error && (
@@ -222,7 +222,7 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
               {saving ? 'Đang lưu...' : 'Đã xem cảnh báo, vẫn lưu'}
             </button>
           ) : (
-            <button type="submit" disabled={saving} className="h-12 rounded-xl bg-[#2563EB] text-[15px] font-bold text-white disabled:opacity-60">
+            <button type="submit" disabled={saving} className="h-12 rounded-xl bg-brand text-[15px] font-bold text-white disabled:opacity-60">
               {saving ? 'Đang lưu...' : 'Lưu hồ sơ'}
             </button>
           )}

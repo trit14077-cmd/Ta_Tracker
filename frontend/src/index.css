@@ -1,5 +1,91 @@
 @import "tailwindcss";
 
+/* ---- Bảng màu xanh Masan Group (25/12) ----
+   Nguồn màu duy nhất của app: dùng bg-brand, text-ink, border-line...; không viết mã hex trong màn hình.
+   Đỏ / cam / xanh lá chỉ dùng theo nghĩa (lỗi, cảnh báo, đạt), không làm màu thương hiệu. */
+@theme {
+  --color-brand: #00447c;
+  --color-brand-hover: #1a5a91;
+  --color-brand-dark: #003865;
+  --color-steel: #4f8abe;
+  --color-polo: #95b9d8;
+  --color-tint: #e6eff7;
+  --color-ice: #f3f6f9;
+  --color-charcoal: #252f3b;
+  --color-ink: #263445;
+  --color-ink-soft: #55626f;
+  --color-muted: #64707F;
+  --color-line: #e5eaf0;
+  --color-line-strong: #cdd6e0;
+
+  /* Trạng thái: đỏ (chậm, lỗi), vàng (cần để ý), xanh lá (đạt). Bản gốc cho chữ, -fill cho thanh và chấm, -soft cho nền nhãn. */
+  --color-bad: #c10007;
+  --color-bad-fill: #e7000b;
+  --color-bad-soft: #fef2f2;
+  --color-warn: #bb4d00;
+  --color-warn-fill: #fe9a00;
+  --color-warn-soft: #fff7ed;
+  --color-good: #007a55;
+  --color-good-fill: #009966;
+  --color-good-soft: #ecfdf5;
+  /* Hai màu phụ khi biểu đồ có nhiều nhóm hơn bộ xanh. */
+  --color-chart-orange: #d98a3d;
+  --color-chart-teal: #5e9c8f;
+  /* Cam sáng cho số cần chú ý nằm trên ảnh nền xanh đậm. */
+  --color-hero-warn: #ffb27a;
+
+  /* Bo góc 3 bậc: 6px nhãn nhỏ, 8px nút và ô nhập, 12px thẻ (cửa sổ 16px). Bóng đổ pha xanh, 3 bậc. */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --shadow-sm: 0 1px 2px rgb(0 43 79 / 0.06);
+  --shadow-md: 0 2px 8px rgb(0 43 79 / 0.08);
+  --shadow-lg: 0 8px 24px rgb(0 43 79 / 0.14);
+  --shadow-xl: 0 20px 48px rgb(0 31 58 / 0.24);
+
+  /* Cỡ chữ nhỏ nhất của app. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  /* Thang slate / blue / sky có sẵn của Tailwind quy về cùng bảng màu. */
+  --color-slate-50: #f3f6f9;
+  --color-slate-100: #ebf0f5;
+  --color-slate-200: #e5eaf0;
+  --color-slate-300: #cdd6e0;
+  --color-slate-400: #9aa6b3;
+  --color-slate-500: #64707F;
+  --color-slate-600: #55626f;
+  --color-slate-700: #3b4858;
+  --color-slate-800: #263445;
+  --color-slate-900: #263445;
+  --color-slate-950: #252f3b;
+
+  --color-blue-50: #edf4f9;
+  --color-blue-100: #deeaf4;
+  --color-blue-200: #c3d8e9;
+  --color-blue-300: #95b9d8;
+  --color-blue-400: #6fa1cb;
+  --color-blue-500: #4f8abe;
+  --color-blue-600: #1a5a91;
+  --color-blue-700: #00447c;
+  --color-blue-800: #003865;
+  --color-blue-900: #002b4f;
+  --color-blue-950: #001f3a;
+  --color-sky-50: #edf4f9;
+  --color-sky-100: #deeaf4;
+  --color-sky-200: #c3d8e9;
+  --color-sky-300: #95b9d8;
+  --color-sky-400: #6fa1cb;
+  --color-sky-500: #4f8abe;
+  --color-sky-600: #1a5a91;
+  --color-sky-700: #00447c;
+  --color-sky-800: #003865;
+  --color-sky-900: #002b4f;
+  --color-sky-950: #001f3a;
+}
+
 @layer base {
   :root {
     --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -9,8 +95,8 @@
 
   body {
     font-family: var(--font-sans);
-    color: #0f172a;
-    background-color: #F5F8FA;
+    color: var(--color-ink);
+    background-color: var(--color-ice);
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -31,20 +117,132 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- Giao diện mới (PR1, 04/12): xanh royal #10205E ----
-   Để ngoài @layer để thắng class Tailwind có sẵn trên từng bảng / ô lọc, khỏi sửa từng màn hình. */
+/* ---- Khung app (máy tính, tablet) ----
+   .app-ui bọc toàn bộ app và mọi cửa sổ. Thang chữ của app: 11 / 12 / 13 / 15 / 17 / 20 / 24 / 28.
+   Trang công khai và bản điện thoại giữ thang mặc định của Tailwind vì cần chữ to hơn. */
+.app-ui {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.0625rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 2.25rem;
+  accent-color: var(--color-brand);
+}
 
-/* Tiêu đề bảng trong vùng nội dung: nền xanh royal, chữ trắng. Ô nhập trong tiêu đề giữ màu riêng. */
+/* Trạng thái tương tác chung. Để trong layer nên class riêng của từng chỗ vẫn thắng. */
+@layer components {
+  :where(button, [role='button'], summary, select, label:has(> input[type='checkbox'], > input[type='radio'])):not(:disabled) {
+    cursor: pointer;
+  }
+  :where(button, input, select, textarea):disabled {
+    cursor: not-allowed;
+  }
+  :where(.app-ui) :where(button, a, summary, [tabindex='0'], input[type='checkbox'], input[type='radio']):focus-visible {
+    outline: 2px solid var(--color-steel);
+    outline-offset: 2px;
+  }
+  :where(.app-ui .on-dark) :where(button, a):focus-visible {
+    outline-color: #fff;
+  }
+  .app-ui :where(input:not([type='checkbox'], [type='radio'], [type='file'], .outline-none, .bg-transparent), select, textarea):focus {
+    outline: none;
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 3px rgb(79 138 190 / 0.22);
+  }
+  .app-ui :where(input, select, textarea):disabled {
+    background-color: var(--color-ice);
+    color: var(--color-muted);
+  }
+  .app-ui :where(input, textarea)::placeholder {
+    color: var(--color-slate-400);
+  }
+
+  /* Bảng danh sách: thêm class tbl. Số liệu canh thẳng cột, dòng sáng lên khi rê chuột. */
+  .tbl {
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  .tbl :where(thead th) {
+    padding: 0.5rem 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tbl :where(tbody td) {
+    padding: 0.5rem 0.75rem;
+  }
+  .tbl :where(tbody tr) {
+    border-top: 1px solid var(--color-line);
+    transition: background-color 120ms;
+  }
+  /* Chữ ẩn cho trình đọc màn hình nằm trong ô: giữ trong khung cuộn, không đẩy trang rộng ra. */
+  .tbl :where(th, td):has(> .sr-only) {
+    position: relative;
+  }
+  .tbl :where(tbody tr):hover {
+    background-color: var(--color-ice);
+  }
+}
+
+/* Mật độ dòng "Gọn" / "Rộng" (menu tài khoản): đổi chiều cao dòng ở mọi bảng, trừ bảng nhập kiểu Sheet. */
+.app-ui[data-density='compact'] .app-main table:not([data-sheet]) tbody td {
+  padding-top: 0.1875rem;
+  padding-bottom: 0.1875rem;
+}
+.app-ui[data-density='relaxed'] .app-main table:not([data-sheet]) tbody td {
+  padding-top: 0.875rem;
+  padding-bottom: 0.875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-ui *,
+  .app-ui *::before,
+  .app-ui *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Cửa sổ, ngăn kéo, thông báo hiện lên nhẹ. */
+@keyframes ui-fade {
+  from { opacity: 0; }
+}
+@keyframes ui-rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes ui-slide {
+  from { transform: translateX(100%); }
+}
+.ui-fade { animation: ui-fade 120ms ease-out; }
+.ui-rise { animation: ui-rise 160ms ease-out; }
+.ui-slide { animation: ui-slide 200ms ease-out; }
+
+/* ---- Các luật dưới đây để ngoài @layer để thắng class Tailwind có sẵn trên từng bảng / ô lọc. ---- */
+
+/* Tiêu đề bảng trong vùng nội dung: nền xanh đậm, chữ trắng. Ô nhập trong tiêu đề giữ màu riêng. */
 .app-main thead th {
-  background-color: #10205e;
+  background-color: var(--color-brand);
   color: #fff;
-  border-color: #1b2f7a;
+  border-color: var(--color-brand-hover);
 }
 .app-main thead th :where(:not(input, select, textarea, option)) {
   color: inherit;
 }
 .app-main thead th.cursor-pointer:hover {
-  background-color: #1b2f7a;
+  background-color: var(--color-brand-hover);
 }
 
 /* Ô lọc "nhãn nằm trên viền": thêm class fl vào khung bọc <label> + ô nhập. */
@@ -64,24 +262,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   background: #fff;
-  color: #10205e;
+  color: var(--color-brand);
   font-size: 11px;
   line-height: 1rem;
   font-weight: 600;
   pointer-events: none;
 }
 .app-main .fl :is(select, input:not([type='checkbox'])) {
-  height: 2.5rem;
+  height: 2.25rem;
   border-radius: 0.5rem;
-  border-color: #d5dbe6;
+  border-color: var(--color-line-strong);
   font-size: 0.8125rem;
 }
 .app-main .fl :is(select, input):focus {
   outline: none;
-  border-color: #10205e;
-  box-shadow: 0 0 0 1px #10205e;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 1px var(--color-brand);
 }
 .app-main .fl > label:first-child + label {
-  min-height: 2.5rem;
-  padding-top: 0.6rem;
+  min-height: 2.25rem;
+  padding-top: 0.5rem;
 }

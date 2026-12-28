@@ -7,13 +7,13 @@ import {
   AlertTriangle,
   Download,
   Play,
-  RotateCcw,
-  ChevronLeft,
-  ChevronRight,
+  RotateCcw
 } from 'lucide-react';
 import { FIELD_BY_KEY } from '../../../shared/fieldCatalog.ts';
 import { ImportBatchesPanel } from './ImportBatchesPanel.tsx';
 import { importService as dataService, type ImportPreviewResponse, type ImportRowItem, type ImportStatusResponse } from '../services/importService.ts';
+import { confirmDialog } from './overlay.tsx';
+import { BTN, FIELD_SM, CARD, H, CARD_PAD, Pagination, Banner } from './ui.tsx';
 
 interface ImportExcelViewProps {
   onImportSuccess: () => void;
@@ -127,8 +127,8 @@ export const ImportExcelView: React.FC<ImportExcelViewProps> = ({ onImportSucces
   useEffect(() => setPicked(new Set()), [rows]);
   const handleExclude = async (target: Parameters<typeof dataService.excludeImportRows>[1], count: number) => {
     if (!preview) return;
-    if (!window.confirm(`Bỏ ${count.toLocaleString('vi-VN')} dòng khỏi lô nhập?
-Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc không bị đổi.`)) return;
+    if (!(await confirmDialog(`Bỏ ${count.toLocaleString('vi-VN')} dòng khỏi lô nhập?
+Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc không bị đổi.`))) return;
     setErrorMsg('');
     try {
       const res = await dataService.excludeImportRows(preview.batchId, target);
@@ -160,7 +160,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
 
   const handleCommit = async () => {
     if (!preview) return;
-    const ok = window.confirm(
+    const ok = await confirmDialog(
       `Nhập ${preview.validCount.toLocaleString('vi-VN')} dòng hợp lệ vào hệ thống?\n` +
         `${preview.invalidCount.toLocaleString('vi-VN')} dòng lỗi và ${preview.duplicateCount.toLocaleString('vi-VN')} dòng trùng hoàn toàn sẽ được bỏ qua.\n` +
         'Hồ sơ đã tồn tại không bao giờ bị ghi đè.'
@@ -204,7 +204,8 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
         setFilterMode(mode);
         setPage(1);
       }}
-      className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+      aria-pressed={filterMode === mode}
+      className={`h-8 rounded-full px-3 text-xs font-semibold transition-colors ${
         filterMode === mode ? activeClass : idleClass
       }`}
     >
@@ -214,15 +215,15 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
 
   return (
     <div className="space-y-5">
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className={`${CARD} p-5 flex flex-wrap items-center justify-between gap-4`}>
         <div>
-          <h2 className="text-base font-bold text-slate-900">Nhập dữ liệu từ Excel / CSV (Dành cho Admin)</h2>
+          <h2 className={H.card}>Nhập dữ liệu từ Excel / CSV (Dành cho Admin)</h2>
           <p className="text-xs text-slate-600 mt-1 max-w-3xl">
             Đọc <strong>tất cả các sheet</strong> trong file (tối đa 50.000 dòng, {MAX_UPLOAD_MB} MB), tự nhận dòng
             tiêu đề và ánh xạ cột theo tên, kiểm tra hợp lệ toàn bộ 76 trường, tách cột{' '}
-            <code className="font-mono-tabular bg-slate-100 px-1 py-0.5 rounded">OB_Sub_STT</code> cũ sang{' '}
-            <code className="font-mono-tabular bg-slate-100 px-1 py-0.5 rounded">Hire_Type</code>, đổi giờ thập phân
-            (<code className="font-mono-tabular bg-slate-100 px-1 py-0.5 rounded">0.375 → 09:00</code>). Sheet không
+            <code className="font-mono-tabular bg-slate-100 px-1 py-0.5 rounded-sm">OB_Sub_STT</code> cũ sang{' '}
+            <code className="font-mono-tabular bg-slate-100 px-1 py-0.5 rounded-sm">Hire_Type</code>, đổi giờ thập phân
+            (<code className="font-mono-tabular bg-slate-100 px-1 py-0.5 rounded-sm">0.375 → 09:00</code>). Sheet không
             nhận diện được sẽ bị bỏ qua và báo lý do. Không bao giờ ghi đè hồ sơ đã tồn tại.
           </p>
         </div>
@@ -232,14 +233,14 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
           onClick={() => {
             dataService.downloadImportTemplate().catch(() => undefined);
           }}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-300 rounded-md hover:bg-slate-200 transition-colors whitespace-nowrap"
+          className={BTN.outline}
         >
           <Download className="w-3.5 h-3.5" />
           <span>Tải File Mẫu (.xlsx 76 cột)</span>
         </button>
       </div>
 
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-6">
+      <div className={`${CARD} p-6`}>
         <label
           data-tour="imp-upload"
           className={`flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-lg p-8 transition-colors ${
@@ -257,20 +258,17 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
         </label>
 
         {loadingPreview && (
-          <div className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded text-xs text-slate-600 text-center">
+          <div className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-sm text-xs text-slate-600 text-center">
             Đang đọc file và kiểm tra từng dòng. File lớn có thể mất vài chục giây, vui lòng không đóng trang...
           </div>
         )}
 
         {errorMsg && (
-          <div className="mt-4 p-3.5 bg-red-50 border border-red-200 rounded text-xs text-red-700 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
+          <Banner tone="error" className="mt-4">{errorMsg}</Banner>
         )}
 
         {status?.state === 'error' && (
-          <div className="mt-4 p-3.5 bg-red-50 border border-red-200 rounded text-xs text-red-700">
+          <div className="mt-4 p-3.5 bg-red-50 border border-red-200 rounded-sm text-xs text-red-700">
             Việc nhập bị dừng giữa chừng: {status.errorMessage || 'lỗi không xác định'}. Một phần dữ liệu có thể đã
             được lưu ({status.progress.done.toLocaleString('vi-VN')}/
             {status.progress.total.toLocaleString('vi-VN')} dòng). Hãy tải file lên lại: các mã đã nhập sẽ được báo là
@@ -287,8 +285,8 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
                 {pct}%)
               </span>
             </div>
-            <div className="h-2 bg-blue-100 rounded overflow-hidden">
-              <div className="h-full bg-[#10205E] transition-all" style={{ width: `${pct}%` }} />
+            <div className="h-2 bg-blue-100 rounded-sm overflow-hidden">
+              <div className="h-full bg-brand transition-all" style={{ width: `${pct}%` }} />
             </div>
           </div>
         )}
@@ -325,7 +323,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
             <button
               type="button"
               onClick={resetAll}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-white border border-emerald-300 rounded hover:bg-emerald-100 whitespace-nowrap"
+              className={BTN.outlineSm}
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Nhập file khác</span>
@@ -360,7 +358,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
               { label: 'Trùng hoàn toàn (bỏ qua)', value: preview.duplicateCount, cls: 'text-slate-600' },
               { label: 'Chưa có PIC (cảnh báo)', value: preview.warningCount, cls: 'text-amber-700' },
             ].map((c) => (
-              <div key={c.label} className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
+              <div key={c.label} className={`${CARD} p-3`}>
                 <div className="text-xs font-semibold text-slate-500">{c.label}</div>
                 <div className={`text-xl font-bold font-mono-tabular ${c.cls}`}>
                   {c.value.toLocaleString('vi-VN')}
@@ -369,7 +367,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
             ))}
           </div>
 
-          <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
+          <div className={`${CARD} overflow-hidden`}>
             <div className="px-4 py-2.5 border-b border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-1.5">
               <FileSpreadsheet className="w-4 h-4 text-blue-600" />
               Kết quả theo sheet của file &ldquo;{preview.fileName}&rdquo; ({preview.sheets.length} sheet,{' '}
@@ -384,13 +382,13 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
                 type="button"
                 disabled={!selectionChanged || applyingSelection || importing || selectedSheets.size === 0}
                 onClick={handleApplySelection}
-                className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-800 rounded-md hover:bg-slate-900 disabled:opacity-40 whitespace-nowrap"
+                className={BTN.primarySm}
               >
                 {applyingSelection ? 'Đang kiểm tra lại...' : 'Áp dụng lựa chọn'}
               </button>
             </div>
             <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-xs">
+            <table className="tbl w-full min-w-[520px]">
               <thead className="bg-slate-50 text-slate-600">
                 <tr>
                   <th className="px-3 py-2 w-10 text-center font-semibold">Nhập</th>
@@ -474,9 +472,9 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
             </div>
           </div>
 
-          <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className={`${CARD_PAD} flex flex-wrap items-center justify-between gap-3`}>
             <div className="flex flex-wrap items-center gap-2">
-              {filterButton('all', 'Tất cả', preview.totalRows, 'bg-slate-900 text-white', 'bg-slate-100 text-slate-700 hover:bg-slate-200')}
+              {filterButton('all', 'Tất cả', preview.totalRows, 'bg-brand text-white', 'bg-slate-100 text-slate-700 hover:bg-slate-200')}
               {filterButton('valid', 'Hợp lệ', preview.validCount, 'bg-emerald-600 text-white', 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100')}
               {filterButton('invalid', 'Có lỗi', preview.invalidCount, 'bg-red-600 text-white', 'bg-red-50 text-red-800 hover:bg-red-100')}
               {filterButton('duplicate', 'Trùng hoàn toàn', preview.duplicateCount, 'bg-slate-600 text-white', 'bg-slate-100 text-slate-700 hover:bg-slate-200')}
@@ -487,7 +485,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
                   setSheetFilter(e.target.value);
                   setPage(1);
                 }}
-                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white"
+                className={FIELD_SM}
               >
                 <option value="">Tất cả sheet</option>
                 {preview.sheets
@@ -507,7 +505,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
                   onClick={() =>
                     handleExclude({ items: rows.filter((r) => picked.has(rowKey(r))).map((r) => ({ sheet: r.sheet, rowNumber: r.rowNumber })) }, picked.size)
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-red-600 rounded-md hover:bg-red-700 whitespace-nowrap"
+                  className={BTN.danger}
                 >
                   <span>Bỏ {picked.size} dòng đã chọn</span>
                 </button>
@@ -516,7 +514,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
                 <button
                   type="button"
                   onClick={() => handleExclude({ filter: filterMode, sheet: sheetFilter || undefined }, rowsTotal)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-800 bg-white border border-red-300 rounded-md hover:bg-red-50 whitespace-nowrap"
+                  className={BTN.dangerOutline}
                 >
                   <span>Bỏ tất cả {rowsTotal.toLocaleString('vi-VN')} dòng đang lọc</span>
                 </button>
@@ -527,7 +525,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
                   onClick={() => {
                     dataService.downloadImportErrors(preview.batchId).catch(() => undefined);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-800 bg-red-50 border border-red-200 rounded-md hover:bg-red-100 whitespace-nowrap"
+                  className={BTN.dangerOutline}
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Tải danh sách lỗi (.xlsx)</span>
@@ -537,7 +535,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
                 type="button"
                 disabled={importing || preview.validCount === 0}
                 onClick={handleCommit}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-40 transition-colors whitespace-nowrap"
+                className={BTN.primary}
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>
@@ -547,9 +545,9 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
             </div>
           </div>
 
-          <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
+          <div className={`${CARD} overflow-hidden`}>
             <div className="overflow-x-auto max-h-[500px]">
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="tbl w-full">
                 <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold z-10">
                   <tr>
                     <th className="py-2.5 px-3 w-8">
@@ -652,31 +650,7 @@ Các dòng này sẽ không được nhập. Dữ liệu trong file Excel gốc 
                 </tbody>
               </table>
             </div>
-            <div className="px-4 py-2.5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
-              <span>
-                {rowsTotal.toLocaleString('vi-VN')} dòng · trang {page}/{rowsPages}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="p-1.5 border border-slate-300 rounded disabled:opacity-40 hover:bg-slate-50"
-                  aria-label="Trang trước"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  disabled={page >= rowsPages}
-                  onClick={() => setPage((p) => Math.min(rowsPages, p + 1))}
-                  className="p-1.5 border border-slate-300 rounded disabled:opacity-40 hover:bg-slate-50"
-                  aria-label="Trang sau"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
+            <Pagination className="border-t border-line" page={page} totalPages={rowsPages} onPage={setPage} total={rowsTotal} />
           </div>
         </div>
       )}

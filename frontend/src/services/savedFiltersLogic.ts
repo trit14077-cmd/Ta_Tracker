@@ -1,4 +1,5 @@
 // Task 29: phần logic thuần của bộ lọc đã lưu (không gọi mạng, có unit test).
+import { REASON_GROUP_LABEL } from '../../../shared/reasonRules.ts';
 
 export const MAX_PERSONAL_FILTERS = 10;
 export const FILTER_KIND = 'candidate_filter';
@@ -128,3 +129,24 @@ export function toSaved(store: PersonalStore): SavedFilter[] {
   return store.items.map((x) => ({ key: `p:${x.id}`, name: x.name, shared: false, filters: x.filters, sortBy: x.sortBy, sortDir: x.sortDir }));
 }
 
+
+/** Một bộ lọc đang bật, để hiện thành thẻ gỡ được. clear = phần cần đặt lại khi gỡ. raw = giá trị là dữ liệu, không dịch. */
+export interface ActiveFilter { key: string; label: string; value: string; raw: boolean; clear: Partial<FilterValues> }
+const CHIP_LABEL: [keyof FilterValues, string][] = [
+  ['pic', 'PIC'], ['position', 'Vị trí'], ['site', 'Site'], ['region', 'Miền'], ['location', 'Tỉnh / thành'], ['source', 'Nguồn'],
+  ['r1_status', 'R1_STT'], ['r2_status', 'R2_STT'], ['ob_status', 'OB Status'], ['emp_status', 'Emp_STT'], ['tenor', 'Tenor'], ['ob_month', 'Tháng OB'],
+];
+const LOSS_LABEL: Record<string, string> = { ...REASON_GROUP_LABEL, other: 'Khác / chưa ghi lý do' };
+export function activeFilters(all: Partial<FilterValues>): ActiveFilter[] {
+  const f = compactFilters(all as Record<string, unknown>);
+  const out: ActiveFilter[] = [];
+  const add = (key: keyof FilterValues, label: string, value: string, raw: boolean, clear: Partial<FilterValues> = { [key]: EMPTY_FILTERS[key] }) => out.push({ key, label, value, raw, clear });
+  for (const [k, label] of CHIP_LABEL) if (f[k]) add(k, label, String(f[k]), true);
+  const from = f.date_from_display ?? '', to = f.date_to_display ?? '';
+  if (from || to) add('date_from_display', 'Ngày V1 / OB', from && to ? `${from} → ${to}` : from ? `≥ ${from}` : `≤ ${to}`, true, { date_from_display: '', date_to_display: '' });
+  if (f.loss) add('loss', 'Lý do mất ứng viên', LOSS_LABEL[f.loss] ?? f.loss, false);
+  if (f.stuck) add('stuck', 'Kẹt bước', f.stuck === 'stuck' ? 'Chỉ hồ sơ kẹt' : 'Hồ sơ treo (chờ quá lâu)', false);
+  if (f.dup) add('dup', 'Trùng SĐT', '', false);
+  if (f.rehire) add('rehire', 'Có cờ không tuyển lại', '', false);
+  return out;
+}

@@ -11,7 +11,8 @@ import { staffKind } from '../lib/navTabs.ts';
 import { downloadXlsx } from '../services/xlsxDownload.ts';
 import { CalendarSiteReport } from './CalendarSiteReport.tsx';
 
-import { BTN, SEG, segBtn } from './ui.tsx';
+import { BTN, SEG, segBtn, ICON_BTN_DANGER, LINK_BTN, ICON_BTN, CARD, H, Banner } from './ui.tsx';
+import { confirmDialog } from './overlay.tsx';
 type Mode = 'month' | 'week' | 'day' | 'agenda' | 'report';
 type Kind = CalendarEvent['kind'];
 const MODES: { key: Mode; label: string }[] = [
@@ -147,7 +148,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
 
   const removeButton = (e: CalendarEvent) =>
     e.kind === 'event' && (user.role === 'admin' || e.owner === user.username) ? (
-      <button type="button" className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-500 hover:text-red-600" title="Xóa sự kiện" onClick={() => window.confirm(`Xóa sự kiện "${e.title}"?`) && dataService.deleteEvent(Number(e.id.slice(3))).then(load, (err) => setError(err instanceof Error ? err.message : 'Không xóa được.'))}>
+      <button type="button" className={`${ICON_BTN_DANGER} !h-6 !w-6 opacity-0 focus-visible:opacity-100 group-hover:opacity-100`} title="Xóa sự kiện" onClick={async () => (await confirmDialog(`Xóa sự kiện "${e.title}"?`)) && dataService.deleteEvent(Number(e.id.slice(3))).then(load, (err) => setError(err instanceof Error ? err.message : 'Không xóa được.'))}>
         <Trash2 className="w-3 h-3" />
       </button>
     ) : null;
@@ -156,7 +157,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
   const item = (e: CalendarEvent) => {
     const k = KIND[e.kind];
     return (
-      <div key={e.id} className={`group flex flex-wrap items-center gap-1.5 border rounded px-1.5 py-1 text-xs ${k.cls}`} title={[e.full_name, e.position, e.site, e.note || k.label].filter(Boolean).join(' · ')}>
+      <div key={e.id} className={`group flex flex-wrap items-center gap-1.5 border rounded-sm px-1.5 py-1 text-xs ${k.cls}`} title={[e.full_name, e.position, e.site, e.note || k.label].filter(Boolean).join(' · ')}>
         <span className="text-xs font-bold opacity-70 w-7 shrink-0">{k.short}</span>
         <button type="button" className="order-last w-full text-left break-words" onClick={() => e.candidate_id && onOpenCandidate(e.candidate_id)} data-no-i18n>
           {e.candidate_id ? <strong>{e.full_name || '—'}</strong> : <strong>{e.title}</strong>}
@@ -165,7 +166,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
           {user.role === 'admin' && e.pic && <span className="opacity-70"> · {e.pic}</span>}
           {e.kind === 'task' && e.candidate_id ? <span className="opacity-70"> · {e.title}</span> : null}
         </button>
-        {e.status && <span className={`px-1.5 rounded text-xs font-semibold ${statusCls(e)}`} data-no-i18n>{e.status}</span>}
+        {e.status && <span className={`px-1.5 rounded-sm text-xs font-semibold ${statusCls(e)}`} data-no-i18n>{e.status}</span>}
         {removeButton(e)}
       </div>
     );
@@ -178,7 +179,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
     return (
       <div className="flex flex-wrap gap-0.5 min-w-0">
         {KIND_ORDER.filter((k) => m[k]).map((k) => (
-          <span key={k} className={`px-1 rounded border text-xs font-semibold ${KIND[k].cls}`} data-no-i18n>
+          <span key={k} className={`px-1 rounded-sm border text-xs font-semibold ${KIND[k].cls}`} data-no-i18n>
             {KIND[k].short} {m[k]}
           </span>
         ))}
@@ -194,7 +195,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] table-fixed border-collapse text-sm text-center text-slate-900">
           <thead>
-            <tr className="bg-[#10205E] text-white">
+            <tr className="bg-brand text-white">
               <th className={`${cell} w-[18%]`}>Họ tên</th>
               <th className={`${cell} w-[11%]`}>SĐT</th>
               <th className={cell}>Vị trí</th>
@@ -211,7 +212,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
               <tr key={e.id} className="group hover:bg-slate-50" title={e.note || KIND[e.kind].label}>
                 <td className={`${cell} font-semibold`}>
                   {e.candidate_id ? (
-                    <button type="button" className="hover:text-blue-700 hover:underline" onClick={() => onOpenCandidate(e.candidate_id)}>{e.full_name || '—'}</button>
+                    <button type="button" className={LINK_BTN} onClick={() => onOpenCandidate(e.candidate_id)}>{e.full_name || '—'}</button>
                   ) : (
                     <span>{e.title} {removeButton(e)}</span>
                   )}
@@ -222,9 +223,9 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
                 <td className={cell}>{e.site}</td>
                 <td className={cell}>{fmt(e.date)}</td>
                 <td className={cell}>{e.time || '—'}</td>
-                <td className={cell}><span className={`px-1.5 rounded border text-xs font-semibold ${KIND[e.kind].cls}`}>{KIND[e.kind].short}</span></td>
+                <td className={cell}><span className={`px-1.5 rounded-sm border text-xs font-semibold ${KIND[e.kind].cls}`}>{KIND[e.kind].short}</span></td>
                 {admin && <td className={`${cell} break-words`}>{e.pic}</td>}
-                <td className={cell}>{e.status && <span className={`px-1.5 rounded text-xs font-semibold ${statusCls(e)}`}>{e.status}</span>}</td>
+                <td className={cell}>{e.status && <span className={`px-1.5 rounded-sm text-xs font-semibold ${statusCls(e)}`}>{e.status}</span>}</td>
               </tr>
             ))}
           </tbody>
@@ -264,16 +265,16 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
   };
 
   const title = mode === 'month' ? `Tháng ${anchor.slice(5, 7)}/${anchor.slice(0, 4)}` : span === 'day' ? `${WEEKDAYS[weekday(anchor)]} ${fmt(anchor)}` : `${fmt(from)} – ${fmt(to)}`;
-  const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
+  const input = 'h-9 px-2.5 text-sm border border-line-strong rounded-lg bg-white';
   const pics = (dropdowns.lists['pic'] || []).filter((o) => o.active).map((o) => o.value);
 
   return (
     <div className="space-y-3">
-      <div data-tour="cal-toolbar" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setAnchor(step(span, anchor, -1))} className="h-9 w-9 inline-flex items-center justify-center border border-[#D5DBE6] rounded-lg text-[#10205E] hover:bg-slate-50" aria-label="Trước"><ChevronLeft className="w-4 h-4" /></button>
-        <button type="button" onClick={() => setAnchor(today)} className="h-9 px-3.5 text-sm font-medium border border-[#D5DBE6] rounded-lg text-[#10205E] hover:bg-slate-50">Hôm nay</button>
-        <button type="button" onClick={() => setAnchor(step(span, anchor, 1))} className="h-9 w-9 inline-flex items-center justify-center border border-[#D5DBE6] rounded-lg text-[#10205E] hover:bg-slate-50" aria-label="Sau"><ChevronRight className="w-4 h-4" /></button>
-        <span className="text-base font-bold text-[#10205E] ml-1" data-no-i18n>{title}</span>
+      <div data-tour="cal-toolbar" className={`${CARD} p-3 flex flex-wrap items-center gap-2`}>
+        <button type="button" onClick={() => setAnchor(step(span, anchor, -1))} className={ICON_BTN} aria-label="Trước"><ChevronLeft className="w-4 h-4" /></button>
+        <button type="button" onClick={() => setAnchor(today)} className={BTN.outline}>Hôm nay</button>
+        <button type="button" onClick={() => setAnchor(step(span, anchor, 1))} className={ICON_BTN} aria-label="Sau"><ChevronRight className="w-4 h-4" /></button>
+        <span className="text-base font-bold text-brand ml-1" data-no-i18n>{title}</span>
         {loading && <span className="text-xs text-slate-500">Đang tải...</span>}
         {user.role === 'admin' && (
           <select value={pic} onChange={(e) => setPic(e.target.value)} className={`${input} ml-2`} title="Lọc theo TA">
@@ -318,14 +319,14 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
         </div>
       </div>
 
-      {error && <p className="text-xs text-red-700">{error}</p>}
+      {error && <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={() => void load()}>Thử lại</button>}>{error}</Banner>}
 
       {mode === 'report' && (
         <CalendarSiteReport events={events} site={site} from={from} to={to} span={reportSpan} onSpan={setReportSpan} loading={loading} failed={!!error} />
       )}
 
       {mode === 'month' && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
+        <div className={`${CARD} overflow-hidden`}>
           <div className="grid grid-cols-7 bg-slate-50 text-xs font-semibold text-slate-600">
             {WEEKDAYS.map((d) => <div key={d} className="px-1 sm:px-2 py-1.5 text-center sm:text-left">{d}</div>)}
           </div>
@@ -335,7 +336,7 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
               const other = d.slice(0, 7) !== anchor.slice(0, 7);
               return (
                 <button key={d} type="button" onClick={() => openDay(d)} className={`min-h-[84px] min-w-0 flex flex-col items-start justify-start text-left border-t border-l border-slate-100 p-0.5 sm:p-1 hover:bg-blue-50/40 ${other ? 'bg-slate-50/60' : ''}`} title="Bấm để xem lịch trong ngày">
-                  <span className={`inline-block text-xs font-semibold mb-0.5 ${d === today ? 'bg-[#10205E] text-white rounded-full px-1.5' : other ? 'text-slate-300' : 'text-slate-600'}`} data-no-i18n>{Number(d.slice(8))}</span>
+                  <span className={`inline-block text-xs font-semibold mb-0.5 ${d === today ? 'bg-brand text-white rounded-full px-1.5' : other ? 'text-slate-300' : 'text-slate-600'}`} data-no-i18n>{Number(d.slice(8))}</span>
                   {list.length > 0 && <div className="hidden sm:block text-xs text-slate-500 mb-0.5" data-no-i18n>{list.length} lịch</div>}
                   {counters(list)}
                 </button>
@@ -354,31 +355,31 @@ export const CalendarView: React.FC<{ user: UserProfile; dropdowns: DropdownData
                 <button type="button" onClick={() => openDay(d)} className="text-xs font-semibold text-slate-600 mb-1 hover:text-blue-700" data-no-i18n>{WEEKDAYS[i]} {fmt(d).slice(0, 5)} · {list.length}</button>
                 {counters(list)}
                 <div className="space-y-1 mt-1">{list.slice(0, 6).map((e) => item(e))}</div>
-                {list.length > 6 && <button type="button" onClick={() => openDay(d)} className="mt-1 text-xs text-blue-700 underline" data-no-i18n>Xem cả {list.length} lịch</button>}
+                {list.length > 6 && <button type="button" onClick={() => openDay(d)} className={`${LINK_BTN} mt-1 text-xs`} data-no-i18n>Xem cả {list.length} lịch</button>}
               </div>
             );
           })}
         </div>
       )}
 
-      {mode === 'day' && <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">{byDay[anchor]?.length ? table(byDay[anchor]) : <p className="text-xs text-slate-500">Không có lịch.</p>}</div>}
+      {mode === 'day' && <div className={`${CARD} p-3`}>{byDay[anchor]?.length ? table(byDay[anchor]) : <p className="text-xs text-slate-500">Không có lịch.</p>}</div>}
 
       {mode === 'agenda' && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-4">
+        <div className={`${CARD} p-3 space-y-4`}>
           {Object.keys(byDay).length === 0 && <p className="text-xs text-slate-500">Không có lịch trong khoảng này.</p>}
           {Object.keys(byDay).sort().map((d) => (
             <div key={d}>
               <button type="button" onClick={() => openDay(d)} className="text-xs font-bold text-slate-700 mb-1 hover:text-blue-700" data-no-i18n>{WEEKDAYS[weekday(d)]} {fmt(d)}{d === today ? ' · hôm nay' : ''} · {byDay[d].length} lịch</button>
               {counters(byDay[d])}
               <div className="mt-1">{table(byDay[d], 10)}</div>
-              {byDay[d].length > 10 && <button type="button" onClick={() => openDay(d)} className="mt-1 text-xs text-blue-700 underline" data-no-i18n>Xem cả {byDay[d].length} lịch</button>}
+              {byDay[d].length > 10 && <button type="button" onClick={() => openDay(d)} className={`${LINK_BTN} mt-1 text-xs`} data-no-i18n>Xem cả {byDay[d].length} lịch</button>}
             </div>
           ))}
         </div>
       )}
 
-      <div data-tour="cal-form" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
-        <h3 className="text-sm font-bold text-slate-900 mb-2">Thêm sự kiện</h3>
+      <div data-tour="cal-form" className={`${CARD} p-3`}>
+        <h3 className={`${H.card} mb-2`}>Thêm sự kiện</h3>
         <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
           <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Tiêu đề" className={`${input} md:col-span-2`} data-no-i18n />
           <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className={input}>

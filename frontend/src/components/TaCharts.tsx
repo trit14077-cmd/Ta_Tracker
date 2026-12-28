@@ -2,7 +2,7 @@
 // report_sources (cùng quy tắc periodSeries/sourceSeries) thay cho tính trên mảng dòng. Kỳ vẫn do usePeriods tạo.
 import React, { useEffect, useMemo, useState } from 'react';
 import { reportService, type OptionKey, type ReportFilters } from '../services/reportService.ts';
-import { SEG, segBtn } from './ui.tsx';
+import { SEG, segBtn, FIELD_SM, H, CARD } from './ui.tsx';
 import {
   Gran,
   MIN_SAMPLE,
@@ -29,14 +29,14 @@ import {
 const nf = new Intl.NumberFormat('vi-VN');
 const fmtN = (v: number | null | undefined) => (v === null || v === undefined || Number.isNaN(v) ? '–' : nf.format(Math.round(v)));
 const fmtP0 = (v: number | null) => (v === null || Number.isNaN(v) ? '–' : `${Math.round(v * 100)}%`);
-const card = 'bg-white border border-[#ECEEF2] rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.04),0_6px_20px_rgba(17,24,39,0.05)]';
+const card = CARD;
 
 const LINES: { key: 'leads' | 'r1' | 'lu' | 'su' | 'r2'; label: string; color: string }[] = [
-  { key: 'leads', label: 'Lead', color: '#6366F1' },
-  { key: 'r1', label: 'R1', color: '#10B981' },
-  { key: 'lu', label: 'LU', color: '#F59E0B' },
-  { key: 'su', label: 'SU', color: '#EC4899' },
-  { key: 'r2', label: 'R2', color: '#8B5CF6' },
+  { key: 'leads', label: 'Lead', color: 'var(--color-brand)' },
+  { key: 'r1', label: 'R1', color: 'var(--color-steel)' },
+  { key: 'lu', label: 'LU', color: 'var(--color-chart-orange)' },
+  { key: 'su', label: 'SU', color: 'var(--color-chart-teal)' },
+  { key: 'r2', label: 'R2', color: 'var(--color-polo)' },
 ];
 
 function GranToggle({ gran, set }: { gran: Gran; set: (g: Gran) => void }) {
@@ -87,9 +87,9 @@ function Combo({ labels, bars, lines, rightPct, fixedMax }: ComboProps) {
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[300px]">
       {[0, 0.25, 0.5, 0.75, 1].map((f) => (
         <g key={f}>
-          <line x1={L} x2={W - R} y1={T + ph * f} y2={T + ph * f} stroke="#ECEEF2" />
-          <text x={L - 6} y={T + ph * f + 3} textAnchor="end" fontSize="10" fill="#9CA3AF">{Math.round(maxL * (1 - f))}</text>
-          <text x={W - R + 6} y={T + ph * f + 3} fontSize="10" fill="#9CA3AF">{rightPct ? `${Math.round(maxR * (1 - f) * 100)}%` : Math.round(maxR * (1 - f))}</text>
+          <line x1={L} x2={W - R} y1={T + ph * f} y2={T + ph * f} stroke="var(--color-line)" />
+          <text x={L - 6} y={T + ph * f + 3} textAnchor="end" fontSize="10" fill="var(--color-muted)">{Math.round(maxL * (1 - f))}</text>
+          <text x={W - R + 6} y={T + ph * f + 3} fontSize="10" fill="var(--color-muted)">{rightPct ? `${Math.round(maxR * (1 - f) * 100)}%` : Math.round(maxR * (1 - f))}</text>
         </g>
       ))}
       {labels.map((lb, i) => {
@@ -100,10 +100,10 @@ function Combo({ labels, bars, lines, rightPct, fixedMax }: ComboProps) {
             {bars.map((b, k) => (
               <g key={b.name}>
                 <rect x={x0 + k * bw} y={yl(b.vals[i])} width={bw - 3} height={Math.max(0, T + ph - yl(b.vals[i]))} rx="3" fill={b.color}>{b.tip && <title>{b.tip[i]}</title>}</rect>
-                {b.vals[i] > 0 && <text x={x0 + k * bw + (bw - 3) / 2} y={yl(b.vals[i]) - 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0B5CA8">{fmtN(b.vals[i])}</text>}
+                {b.vals[i] > 0 && <text x={x0 + k * bw + (bw - 3) / 2} y={yl(b.vals[i]) - 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--color-brand-hover)">{fmtN(b.vals[i])}</text>}
               </g>
             ))}
-            <text x={cx} y={H - 12} textAnchor="middle" fontSize="11" fill="#6B7280">{lb}</text>
+            <text x={cx} y={H - 12} textAnchor="middle" fontSize="11" fill="var(--color-muted)">{lb}</text>
           </g>
         );
       })}
@@ -211,40 +211,40 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
       {/* Performance × Source */}
       <div className={`${card} p-5`}>
         <div className="flex items-center gap-3 flex-wrap mb-1">
-          <h3 className="font-bold text-[15px]">Performance × Source</h3>
-          <span className="text-[12px] text-slate-500">OB, nghỉ việc và %ER của nhóm OB trong kỳ</span>
+          <h3 className={H.card}>Performance × Source</h3>
+          <span className="text-xs text-slate-500">OB, nghỉ việc và %ER của nhóm OB trong kỳ</span>
           <div className="ml-auto"><GranToggle gran={gS} set={setGS} /></div>
         </div>
-        <div className="flex items-center gap-4 text-[12px] text-slate-500 mb-1">
-          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#0A3D75' }} />OB</span>
-          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#F59E0B' }} />Churn</span>
-          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#16A34A' }} />%ER</span>
-          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#DB2777' }} />%ER30</span>
-          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#8B5CF6' }} />%ER60</span>
+        <div className="flex items-center gap-4 text-xs text-slate-500 mb-1">
+          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: 'var(--color-brand)' }} />OB</span>
+          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: 'var(--color-warn-fill)' }} />Churn</span>
+          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: 'var(--color-good-fill)' }} />%ER</span>
+          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: 'var(--color-chart-orange)' }} />%ER30</span>
+          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: 'var(--color-ink)' }} />%ER60</span>
         </div>
         <Combo
           labels={serS.map((s) => s.p.label)}
           bars={[
-            { name: 'OB', color: '#0A3D75', vals: serS.map((s) => s.ob), tip: serS.map((s) => tipOf(s.p.label, 'OB', s.ob, s.bySource.map((x) => [x.name, x.ob]))) },
-            { name: 'Churn', color: '#F59E0B', vals: serS.map((s) => s.churn), tip: serS.map((s) => tipOf(s.p.label, 'Churn', s.churn, s.bySource.map((x) => [x.name, x.churn]))) },
+            { name: 'OB', color: 'var(--color-brand)', vals: serS.map((s) => s.ob), tip: serS.map((s) => tipOf(s.p.label, 'OB', s.ob, s.bySource.map((x) => [x.name, x.ob]))) },
+            { name: 'Churn', color: 'var(--color-warn-fill)', vals: serS.map((s) => s.churn), tip: serS.map((s) => tipOf(s.p.label, 'Churn', s.churn, s.bySource.map((x) => [x.name, x.churn]))) },
           ]}
           lines={[
-            { name: '%ER', color: '#16A34A', vals: serS.map((s) => s.er), fmt: fmtP0, tip: serS.map((s) => `%ER: ${s.n.er}/${s.n.ob} OB`) },
-            { name: '%ER30', color: '#DB2777', vals: serS.map((s) => s.er30), fmt: fmtP0, tip: serS.map((s) => `%ER30: ${s.n.s30}/${s.n.e30} OB đủ 30 ngày`) },
-            { name: '%ER60', color: '#8B5CF6', vals: serS.map((s) => s.er60), fmt: fmtP0, tip: serS.map((s) => `%ER60: ${s.n.s60}/${s.n.e60} OB đủ 60 ngày`) },
+            { name: '%ER', color: 'var(--color-good-fill)', vals: serS.map((s) => s.er), fmt: fmtP0, tip: serS.map((s) => `%ER: ${s.n.er}/${s.n.ob} OB`) },
+            { name: '%ER30', color: 'var(--color-chart-orange)', vals: serS.map((s) => s.er30), fmt: fmtP0, tip: serS.map((s) => `%ER30: ${s.n.s30}/${s.n.e30} OB đủ 30 ngày`) },
+            { name: '%ER60', color: 'var(--color-ink)', vals: serS.map((s) => s.er60), fmt: fmtP0, tip: serS.map((s) => `%ER60: ${s.n.s60}/${s.n.e60} OB đủ 60 ngày`) },
           ]}
           rightPct fixedMax={1}
         />
-        <p className="text-[11.5px] text-slate-500 -mt-1">Churn = toàn bộ người nghỉ việc trong kỳ. Rê chuột vào cột để xem nguồn đóng góp. %ER = số còn làm / số OB của kỳ.</p>
+        <p className="text-xs text-slate-500 -mt-1">Churn = toàn bộ người nghỉ việc trong kỳ. Rê chuột vào cột để xem nguồn đóng góp. %ER = số còn làm / số OB của kỳ.</p>
       </div>
 
       {/* Performance Achievement */}
       <div className={`${card} p-5`}>
         <div className="flex items-center gap-3 flex-wrap mb-1">
-          <h3 className="font-bold text-[15px]">Performance Achievement</h3>
-          <span className="text-[12px] text-slate-500">OB so với Target · % Achievement</span>
+          <h3 className={H.card}>Performance Achievement</h3>
+          <span className="text-xs text-slate-500">OB so với Target · % Achievement</span>
           <div className="ml-auto flex items-center gap-3">
-            <label className="flex items-center gap-1.5 text-[12px] text-slate-600">
+            <label className="flex items-center gap-1.5 text-xs text-slate-600">
               Target OB / tháng
               {isAdmin ? (
                 <input
@@ -252,18 +252,18 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
                   onChange={(e) => setDraft(e.target.value)}
                   onBlur={saveTarget}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                  className="w-20 h-8 px-2 border border-[#ECEEF2] rounded-lg text-[13px] text-right"
+                  className={`${FIELD_SM} w-20 text-right`}
                 />
-              ) : <b className="text-[13px] text-slate-900">{target || '–'}</b>}
-              {tgtMsg && <span className="text-xs text-emerald-600">{tgtMsg}</span>}
+              ) : <b className="text-sm text-slate-900">{target || '–'}</b>}
+              {tgtMsg && <span className="text-xs text-good">{tgtMsg}</span>}
             </label>
             <GranToggle gran={gA} set={setGA} />
           </div>
         </div>
-        <div className="flex items-center gap-4 text-[12px] text-slate-500 mb-1">
-          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#0B7BD1' }} />OB</span>
-          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#C6EBFF' }} />Target</span>
-          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: '#F59E0B' }} />% Achievement</span>
+        <div className="flex items-center gap-4 text-xs text-slate-500 mb-1">
+          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: 'var(--color-steel)' }} />OB</span>
+          <span><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: 'var(--color-polo)' }} />Target</span>
+          <span><i className="inline-block w-2.5 h-0.5 mr-1 align-middle" style={{ background: 'var(--color-warn-fill)' }} />% Achievement</span>
           <span className="ml-auto text-xs text-slate-500">
             {isAdmin ? 'Target do Admin nhập, dùng chung cả team' : 'Target do Admin đặt'} · 12 kỳ gần nhất
           </span>
@@ -271,46 +271,46 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
         <Combo
           labels={serA.map((s) => s.p.label)}
           bars={[
-            { name: 'OB', color: '#0B7BD1', vals: serA.map((s) => s.t.ob) },
-            ...(tg > 0 ? [{ name: 'Target', color: '#C6EBFF', vals: serA.map(() => tg) }] : []),
+            { name: 'OB', color: 'var(--color-steel)', vals: serA.map((s) => s.t.ob) },
+            ...(tg > 0 ? [{ name: 'Target', color: 'var(--color-polo)', vals: serA.map(() => tg) }] : []),
           ]}
-          lines={tg > 0 ? [{ name: '% Achievement', color: '#F59E0B', vals: serA.map((s) => s.t.ob / tg), fmt: (v) => fmtP0(v) }] : []}
+          lines={tg > 0 ? [{ name: '% Achievement', color: 'var(--color-warn-fill)', vals: serA.map((s) => s.t.ob / tg), fmt: (v) => fmtP0(v) }] : []}
           rightPct
         />
-        {tg === 0 && <p className="text-[12px] text-slate-500 -mt-2">{isAdmin ? 'Nhập Target OB / tháng ở góc phải' : 'Admin chưa đặt Target OB'} để hiện cột Target và đường % Achievement.</p>}
+        {tg === 0 && <p className="text-xs text-slate-500 -mt-2">{isAdmin ? 'Nhập Target OB / tháng ở góc phải' : 'Admin chưa đặt Target OB'} để hiện cột Target và đường % Achievement.</p>}
       </div>
 
       {/* Performance theo TA */}
       <div className={`${card} p-5`}>
         <div className="flex items-center gap-3 flex-wrap mb-1">
-          <h3 className="font-bold text-[15px]">Performance theo TA</h3>
-          <span className="text-[12px] text-slate-500">OB và các bước funnel theo kỳ</span>
+          <h3 className={H.card}>Performance theo TA</h3>
+          <span className="text-xs text-slate-500">OB và các bước funnel theo kỳ</span>
           <div className="ml-auto flex items-center gap-2">
             <div className={SEG}>
               {([['site', '× DC'], ['source', '× Source']] as ['site' | 'source', string][]).map(([k, l]) => (
                 <button key={k} type="button" onClick={() => { setDim(k); setPick(''); }} className={segBtn(dim === k)}>{l}</button>
               ))}
             </div>
-            <select value={pick} onChange={(e) => setPick(e.target.value)} className="h-8 px-2 border border-[#ECEEF2] rounded-lg text-[12.5px] bg-white max-w-[190px]">
+            <select value={pick} onChange={(e) => setPick(e.target.value)} className={`${FIELD_SM} max-w-[190px]`}>
               <option value="">Tất cả</option>
               {choices.map((c) => <option key={c}>{c}</option>)}
             </select>
             <GranToggle gran={gB} set={setGB} />
           </div>
         </div>
-        <div className="flex items-center gap-2 flex-wrap mb-1 text-[12px]">
-          <span className="text-slate-500"><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: '#0B7BD1' }} />OB (cột)</span>
+        <div className="flex items-center gap-2 flex-wrap mb-1 text-xs">
+          <span className="text-slate-500"><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: 'var(--color-steel)' }} />OB (cột)</span>
           {LINES.map((l) => (
             <button
               key={l.key} type="button" onClick={() => setOn((o) => ({ ...o, [l.key]: !o[l.key] }))}
-              className={`px-2.5 h-6 rounded-full border font-semibold ${on[l.key] ? 'text-white border-transparent' : 'text-slate-500 bg-white border-[#ECEEF2]'}`}
+              className={`px-2.5 h-6 rounded-full border font-semibold ${on[l.key] ? 'text-white border-transparent' : 'text-slate-500 bg-white border-line'}`}
               style={on[l.key] ? { background: l.color } : undefined}
             >{l.label}</button>
           ))}
         </div>
         <Combo
           labels={serB.map((s) => s.p.label)}
-          bars={[{ name: 'OB', color: '#0B7BD1', vals: serB.map((s) => s.t.ob) }]}
+          bars={[{ name: 'OB', color: 'var(--color-steel)', vals: serB.map((s) => s.t.ob) }]}
           lines={LINES.filter((l) => on[l.key]).map((l) => ({ name: l.label, color: l.color, vals: serB.map((s) => s.t[l.key]) }))}
         />
       </div>
@@ -318,12 +318,12 @@ export const TaCharts: React.FC<Props> = ({ filters, options, reloadKey, to, tod
       {/* Conversion */}
       <div className={`${card} p-5`}>
         <div className="flex items-center gap-3 mb-2">
-          <h3 className="font-bold text-[15px]">Conversion</h3>
-          <span className="text-[12px] text-slate-500">Số người, tỷ lệ chuyển đổi và thay đổi so với kỳ liền trước</span>
+          <h3 className={H.card}>Conversion</h3>
+          <span className="text-xs text-slate-500">Số người, tỷ lệ chuyển đổi và thay đổi so với kỳ liền trước</span>
           <div className="ml-auto"><GranToggle gran={gC} set={setGC} /></div>
         </div>
         <ConversionTable ser={serC} />
-        <p className="text-[11.5px] text-slate-500 mt-2">
+        <p className="text-xs text-slate-500 mt-2">
           Đỏ = dưới ngưỡng · cam = sát ngưỡng · xanh = đạt (R1 {fmtP0(THRESH.r1p)} · LU {fmtP0(THRESH.lup)} · SU {fmtP0(THRESH.sup)} · R2 {fmtP0(THRESH.r2p)} · OB {fmtP0(THRESH.obp)} · Retention {fmtP0(RET_THRESH)}). ▲▼ so với kỳ liền trước.
           Tỷ lệ chuyển đổi chỉ hiện khi có từ {MIN_SAMPLE} người ở mẫu số; Retention/Churn khi có từ {RET_MIN} người OB đã đủ 30 / 60 ngày.
         </p>
@@ -337,13 +337,13 @@ function tipOf(label: string, name: string, total: number, parts: [string, numbe
   return [`${label} · ${name} ${total}`, ...parts.filter((x) => x[1]).map((x) => `${x[0]}: ${x[1]}`)].join(String.fromCharCode(10));
 }
 
-const BAND_CLS: Record<string, string> = { none: 'text-slate-300', red: 'text-red-600', amber: 'text-amber-600', green: 'text-emerald-600' };
+const BAND_CLS: Record<string, string> = { none: 'text-slate-300', red: 'text-bad', amber: 'text-warn', green: 'text-good' };
 
 function Dlt({ cur, prev, unit = '' }: { cur: number | null; prev: number | null; unit?: string }) {
   if (cur === null || prev === null) return null;
   const d = (cur - prev) * 100;
   if (Math.abs(d) < 0.05) return <span className="text-xs text-slate-500"> ▬</span>;
-  return <span className={`text-xs font-bold ${d > 0 ? 'text-emerald-600' : 'text-red-500'}`}> {d > 0 ? '▲' : '▼'}{Math.abs(d).toFixed(1).replace('.', ',')}{unit}</span>;
+  return <span className={`text-xs font-bold ${d > 0 ? 'text-good' : 'text-bad'}`}> {d > 0 ? '▲' : '▼'}{Math.abs(d).toFixed(1).replace('.', ',')}{unit}</span>;
 }
 
 function ConversionTable({ ser }: { ser: PeriodTotals[] }) {
@@ -359,16 +359,16 @@ function ConversionTable({ ser }: { ser: PeriodTotals[] }) {
   ];
   const rate = (s: Stage, t: Totals) => (s.den(t) >= MIN_SAMPLE ? s.cnt(t) / s.den(t) : null);
   return (
-    <div className="overflow-auto max-h-[520px] rounded-xl border border-[#ECEEF2]">
-      <table className="w-full text-[12.5px]">
+    <div className="overflow-auto max-h-[520px] rounded-xl border border-line">
+      <table className="tbl w-full">
         <thead className="sticky top-0 z-[1]">
           <tr className="text-xs bg-slate-50 text-slate-500">
             <th className="px-3 py-2" />
             <th className="px-2 py-2 text-center font-bold bg-sky-50 text-sky-700" colSpan={1 + stages.length}>Funnel · số người (tỷ lệ chuyển đổi)</th>
-            <th className="px-2 py-2 text-center font-bold bg-emerald-50 text-emerald-700 border-l border-slate-200" colSpan={2}>Retention</th>
+            <th className="px-2 py-2 text-center font-bold bg-good-soft text-good border-l border-slate-200" colSpan={2}>Retention</th>
             <th className="px-2 py-2 text-center font-bold bg-rose-50 text-rose-700 border-l border-slate-200" colSpan={2}>Churn</th>
           </tr>
-          <tr className="text-[11.5px] text-slate-600 bg-slate-50 border-b border-slate-200">
+          <tr className="text-xs text-slate-600 bg-slate-50 border-b border-slate-200">
             <th className="px-3 py-2 text-left font-bold">Kỳ</th>
             <th className="px-2 py-2 text-center font-bold">Leads</th>
             {stages.map((s) => <th key={s.head} className="px-2 py-2 text-center font-bold">{s.head}</th>)}

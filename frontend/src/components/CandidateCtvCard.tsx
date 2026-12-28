@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Handshake } from 'lucide-react';
 import { ctvService } from '../services/ctvService.ts';
 import { maskAccount, type Ctv } from '../../../shared/ctv.ts';
+import { Loading, H } from './ui.tsx';
 
 export const CandidateCtvCard: React.FC<{ recordId: number }> = ({ recordId }) => {
   const [state, setState] = useState<{ loading: boolean; ctv: Ctv | null; linked: boolean; error: string }>({ loading: true, ctv: null, linked: false, error: '' });
@@ -18,8 +19,8 @@ export const CandidateCtvCard: React.FC<{ recordId: number }> = ({ recordId }) =
   const items: [string, string][] = c ? [['SĐT', c.phone], ['TA phụ trách', c.pic], ['Vùng', c.region], ['Ngân hàng', c.bank_name], ['Số tài khoản', maskAccount(c.bank_account)], ['Mã số thuế', c.tax_code]] : [];
   return (
     <section className="mb-4 border border-slate-200 rounded-lg p-3 text-xs">
-      <h4 className="flex items-center gap-1.5 font-semibold text-slate-800"><Handshake className="w-4 h-4 text-slate-500" /> CTV giới thiệu{c && <span className="font-bold" data-no-i18n>: {c.name}</span>}</h4>
-      {state.loading ? <p className="mt-1 text-slate-500">Đang tải...</p>
+      <h4 className={`${H.card} flex items-center gap-1.5`}><Handshake className="w-4 h-4 text-slate-500" /> CTV giới thiệu{c && <span className="font-bold" data-no-i18n>: {c.name}</span>}</h4>
+      {state.loading ? <Loading />
         : state.error ? <p className="mt-1 text-red-700">{state.error}</p>
           : !c ? <p className="mt-1 text-amber-700">{state.linked ? 'Hồ sơ gán cho CTV của TA khác.' : 'Chưa gán CTV. Gán ở tab CTV, mục Ứng viên của CTV.'}</p>
             : (

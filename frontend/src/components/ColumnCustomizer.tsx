@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, X } from 'lucide-react';
-import { BTN } from './ui.tsx';
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import { BTN, FIELD_SM, ICON_BTN, Banner } from './ui.tsx';
 import { type FieldDefinition, sectionOfPart } from '../../../shared/fieldCatalog.ts';
+import { Modal } from './overlay.tsx';
 
 interface Props {
   /** Every column the user may show (candidate code and name are always shown and not listed). */
@@ -67,25 +68,13 @@ export const ColumnCustomizer: React.FC<Props> = ({ fields, current, onSave, onR
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white rounded-lg border border-slate-200 shadow-xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div>
-            <div className="text-sm font-bold text-slate-900">Tùy chỉnh cột</div>
-            <div className="text-xs text-slate-500">
-              Chọn cột hiển thị và sắp xếp thứ tự. Cấu hình lưu riêng cho tài khoản của bạn, ẩn cột không xóa dữ liệu.
-            </div>
-          </div>
-          <button type="button" onClick={onClose} className="p-1 text-slate-500 hover:text-slate-900" title="Đóng">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="px-5 pt-3">
+    <Modal onClose={onClose} title="Tùy chỉnh cột" subtitle="Chọn cột hiển thị và sắp xếp thứ tự. Cấu hình lưu riêng cho tài khoản của bạn, ẩn cột không xóa dữ liệu." scroll={false}>
+<div className="px-5 pt-3">
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Tìm cột..."
-            className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-[#10205E]"
+            className={`${FIELD_SM} w-full`}
           />
           <div className="mt-1 text-xs text-slate-500">
             <span>Đã chọn</span> {checked.size} / {fields.length}
@@ -96,20 +85,20 @@ export const ColumnCustomizer: React.FC<Props> = ({ fields, current, onSave, onR
             const f = byKey.get(k)!;
             return (
               <li key={k} className="flex items-center gap-2 py-1.5">
-                <input type="checkbox" checked={checked.has(k)} onChange={() => toggle(k)} className="rounded border-slate-300 text-blue-600" />
+                <input type="checkbox" checked={checked.has(k)} onChange={() => toggle(k)} className="rounded-sm border-slate-300 text-blue-600" />
                 <span className={`flex-1 text-sm ${checked.has(k) ? 'text-slate-900' : 'text-slate-500'}`}>{f.label}</span>
                 <span className="text-xs text-slate-500 whitespace-nowrap">{sectionOf(f)}</span>
-                <button type="button" title="Lên" className="p-1 text-slate-500 hover:text-blue-600" onClick={() => move(k, -1)}>
+                <button type="button" title="Lên" className={ICON_BTN} onClick={() => move(k, -1)}>
                   <ArrowUp className="w-3.5 h-3.5" />
                 </button>
-                <button type="button" title="Xuống" className="p-1 text-slate-500 hover:text-blue-600" onClick={() => move(k, 1)}>
+                <button type="button" title="Xuống" className={ICON_BTN} onClick={() => move(k, 1)}>
                   <ArrowDown className="w-3.5 h-3.5" />
                 </button>
               </li>
             );
           })}
         </ul>
-        {error && <p className="mx-5 mb-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">{error}</p>}
+        {error && <Banner tone="error" className="mx-5 mb-2">{error}</Banner>}
         <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center gap-2">
           <button type="button" disabled={busy} onClick={() => run(onReset)} className={BTN.outlineSm}>
             Về mặc định
@@ -122,12 +111,11 @@ export const ColumnCustomizer: React.FC<Props> = ({ fields, current, onSave, onR
             type="button"
             disabled={busy}
             onClick={() => run(() => onSave(order.filter((k) => checked.has(k)), order))}
-            className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50"
+            className={BTN.primarySm}
           >
             Lưu cấu hình
           </button>
         </div>
-      </div>
-    </div>
+</Modal>
   );
 };

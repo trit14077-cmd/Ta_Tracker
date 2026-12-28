@@ -6,10 +6,11 @@ import {
 } from '../../../shared/dcHub.ts';
 import { dcRequestCode } from '../../../shared/dcHubReport.ts';
 import { dcHubService, type DcAdminRequest } from '../services/dcHubService.ts';
-import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab } from './ui.tsx';
+import { BTN, FIELD, FilterActions, FilterCard, FilterField, subTab, LINK_BTN, AREA, Loading, Banner, CARD } from './ui.tsx';
+import { confirmDialog, promptDialog } from './overlay.tsx';
 
 type Sub = 'hubs' | 'staff' | 'moves' | 'requests';
-const card = 'bg-white rounded-xl border border-[#E6EAF1] shadow-sm';
+const card = CARD;
 const th = 'px-2 py-2 text-left text-xs font-semibold whitespace-nowrap';
 const td = 'px-2 py-1.5 text-xs border-b border-slate-100 whitespace-nowrap';
 
@@ -88,11 +89,9 @@ export const DcHubView: React.FC = () => {
         ))}
       </div>
       {message && (
-        <div role="status" className={`rounded-lg border px-3 py-2 text-xs ${message.ok ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-red-50 border-red-300 text-red-700'}`}>
-          {message.text}
-        </div>
+        <Banner tone={message.ok ? 'success' : 'error'}>{message.text}</Banner>
       )}
-      {loading ? <div className="text-xs text-slate-500">Đang tải...</div>
+      {loading ? <Loading />
         : sub === 'hubs' ? <HubsPanel {...shared} accounts={accounts} sites={sites} />
         : sub === 'requests' ? <RequestsPanel {...shared} requests={requests} />
         : !hub ? <div className="text-xs text-slate-600">Chưa có DC nào. Tạo DC ở mục Quản lý DC Hub trước.</div>
@@ -135,7 +134,7 @@ function HubsPanel({ hubs, staff, busy, run, accounts, sites }: PanelProps & { a
           <tr key={h.id}>
             <td className={`${td} font-semibold`}>{h.name}</td>
             <td className={td}>{h.code}</td>
-            <td className={td} data-no-i18n><a className="underline text-[#10205E]" href={dcHubUrl(h.subdomain)} target="_blank" rel="noreferrer">{dcHubUrl(h.subdomain).slice(8)}</a></td>
+            <td className={td} data-no-i18n><a className={LINK_BTN} href={dcHubUrl(h.subdomain)} target="_blank" rel="noreferrer">{dcHubUrl(h.subdomain).slice(8)}</a></td>
             <td className={td}>{h.ffm_site || '—'}</td>
             <td className={`${td} tabular-nums`}>{staff.filter((s) => s.hub_id === h.id && !s.end_date).length}</td>
             <td className={td}>{h.enabled ? 'Đang bật' : 'Đang tắt'}</td>
@@ -194,13 +193,13 @@ function RequestsPanel({ hubs, busy, run, requests }: PanelProps & { requests: D
   if (!requests) return <div className={`${card} p-4 text-xs text-slate-600`}>Máy chủ chưa áp migration 0082 (yêu cầu từ DC).</div>;
   const STATUS: Record<DcAdminRequest['status'], string> = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối', withdrawn: 'Đã rút' };
   const hubOf = (id: number) => hubs.find((h) => h.id === id);
-  const approve = (r: DcAdminRequest) => {
-    if (window.confirm('Duyệt yêu cầu này? Một dòng mới sẽ được thêm vào tab Yêu cầu tuyển dụng.')) {
+  const approve = async (r: DcAdminRequest) => {
+    if (await confirmDialog('Duyệt yêu cầu này? Một dòng mới sẽ được thêm vào tab Yêu cầu tuyển dụng.')) {
       void run(() => dcHubService.decideRequest(r.id, true, ''), 'Đã duyệt. Gắn ứng viên ở tab Yêu cầu tuyển dụng.');
     }
   };
-  const reject = (r: DcAdminRequest) => {
-    const reason = window.prompt('Lý do từ chối (DC sẽ thấy):')?.trim();
+  const reject = async (r: DcAdminRequest) => {
+    const reason = (await promptDialog('Lý do từ chối (DC sẽ thấy):', '', { type: 'multiline' }))?.trim();
     if (reason) void run(() => dcHubService.decideRequest(r.id, false, reason), 'Đã từ chối yêu cầu.');
   };
   // Chờ duyệt xếp trước, còn lại giữ thứ tự mới nhất trước.
@@ -239,8 +238,8 @@ function AccountsPanel({ hubId, accounts, busy, run }: { hubId: number; accounts
   const create = async () => {
     if (await run(() => dcHubService.createAccount(hubId, username, password), 'Đã tạo tài khoản DC.')) { setUsername(''); setPassword(''); }
   };
-  const reset = (a: DcAccount) => {
-    const next = window.prompt('Mật khẩu mới (ít nhất 8 ký tự):');
+  const reset = async (a: DcAccount) => {
+    const next = await promptDialog('Mật khẩu mới (ít nhất 8 ký tự):', '', { type: 'password' });
     if (next) void run(() => dcHubService.resetAccountPassword(a.user_id, next), 'Đã đặt lại mật khẩu.');
   };
   return (
@@ -315,7 +314,7 @@ function StaffPanel({ hub, staff, busy, run }: PanelProps & { hub: DcHub }) {
       {mode === 'paste' && (
         <div className={`${card} p-4 space-y-2`}>
           <div className="text-xs text-slate-600">Dán các cột theo thứ tự: Mã NV, Họ tên, Vị trí, Rank, Ngày vào (ngày/tháng/năm).</div>
-          <textarea className="w-full h-40 p-2 rounded-lg border border-[#D5DBE6] text-xs font-mono" value={text} onChange={(e) => setText(e.target.value)} aria-label="Danh sách dán" />
+          <textarea className={`${AREA} h-40 font-mono`} value={text} onChange={(e) => setText(e.target.value)} aria-label="Danh sách dán" />
           {parsed.errors.slice(0, 10).map((e) => (
             <div key={e.line} className="text-xs text-red-700"><span>Dòng lỗi:</span> {e.line} · <span>{e.message}</span></div>
           ))}
@@ -444,7 +443,7 @@ function MovesPanel({ hub, hubs, staff, busy, run }: PanelProps & { hub: DcHub }
             <td className={td}>
               {m.canUndo && (
                 <button type="button" className={BTN.outlineSm} disabled={busy}
-                  onClick={() => { if (window.confirm('Hoàn tác thao tác này?')) void run(() => dcHubService.undo(m.staff.id), 'Đã hoàn tác.'); }}>
+                  onClick={async () => { if (await confirmDialog('Hoàn tác thao tác này?')) void run(() => dcHubService.undo(m.staff.id), 'Đã hoàn tác.'); }}>
                   Hoàn tác
                 </button>
               )}

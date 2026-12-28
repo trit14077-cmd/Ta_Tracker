@@ -5,15 +5,18 @@ import { churnMonths, churnOf, parseChurnTable, type FfmChurnRow } from '../../.
 import { parseFfmTsv } from '../../../shared/ffm.ts';
 import { regionEn } from '../../../shared/ffmSummary.ts';
 import { FfmSheetTable, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
-import { BTN } from './ui.tsx';
+import { Banner, BTN, AREA, LINK_BTN, Loading, CARD } from './ui.tsx';
+import { confirmDialog } from './overlay.tsx';
+import { TrendingDown } from 'lucide-react';
+import { EmptyState } from './EmptyState.tsx';
 
 const DEPTS = ['Ambient FMCG', 'Ambient Retail', 'Coldchain', 'Head Office'];
 const REGION_ORDER = ['North', 'South', 'Central'];
 const SUB_COLS = ['Actual Begin', 'Actual End', 'OB', 'Churn', '% Churn'] as const;
 // Màu theo Dept, giữ nguyên dù lọc; toàn quốc dùng màu chữ.
 const LINES = [
-  { name: 'Ambient FMCG', color: '#2a78d6' }, { name: 'Ambient Retail', color: '#eb6834' },
-  { name: 'Coldchain', color: '#1baf7a' }, { name: 'Head Office', color: '#eda100' }, { name: 'Nation Wide', color: '#1f2937' },
+  { name: 'Ambient FMCG', color: 'var(--color-steel)' }, { name: 'Ambient Retail', color: 'var(--color-chart-orange)' },
+  { name: 'Coldchain', color: 'var(--color-polo)' }, { name: 'Head Office', color: 'var(--color-chart-teal)' }, { name: 'Nation Wide', color: 'var(--color-brand)' },
 ];
 const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -43,11 +46,11 @@ function Chart({ rows, periods }: { rows: FfmChurnRow[]; periods: Period[] }) {
   const x = (i: number) => left + ((W - left - right) * (i + 0.5)) / periods.length;
   const y = (v: number) => up + (H - up - down) * (1 - v / top);
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
+    <div className={`${CARD} p-3`}>
       <div className="flex flex-wrap gap-3 text-xs text-slate-700">
         {series.map((s) => (
           <span key={s.name} className="flex items-center gap-1">
-            <span className="inline-block w-3 h-[3px] rounded" style={{ background: s.color }} />{s.name}
+            <span className="inline-block w-3 h-[3px] rounded-sm" style={{ background: s.color }} />{s.name}
             {hover !== null && <span className="font-semibold">{pct(s.values[hover], 1) || '—'}</span>}
           </span>
         ))}
@@ -56,11 +59,11 @@ function Chart({ rows, periods }: { rows: FfmChurnRow[]; periods: Period[] }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="% Churn" onMouseLeave={() => setHover(null)}>
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
-            <line x1={left} x2={W - right} y1={y(top * f)} y2={y(top * f)} stroke="#e5e7eb" />
-            <text x={left - 6} y={y(top * f) + 3} textAnchor="end" fontSize="10" fill="#64748b">{pct(top * f)}</text>
+            <line x1={left} x2={W - right} y1={y(top * f)} y2={y(top * f)} stroke="var(--color-line)" />
+            <text x={left - 6} y={y(top * f) + 3} textAnchor="end" fontSize="10" fill="var(--color-muted)">{pct(top * f)}</text>
           </g>
         ))}
-        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={up} y2={H - down} stroke="#94a3b8" />}
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={up} y2={H - down} stroke="var(--color-muted)" />}
         {series.map((s) => (
           <g key={s.name}>
             <polyline fill="none" stroke={s.color} strokeWidth="2"
@@ -70,7 +73,7 @@ function Chart({ rows, periods }: { rows: FfmChurnRow[]; periods: Period[] }) {
         ))}
         {periods.map((p, i) => (
           <g key={p.key}>
-            <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#64748b">{p.label}</text>
+            <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="var(--color-muted)">{p.label}</text>
             <rect x={x(i) - (W - left - right) / periods.length / 2} y={0} width={(W - left - right) / periods.length} height={H}
               fill="transparent" onMouseEnter={() => setHover(i)} />
           </g>
@@ -88,7 +91,7 @@ function ImportBox({ onDone }: { onDone: (year: number) => void }) {
   const submit = async () => {
     const data = parseChurnTable(parseFfmTsv(text));
     if (!data.rows.length) { setMsg('Không tìm thấy các khối theo DC. Hãy copy cả tab Rpv2(1).'); return; }
-    if (!window.confirm(`Thay toàn bộ số Attrition năm ${data.year} bằng dữ liệu vừa dán?`)) return;
+    if (!(await confirmDialog(`Thay toàn bộ số Attrition năm ${data.year} bằng dữ liệu vừa dán?`))) return;
     setBusy(true);
     setMsg(null);
     try {
@@ -103,13 +106,13 @@ function ImportBox({ onDone }: { onDone: (year: number) => void }) {
   };
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-2">
+    <div className={`${CARD} p-3 space-y-2`}>
       <label className="text-xs text-slate-700 block">Tab Rpv2(1) trên Google Sheets (bấm Ctrl+A, Ctrl+C rồi dán vào đây)
-        <textarea className="mt-1 w-full h-28 border border-slate-300 rounded p-2 text-xs font-mono bg-white text-black" value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea className={`${AREA} mt-1 h-28 font-mono`} value={text} onChange={(e) => setText(e.target.value)} />
       </label>
       <div className="flex items-center gap-2">
         <button type="button" className={BTN.primary} disabled={busy || !text.trim()} onClick={submit}>{busy ? 'Đang nhập…' : 'Nhập'}</button>
-        {msg && <span className="text-xs text-red-600">{msg}</span>}
+        {msg && <span className="text-xs text-bad">{msg}</span>}
       </div>
     </div>
   );
@@ -128,7 +131,7 @@ export function FfmAttrition({ year, isAdmin }: { year: number; isAdmin: boolean
   }, [year]);
   useEffect(load, [load]);
 
-  if (rows === null) return <div className="text-xs text-slate-500">Đang tải Attrition…</div>;
+  if (rows === null) return <Loading>Đang tải Attrition…</Loading>;
 
   const periods = periodsOf(rows, mode, year);
   const shown = periods.map((p) => ({ key: p.key, band: p.label }));
@@ -164,9 +167,10 @@ export function FfmAttrition({ year, isAdmin }: { year: number; isAdmin: boolean
         )}
       </div>
       {importOpen && isAdmin && <ImportBox onDone={() => { setImportOpen(false); load(); }} />}
-      {error && <div className="text-xs text-red-600">{error}</div>}
-      {!rows.length ? (
-        <div className="text-xs text-slate-500"><span>Chưa có số Attrition năm</span> {year}.</div>
+      {error ? (
+        <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={load}>Thử lại</button>}><span>Không tải được số Attrition.</span> <span data-no-i18n>{error}</span></Banner>
+      ) : !rows.length ? (
+        <div className={CARD}><EmptyState icon={TrendingDown} title={`Chưa có số Attrition năm ${year}.`} hint={isAdmin ? 'Bấm "Dán từ Sheets" để nạp số.' : 'Liên hệ admin để nạp dữ liệu.'} /></div>
       ) : (
         <>
           <Chart rows={rows} periods={periods.filter((p) => p.key !== 'ytd')} />

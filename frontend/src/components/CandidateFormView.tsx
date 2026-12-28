@@ -16,13 +16,16 @@ import {
 } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
-import { autoProbationPeriod, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
+import { autoContractDate, contractDateOnOpen, autoProbationPeriod, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
 import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
 import { sortWdSteps, wdStepGroup, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { requiredDocuments, visibleDocumentKeys, docFolderName, docFileName } from '../../../shared/documentRules.ts';
 import { copyText, summaryPrompt } from '../../../shared/aiPrompts.ts';
 import { FAIL_LABEL, failedStage, lockedFieldKeys } from '../../../shared/pipelineRules.ts';
+
+/** Ngày hết thử việc (DD/MM/YYYY) theo OBD và Probation Period đang có trên form. */
+const probationEndOf = (v: Record<string, string>): string => probationEnd(parseDisplayDateToIso(v.ob_date).iso, v.probation_period);
 
 /** Phần (sectionId của trường) chứa mỗi vòng; rớt vòng nào thì mọi phần sau đó bị khóa. */
 const FAIL_SECTION = { r1: 4, r2: 5, ob: 6 } as const;
@@ -59,6 +62,8 @@ import { ctvService } from '../services/ctvService.ts';
 import { rehireService, type RehireMatch } from '../services/rehireService.ts';
 import { RehireWarningBox } from './RehireWarningBox.tsx';
 import type { WdSummary } from '../../../shared/wdFlow.ts';
+import { alertDialog, confirmDialog } from './overlay.tsx';
+import { BTN, FIELD_SM, LINK_DANGER, LINK_BTN, CARD_PAD, H, CARD, Banner } from './ui.tsx';
 
 /** Các ô WD cũ do checklist tự tính (khoá khi hồ sơ đã có bước WD); khớp app.wd_refresh. */
 const WD_SUMMARY_KEYS = ['wd_status', 'wd_process', 'wd_step', 'pending_at'];
@@ -156,11 +161,20 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       }
       if (prefill) for (const [k, v] of Object.entries(prefill.values)) if (k in base && v) base[k] = v;
     }
+    // Hồ sơ đã lưu còn trống #41: điền sẵn ngày hết thử việc, ghi khi TA bấm Lưu.
+    if (cand && (user.role === 'admin' || canEditPic(user, cand.pic)) && !lockedFieldKeys(base).includes('contract_signed_date')) {
+      base.contract_signed_date = contractDateOnOpen(base, probationEndOf(base));
+    }
     return base;
   };
 
   const [values, setValues] = useState<Record<string, string>>(() =>
     buildInitialValues(editingCandidate)
+  );
+  /** #41 đang là ngày web tự điền, hồ sơ trên server còn trống. */
+  const contractPrefilled = Boolean(
+    editingCandidate && !String(editingCandidate.contract_signed_date ?? '').trim()
+    && values.contract_signed_date && values.contract_signed_date === probationEndOf(values)
   );
   const [rowVersion, setRowVersion] = useState<number>(editingCandidate?.row_version || 1);
   // Checklist WD: khi đã có bước, server tự tính 4 ô WD cũ; form giữ giá trị mới để lần lưu sau không ghi đè bằng số cũ.
@@ -325,6 +339,11 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       }
       // Có OBD thì điền Probation Period theo Rank (TA sửa tay được).
       if (['ob_date', 'ob_status', 'offer_status', 'site', 'position', 'rank'].includes(key)) next.probation_period = autoProbationPeriod(prev, next);
+      // Ngày hết thử việc điền vào Employment Contract Signed Date.
+      const [prevEnd, nextEnd] = [probationEndOf(prev), probationEndOf(next)];
+      if (key !== 'contract_signed_date' && prevEnd !== nextEnd && !/^(Canceled|Noshow)$/.test(next.ob_status)) {
+        next.contract_signed_date = autoContractDate(next.contract_signed_date, prevEnd, nextEnd);
+      }
       for (const round of Object.keys(REASON_FIELD) as ReasonRound[]) {
         const { status, sub } = REASON_FIELD[round];
         if (key !== status && next[status] === prev[status]) continue;
@@ -691,18 +710,18 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
           const up = await uploadStagedDocs(res.candidate);
           res.candidate = up.cand;
           setDocFiles({});
-          if (up.failed.length) window.alert(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa tải được: ${up.failed.join('; ')}. Bạn mở hồ sơ để tải lại.`);
+          if (up.failed.length) void alertDialog(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa tải được: ${up.failed.join('; ')}. Bạn mở hồ sơ để tải lại.`);
         }
         if (cvFile) {
           try {
             res.candidate = await candidateService.uploadCv(res.candidate.id, cvFile);
           } catch (e) {
-            window.alert(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa tải được file CV: ${e instanceof Error ? e.message : 'lỗi không rõ'}. Bạn mở hồ sơ để tải lại.`);
+            void alertDialog(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa tải được file CV: ${e instanceof Error ? e.message : 'lỗi không rõ'}. Bạn mở hồ sơ để tải lại.`);
           }
         }
         setCvFile(null);
         const ctvErr = await saveCtvLink(res.candidate.id);
-        if (ctvErr) window.alert(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa gán được CTV giới thiệu: ${ctvErr}. Bạn mở hồ sơ để chọn lại.`);
+        if (ctvErr) void alertDialog(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa gán được CTV giới thiệu: ${ctvErr}. Bạn mở hồ sơ để chọn lại.`);
         setCtvId(null);
         setCtvInit(null);
         setIsDirty(false);
@@ -761,20 +780,20 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Top Toolbar */}
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-4">
+      <div className={`${CARD_PAD} flex flex-wrap items-center justify-between gap-4`}>
         <div className="flex items-center gap-3">
           {onCancel && (
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-md hover:bg-slate-200 transition-colors"
+              className={BTN.outlineSm}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Quay lại danh sách</span>
             </button>
           )}
           <div>
-            <h2 data-tour="form-title" className="text-base font-bold text-slate-900">
+            <h2 data-tour="form-title" className={H.card}>
               {isEditMode
                 ? `Chỉnh sửa hồ sơ: ${editingCandidate?.candidate_code} — ${editingCandidate?.full_name}`
                 : 'Nhập mới hồ sơ ứng viên (76 trường / 8 mục)'}
@@ -800,7 +819,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 disabled={saving}
                 data-tour="form-save"
                 onClick={() => handleSave(false)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50 transition-colors whitespace-nowrap"
+                className={BTN.primary}
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{saving ? 'Đang lưu...' : 'Lưu'}</span>
@@ -809,7 +828,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={() => handleSave(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 disabled:opacity-50 transition-colors whitespace-nowrap"
+                className={BTN.outlineOn}
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>Lưu và nhập tiếp</span>
@@ -821,23 +840,21 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
 
       {/* Read-only permission notice */}
       {!canEdit && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2.5 text-xs text-amber-900">
-          <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+        <Banner tone="warning" className="!text-xs">
           <span>
             <strong>Chế độ chỉ xem:</strong> Hồ sơ này thuộc quyền phụ trách của PIC{' '}
             <strong>{String(editingCandidate?.pic || 'Khác')}</strong>. Tài khoản của bạn ({user.username} —{' '}
             {user.pic_code || 'Chưa gán PIC'}) chỉ được phép chỉnh sửa hồ sơ có PIC trùng với mã PIC của mình.
           </span>
-        </div>
+        </Banner>
       )}
 
       {failedAt && (
-        <div className="p-3 rounded-lg border border-red-200 bg-red-50 text-red-900 text-xs flex items-start gap-2">
-          <Lock className="w-4 h-4 shrink-0 mt-0.5" />
+        <Banner tone="error" className="!text-xs">
           <span>
             Ứng viên đã rớt ở <strong>{FAIL_LABEL[failedAt]}</strong> nên mọi bước phía sau đã bị khóa và làm mờ. Nếu cần mở lại, hãy đổi trạng thái {FAIL_LABEL[failedAt]} (ví dụ về Pending).
           </span>
-        </div>
+        </Banner>
       )}
 
       {isEditMode && editingCandidate && (
@@ -857,29 +874,28 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       )}
 
       {missingEmpId(values) && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <p className="font-semibold">Ứng viên đã Joined nhưng chưa có Emp_ID. Điền ở mục 6, phần Thử việc & hợp đồng.</p>
-        </div>
+        </Banner>
       )}
 
       {!isEditMode && prefill && (
-        <div className="p-3 rounded-lg border border-blue-200 bg-blue-50 text-xs text-blue-900">{prefill.note}</div>
+        <Banner tone="info" className="!text-xs">{prefill.note}</Banner>
       )}
 
       {!isEditMode && !formLink && myForm && (
-        <div className="p-3 rounded-lg border border-slate-200 bg-white text-xs flex flex-wrap items-center gap-2">
+        <div className={`${CARD} p-3 text-xs flex flex-wrap items-center gap-2`}>
           <span className="text-slate-600">
             Link form của bạn (v{myForm.template_version}, {myForm.submissions} lần gửi, {myForm.status === 'active' ? 'đang bật' : 'đang tắt'}):
           </span>
-          <input readOnly value={myForm.link} onFocus={(e) => e.currentTarget.select()} className="flex-1 min-w-[200px] px-2 py-1 border border-slate-300 rounded bg-slate-50 text-xs" data-no-i18n />
+          <input readOnly value={myForm.link} onFocus={(e) => e.currentTarget.select()} className={`${FIELD_SM} flex-1 min-w-[200px]`} data-no-i18n />
           <button
             type="button"
             onClick={() => {
               navigator.clipboard?.writeText(myForm.link).then(() => setLinkCopied(true), () => setLinkCopied(false));
               setTimeout(() => setLinkCopied(false), 2000);
             }}
-            className="px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200 rounded hover:bg-blue-50"
+            className={BTN.outlineSm}
           >
             {linkCopied ? 'Đã sao chép' : 'Sao chép link'}
           </button>
@@ -905,18 +921,16 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       )}
 
       {phoneCheckFailed && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <p className="font-semibold">Không kiểm tra được trùng số điện thoại — vui lòng kiểm tra thủ công trước khi lưu.</p>
-        </div>
+        </Banner>
       )}
 
       <RehireWarningBox matches={rehireMatches} ack={rehireAck} onAck={setRehireAck} />
 
       {/* Duplicate phone non-blocking warning */}
       {phoneDuplicates.length > 0 && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <div>
             <p className="font-semibold">
               Cảnh báo trùng số điện thoại ({values.phone}) — Hệ thống vẫn cho phép lưu nhưng vui lòng kiểm tra:
@@ -930,19 +944,17 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               ))}
             </ul>
           </div>
-        </div>
+        </Banner>
       )}
 
       {emailCheckFailed && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <p className="font-semibold">Không kiểm tra được trùng email — vui lòng kiểm tra thủ công trước khi lưu.</p>
-        </div>
+        </Banner>
       )}
 
       {emailDuplicates.length > 0 && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <div>
             <p className="font-semibold">
               Cảnh báo trùng email ({values.email}) — Hệ thống vẫn cho phép lưu nhưng vui lòng kiểm tra:
@@ -956,19 +968,17 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               ))}
             </ul>
           </div>
-        </div>
+        </Banner>
       )}
 
       {empIdCheckFailed && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <p className="font-semibold">Không kiểm tra được trùng mã nhân viên — vui lòng kiểm tra thủ công trước khi lưu.</p>
-        </div>
+        </Banner>
       )}
 
       {empIdDuplicates.length > 0 && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <div>
             <p className="font-semibold">
               Cảnh báo trùng mã nhân viên ({values.emp_id}) — Hệ thống vẫn cho phép lưu nhưng vui lòng kiểm tra:
@@ -982,7 +992,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               ))}
             </ul>
           </div>
-        </div>
+        </Banner>
       )}
 
       <datalist id="suggest-pending_at">
@@ -992,7 +1002,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       </datalist>
 
       {/* Step tabs */}
-      <div data-tour="form-stepper" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-2 flex flex-wrap gap-1.5">
+      <div data-tour="form-stepper" className={`${CARD} p-2 flex flex-wrap gap-1.5`}>
         {SECTIONS.map((section) => {
           const failLocked = failedAt !== null && section.parts.every((p) => p > FAIL_SECTION[failedAt]);
           const notYet = !failLocked && notReached(section.id);
@@ -1009,7 +1019,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               title={failLocked ? `Đã khóa vì ứng viên rớt ở ${FAIL_LABEL[failedAt!]} (vẫn mở xem được)` : notYet ? `Ứng viên chưa tới bước này. ${hintFor(section.id)}` : locked ? 'Điền đủ các mục phía trước để mở mục này' : section.title}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border transition-colors ${
                 current
-                  ? `bg-[#10205E] text-white border-[#10205E] shadow-sm ${failLocked ? 'opacity-50' : ''}`
+                  ? `bg-brand text-white border-brand shadow-sm ${failLocked ? 'opacity-50' : ''}`
                   : failLocked
                   ? 'bg-slate-50 text-slate-500 border-slate-200 opacity-50 hover:opacity-70'
                   : locked
@@ -1069,7 +1079,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 return (
               <div key={part} className="border-t border-blue-100 first:border-t-0">
               {section.parts.length > 1 && (
-                <h4 className="px-5 pt-4 text-sm font-bold text-[#10205E]">{PART_TITLES[part]}</h4>
+                <h4 className={`${H.card} px-5 pt-4`}>{PART_TITLES[part]}</h4>
               )}
               {!openParts.includes(part) && (
                 <p className="px-5 pt-1 pb-4 text-xs text-slate-500 flex items-center gap-1"><Lock className="w-3 h-3 shrink-0" /> <span>{partHint(part)}</span></p>
@@ -1178,7 +1188,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                                 type="button"
                                 disabled={!canEdit}
                                 onClick={() => docInputs.current[field.key]?.click()}
-                                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-700 bg-white border border-blue-200 rounded-md hover:bg-blue-50 disabled:opacity-50"
+                                className={`${BTN.outline} w-full`}
                               >
                                 <Upload className="w-3.5 h-3.5" />
                                 {staged || stored ? 'Bấm để chọn file khác' : 'Bấm để tải file lên'}
@@ -1191,7 +1201,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                                   <span className="text-slate-500">Sẽ lưu thành: {planned}</span>{' '}
                                   <button
                                     type="button"
-                                    className="text-red-600 underline"
+                                    className={LINK_DANGER}
                                     onClick={() =>
                                       setDocFiles((p) => {
                                         const c = { ...p };
@@ -1210,7 +1220,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                                   {editingCandidate && (
                                     <button
                                       type="button"
-                                      className="inline-flex items-center gap-1 text-blue-700 underline"
+                                      className={`${LINK_BTN} inline-flex items-center gap-1`}
                                       onClick={() =>
                                         candidateService
                                           .downloadDoc(editingCandidate.id, field.key, storedName)
@@ -1223,9 +1233,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                                   {editingCandidate && canEdit && (
                                     <button
                                       type="button"
-                                      className="inline-flex items-center gap-1 text-red-600 underline"
+                                      className={`${LINK_DANGER} inline-flex items-center gap-1`}
                                       onClick={async () => {
-                                        if (!window.confirm(`Xóa file "${storedName}"?`)) return;
+                                        if (!(await confirmDialog(`Xóa file "${storedName}"?`))) return;
                                         try {
                                           const c = await candidateService.deleteDoc(editingCandidate.id, field.key);
                                           setValues((p) => ({ ...p, [field.key]: '' }));
@@ -1276,7 +1286,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                             type="button"
                             disabled={!canEdit}
                             onClick={() => cvInputRef.current?.click()}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-white border border-blue-200 rounded-md hover:bg-blue-50 disabled:opacity-50"
+                            className={BTN.outlineSm}
                           >
                             <Upload className="w-3.5 h-3.5" />
                             {cvFile || values.cv_file ? 'Chọn file khác' : 'Tải file CV lên'}
@@ -1284,7 +1294,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           {cvFile && (
                             <span className="text-xs text-slate-800">
                               <strong>{cvFile.name}</strong> ({Math.round(cvFile.size / 1024)} KB) · sẽ được tải lên khi bấm Lưu{' '}
-                              <button type="button" className="text-red-600 underline ml-1" onClick={() => setCvFile(null)}>
+                              <button type="button" className={`${LINK_DANGER} ml-1`} onClick={() => setCvFile(null)}>
                                 bỏ
                               </button>
                             </span>
@@ -1294,7 +1304,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               Đã có: <strong>{values.cv_file.split('|')[1] || values.cv_file}</strong>
                               <button
                                 type="button"
-                                className="inline-flex items-center gap-1 text-blue-700 underline"
+                                className={`${LINK_BTN} inline-flex items-center gap-1`}
                                 onClick={() =>
                                   candidateService
                                     .downloadCv(editingCandidate.id, values.cv_file.split('|')[1] || 'cv')
@@ -1306,9 +1316,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               {canEdit && (
                                 <button
                                   type="button"
-                                  className="inline-flex items-center gap-1 text-red-600 underline"
+                                  className={`${LINK_DANGER} inline-flex items-center gap-1`}
                                   onClick={async () => {
-                                    if (!window.confirm('Xóa file CV đã tải lên của hồ sơ này?')) return;
+                                    if (!(await confirmDialog('Xóa file CV đã tải lên của hồ sơ này?'))) return;
                                     try {
                                       const c = await candidateService.deleteCv(editingCandidate.id);
                                       setValues((p) => ({ ...p, cv_file: '' }));
@@ -1329,16 +1339,16 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           {cvFile && (
                             <div className="w-full mt-1 space-y-2">
                               {/\.pdf$/i.test(cvFile.name) && cvPreviewUrl ? (
-                                <iframe src={cvPreviewUrl} title="Xem trước CV" className="w-full h-80 border border-slate-300 rounded bg-white" />
+                                <iframe src={cvPreviewUrl} title="Xem trước CV" className="w-full h-80 border border-slate-300 rounded-sm bg-white" />
                               ) : /\.(png|jpe?g)$/i.test(cvFile.name) && cvPreviewUrl ? (
-                                <img src={cvPreviewUrl} alt="Xem trước CV" className="max-h-80 border border-slate-300 rounded bg-white" />
+                                <img src={cvPreviewUrl} alt="Xem trước CV" className="max-h-80 border border-slate-300 rounded-sm bg-white" />
                               ) : (
                                 <p className="text-xs text-slate-600">
                                   Không xem trước được file Word trong app. Hãy mở file để kiểm tra nội dung.
                                   {cvPreviewUrl && (
                                     <>
                                       {' '}
-                                      <a href={cvPreviewUrl} download={cvFile.name} className="text-blue-700 underline">Mở file</a>
+                                      <a href={cvPreviewUrl} download={cvFile.name} className={LINK_BTN}>Mở file</a>
                                     </>
                                   )}
                                 </p>
@@ -1386,7 +1396,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           className={`w-full px-3 py-2 text-sm rounded-md border transition-colors resize-y ${
                             disabled
                               ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
-                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
                           }`}
                         />
                       ) : field.type === 'money' ? (
@@ -1399,7 +1409,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
                               : errText
                               ? 'bg-white border-red-500 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-200'
-                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
                           }`}
                         />
                       ) : (
@@ -1450,7 +1460,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
                               : errText
                               ? 'bg-white border-red-500 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-200'
-                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
                           } ${field.type === 'date' && !disabled ? 'pr-9' : ''}`}
                         />
                         {field.type === 'date' && (
@@ -1474,7 +1484,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               const ok = await copyText(summaryPrompt({ position: values.position, experienceYears: values.experience_years }));
                               setPromptCopied(ok ? 'Đã sao chép prompt. Dán vào Claude cùng file CV, kiểm tra kết quả rồi dán vào ô này.' : 'Không sao chép được, hãy thử lại.');
                             }}
-                            className="px-2 py-1 font-semibold text-blue-700 border border-blue-200 rounded hover:bg-blue-50"
+                            className={BTN.outlineSm}
                           >
                             Sao chép prompt tóm tắt
                           </button>
@@ -1489,10 +1499,14 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                         </p>
                       )}
 
-                      {field.key === 'probation_period' && probationEnd(parseDisplayDateToIso(values.ob_date).iso, values.probation_period) && (
-                        <p className="mt-1 text-xs text-slate-500">
-                          <span>Hết thử việc</span>: <strong data-no-i18n>{probationEnd(parseDisplayDateToIso(values.ob_date).iso, values.probation_period)}</strong>
-                        </p>
+                      {field.key === 'contract_signed_date' && contractPrefilled && (
+                        <p className="mt-1 text-xs text-slate-500">Tự điền ngày hết thử việc, bấm Lưu để ghi vào hồ sơ.</p>
+                      )}
+                      {field.key === 'contract_signed_date' && !displayValue && !disabled && probationEndOf(values) && (
+                        <button type="button" className={`${LINK_BTN} mt-1 self-start text-xs`}
+                          onClick={() => updateField(field.key, probationEndOf(values))}>
+                          <span>Điền ngày hết thử việc</span> <span data-no-i18n>{probationEndOf(values)}</span>
+                        </button>
                       )}
 
                       {!errText && noticeText && (
@@ -1549,7 +1563,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   type="button"
                   disabled={step <= 1}
                   onClick={() => goToStep(step - 1)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-100 disabled:opacity-40"
+                  className={BTN.outlineSm}
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Mục trước
                 </button>
@@ -1561,7 +1575,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   type="button"
                   disabled={step >= SECTIONS.length}
                   onClick={handleNext}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-40"
+                  className={BTN.primarySm}
                 >
                   Mục tiếp theo <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -1573,12 +1587,14 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
 
       {/* Bottom Sticky Action Bar */}
       {canEdit && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className={`${CARD_PAD} flex flex-wrap items-center justify-between gap-3`}>
           <div className="text-xs text-slate-600">
             {isDirty ? (
               <span className="text-amber-700 font-medium">
                 Bạn đang có thay đổi chưa lưu trên biểu mẫu.
               </span>
+            ) : contractPrefilled ? (
+              <span>Ngày hết thử việc ở #41 vừa được tự điền, chưa lưu.</span>
             ) : (
               <span>Tất cả thay đổi đã đồng bộ.</span>
             )}
@@ -1588,7 +1604,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               <button
                 type="button"
                 onClick={onCancel}
-                className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-md hover:bg-slate-200 transition-colors"
+                className={BTN.outline}
               >
                 Hủy
               </button>
@@ -1597,7 +1613,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               type="button"
               disabled={saving}
               onClick={() => handleSave(false)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50 transition-colors"
+              className={BTN.primary}
             >
               <Save className="w-3.5 h-3.5" />
               <span>{saving ? 'Đang lưu...' : 'Lưu'}</span>
@@ -1606,7 +1622,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               type="button"
               disabled={saving}
               onClick={() => handleSave(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 disabled:opacity-50 transition-colors whitespace-nowrap"
+              className={BTN.outlineOn}
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span>Lưu và nhập tiếp</span>

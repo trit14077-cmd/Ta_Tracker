@@ -18,6 +18,8 @@ import { CandidateDetailModal } from './CandidateDetailModal.tsx';
 import { STUCK_STATE_LABEL, stuckBadge } from '../services/stuckService.ts';
 import { MATCHED_BY_LABEL, rehireService } from '../services/rehireService.ts';
 import { EmptyState } from './EmptyState.tsx';
+import { Modal } from './overlay.tsx';
+import { LABEL, FIELD_SM, BTN, LINK_BTN, Loading, H, CARD, Banner } from './ui.tsx';
 
 /**
  * Kanban view of the recruitment pipeline (Lead, R1, LU/SU, R2, OB), next to the table view of the candidate page.
@@ -274,14 +276,6 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
     }
   };
 
-  useEffect(() => {
-    if (!pending) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !moving) setPending(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [pending, moving]);
 
   // ---------- profile popup with the stage history
   const [opening, setOpening] = useState(0);
@@ -312,11 +306,11 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
 
   const historyBlock = (
     <section className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-      <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5 mb-2">
+      <h3 className={`${H.sub} flex items-center gap-1.5 mb-2`}>
         <History className="w-3.5 h-3.5" /> Lịch sử chuyển vòng
       </h3>
       {history === null ? (
-        <p className="text-xs text-slate-500">Đang tải...</p>
+        <Loading />
       ) : history.length === 0 ? (
         <p className="text-xs text-slate-500">Chưa có lần chuyển vòng nào bằng Kanban.</p>
       ) : (
@@ -326,9 +320,9 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
               <span className="font-mono-tabular text-slate-500">{fmtTime(h.created_at)}</span>
               <span className="font-semibold text-slate-900">{h.actor_username}</span>
               <span className="inline-flex items-center gap-1">
-                <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200">{h.from_box ? colLabel(h.from_box) : '—'}</span>
+                <span className="px-1.5 py-0.5 rounded-sm bg-white border border-slate-200">{h.from_box ? colLabel(h.from_box) : '—'}</span>
                 <ArrowRight className="w-3 h-3 text-slate-500" />
-                <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold">{h.to_box ? colLabel(h.to_box) : '—'}</span>
+                <span className="px-1.5 py-0.5 rounded-sm bg-white border border-slate-200 font-semibold">{h.to_box ? colLabel(h.to_box) : '—'}</span>
               </span>
             </li>
           ))}
@@ -343,11 +337,11 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
   return (
     <div className="space-y-3">
       {/* Filters */}
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap gap-2.5 items-end">
+      <div className={`${CARD} p-3 flex flex-wrap gap-2.5 items-end`}>
         {isAdmin && (
           <div className="flex-1 min-w-[160px]">
-            <label className="block text-xs font-semibold text-slate-600 mb-1">PIC phụ trách</label>
-            <select value={pic} onChange={(e) => setPic(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
+            <label className={LABEL}>PIC phụ trách</label>
+            <select value={pic} onChange={(e) => setPic(e.target.value)} className={`${FIELD_SM} w-full`}>
               <option value="">Tất cả PIC</option>
               {(dropdowns.lists.pic || []).filter((o) => o.active).map((o) => (
                 <option key={o.value} value={o.value}>{o.value}</option>
@@ -356,8 +350,8 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
           </div>
         )}
         <div className="flex-1 min-w-[160px]">
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Vị trí (Position)</label>
-          <select value={position} onChange={(e) => setPosition(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
+          <label className={LABEL}>Vị trí (Position)</label>
+          <select value={position} onChange={(e) => setPosition(e.target.value)} className={`${FIELD_SM} w-full`}>
             <option value="">Tất cả vị trí</option>
             {(dropdowns.lists.position || []).map((o) => (
               <option key={o.value} value={o.value}>{o.value}</option>
@@ -365,8 +359,8 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
           </select>
         </div>
         <div className="flex-1 min-w-[160px]">
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Khu vực (Region)</label>
-          <select value={region} onChange={(e) => setRegion(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
+          <label className={LABEL}>Khu vực (Region)</label>
+          <select value={region} onChange={(e) => setRegion(e.target.value)} className={`${FIELD_SM} w-full`}>
             <option value="">Tất cả khu vực</option>
             {(dropdowns.lists.region || []).map((o) => (
               <option key={o.value} value={o.value}>{o.value}</option>
@@ -374,8 +368,8 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
           </select>
         </div>
         <div className="flex-1 min-w-[160px]">
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Nguồn chính (Source)</label>
-          <select value={source} onChange={(e) => setSource(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
+          <label className={LABEL}>Nguồn chính (Source)</label>
+          <select value={source} onChange={(e) => setSource(e.target.value)} className={`${FIELD_SM} w-full`}>
             <option value="">Tất cả Nguồn</option>
             {sources.map((s) => (
               <option key={s} value={s}>{s}</option>
@@ -400,7 +394,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                 setSource('');
                 setStuckOnly(false);
               }}
-              className="h-8 px-2.5 text-xs font-semibold text-slate-700 border border-slate-300 rounded bg-white hover:bg-slate-50 whitespace-nowrap"
+              className={BTN.outlineSm}
             >
               Xóa lọc
             </button>
@@ -409,7 +403,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
             type="button"
             onClick={() => load()}
             title="Tải lại"
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold text-blue-700 border border-blue-200 rounded bg-white hover:bg-blue-50 whitespace-nowrap"
+            className={BTN.outlineSm}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> {refreshing ? 'Đang cập nhật…' : 'Tải lại'}
           </button>
@@ -429,14 +423,12 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
       </div>
 
       {msg && (
-        <div role="status" className={`px-3 py-2 text-xs rounded border ${msg.type === 'ok' ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-red-700 bg-red-50 border-red-200'}`}>
-          {msg.text}
-        </div>
+        <Banner tone={msg.type === 'ok' ? 'success' : 'error'}>{msg.text}</Banner>
       )}
       {error && (
-        <div className="px-3 py-2 text-xs rounded border text-red-700 bg-red-50 border-red-200 flex items-center justify-between gap-2">
+        <div className="px-3 py-2 text-xs rounded-sm border text-red-700 bg-red-50 border-red-200 flex items-center justify-between gap-2">
           <span>{error}</span>
-          <button type="button" className="underline" onClick={() => load()}>Thử lại</button>
+          <button type="button" className={LINK_BTN} onClick={() => load()}>Thử lại</button>
         </div>
       )}
 
@@ -477,7 +469,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
               <div className={`${st.bar} h-1 rounded-t-lg`} />
               <header className={`${st.head} px-3 py-2 border-b border-slate-200`}>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-slate-900">{col.label}</h3>
+                  <h3 className={H.card}>{col.label}</h3>
                   <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${st.count}`} data-no-i18n>
                     {c ? c.total.toLocaleString('vi-VN') : '—'}
                   </span>
@@ -525,12 +517,12 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                         <div className="flex items-start justify-between gap-1.5">
                           <span className="font-mono-tabular text-xs font-semibold text-slate-500" data-no-i18n>{card.candidate_code}</span>
                           <span className="flex items-center gap-1">
-                            {failed && <span className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded px-1">Rớt {FAIL_LABEL[failed]}</span>}
+                            {failed && <span className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-sm px-1">Rớt {FAIL_LABEL[failed]}</span>}
                             {opening === card.id && <LoaderCircle className="w-3.5 h-3.5 text-blue-600 animate-spin" />}
                             {movable && <GripVertical className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-500" />}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[13px] font-bold text-slate-900 leading-snug break-words" data-no-i18n>{card.full_name || '—'}</div>
+                        <div className="mt-0.5 text-sm font-bold text-slate-900 leading-snug break-words" data-no-i18n>{card.full_name || '—'}</div>
                         {card.status && (
                           <div className="mt-1 flex items-center gap-1.5">
                             {card.status.value
@@ -542,7 +534,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                           <div className="mt-1 flex flex-wrap items-center gap-1">
                             {card.stuck_state && card.stuck_days != null && (
                               <span
-                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-bold border ${
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xs font-bold border ${
                                   card.stuck_level === 'stuck'
                                     ? 'bg-amber-100 text-amber-800 border-amber-300'
                                     : card.stuck_level === 'treo'
@@ -561,7 +553,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                             )}
                             {rehireFlags[String(card.id)] && (
                               <span
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-bold bg-red-600 text-white"
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xs font-bold bg-red-600 text-white"
                                 title={`Không nên tuyển lại: ${rehireFlags[String(card.id)].reason_group} (khớp ${rehireFlags[String(card.id)].matched_by.map((k) => MATCHED_BY_LABEL[k] || k).join(', ')})`}
                               >
                                 <ShieldAlert className="w-3 h-3" /> Không tuyển lại
@@ -601,7 +593,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                               const to = e.target.value as BoardCol;
                               if (to) requestMove(card, col.key, to);
                             }}
-                            className="mt-2 w-full px-2 py-1 text-xs border border-slate-200 rounded bg-slate-50 text-slate-600 hover:border-slate-300"
+                            className={`${FIELD_SM} w-full mt-2`}
                           >
                             <option value="">Chuyển sang...</option>
                             {forward.map((b) => (
@@ -618,7 +610,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                     type="button"
                     disabled={moreBusy === col.key}
                     onClick={() => loadMore(col.key)}
-                    className="w-full py-1.5 text-xs font-semibold text-blue-700 border border-dashed border-blue-200 rounded hover:bg-blue-50 disabled:opacity-60"
+                    className="w-full py-1.5 text-xs font-semibold text-blue-700 border border-dashed border-blue-200 rounded-sm hover:bg-blue-50 disabled:opacity-60"
                   >
                     {moreBusy === col.key ? 'Đang tải...' : `Tải thêm (còn ${remaining.toLocaleString('vi-VN')})`}
                   </button>
@@ -631,25 +623,16 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
 
       {/* Confirmation before a move */}
       {pending && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !moving) setPending(null);
-          }}
-        >
-          <div role="dialog" aria-modal="true" aria-labelledby="kanban-confirm-title" className="bg-white rounded-lg border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-200 bg-slate-50">
-              <h2 id="kanban-confirm-title" className="text-sm font-bold text-slate-900">Xác nhận chuyển vòng</h2>
-            </div>
-            <div className="px-5 py-4 space-y-3 text-xs text-slate-700">
+        <Modal onClose={() => setPending(null)} title="Xác nhận chuyển vòng" size="sm" dismissable={!moving} bodyClassName="">
+<div className="px-5 py-4 space-y-3 text-xs text-slate-700">
               <p>
                 <strong className="text-slate-900" data-no-i18n>{pending.card.full_name}</strong>{' '}
                 <span className="font-mono-tabular text-slate-500" data-no-i18n>({pending.card.candidate_code})</span>
               </p>
               <div className="flex items-center gap-2">
-                <span className={`px-2 py-1 rounded font-semibold ${COL_STYLE[pending.from].count}`}>{colLabel(pending.from)}</span>
+                <span className={`px-2 py-1 rounded-sm font-semibold ${COL_STYLE[pending.from].count}`}>{colLabel(pending.from)}</span>
                 <ArrowRight className="w-4 h-4 text-slate-500" />
-                <span className={`px-2 py-1 rounded font-semibold ${COL_STYLE[pending.to].count}`}>{colLabel(pending.to)}</span>
+                <span className={`px-2 py-1 rounded-sm font-semibold ${COL_STYLE[pending.to].count}`}>{colLabel(pending.to)}</span>
               </div>
               <div>
                 <p className="mb-1">Hồ sơ sẽ được cập nhật (nếu chưa đúng):</p>
@@ -670,7 +653,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                 type="button"
                 disabled={moving}
                 onClick={() => setPending(null)}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-700 border border-slate-300 rounded-md bg-white hover:bg-slate-50 disabled:opacity-50"
+                className={BTN.outlineSm}
               >
                 Hủy
               </button>
@@ -679,14 +662,13 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                 autoFocus
                 disabled={moving}
                 onClick={confirmMove}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-60"
+                className={BTN.primarySm}
               >
                 {moving && <LoaderCircle className="w-3.5 h-3.5 animate-spin" />}
                 {moving ? 'Đang lưu...' : 'Xác nhận chuyển'}
               </button>
             </div>
-          </div>
-        </div>
+</Modal>
       )}
 
       {detail && (

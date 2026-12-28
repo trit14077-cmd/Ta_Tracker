@@ -1,18 +1,25 @@
 // Task 40 – tab "Hồ sơ nhân sự": mỗi người đã Joined một dòng, xem còn thiếu thông tin nhân sự nào,
 // đã gửi form chưa, checklist WD xong bao nhiêu bước. Chỉ đọc (migration 0072).
-import { ColumnTools } from './ColumnTools.tsx';
+import { DataTable, FilterChips, type DataColumn, type FilterChipItem } from './DataTable.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { EmptyState } from './EmptyState.tsx';
 import { HR_STATUS_TONE, ToneChip } from './StatusChip.tsx';
-import { FilterActions, FilterCard, FilterField, FIELD, TH, TH_R, BTN } from './ui.tsx';
+import { FilterActions, FilterCard, FilterField, FIELD, BTN, CARD, useSort, Banner } from './ui.tsx';
 import { hrProfileService, type HrProfileRow } from '../services/hrProfileService.ts';
 import { HR_FIELDS, HR_FIELD_BY_KEY, HR_GROUPS, HR_STATUS_LABELS } from '../../../shared/hrInfoRules.ts';
 import type { UserProfile } from '../services/authService.ts';
-import { RefreshCw, X } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { Modal } from './overlay.tsx';
 
 type Filter = { q: string; site: string; missing: '' | 'yes' | 'no' };
 
 const INFO_LABEL = HR_STATUS_LABELS;
+/** Giá trị để sắp xếp, theo đúng thứ tự cột của bảng (cột "Số ngày" đi ngược ngày Joined). */
+const HRP_SORT: ((r: HrProfileRow) => unknown)[] = [
+  (r) => r.candidate_code, (r) => r.full_name, (r) => r.position, (r) => r.site, (r) => r.pic, (r) => r.ob_date,
+  (r) => (r.ob_date ? -Date.parse(r.ob_date) : null), (r) => INFO_LABEL[r.info_status], (r) => r.missing_keys.length, (r) => r.form_sent_count, (r) => r.wd_done,
+];
+const HRP_COLS = HRP_SORT.map((_, i) => `#${i}`);
+const NO_FILTER: Filter = { q: '', site: '', missing: '' };
 
 function ddmm(iso: string | null | undefined): string {
   if (!iso) return '–';
@@ -31,7 +38,7 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
   const [rows, setRows] = useState<HrProfileRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState<Filter>({ q: '', site: '', missing: '' });
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [detail, setDetail] = useState<HrProfileRow | null>(null);
   const today = useMemo(() => new Date(), []);
 
@@ -59,8 +66,40 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
       return true;
     });
   }, [rows, filter]);
+  const table = useSort(shown, (r, k: string) => HRP_SORT[Number(k.slice(1))](r));
   const missingCount = rows.filter((r) => r.missing_keys.length > 0).length;
   const set = <K extends keyof Filter>(k: K, v: Filter[K]) => setFilter((f) => ({ ...f, [k]: v }));
+
+  const chips: FilterChipItem[] = [
+    ...(filter.q.trim() ? [{ key: 'q', label: 'Tìm', value: filter.q.trim(), raw: true, onRemove: () => set('q', '') }] : []),
+    ...(filter.site ? [{ key: 'site', label: 'Site', value: filter.site, raw: true, onRemove: () => set('site', '') }] : []),
+    ...(filter.missing ? [{ key: 'missing', label: 'Thông tin nhân sự', value: filter.missing === 'yes' ? 'Còn thiếu' : 'Đã đủ', onRemove: () => set('missing', '') }] : []),
+  ];
+  // key "#i": giữ độ rộng và cột ẩn người dùng đã lưu từ trước.
+  const columns: DataColumn<HrProfileRow>[] = [
+    { key: '#0', header: 'Mã', raw: true, cell: (r) => r.candidate_code, cellProps: () => ({ className: 'font-mono-tabular text-xs' }) },
+    { key: '#1', header: 'Họ tên', raw: true, pinned: true, cell: (r) => <div className="whitespace-normal">{r.full_name || '–'}</div> },
+    { key: '#2', header: 'Vị trí', raw: true, cell: (r) => r.position || '–' },
+    { key: '#3', header: 'Site', raw: true, cell: (r) => r.site || '–' },
+    { key: '#4', header: 'TA', raw: true, cell: (r) => r.pic || '–' },
+    { key: '#5', header: 'Joined', raw: true, cell: (r) => ddmm(r.ob_date), cellProps: () => ({ className: 'tabular-nums' }) },
+    { key: '#6', header: 'Số ngày', raw: true, align: 'right', cell: (r) => daysSince(r.ob_date, today), cellProps: () => ({ className: 'tabular-nums' }) },
+    { key: '#7', header: 'Thông tin nhân sự', cell: (r) => <ToneChip tone={HR_STATUS_TONE[r.info_status] ?? 'other'}>{INFO_LABEL[r.info_status]}</ToneChip> },
+    {
+      key: '#8', header: 'Còn thiếu',
+      cell: (r) => (r.missing_keys.length === 0 ? (
+        <span className="text-emerald-700 font-semibold">Đủ</span>
+      ) : (
+        // bấm để mở popup danh sách trường còn thiếu, thay cho chuỗi dài làm vỡ dòng
+        <button type="button" onClick={() => setDetail(r)} title={r.missing_keys.map((k) => HR_FIELD_BY_KEY[k]?.label ?? k).join(', ')} data-no-i18n
+          className="text-amber-700 font-semibold underline decoration-dotted underline-offset-2 hover:text-amber-800">
+          {r.missing_keys.length} trường
+        </button>
+      )),
+    },
+    { key: '#9', header: 'Form đã gửi', raw: true, align: 'right', cell: (r) => `${r.form_sent_count}${r.form_sent_last ? ` · ${ddmm(r.form_sent_last)}` : ''}`, cellProps: () => ({ className: 'tabular-nums' }) },
+    { key: '#10', header: 'WD xong', raw: true, align: 'right', cell: (r) => `${r.wd_done}/${r.wd_total}`, cellProps: () => ({ className: 'tabular-nums' }) },
+  ];
 
   return (
     <div className="space-y-3">
@@ -93,70 +132,25 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
         {user.role !== 'admin' && ' · bạn chỉ thấy hồ sơ mình phụ trách'}
       </p>
 
-      {error && <div className="text-sm rounded-lg px-3 py-2 border border-red-200 bg-red-50 text-red-700">{error}</div>}
+      {error && <Banner tone="error">{error}</Banner>}
 
-      {!loading && !error && rows.length === 0 ? (
-        <EmptyState title="Chưa có người nào đã Joined" hint="Khi hồ sơ chuyển sang OB Joined, người đó sẽ hiện ở đây." />
-      ) : !loading && !error && shown.length === 0 ? (
-        <EmptyState kind="filtered" title="Không có hồ sơ nào khớp bộ lọc" />
-      ) : (
-        <div data-tour="hrp-table" className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm overflow-x-auto">
-<ColumnTools id="hr_profiles">
-          <table className="w-full text-sm">
-            <thead>
-              <tr>
-                <th className={TH}>Mã</th>
-                <th className={TH}>Họ tên</th>
-                <th className={TH}>Vị trí</th>
-                <th className={TH}>Site</th>
-                <th className={TH}>TA</th>
-                <th className={TH}>Joined</th>
-                <th className={TH_R}>Số ngày</th>
-                <th className={TH}>Thông tin nhân sự</th>
-                <th className={TH}>Còn thiếu</th>
-                <th className={TH_R}>Form đã gửi</th>
-                <th className={TH_R}>WD xong</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => {
-                const missing = r.missing_keys.map((k) => HR_FIELD_BY_KEY[k]?.label ?? k);
-                return (
-                  <tr key={r.record_id} className="border-t border-[#EEF1F6]">
-                    <td className="px-3 py-2 whitespace-nowrap font-mono-tabular text-xs" data-no-i18n>{r.candidate_code}</td>
-                    <td className="px-3 py-2 font-semibold text-[#0F1A3D]" data-no-i18n>{r.full_name || '–'}</td>
-                    <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{r.position || '–'}</td>
-                    <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{r.site || '–'}</td>
-                    <td className="px-3 py-2 whitespace-nowrap" data-no-i18n>{r.pic || '–'}</td>
-                    <td className="px-3 py-2 whitespace-nowrap tabular-nums" data-no-i18n>{ddmm(r.ob_date)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{daysSince(r.ob_date, today)}</td>
-                    <td className="px-3 py-2 whitespace-nowrap"><ToneChip tone={HR_STATUS_TONE[r.info_status] ?? 'other'}>{INFO_LABEL[r.info_status]}</ToneChip></td>
-                    <td className="px-3 py-2 whitespace-nowrap">
-                      {missing.length === 0 ? (
-                        <span className="text-emerald-700 font-semibold">Đủ</span>
-                      ) : (
-                        // bấm để mở popup danh sách trường còn thiếu, thay cho chuỗi dài làm vỡ dòng
-                        <button
-                          type="button"
-                          onClick={() => setDetail(r)}
-                          className="text-[#B45309] font-semibold underline decoration-dotted underline-offset-2 hover:text-[#92400E]"
-                          title={missing.join(', ')}
-                          data-no-i18n
-                        >
-                          {missing.length} trường
-                        </button>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{r.form_sent_count}{r.form_sent_last ? ` · ${ddmm(r.form_sent_last)}` : ''}</td>
-                    <td className="px-3 py-2 text-right tabular-nums" data-no-i18n>{r.wd_done}/{r.wd_total}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-</ColumnTools>
-        </div>
-      )}
+      <FilterChips items={chips} onClear={() => setFilter(NO_FILTER)} />
+
+      <div data-tour="hrp-table" className={CARD}>
+        <DataTable<HrProfileRow>
+          id="hr_profiles"
+          sort={table.tools(HRP_COLS)}
+          rows={table.sorted}
+          columns={columns}
+          rowKey={(r) => r.record_id}
+          loading={loading}
+          failed={error && rows.length === 0 ? { title: 'Không tải được hồ sơ nhân sự', onRetry: () => void load() } : null}
+          empty={rows.length === 0
+            ? { title: 'Chưa có người nào đã Joined', hint: 'Khi hồ sơ chuyển sang OB Joined, người đó sẽ hiện ở đây.' }
+            : { kind: 'filtered', title: 'Không có hồ sơ nào khớp bộ lọc', actions: [{ label: 'Xóa bộ lọc', onClick: () => setFilter(NO_FILTER) }] }}
+          maxHeight="max(360px, calc(100dvh - 140px))"
+        />
+      </div>
 
       {detail && <MissingFieldsModal row={detail} onClose={() => setDetail(null)} />}
     </div>
@@ -165,11 +159,6 @@ export const HrProfilesView: React.FC<{ user: UserProfile }> = ({ user }) => {
 
 /** Popup: các trường bắt buộc còn thiếu của một người, gom theo nhóm như form thông tin nhân sự. Không hiện dữ liệu cá nhân. */
 const MissingFieldsModal: React.FC<{ row: HrProfileRow; onClose: () => void }> = ({ row, onClose }) => {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const missing = new Set(row.missing_keys);
   const groups = HR_GROUPS
@@ -179,28 +168,11 @@ const MissingFieldsModal: React.FC<{ row: HrProfileRow; onClose: () => void }> =
   const unknown = row.missing_keys.filter((k) => !HR_FIELD_BY_KEY[k]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-[#EEF1F6]">
-          <div>
-            <h3 className="font-semibold text-[#0F1A3D]">Thông tin nhân sự còn thiếu</h3>
-            <p className="text-xs text-slate-600 mt-0.5" data-no-i18n>
-              {row.full_name || '–'} · {row.candidate_code} · {row.missing_keys.length}/{HR_FIELDS.filter((f) => f.required).length}
-            </p>
-          </div>
-          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-slate-100 text-slate-500" aria-label="Đóng">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="overflow-y-auto px-4 py-3 space-y-3">
+    <Modal onClose={onClose} title="Thông tin nhân sự còn thiếu" subtitle={<span data-no-i18n>{row.full_name || '–'} · {row.candidate_code} · {row.missing_keys.length}/{HR_FIELDS.filter((f) => f.required).length}</span>} scroll={false}>
+<div className="overflow-y-auto px-4 py-3 space-y-3">
           {groups.map((g) => (
             <div key={g.id}>
-              <div className="text-xs font-semibold uppercase tracking-wide text-[#10205E] mb-1">{g.title}</div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-brand mb-1">{g.title}</div>
               <ul className="space-y-0.5">
                 {g.fields.map((f) => (
                   <li key={f.key} className="text-sm text-[#B45309] flex gap-2">
@@ -217,10 +189,9 @@ const MissingFieldsModal: React.FC<{ row: HrProfileRow; onClose: () => void }> =
             </ul>
           )}
         </div>
-        <div className="px-4 py-3 border-t border-[#EEF1F6] flex justify-end">
+        <div className="px-4 py-3 border-t border-line flex justify-end">
           <button type="button" className={BTN.outline} onClick={onClose}>Đóng</button>
         </div>
-      </div>
-    </div>
+</Modal>
   );
 };

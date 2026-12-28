@@ -23,7 +23,7 @@ export const DatePickButton: React.FC<{ value: string; onPick: (display: string)
             el.click();
           }
         }}
-        className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-sm text-slate-500 hover:text-blue-700 hover:bg-blue-50"
       >
         <CalendarDays className="w-4 h-4" />
       </button>

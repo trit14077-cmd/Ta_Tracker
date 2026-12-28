@@ -19,4 +19,7 @@ describe('đổi tên kho (0104)', () => {
     expect(lookupPositionInfo('FMCG Kho Mới', '')?.dept).toBe('Ambient FMCG');
     expect(lookupPositionInfo('Coldchain Kho Mới', '')?.dept).toBe('Coldchain');
   });
+  it('form chọn kho Coldchain tự điền phòng ban và hạng theo tên mới', () => {
+    expect(lookupPositionInfo('Coldchain 3FF', 'Nhân viên Quản lý Kho')).toMatchObject({ dept: 'Coldchain', unit: 'Chuỗi Cung ứng', ranks: ['5C'], exact: true });
+  });
 });

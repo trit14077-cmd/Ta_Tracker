@@ -7,8 +7,8 @@ import {
   briefAiService, extractCvText, leftoverPersonal, maskSelection, maskSummary, redactCv,
   type KnownPersonal,
 } from '../services/briefAiService.ts';
+import { BTN, AREA } from './ui.tsx';
 
-const btn = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-40';
 
 export const BriefCvPanel: React.FC<{
   recordId: number;
@@ -83,11 +83,11 @@ export const BriefCvPanel: React.FC<{
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {Boolean(cvFileName) && (
-          <button type="button" disabled={busy} onClick={fromRecord} className={btn}>
+          <button type="button" disabled={busy} onClick={fromRecord} className={BTN.outline}>
             <FileText className="w-4 h-4" /> Dùng CV trong hồ sơ
           </button>
         )}
-        <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className={btn}>
+        <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className={BTN.outline}>
           <Upload className="w-4 h-4" /> {source || cvFileName ? 'Chọn file khác' : 'Chọn file CV'}
         </button>
         <input ref={fileInput} type="file" accept=".pdf,.docx" className="hidden"
@@ -113,7 +113,7 @@ export const BriefCvPanel: React.FC<{
           </button>
           {open && (
             <div className="border-t border-slate-200 px-3 py-2 space-y-2">
-              <textarea ref={area} className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs text-slate-700 focus:border-slate-400 focus:outline-none" rows={8} value={preview}
+              <textarea ref={area} className={AREA} rows={8} value={preview}
                 onChange={(e) => { setPreview(e.target.value); setConfirmed(false); }} data-no-i18n />
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <button type="button" onClick={maskSelected} className="text-xs font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900">

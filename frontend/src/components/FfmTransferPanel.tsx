@@ -3,9 +3,9 @@ import React, { useMemo, useState } from 'react';
 import { ffmService } from '../services/ffmService.ts';
 import { availableToMove, unmatchedTransfers, type FfmPosKey, type FfmTransfer } from '../../../shared/ffmTransfer.ts';
 import { isoWeek, type FfmPosition } from '../../../shared/ffm.ts';
-import { BTN } from './ui.tsx';
+import { BTN, FIELD_SM, LINK_DANGER, CARD } from './ui.tsx';
+import { confirmDialog } from './overlay.tsx';
 
-const field = 'mt-1 w-full border border-slate-300 rounded px-2 py-1 text-xs bg-white text-black';
 const label = (k: FfmPosKey) => `${k.site || k.region} · ${k.position} (${k.dept})`;
 /** Giá trị ô chọn cho đầu nằm ngoài bảng FFM. */
 const OUTSIDE = 'outside';
@@ -21,7 +21,7 @@ function PositionSelect({ title, value, onChange, positions }: {
   }, [positions]);
   return (
     <label className="text-xs text-slate-700">{title}
-      <select className={field} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className={`${FIELD_SM} w-full mt-1`} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Chọn vị trí…</option>
         <option value={OUTSIDE}>Ngoài bảng FFM</option>
         {groups.map(([dept, list]) => (
@@ -77,27 +77,27 @@ export function FfmTransferPanel({ positions, transfers, onChanged }: {
   };
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 space-y-2">
+    <div className={`${CARD} p-3 space-y-2`}>
       <div className="grid md:grid-cols-2 gap-2">
         <PositionSelect title="Đi từ" value={from} onChange={setFrom} positions={positions} />
         <PositionSelect title="Đến" value={to} onChange={setTo} positions={positions} />
       </div>
       <div className="grid grid-cols-2 md:grid-cols-[90px_160px_1fr_auto] gap-2 items-end">
         <label className="text-xs text-slate-700">Số người
-          <input type="number" min={1} className={field} value={qty} onChange={(e) => setQty(e.target.value)} />
+          <input type="number" min={1} className={`${FIELD_SM} w-full mt-1`} value={qty} onChange={(e) => setQty(e.target.value)} />
         </label>
         <label className="text-xs text-slate-700">Ngày hiệu lực
-          <input type="date" max={today()} className={field} value={date} onChange={(e) => setDate(e.target.value)} />
+          <input type="date" max={today()} className={`${FIELD_SM} w-full mt-1`} value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         <label className="text-xs text-slate-700">Ghi chú (tùy chọn)
-          <input className={field} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+          <input className={`${FIELD_SM} w-full mt-1`} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
         <button type="button" className={BTN.primary} disabled={busy} onClick={submit}>Lưu ca chuyển</button>
       </div>
       {msg && <div role="status" className="text-xs text-slate-700">{msg}</div>}
       {transfers.length > 0 && (
         <div className="overflow-auto max-h-56">
-          <table className="min-w-full text-xs text-slate-800">
+          <table className="tbl min-w-full text-slate-800">
             <thead>
               <tr className="text-left text-slate-500">
                 {['Ngày hiệu lực', 'Tuần', 'Đi từ', 'Đến', 'Số người', 'Ghi chú', ''].map((h) => <th key={h} className="px-2 py-1">{h}</th>)}
@@ -113,11 +113,11 @@ export function FfmTransferPanel({ positions, transfers, onChanged }: {
                   <td className="px-2 py-1">{t.qty}</td>
                   <td className="px-2 py-1">
                     {t.note}
-                    {lost.has(t.id) && <span className="text-red-700"> Không khớp vị trí nào, hãy xóa và nhập lại.</span>}
+                    {lost.has(t.id) && <span className="text-bad"> Không khớp vị trí nào, hãy xóa và nhập lại.</span>}
                   </td>
                   <td className="px-2 py-1">
-                    <button type="button" className="text-red-700 hover:underline" disabled={busy}
-                      onClick={() => { if (window.confirm('Xóa ca thuyên chuyển này?')) void run(() => ffmService.deleteTransfer(t.id), 'Đã xóa.'); }}>
+                    <button type="button" className={LINK_DANGER} disabled={busy}
+                      onClick={async () => { if (await confirmDialog('Xóa ca thuyên chuyển này?')) void run(() => ffmService.deleteTransfer(t.id), 'Đã xóa.'); }}>
                       Xóa
                     </button>
                   </td>

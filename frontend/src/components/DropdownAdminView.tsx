@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { adminService as dataService, type DropdownRequestItem } from '../services/adminService.ts';
 import type { DropdownDataResponse } from '../services/candidateService.ts';
+import { BTN, ICON_BTN, LABEL, FIELD, FIELD_SM, CARD, H } from './ui.tsx';
 
 interface DropdownAdminViewProps {
   dropdowns: DropdownDataResponse;
@@ -156,9 +157,9 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Header & Sub-navigation */}
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className={`${CARD} p-5 flex flex-wrap items-center justify-between gap-4`}>
         <div>
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className={H.card}>
             Quản trị Danh mục Drop-list & Ánh xạ Phụ thuộc (Admin)
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -172,9 +173,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('lists')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
-              activeTab === 'lists' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'
-            }`}
+            className={activeTab === 'lists' ? BTN.outlineSm : BTN.ghostSm}
           >
             <ListFilter className="w-3.5 h-3.5" />
             <span>Danh sách tùy chọn</span>
@@ -182,9 +181,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('sub_source')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
-              activeTab === 'sub_source' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'
-            }`}
+            className={activeTab === 'sub_source' ? BTN.outlineSm : BTN.ghostSm}
           >
             <Link2 className="w-3.5 h-3.5" />
             <span>Sub_Source → Source</span>
@@ -192,9 +189,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('hierarchy')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
-              activeTab === 'hierarchy' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'
-            }`}
+            className={activeTab === 'hierarchy' ? BTN.outlineSm : BTN.ghostSm}
           >
             <GitBranch className="w-3.5 h-3.5" />
             <span>Region → Location → Site</span>
@@ -202,9 +197,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('requests')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
-              activeTab === 'requests' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'
-            }`}
+            className={activeTab === 'requests' ? BTN.outlineSm : BTN.ghostSm}
           >
             <Inbox className="w-3.5 h-3.5" />
             <span>Đề xuất từ PIC ({pendingReqCount})</span>
@@ -218,7 +211,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
           <button
             type="button"
             onClick={() => setStatusMsg('')}
-            className="text-emerald-700 hover:text-emerald-900"
+            className={ICON_BTN}
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -229,7 +222,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
       {activeTab === 'lists' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left column: List selector */}
-          <div className="lg:col-span-4 bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-hidden">
+          <div className={`${CARD} lg:col-span-4 overflow-hidden`}>
             <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-800">
               Chọn Danh mục Drop-list ({(dropdowns.listMeta || []).length})
             </div>
@@ -260,10 +253,10 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
           </div>
 
           {/* Right column: Options in selected list */}
-          <div className="lg:col-span-8 bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-5 space-y-4">
+          <div className={`${CARD} lg:col-span-8 p-5 space-y-4`}>
             <form data-tour="dd-add" onSubmit={handleAddOption} className="flex flex-wrap items-end gap-2.5 pb-4 border-b border-slate-200">
               <div className="flex-1 min-w-[200px]">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className={LABEL}>
                   Thêm giá trị mới vào danh mục đang chọn
                 </label>
                 <input
@@ -271,13 +264,13 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                   value={newOptionValue}
                   onChange={(e) => setNewOptionValue(e.target.value)}
                   placeholder="Nhập tên tùy chọn mới..."
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
+                  className={FIELD}
                 />
               </div>
 
               {selectedListKey === 'sub_source' && (
                 <div className="w-48">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className={LABEL}>
                     Nguồn chính (Source)
                   </label>
                   <input
@@ -285,20 +278,20 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                     value={newOptionSource}
                     onChange={(e) => setNewOptionSource(e.target.value)}
                     placeholder="VD: Social Media"
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
+                    className={FIELD}
                   />
                 </div>
               )}
 
               {selectedListKey === 'location' && (
                 <div className="w-44">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className={LABEL}>
                     Thuộc Vùng (Region)
                   </label>
                   <select
                     value={newOptionParent}
                     onChange={(e) => setNewOptionParent(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white"
+                    className={FIELD}
                   >
                     <option value="">-- Chọn Vùng --</option>
                     {regionOptions.map((r) => (
@@ -312,13 +305,13 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
 
               {selectedListKey === 'site' && (
                 <div className="w-44">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className={LABEL}>
                     Thuộc Tỉnh/Thành
                   </label>
                   <select
                     value={newOptionParent}
                     onChange={(e) => setNewOptionParent(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white"
+                    className={FIELD}
                   >
                     <option value="">-- Chọn Tỉnh/Thành --</option>
                     {locationOptions.map((l) => (
@@ -332,7 +325,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
 
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A]"
+                className={BTN.primary}
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Thêm tùy chọn</span>
@@ -340,7 +333,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
             </form>
 
             <div className="overflow-x-auto max-h-[440px]">
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="tbl w-full">
                 <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
                   <tr>
                     <th className="py-2.5 px-3">Giá trị tùy chọn</th>
@@ -365,21 +358,22 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                                     newValue: e.target.value,
                                   })
                                 }
-                                className="px-2 py-1 text-xs border border-blue-500 rounded w-64"
+                                className={`${FIELD_SM} w-64`}
                               />
                               <button
                                 type="button"
                                 onClick={() =>
                                   handleRenameOption(opt.value, renamingOption.newValue)
                                 }
-                                className="p-1 bg-[#10205E] text-white rounded"
+                                aria-label="Lưu"
+                                className={`${BTN.primarySm} !px-2`}
                               >
                                 <Check className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setRenamingOption(null)}
-                                className="p-1 bg-slate-200 text-slate-600 rounded"
+                                className={ICON_BTN}
                               >
                                 <X className="w-3.5 h-3.5" />
                               </button>
@@ -403,7 +397,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                             onClick={() =>
                               setRenamingOption({ oldValue: opt.value, newValue: opt.value })
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 rounded hover:bg-slate-200"
+                            className={BTN.outlineSm}
                           >
                             <Edit2 className="w-3 h-3" />
                             <span>Đổi tên</span>
@@ -411,11 +405,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleToggleActive(opt.value, opt.active)}
-                            className={`px-2.5 py-1 text-xs font-medium rounded ${
-                              opt.active
-                                ? 'text-amber-800 bg-amber-50 hover:bg-amber-100'
-                                : 'text-emerald-800 bg-emerald-50 hover:bg-emerald-100'
-                            }`}
+                            className={BTN.outlineSm}
                           >
                             {opt.active ? 'Vô hiệu hóa' : 'Kích hoạt'}
                           </button>
@@ -432,10 +422,10 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
 
       {/* TAB 2: Sub_Source -> Source Mapping */}
       {activeTab === 'sub_source' && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-5 space-y-4">
+        <div className={`${CARD} p-5 space-y-4`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className={H.card}>
                 Bảng ánh xạ Nguồn chi tiết (Sub_Source) → Nguồn chính (Source)
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -445,7 +435,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
             <button
               type="button"
               onClick={handleSaveSubSourceMap}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A]"
+              className={BTN.primary}
             >
               Lưu bảng ánh xạ Source
             </button>
@@ -467,7 +457,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                       setSubMapDraft((prev) => ({ ...prev, [sub]: e.target.value }))
                     }
                     placeholder="Nhập Source..."
-                    className="px-2.5 py-1 text-xs border border-slate-300 rounded bg-white w-44"
+                    className={`${FIELD_SM} w-44`}
                   />
                 </div>
               </div>
@@ -479,10 +469,10 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
       {/* TAB 3: Region -> Location -> Site Hierarchy */}
       {activeTab === 'hierarchy' && (
         <div className="space-y-5">
-          <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-5 space-y-4">
+          <div className={`${CARD} p-5 space-y-4`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className={H.card}>
                   Phân cấp Vùng (Region) → Tỉnh/Thành (Location) → Điểm làm việc (Site)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -492,14 +482,14 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
               <button
                 type="button"
                 onClick={handleSaveHierarchy}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A]"
+                className={BTN.primary}
               >
                 Lưu phân cấp Địa điểm
               </button>
             </div>
 
             <div className="space-y-4">
-              <h4 className="text-xs font-bold text-slate-700">
+              <h4 className={H.sub}>
                 1. Ánh xạ Vùng/Miền (Region) → Tỉnh/Thành (Location)
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -526,7 +516,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                                   [reg]: Array.from(next),
                                 }));
                               }}
-                              className="rounded border-slate-300 text-blue-600"
+                              className="rounded-sm border-slate-300 text-blue-600"
                             />
                             <span>{loc}</span>
                           </label>
@@ -537,7 +527,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                 })}
               </div>
 
-              <h4 className="text-xs font-bold text-slate-700 pt-2">
+              <h4 className={`${H.sub} pt-2`}>
                 2. Ánh xạ Tỉnh/Thành (Location) → Điểm làm việc (Site)
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -564,7 +554,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                                   [loc]: Array.from(next),
                                 }));
                               }}
-                              className="rounded border-slate-300 text-blue-600"
+                              className="rounded-sm border-slate-300 text-blue-600"
                             />
                             <span>{site}</span>
                           </label>
@@ -581,8 +571,8 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
 
       {/* TAB 4: PIC Proposed Value Requests */}
       {activeTab === 'requests' && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+        <div className={`${CARD} overflow-x-auto`}>
+          <table className="tbl w-full">
             <thead>
               <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
                 <th className="py-2.5 px-4">Người đề xuất</th>
@@ -628,7 +618,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleReviewRequest(req.id, 'approved')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 font-semibold"
+                            className={BTN.excelSm}
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Duyệt</span>
@@ -636,7 +626,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleReviewRequest(req.id, 'rejected')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-red-50 text-red-700 border border-red-200 rounded hover:bg-red-100 font-semibold"
+                            className={BTN.dangerOutlineSm}
                           >
                             <XCircle className="w-3.5 h-3.5" />
                             <span>Từ chối</span>
