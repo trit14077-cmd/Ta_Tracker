@@ -197,6 +197,8 @@ export const NEW_EN: Record<string, string> = {
   'Cột đang ẩn (bấm để hiện lại):': 'Hidden columns (click to show again):',
   'Độ rộng mặc định': 'Default widths',
   'Chưa Screening': 'Not screened',
+  'Chưa lưu được vì các trường dưới đây chưa hợp lệ. Nếu giá trị trông vẫn đúng, danh mục có thể vừa đổi: hãy tải lại trang (Ctrl+F5) rồi nhập lại.': 'Not saved: the fields below are not valid. If a value still looks right, the lists may have just changed: reload the page (Ctrl+F5) and enter it again.',
+  'Có lỗi cần sửa': 'Has errors to fix',
   'Chưa xử lý': 'Not processed',
   'Chưa lên lịch': 'Not scheduled',
   'Đã lên lịch': 'Scheduled',

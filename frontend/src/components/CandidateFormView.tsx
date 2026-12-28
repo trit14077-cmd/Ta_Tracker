@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
+import { positionSearchText } from '../../../shared/positionCatalog.ts';
 import { autoContractDate, contractDateOnOpen, autoProbationPeriod, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
 import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
@@ -563,6 +564,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   const partHint = (part: number) => NEXT_ROUND_HINT[part] || NEXT_ROUND_HINT[7];
   const hintFor = (stepId: number) => partHint(partsOf(stepId)[0]);
 
+  const sectionOfField = (key: string) => sectionOfPart(FIELD_CATALOG.find((f) => f.key === key)?.sectionId || 1);
+  const errorSections = new Set(Object.keys(fieldErrors).map((k) => sectionOfField(k).id));
+
   const goToStep = (target: number) => {
     if (target > reachableStep || notReached(target)) return;
     setBannerMessage(null);
@@ -645,7 +649,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       setFieldErrors(clientValidation.errors);
       const errorKeys = Object.keys(clientValidation.errors);
       const firstBad = Math.min(
-        ...errorKeys.map((k) => sectionOfPart(FIELD_CATALOG.find((f) => f.key === k)?.sectionId || 1).id)
+        ...errorKeys.map((k) => sectionOfField(k).id)
       );
       setStep(firstBad);
       setBannerMessage({
@@ -759,9 +763,12 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         }
         if (err.code === 'VALIDATION_FAILED' && err.fields) {
           setFieldErrors(err.fields);
+          const bad = Object.keys(err.fields).map((k) => sectionOfField(k).id);
+          if (bad.length) setStep(Math.min(...bad));
+          // Trình duyệt đã kiểm cùng bộ luật mà máy chủ vẫn từ chối: thường do danh mục vừa đổi, tab này còn giữ bản cũ.
           setBannerMessage({
             type: 'error',
-            text: 'Máy chủ từ chối dữ liệu do lỗi xác thực. Vui lòng xem chi tiết bên dưới các trường.',
+            text: 'Chưa lưu được vì các trường dưới đây chưa hợp lệ. Nếu giá trị trông vẫn đúng, danh mục có thể vừa đổi: hãy tải lại trang (Ctrl+F5) rồi nhập lại.',
           });
           return;
         }
@@ -916,7 +923,21 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
           ) : (
             <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
           )}
-          <span>{bannerMessage.text}</span>
+          <div className="min-w-0 space-y-1.5">
+            <p>{bannerMessage.text}</p>
+            {bannerMessage.type === 'error' && Object.keys(fieldErrors).length > 0 && (
+              <ul className="space-y-1">
+                {Object.entries(fieldErrors).map(([key, message]) => (
+                  <li key={key}>
+                    <button type="button" className="text-left underline underline-offset-2" onClick={() => setStep(sectionOfField(key).id)}>
+                      <b>{sectionOfField(key).shortTitle}</b> · <b>{FIELD_CATALOG.find((f) => f.key === key)?.label ?? key}</b>
+                    </button>
+                    {': '}<span>{message}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       )}
 
@@ -1009,6 +1030,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
           const locked = section.id > reachableStep || notYet;
           const done = section.id < reachableStep && !failLocked && !notYet;
           const current = section.id === step;
+          const hasError = errorSections.has(section.id);
           return (
             <button
               key={section.id}
@@ -1020,6 +1042,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border transition-colors ${
                 current
                   ? `bg-brand text-white border-brand shadow-sm ${failLocked ? 'opacity-50' : ''}`
+                  : hasError
+                  ? 'bg-red-50 text-red-800 border-red-300 hover:bg-red-100'
                   : failLocked
                   ? 'bg-slate-50 text-slate-500 border-slate-200 opacity-50 hover:opacity-70'
                   : locked
@@ -1029,7 +1053,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
               }`}
             >
-              {failLocked ? <Lock className="w-3 h-3 text-red-400" /> : done && !current ? <Check className="w-3.5 h-3.5" /> : locked ? <Lock className="w-3 h-3" /> : null}
+              {hasError ? <AlertTriangle className="w-3.5 h-3.5" aria-label="Có lỗi cần sửa" /> : failLocked ? <Lock className="w-3 h-3 text-red-400" /> : done && !current ? <Check className="w-3.5 h-3.5" /> : locked ? <Lock className="w-3 h-3" /> : null}
               <span>{section.shortTitle}</span>
             </button>
           );
@@ -1368,6 +1392,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           options={getDropdownOptionsForField(field)}
                           labelOf={(o: string) => valueLabel(field.key, o)}
                           groupOf={field.key === 'position' ? positionGroupLabel : field.key === 'wd_step' && WD_STEPS_BY_PROCESS[values.wd_process] ? (o: string) => wdStepGroup(values.wd_process, o) : undefined}
+                          searchTextOf={field.key === 'position' ? positionSearchText : undefined}
                           onChange={(val) => updateField(field.key, val)}
                           disabled={
                             disabled ||
