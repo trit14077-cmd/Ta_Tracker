@@ -35,7 +35,7 @@ export const POSITION_RENAMES: Record<string, string> = {
 export const NEW_POSITIONS: string[] = [
   "Chuyên viên Điều phối Kho vận",
   "Chuyên viên Điều phối Giao vận",
-  "Chuyên viên Kiểm Soát Dữ Liệu Kho Vận Cấp Cao",
+  "Chuyên viên Kiểm Soát Số Liệu Kho Vận Cấp Cao",
   "Giám Sát Phát Triển Sản Phẩm",
   "Trưởng phòng An toàn Sức khỏe và Môi trường",
   "Giám sát mua hàng",
@@ -68,13 +68,13 @@ export const POSITION_EN: Record<string, string> = {
   "Thủ Kho": "Warehouse Keeper",
   "Nhân viên Vận hành Kho": "Warehouse Operations Staff",
   "Phó Trưởng Bộ Phận Kho Vận": "Deputy Warehouse & Logistics Manager",
-  "Chuyên viên Kiểm Soát Dữ Liệu Kho Vận Cấp Cao": "Senior Logistics Data Control Executive",
+  "Chuyên viên Kiểm Soát Số Liệu Kho Vận Cấp Cao": "Senior Logistics Data Control Executive",
   "Chuyên viên Kiểm soát Số liệu Kho vận": "Logistics Data Control Executive",
   "Giám Sát An Toàn, Sức Khỏe Và Môi Trường": "SHE Supervisor",
   "Trưởng Bộ Phận Quản Lý Kho Vận Cấp Cao": "Senior Warehouse & Logistics Manager",
   "Phó Trưởng BP Kiểm Soát Số Liệu Kho Vận": "Deputy Logistics Data Control Manager",
   "Giám Sát kho": "Warehouse Supervisor",
-  "Giám Sát Kiểm soát Dữ liệu Kho vận": "Warehouse Supervisor",
+  "Giám Sát Kiểm soát Số liệu Kho vận": "Warehouse Supervisor",
   "CV An Toàn, Sức Khỏe, Môi Trường": "SHE Specialist",
   "Trưởng Bộ Phận Trung Tâm Phân Phối": "Distribution Center Manager",
   "CV An Toàn, Sức Khỏe, Môi Trường Cấp Cao": "Senior SHE Specialist",
@@ -120,9 +120,19 @@ export const POSITION_EN: Record<string, string> = {
   "Giám sát Quản trị Cơ sở Dữ liệu": "Data Platform Administrator",
 };
 
+/** "Kiểm soát Dữ liệu ..." → "Kiểm soát Số liệu ..." (chốt 28/12/2026). Giữ cùng luật với app.position_new (migration 0111). */
+export function renamePosition(v: string): string {
+  const s = v
+    .replace(/([Kk]iểm\s+[Ss]oát\s+)Dữ(\s+[Ll]iệu)/g, '$1Số$2')
+    .replace(/([Kk]iểm\s+[Ss]oát\s+)dữ(\s+[Ll]iệu)/g, '$1số$2');
+  if (/^\s*nhân\s+viên\s+kiểm\s+soát\s+số\s+liệu\s+kho\s+vận\s*$/i.test(s)) return 'Nhân viên Kiểm soát Số liệu Kho vận';
+  if (/^\s*chuyên\s+viên\s+kiểm\s+soát\s+số\s+liệu\s+kho\s+vận\s*$/i.test(s)) return 'Chuyên viên Kiểm soát Số liệu Kho vận';
+  return s;
+}
+
 /** Tên chuẩn của 1 vị trí (tên cũ => tên mới; còn lại giữ nguyên). */
 export function normalizePosition(v: string): string {
-  const s = String(v ?? '').normalize('NFC').trim();
+  const s = renamePosition(String(v ?? '').normalize('NFC').trim());
   return POSITION_RENAMES[s] ?? s;
 }
 

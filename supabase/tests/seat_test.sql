@@ -296,7 +296,7 @@ begin
   get diagnostics n = row_count;
   assert n = 1, 'admin xóa vị trí, xóa ' || n; c := c + 1;
   select count(*) into n from public.seat_positions where vi_tri not in ('NV', 'Nhân viên kho', 'Trưởng ca', 'Lái xe nâng');
-  assert n = 64, '0043: 64 cặp vị trí – ranking, được ' || n; c := c + 1;
+  assert n = 63, '0043, 0111: 63 cặp vị trí – ranking, được ' || n; c := c + 1;
   execute 'reset role';
   select count(distinct doi) into n from public.seat_org_paths where vung <> '';
   assert n = 28, '0042: 28 Đội có vùng, được ' || n; c := c + 1;
