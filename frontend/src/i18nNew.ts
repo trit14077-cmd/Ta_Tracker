@@ -66,6 +66,8 @@ export const NEW_EN: Record<string, string> = {
   'Tải lịch đang xem về Excel': 'Download this calendar view as Excel',
   'Không tải được file Excel.': 'Could not download the Excel file.',
   'Bỏ lọc': 'Clear filters',
+  'Tìm giá trị': 'Search values',
+  'Không có giá trị phù hợp.': 'No matching values.',
   'Một ngày': 'One day',
   'Cả tuần': 'Whole week',
   'Chọn kho ở trên để báo riêng từng kho.': 'Pick a site above to report one site at a time.',
@@ -676,6 +678,8 @@ export const NEW_EN: Record<string, string> = {
 
   // ---- lỗi kỹ thuật (gửi sai yêu cầu) – vẫn dịch để màn hình tiếng Anh không lẫn tiếng Việt
   'Phiên đăng nhập không hợp lệ.': 'Invalid sign-in session.',
+  'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại ở tab mới, rồi quay lại đây thử lại.': 'Your session has expired. Sign in again in a new tab, then come back here and retry.',
+  'Không nhận được trả lời từ máy chủ. Hãy kiểm tra mạng, xem dữ liệu đã được ghi chưa rồi mới thử lại.': 'No reply from the server. Check your connection and whether the data was saved before retrying.',
   'Chỉ nhận POST.': 'POST only.',
   'Nội dung không phải JSON.': 'The request body is not JSON.',
   'Dữ liệu gửi lên quá lớn.': 'The request is too large.',
@@ -2562,6 +2566,12 @@ const noun = (s: string) => NOUN_EN[s] ?? translateText(s);
 
 // [mẫu, cách dựng câu tiếng Anh] – giá trị chen vào (tên, mã, số) giữ nguyên
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [
+  [/^Đang lọc (\d+) cột: (\d+)\/(\d+) vị trí$/, (_, n, a, b) => `${n} column filter(s): ${a}/${b} positions`],
+  // Lỗi máy chủ không nói lý do (services/fnErrorText.ts)
+  [/^(.+) Phiên đăng nhập đã hết hạn\. Hãy đăng nhập lại ở tab mới, rồi quay lại đây thử lại\.$/, (_, x) => `${translateAll(x)} Your session has expired. Sign in again in a new tab, then come back here and retry.`],
+  [/^(.+) Không nhận được trả lời từ máy chủ\. Hãy kiểm tra mạng, xem dữ liệu đã được ghi chưa rồi mới thử lại\.$/, (_, x) => `${translateAll(x)} No reply from the server. Check your connection and whether the data was saved before retrying.`],
+  [/^(.+) Máy chủ đang gặp sự cố \(mã (\d+)\)\. Hãy đợi một phút, xem dữ liệu đã được ghi chưa rồi mới thử lại\.$/, (_, x, c) => `${translateAll(x)} The server has a problem (code ${c}). Wait a minute and check whether the data was saved before retrying.`],
+  [/^(.+) Máy chủ từ chối yêu cầu \(mã (\d+)\)\. Hãy chụp màn hình gửi Admin\.$/, (_, x, c) => `${translateAll(x)} The server refused the request (code ${c}). Send a screenshot to the Admin.`],
   // Nhắc việc (0103)
   [/^(.+) nhắc bạn xử lý công việc$/, (_, x) => `${x} reminds you to handle your work`],
   [/^Việc quá hạn: (\d+) · Hồ sơ kẹt: (\d+)$/, (_, a, b) => `Overdue tasks: ${a} · Stuck profiles: ${b}`],
