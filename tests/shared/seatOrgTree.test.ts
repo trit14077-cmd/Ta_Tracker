@@ -13,7 +13,7 @@ const paths = [
   P('Chuỗi Cung Ứng', 'Ambient Logistics', 'Kho Ambient', 'Kho Bắc Ninh', 'Inbound'),
   P('Chuỗi Cung Ứng', 'Ambient Logistics', 'Kho Ambient', 'Kho Bắc Ninh', 'Pick Pack'),
   P('Chuỗi Cung Ứng', 'Ambient Logistics', 'Kho Ambient', 'Kho Cần Thơ', 'Inbound'),
-  P('Chuỗi Cung Ứng', 'Coldchain Logistics', 'Kho Coldchain'),
+  P('Chuỗi Cung Ứng', 'Coolchain Logistics', 'Kho Coolchain'),
   P('Phát triển Nguồn Nhân lực', 'C&B'),
   P('Phát triển Nguồn Nhân lực', 'Tuyển dụng'),
   P('Pháp chế', 'Pháp chế The Supra'),
@@ -32,7 +32,7 @@ describe('seatOrgOptions', () => {
   });
   it('cấp trên còn trống hoặc nhánh dừng -> không có lựa chọn', () => {
     expect(seatOrgOptions(paths, 'phong', { ban: 'Chuỗi Cung Ứng' })).toEqual([]);
-    expect(seatOrgOptions(paths, 'doi', { ban: 'Chuỗi Cung Ứng', don_vi: 'Coldchain Logistics', phong: 'Kho Coldchain' })).toEqual([]);
+    expect(seatOrgOptions(paths, 'doi', { ban: 'Chuỗi Cung Ứng', don_vi: 'Coolchain Logistics', phong: 'Kho Coolchain' })).toEqual([]);
   });
   it('chuẩn hóa khoảng trắng / NFD', () => {
     expect(seatOrgOptions(paths, 'don_vi', { ban: '  Pháp  chế '.normalize('NFD') })).toEqual(['Pháp chế The Supra']);
@@ -63,7 +63,7 @@ describe('seatOrgError', () => {
 describe('seatOrgSet / parseSeatOrgDbError', () => {
   it('đổi cấp trên xóa các cấp dưới, giữ trường khác', () => {
     const v = { ...P('Chuỗi Cung Ứng', 'Ambient Logistics', 'Kho Ambient', 'Kho Bắc Ninh', 'Inbound'), vung: 'Miền Bắc' };
-    expect(seatOrgSet(v, 'don_vi', 'Coldchain Logistics')).toEqual({ ...P('Chuỗi Cung Ứng', 'Coldchain Logistics'), vung: 'Miền Bắc' });
+    expect(seatOrgSet(v, 'don_vi', 'Coolchain Logistics')).toEqual({ ...P('Chuỗi Cung Ứng', 'Coolchain Logistics'), vung: 'Miền Bắc' });
   });
   it('mã lỗi DB -> cấp + câu báo', () => {
     expect(parseSeatOrgDbError('SEAT_ORG_INVALID:doi')).toEqual({ key: 'doi', msg: SEAT_ORG_MSG_INVALID });
@@ -86,7 +86,7 @@ describe('admin sửa cây (seatOrgPathError, seatOrgRenamePlan)', () => {
     expect(seatOrgPathError(P('Ban mới', 'Đơn vị mới'), rows)).toBeNull();
   });
   it('không trùng nhánh có sẵn, trừ chính nó khi sửa', () => {
-    expect(seatOrgPathError(P(' Chuỗi Cung Ứng', 'Coldchain Logistics', 'Kho  Coldchain'), rows))
+    expect(seatOrgPathError(P(' Chuỗi Cung Ứng', 'Coolchain Logistics', 'Kho  Coolchain'), rows))
       .toEqual({ key: 'phong', msg: SEAT_ORG_MSG_DUP });
     expect(seatOrgPathError(rows[3], rows, rows[3].id)).toBeNull();
     expect(seatOrgPathError(rows[3], rows, rows[0].id)).not.toBeNull();

@@ -1,7 +1,7 @@
 /**
  * Hiring Operation: (Kho, Vị trí) -> Phòng/Ban, Khối, Rank. GENERATED from "Hiring Operation.xlsx" — do not edit by hand.
  * Region and Location are derived from the Site through the Region -> Location -> Site hierarchy.
- * Dept names follow the Drop-list (Coolchain -> Coldchain, WFM/C&B/HRBP/Recruitment/L&D -> HR, ...).
+ * Dept names follow the Drop-list (WFM/C&B/HRBP/Recruitment/L&D -> HR, ...).
  * A position with two ranks (e.g. "4C/4B") lists both; the first is the default.
  */
 
@@ -175,12 +175,12 @@ export const POSITION_ROWS: [string, string, string, string, string[]][] = [["Re
   ["FMCG Phú Yên","Chuyên Viên Kiểm Soát Dữ Liệu Kho Vận","Ambient FMCG","Chuỗi Cung ứng",["5C"]],
   ["FMCG Quang Hanh","Chuyên Viên Kiểm Soát Dữ Liệu Kho Vận","Ambient FMCG","Chuỗi Cung ứng",["5C"]],
   ["FMCG Quang Hanh","Thủ Kho","Ambient FMCG","Chuỗi Cung ứng",["6A"]],
-  ["Coldchain Hà Nam","Nhân viên Quản lý Kho","Coldchain","Chuỗi Cung ứng",["5C"]],
-  ["Coldchain Hà Nam","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Coldchain","Chuỗi Cung ứng",["5A"]],
-  ["Coldchain Hà Nam","Phó Trưởng Bộ Phận Kho","Coldchain","Chuỗi Cung ứng",["4A"]],
-  ["Coldchain 3FF","Công nhân Kho","Coldchain","Chuỗi Cung ứng",["6B"]],
-  ["Coldchain 3FF","Nhân viên Quản lý Kho","Coldchain","Chuỗi Cung ứng",["5C"]],
-  ["Coldchain HCM","Nhân viên Điều phối Kho vận","Coldchain","Chuỗi Cung ứng",["5C"]],
+  ["Coolchain Hà Nam","Nhân viên Quản lý Kho","Coolchain","Chuỗi Cung ứng",["5C"]],
+  ["Coolchain Hà Nam","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Coolchain","Chuỗi Cung ứng",["5A"]],
+  ["Coolchain Hà Nam","Phó Trưởng Bộ Phận Kho","Coolchain","Chuỗi Cung ứng",["4A"]],
+  ["Coolchain 3FF","Công nhân Kho","Coolchain","Chuỗi Cung ứng",["6B"]],
+  ["Coolchain 3FF","Nhân viên Quản lý Kho","Coolchain","Chuỗi Cung ứng",["5C"]],
+  ["Coolchain HCM","Nhân viên Điều phối Kho vận","Coolchain","Chuỗi Cung ứng",["5C"]],
   ["Head Office - HN","Opex Analyst","Transformation","Khối Văn phòng",["4C"]],
   ["Head Office - HN","Opex Specialist","Transformation","Khối Văn phòng",["4C"]],
   ["Head Office - HN","Trưởng phòng Tối ưu Vận hành","Transformation","Khối Văn phòng",["3A"]],
@@ -274,12 +274,12 @@ for (const position of new Set(POSITION_ROWS.map((r) => norm(r[1])))) {
   POS.set(position, { ranks, dept: depts.size === 1 ? [...depts][0] : '' });
 }
 
-/** Sites with no row in Hiring Operation: every Retail site is Ambient Retail, every FMCG site is Ambient FMCG, Coldchain sites are Coldchain. */
+/** Sites with no row in Hiring Operation: every Retail site is Ambient Retail, every FMCG site is Ambient FMCG, Coolchain sites are Coolchain. */
 function siteByName(site: string): { unit: string; dept: string } | undefined {
   const n = normSite(site);
   if (n.startsWith('retail ')) return { unit: 'Chuỗi Cung ứng', dept: 'Ambient Retail' };
   if (n.startsWith('fmcg ')) return { unit: 'Chuỗi Cung ứng', dept: 'Ambient FMCG' };
-  if (n.startsWith('coldchain')) return { unit: 'Chuỗi Cung ứng', dept: 'Coldchain' };
+  if (n.startsWith('coolchain')) return { unit: 'Chuỗi Cung ứng', dept: 'Coolchain' };
   if (n.startsWith('head office')) return { unit: 'Khối Văn phòng', dept: '' };
   return undefined;
 }
@@ -305,7 +305,7 @@ export function lookupPositionInfo(site: string, position: string): PositionLook
 /** Ranks from lowest (6C) to highest (2A): a larger number is a lower level; within a number C < B < A. */
 export const RANK_LOW_TO_HIGH = ['6C', '6B', '6A', '5C', '5B', '5A', '4C', '4B', '4A', '3C', '3B', '3A', '2C', '2B', '2A'];
 
-/** 0 = Chuỗi Cung ứng (any Retail / FMCG / Coldchain site), 1 = Khối Văn phòng (Head Office only, and every position not in Hiring Operation). */
+/** 0 = Chuỗi Cung ứng (any Retail / FMCG / Coolchain site), 1 = Khối Văn phòng (Head Office only, and every position not in Hiring Operation). */
 function positionGroup(position: string): number {
   const p = norm(normalizePosition(position));
   const units = new Set(POSITION_ROWS.filter((r) => norm(r[1]) === p).map((r) => r[3]));
