@@ -1,34 +1,28 @@
-// Lịch tuyển dụng → "Báo kho": bảng gọn để chụp màn hình gửi kho (tên, SĐT, vị trí, kho, ngày, giờ).
+// Lịch tuyển dụng, loại "Phỏng vấn gửi kho": bảng gọn để chụp màn hình gửi kho (tên, SĐT, vị trí, kho, ngày, giờ).
 import React, { useMemo } from 'react';
 import type { CalendarEvent } from '../services/opsService.ts';
 import { showPhone, siteReport } from '../../../shared/calendarReport.ts';
 import { CalendarDays } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
-import { SEG, segBtn, Loading, CARD_PAD, H } from './ui.tsx';
+import { Loading, CARD_PAD, H } from './ui.tsx';
 
 interface Props {
   events: CalendarEvent[];
   site: string;
   from: string;
   to: string;
-  span: 'day' | 'week';
-  onSpan: (s: 'day' | 'week') => void;
   loading: boolean;
   failed: boolean;
 }
 
 const fmt = (iso: string) => iso.split('-').reverse().join('/');
 
-export const CalendarSiteReport: React.FC<Props> = ({ events, site, from, to, span, onSpan, loading, failed }) => {
+export const CalendarSiteReport: React.FC<Props> = ({ events, site, from, to, loading, failed }) => {
   const r = useMemo(() => siteReport(events, site), [events, site]);
   const cell = 'border border-line-strong px-2.5 py-1.5';
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
-        <div className={SEG}>
-          <button type="button" onClick={() => onSpan('day')} className={segBtn(span === 'day')}>Một ngày</button>
-          <button type="button" onClick={() => onSpan('week')} className={segBtn(span === 'week')}>Cả tuần</button>
-        </div>
         {!site && <span>Chọn kho ở trên để báo riêng từng kho.</span>}
         {r.canceled > 0 && <span>Đã bỏ các buổi phỏng vấn bị hủy: <b data-no-i18n>{r.canceled}</b></span>}
       </div>
@@ -40,7 +34,7 @@ export const CalendarSiteReport: React.FC<Props> = ({ events, site, from, to, sp
             <span>Lịch phỏng vấn</span> <span data-no-i18n>· {site ? `${site} · ` : ''}{from === to ? fmt(from) : `${fmt(from)} – ${fmt(to)}`}</span>
           </h3>
           {r.rows.length === 0 ? (
-            <EmptyState icon={CalendarDays} title="Không có lịch phỏng vấn." hint={site ? 'Thử chọn ngày khác hoặc "Cả tuần".' : undefined} />
+            <EmptyState icon={CalendarDays} title="Không có lịch phỏng vấn." hint={site ? 'Thử chọn ngày hoặc khoảng ngày khác.' : undefined} />
           ) : (
             <>
               <p className="mt-1 text-sm text-ink"><span>Tổng số người phỏng vấn:</span> <b data-no-i18n>{r.people}</b></p>

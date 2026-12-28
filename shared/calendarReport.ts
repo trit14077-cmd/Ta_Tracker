@@ -11,6 +11,8 @@ export interface CalendarItem {
   phone?: string;
   position?: string;
   site?: string;
+  region?: string;
+  dept?: string;
 }
 
 const INTERVIEW = new Set(['r1', 'r2', 'interview']);
@@ -69,14 +71,38 @@ const formCells = (e: CalendarItem) => [e.full_name || e.title, showPhone(e.phon
 /** Bảng Excel "Báo kho": đúng 6 cột của mẫu gửi kho. */
 export const reportSheet = (rows: CalendarItem[]): string[][] => [FORM_HEAD, ...rows.map(formCells)];
 
-/** Bảng Excel của lịch đang xem: 6 cột mẫu, rồi loại, TA, kết quả, nội dung (việc / sự kiện). Xếp theo ngày, giờ. */
+/** Xếp theo ngày rồi giờ, chưa có giờ ở cuối ngày. */
+export function sortCalendar<T extends { date: string; time: string }>(events: T[]): T[] {
+  const key = (e: T) => `${e.date} ${timeKey(e.time)}`;
+  return events.slice().sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+}
+
+const LIST_HEAD = ['Họ tên', 'Miền', 'Phòng ban', 'Kho', 'Vị trí', 'Ngày', 'Giờ', 'SĐT', 'Loại', 'TA', 'Kết quả', 'Nội dung'];
+
+/** Bảng của lịch đang xem (Excel, copy): cột theo sheet của TA (họ tên, miền, phòng ban, kho, vị trí, ngày), rồi các cột còn lại. */
 export function calendarSheet(events: (CalendarItem & { pic: string })[], kindLabel: (kind: string) => string): string[][] {
-  const key = (e: CalendarItem) => `${e.date} ${timeKey(e.time)}`;
-  const rows = events.slice().sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
   return [
-    [...FORM_HEAD, 'Loại', 'TA', 'Kết quả', 'Nội dung'],
-    ...rows.map((e) => [...formCells(e), kindLabel(e.kind), e.pic, e.status || '', e.kind === 'task' || e.kind === 'event' ? e.title : '']),
+    LIST_HEAD,
+    ...sortCalendar(events).map((e) => [
+      e.full_name || e.title, e.region || '', e.dept || '', e.site || '', e.position || '', dmy(e.date), e.time, showPhone(e.phone),
+      kindLabel(e.kind), e.pic, e.status || '', e.kind === 'task' || e.kind === 'event' ? e.title : '',
+    ]),
   ];
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Nội dung copy để dán vào Google Sheets / Excel. Ô bắt đầu bằng 0 (SĐT) đánh dấu là chữ để không mất số 0. */
+export function clipboardTable(rows: string[][]): { html: string; text: string } {
+  const flat = (v: string) => v.replace(/\s+/g, ' ').trim();
+  const cell = (v: string) => (/^0\d+$/.test(v)
+    ? `<td style="mso-number-format:'\\@'" data-sheets-value="${esc(JSON.stringify({ 1: 2, 2: v }))}">${v}</td>`
+    : `<td>${esc(v)}</td>`);
+  const clean = rows.map((r) => r.map(flat));
+  return {
+    html: `<table>${clean.map((r) => `<tr>${r.map(cell).join('')}</tr>`).join('')}</table>`,
+    text: clean.map((r) => r.join('\t')).join('\n'),
+  };
 }
 
 /** Tên file không dấu: "Bao_kho_FMCG_Hau_Giang_2026-12-23.xlsx". */
