@@ -2,8 +2,9 @@
 // RPV2 (so theo tháng). Dữ liệu lấy từ sheet; admin dán lại mỗi năm qua "Nhập từ Sheets".
 import { totalNeeds } from '../../../shared/targetSplit.ts';
 import { TrendingUp } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { EmptyState } from './EmptyState.tsx';
-import { Banner, LINK_BTN, FIELD, FilterActions, FilterCard, FilterField, subTab, Loading, BTN, CARD } from './ui.tsx';
+import { Banner, LINK_BTN, FIELD, FilterCard, FilterField, subTab, Loading, BTN, CARD } from './ui.tsx';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { UserProfile } from '../services/authService.ts';
 import { ffmService } from '../services/ffmService.ts';
@@ -22,6 +23,8 @@ import { applyTransfers, applyTransfersMonthly, applyTransfersToSummary, type Ff
 import { FfmAttrition } from './FfmAttrition.tsx';
 import { ffmPositionLines, type FfmLine } from '../../../shared/controlCenter.ts';
 import { ffmQuery, NO_FFM_FILTER, parseFfmQuery, type FfmSub } from '../../../shared/routeFilters.ts';
+import { useFillHeight } from '../lib/useFillHeight.ts';
+import { readFfmView } from '../lib/ffmSheetView.ts';
 import { useRouteState } from '../lib/useRouteState.ts';
 import { EditCell, nv, numText, pctText, StatusCell, tdBase, textOf } from './FfmCells.tsx';
 import { FfmSheetGrid } from './FfmSheetGrid.tsx';
@@ -63,8 +66,7 @@ const FZ = [
 /** Khung cuộn của bảng 4 tuần: thu bảng cho vừa (cột cố định + trọn tuần đang chọn) rồi cuộn sẵn tới tuần đó. */
 function WeekScroller({ week, children }: { week: string; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  // Mở ra là trượt tới bảng, dòng tiêu đề bảng nằm sát mép trên màn hình (như trên Sheet).
-  useEffect(() => { box.current?.scrollIntoView({ block: 'start' }); }, []);
+  useFillHeight(box);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -88,7 +90,7 @@ function WeekScroller({ week, children }: { week: string; children: React.ReactN
     ro.observe(el);
     return () => ro.disconnect();
   }, [week]);
-  return <div ref={box} className={`${card} overflow-auto max-h-[100dvh]`}>{children}</div>;
+  return <div ref={box} className={`${card} overflow-auto`}>{children}</div>;
 }
 
 function allWeeksOf(positions: FfmPosition[]): string[] {
@@ -103,6 +105,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   // Năm, tuần, bộ lọc và tab con nằm trên địa chỉ.
   const [route, put] = useRouteState('#/ffm', parseFfmQuery, ffmQuery);
   const { sub } = route;
+  const [bar, setBar] = useState<HTMLDivElement | null>(null);
   const year = route.year ?? (years.length && !years.includes(thisYear) ? years[0] : thisYear);
   // stored: số đã lưu. positions: đã cộng/trừ thuyên chuyển, dùng để hiển thị.
   const [stored, setPositions] = useState<FfmPosition[]>([]);
@@ -205,12 +208,20 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
     return k === 'pic' ? list.filter((v) => !dropdowns?.lists.pic?.some((o) => o.value === v && !o.active)) : list;
   };
   const filterCount = Object.keys(shown).length;
+  // Mở bảng 2027 lần đầu mà địa chỉ chưa có bộ lọc thì dùng bộ lọc của view đã lưu.
+  const viewApplied = useRef(false);
+  useEffect(() => {
+    if (viewApplied.current || !hasUnit || sub !== 'ffm') return;
+    viewApplied.current = true;
+    const saved = readFfmView().filter;
+    if (Object.keys(saved).length && !SUB_FILTERS.ffm.some((k) => route[k])) put(saved);
+  }, [hasUnit, sub]);
 
   return (
     <div className="space-y-3">
       <div data-tour="ffm-filters">
       <FilterCard>
-        <FilterField label="Năm" className="w-28">
+        <FilterField label="Năm" className="w-24">
           <select className={FIELD} value={year} onChange={(e) => put({ year: Number(e.target.value) })}>
             {(years.length ? years : [year]).map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
@@ -225,28 +236,27 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
         {filterKeys.map((k) => {
           const label = k === 'dept' ? (hasUnit ? 'Unit' : 'Dept') : FILTER_LABELS[k];
           return (
-            <FilterField key={k} label={k === 'status' && week ? `${label} W${week}` : label} className={k === 'position' ? 'w-60' : 'w-44'}>
+            <FilterField key={k} label={k === 'status' && week ? `${label} W${week}` : label} className={hasUnit ? 'min-w-26 flex-1' : k === 'position' ? 'w-60' : 'w-44'}>
               <SearchableSelect value={shown[k] ?? ''} options={options(k)} placeholder="Tất cả" onChange={(v) => put({ [k]: v })} />
             </FilterField>
           );
         })}
-        {filterCount > 0 && (
-          <FilterActions>
-            {sub === 'ffm' && <span className="text-xs text-slate-600">{`${filtered.length}/${source.length} vị trí`}</span>}
-            <button type="button" className={LINK_BTN} onClick={() => put(NO_FFM_FILTER)}>Bỏ lọc</button>
-          </FilterActions>
-        )}
       </FilterCard>
       </div>
 
-      <div data-tour="ffm-subs" className="flex gap-1 border-b border-slate-200">
+      <div data-tour="ffm-subs" className="flex flex-wrap items-center gap-1 border-b border-slate-200">
         {([['ffm', 'FFM (Tổng quan)'], ['summary', 'FFM Week'], ['rpv2', 'FFM Month'], ['attrition', 'Attrition']] as [FfmSub, string][]).map(([k, label]) => (
           <button key={k} type="button" onClick={() => put({ sub: k })} className={subTab(sub === k)}>
             {label}
           </button>
         ))}
+        <div className="ml-auto flex flex-wrap items-center gap-2 py-1 text-xs text-slate-600">
+          <div ref={setBar} className="contents" />
+          {sub === 'ffm' && isAdmin && <span className="order-first hidden text-slate-500 min-[1800px]:inline">Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.</span>}
+          {filterCount > 0 && sub === 'ffm' && <span>{`${filtered.length}/${source.length} vị trí`}</span>}
+          {filterCount > 0 && <button type="button" className={LINK_BTN} onClick={() => put(NO_FFM_FILTER)}>Bỏ lọc</button>}
+        </div>
       </div>
-
 
       {error && <Banner tone="error">{error}</Banner>}
       {sub === 'attrition' ? (
@@ -266,10 +276,9 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
         </div>
       ) : sub === 'ffm' ? (
         <>
-          {isAdmin && <div className="text-xs text-slate-500">Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.</div>}
           {hasUnit
-            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} />
-            : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} />}
+            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} filter={shown} bar={bar} />
+            : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} bar={bar} />}
         </>
       ) : sub === 'summary' ? (
         <FfmSummary positions={filtered} year={year} week={week} onOpenList={onOpenList}
@@ -298,7 +307,9 @@ const WEEK_COLS: [string, string][] = [
   ['incoming', 'Incoming'], ['gap_needs', 'GAP/Needs'], ['remark', 'Remark'],
 ];
 
-function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWeek, editable, onEdit }: {
+function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWeek, editable, onEdit, bar }: {
+  /** Chỗ trống cùng hàng với các tab con để đặt thanh nút. */
+  bar: HTMLElement | null;
   positions: FfmPosition[]; year: number; week: string | null; weeks: string[]; onWeek: (w: string) => void; editable: boolean;
   onEdit: (p: FfmPosition, result: FfmPatch | string) => void;
 }) {
@@ -395,7 +406,7 @@ function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWee
   const navBtn = BTN.outlineSm;
   return (
     <div className="space-y-1">
-    <div className="flex flex-wrap items-center gap-3">
+    {bar && createPortal(<>
       <div className="flex items-center gap-1.5">
         <button type="button" className={navBtn} disabled={!canPrev} onClick={() => onWeek(allWeeks[endIdx - 1])} aria-label="Xem tuần trước">‹ Tuần trước</button>
         <span className="text-xs font-semibold text-slate-700 tabular-nums">Tuần {shownWeeks[0]}{shownWeeks.length > 1 ? `–${shownWeeks[shownWeeks.length - 1]}` : ''}</span>
@@ -411,7 +422,7 @@ function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWee
           <button type="button" className={LINK_BTN} onClick={() => setFilters({})}>Bỏ lọc</button>
         </span>
       )}
-    </div>
+    </>, bar)}
     <WeekScroller week={week}>
       <table className="min-w-full border-separate border-spacing-0">
         {/* Nền xen kẽ theo tuần */}
