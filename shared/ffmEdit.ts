@@ -7,7 +7,7 @@ export const POSITION_FIELDS = ['site', 'position', 'pic', 'rank', 'ap'] as cons
 export type PositionField = (typeof POSITION_FIELDS)[number];
 
 /** Trường theo tuần, hiển thị trên bảng FFM. */
-export type WeekEditField = 'request' | 'actual_begin' | 'actual_end' | 'incoming' | 'ffm_ap' | 'ffm_rq' | 'gap' | 'attrition' | 'status' | 'ob' | 'remark';
+export type WeekEditField = 'request' | 'actual_begin' | 'actual_end' | 'incoming' | 'ffm_ap' | 'ffm_rq' | 'gap' | 'attrition' | 'status' | 'needs' | 'ob' | 'remark';
 
 /** Các lựa chọn của cột Status (đúng chữ đang dùng trên Sheet). */
 export const STATUS_OPTIONS = ['Critical', 'Urgent', 'On-hold', 'Closed'] as const;
@@ -83,8 +83,8 @@ export function recalcPatch(p: FfmPosition, patch: FfmPatch): FfmPatch {
   for (const [w, fields] of Object.entries(patch.weeks ?? {})) {
     const next = { ...(p.weeks[w] ?? {}), ...fields };
     const flow = ['actual_begin', 'ob', 'attrition'].some((f) => f in fields);
+    if ('ob' in fields || 'needs' in fields) set(w, { gap_needs: (isNum(next.needs) ? next.needs : 0) - (isNum(next.ob) ? next.ob : 0) });
     if (!flow && !('request' in fields)) continue;
-    if ('ob' in fields) set(w, { gap_needs: (isNum(next.needs) ? next.needs : 0) - (isNum(next.ob) ? next.ob : 0) });
     let end = next.actual_end;
     // Actual Begin trống tính là 0, trừ khi tuần đó đã có Actual End khác 0 (số cũ nhập thiếu Begin).
     const begin = isNum(next.actual_begin) ? next.actual_begin : end ? null : 0;

@@ -3,19 +3,19 @@
 import { totalNeeds } from '../../../shared/targetSplit.ts';
 import { TrendingUp } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
-import { Banner, LINK_BTN, FIELD, FilterActions, FilterCard, FilterField, subTab, FIELD_SM, Loading, BTN, CARD } from './ui.tsx';
+import { Banner, LINK_BTN, FIELD, FilterActions, FilterCard, FilterField, subTab, Loading, BTN, CARD } from './ui.tsx';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { UserProfile } from '../services/authService.ts';
 import { ffmService } from '../services/ffmService.ts';
 import {
   defaultWeekOfYear, ffmTone, filterOptions, filterPositions, filterValue,
   totalsForWeek, type FfmFilter, type FfmFilterKey, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmTotals,
-  type FfmWeekField, type FfmWeekValues, weeklyDcAsPositions, summaryPositions, type FfmWeeklyDc,
+  type FfmWeekField, weeklyDcAsPositions, summaryPositions, type FfmWeeklyDc,
 } from '../../../shared/ffm.ts';
 import { buildMonthly, buildMonthlyDc, buildSummary, byDeptRegion, isoWeekRange, regionEn, type MonthCell, type SummaryRow } from '../../../shared/ffmSummary.ts';
 import { FfmSheetTable, toneClass, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
 import {
-  applyPositionPatch, positionPatch, recalcPatch, STATUS_OPTIONS, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
+  applyPositionPatch, positionPatch, recalcPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
 } from '../../../shared/ffmEdit.ts';
 
 import { applyTransfers, applyTransfersMonthly, applyTransfersToSummary, type FfmTransfer } from '../../../shared/ffmTransfer.ts';
@@ -23,6 +23,8 @@ import { FfmAttrition } from './FfmAttrition.tsx';
 import { ffmPositionLines, type FfmLine } from '../../../shared/controlCenter.ts';
 import { ffmQuery, NO_FFM_FILTER, parseFfmQuery, type FfmSub } from '../../../shared/routeFilters.ts';
 import { useRouteState } from '../lib/useRouteState.ts';
+import { EditCell, nv, numText, pctText, StatusCell, tdBase, textOf } from './FfmCells.tsx';
+import { FfmSheetGrid } from './FfmSheetGrid.tsx';
 import { FfmDrawer } from './ControlParts.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
 import { SearchableSelect } from './SearchableSelect.tsx';
@@ -45,14 +47,7 @@ const hasUnitCols = (list: FfmPosition[]) => list.some((p) => p.location || p.su
 
 const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
 const num = (v: number | null | undefined) => (v === null || v === undefined ? '—' : String(v));
-/** Đọc một ô số của tuần; ô chữ hoặc trống thành null. */
-const nv = (v: FfmWeekValues, k: FfmWeekField): number | null => {
-  const x = v[k];
-  return typeof x === 'number' ? x : null;
-};
 const card = CARD;
-// Ô có màu riêng dùng tdBase: hai lớp màu chữ cùng lúc thì lớp mặc định đè mất.
-const tdBase = 'px-2 py-1.5 text-xs border-b border-slate-100 whitespace-nowrap';
 const td = `${tdBase} text-slate-800`;
 // 7 cột đầu (Dept…AP) cố định khi cuộn ngang, giống Sheet: left và độ rộng khai báo sẵn để Tailwind nhận ra.
 const FZ = [
@@ -83,8 +78,7 @@ function WeekScroller({ week, children }: { week: string; children: React.ReactN
       if (!table || !block || !frozenEnd || !width) return;
       table.style.zoom = '1';
       el.scrollLeft = 0;
-      // Các cột đầu không cố định sẽ trượt khuất khi cuộn: không tính vào phần cần thấy.
-      const need = frozenEnd.offsetLeft + frozenEnd.offsetWidth - (el.querySelector<HTMLElement>('[data-frozen-start]')?.offsetLeft ?? 0) + block.offsetWidth;
+      const need = frozenEnd.offsetLeft + frozenEnd.offsetWidth + block.offsetWidth;
       // Không thu dưới 65%: nhỏ hơn nữa thì không đọc được.
       table.style.zoom = String(Math.min(1, Math.max(0.65, width / (need + 4))));
       el.scrollLeft = el.scrollWidth;
@@ -273,7 +267,9 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
       ) : sub === 'ffm' ? (
         <>
           {isAdmin && <div className="text-xs text-slate-500">Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.</div>}
-          <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} />
+          {hasUnit
+            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} />
+            : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} />}
         </>
       ) : sub === 'summary' ? (
         <FfmSummary positions={filtered} year={year} week={week} onOpenList={onOpenList}
@@ -288,59 +284,6 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   );
 };
 
-/* ---------- FFM: chi tiết theo vị trí, có dòng tổng cho từng dept × region ---------- */
-/* Ô sửa được (admin): bấm để nhập, Enter/rời ô để lưu, Esc để hủy. Ô không sửa được hiển thị như thường. */
-function EditCell({ display, initial, editable, onCommit, className, style }: {
-  display: React.ReactNode; initial: string; editable: boolean; onCommit: (raw: string) => void; className: string; style?: React.CSSProperties;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(initial);
-  if (!editable) return <td className={className} style={style}>{display}</td>;
-  if (!editing) {
-    return (
-      <td className={`${className} cursor-pointer hover:bg-tint`} style={style} title="Bấm để sửa"
-        onClick={() => { setDraft(initial); setEditing(true); }}>{display}</td>
-    );
-  }
-  const finish = (save: boolean) => {
-    setEditing(false);
-    if (save && draft.trim() !== initial.trim()) onCommit(draft);
-  };
-  return (
-    <td className={className} style={style}>
-      <input autoFocus className={`${FIELD_SM} w-full min-w-[56px]`}
-        value={draft} onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => finish(true)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') { setDraft(initial); finish(false); }
-        }} />
-    </td>
-  );
-}
-
-const STATUS_TONE: Record<string, string> = { Critical: 'text-bad font-semibold', Urgent: 'text-warn font-semibold', 'On-hold': 'text-slate-500', Closed: 'text-good' };
-
-/** Ô Status: admin chọn từ danh sách, chọn là lưu. Giá trị lạ đang có sẵn vẫn được giữ trong danh sách. */
-function StatusCell({ value, editable, onCommit }: { value: string; editable: boolean; onCommit: (raw: string) => void }) {
-  const tone = STATUS_TONE[value] ?? 'text-slate-800';
-  if (!editable) return <td className={`${tdBase} ${tone}`}>{value || '—'}</td>;
-  const known = (STATUS_OPTIONS as readonly string[]).includes(value);
-  return (
-    <td className={tdBase}>
-      <select aria-label="Status" value={value} onChange={(e) => onCommit(e.target.value)}
-        className={`w-[96px] text-xs bg-transparent border border-slate-200 rounded-sm px-1 py-0.5 cursor-pointer hover:border-slate-400 ${tone}`}>
-        <option value="">—</option>
-        {value && !known && <option value={value}>{value}</option>}
-        {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-      </select>
-    </td>
-  );
-}
-
-const pctText = (v: number | null) => (v === null ? '' : String(Math.round(v * 1000) / 10).replace(/\.0$/, '') + '%');
-const numText = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
-const textOf = (x: unknown) => (typeof x === 'string' ? x : '');
 
 const moved = (list: FfmPosition[], week: string, field: 'transfer_in' | 'transfer_out') =>
   list.reduce((s, p) => s + Number(p.weeks[week]?.[field] ?? 0), 0);
@@ -348,17 +291,7 @@ const moved = (list: FfmPosition[], week: string, field: 'transfer_in' | 'transf
 // Vạch đậm ở cột đầu mỗi tuần để thấy rõ ranh giới tuần.
 const EDGE = 'border-l-[3px] border-l-brand';
 const HEAD_EDGE = 'border-l-[3px] !border-l-white';
-type FixedCol = [keyof FfmPosition, string];
-const FIXED_COLS: FixedCol[] = [['dept', 'Dept'], ['region', 'Region'], ['site', 'Site'], ['position', 'Position'], ['pic', 'PIC'], ['rank', 'Rank'], ['ap', 'AP']];
-// Sheet từ 2027: 4 cột đầu cuộn đi, từ Site tới AP cố định để còn chỗ xem số theo tuần.
-const LEAD_COLS_UNIT: FixedCol[] = [['region', 'Region'], ['location', 'Location'], ['dept', 'Unit'], ['sub_dept', 'Dept']];
-const FZ_UNIT = [
-  'sticky left-[0px] w-[130px] min-w-[130px] max-w-[130px]',
-  'sticky left-[130px] w-[140px] min-w-[140px] max-w-[140px]',
-  'sticky left-[270px] w-[110px] min-w-[110px] max-w-[110px]',
-  'sticky left-[380px] w-[60px] min-w-[60px] max-w-[60px]',
-  'sticky left-[440px] w-[64px] min-w-[64px] max-w-[64px] border-r border-slate-300',
-].map((c) => `${c} overflow-hidden text-ellipsis`);
+const FIXED_COLS: [keyof FfmPosition, string][] = [['dept', 'Dept'], ['region', 'Region'], ['site', 'Site'], ['position', 'Position'], ['pic', 'PIC'], ['rank', 'Rank'], ['ap', 'AP']];
 const WEEK_COLS: [string, string][] = [
   ['request', 'Request'], ['actual_begin', 'Actual Begin'], ['actual_end', 'Actual End'], ['ffm_ap', 'FFM/AP'], ['ffm_rq', 'FFM/RQ'], ['gap', 'GAP'],
   ['attrition', 'Attrition'], ['transfer_in', 'Chuyển đến'], ['transfer_out', 'Chuyển đi'], ['status', 'Status'], ['needs', 'Needs'], ['ob', 'OB'],
@@ -372,12 +305,6 @@ function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWee
   const [groupTotals, setGroupTotals] = useState(false);
   const [filters, setFilters] = useState<ColumnFilters>({});
   if (!week) return <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div>;
-  // lead: các cột cuộn theo bảng; 5 cột từ Site tới AP luôn cố định (sheet cũ thì Dept, Region cũng cố định).
-  const hasUnit = hasUnitCols(allPositions);
-  const lead = hasUnit ? LEAD_COLS_UNIT : FIXED_COLS.slice(0, 2);
-  const fixed = hasUnit ? [...LEAD_COLS_UNIT, ...FIXED_COLS.slice(2)] : FIXED_COLS;
-  const fz = hasUnit ? FZ_UNIT : FZ.slice(2);
-  const fzAt = (i: number) => (i >= lead.length ? `${fz[i - lead.length]} z-30` : hasUnit ? '' : `${FZ[i]} z-30`);
   // Bảng xem 4 tuần liền nhau, tuần đang chọn là tuần cuối; bấm mũi tên để kéo sang tuần trước / sau.
   const endIdx = Math.max(0, allWeeks.indexOf(week));
   const shownWeeks = allWeeks.slice(Math.max(0, endIdx - 3), endIdx + 1);
@@ -402,7 +329,7 @@ function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWee
   let lastKey = '';
   const flushTotal = (key: string, list: FfmPosition[]) => {
     if (!groupTotals) return;
-    out.push(<TotalRow key={`t-${key}`} hasUnit={hasUnit} label={key.replace('|', ' · ')} list={list} weeks={shownWeeks} />);
+    out.push(<TotalRow key={`t-${key}`} label={key.replace('|', ' · ')} list={list} weeks={shownWeeks} />);
   };
   const weekCols = (p: FfmPosition, w: string) => {
     const v = p.weeks[w] ?? {};
@@ -447,12 +374,13 @@ function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWee
     const posCommit = (field: PositionField) => (raw: string) => onEdit(p, positionPatch(field, raw));
     out.push(
       <tr key={rowNo.get(p)} className={`hover:bg-slate-50 ${newGroup && !groupTotals ? '[&>td]:border-t-2 [&>td]:border-t-polo' : ''}`}>
-        {lead.map(([k], i) => <td key={k} className={`${td} ${hasUnit ? '' : `${FZ[i]} z-[1]`} bg-white`}>{String(p[k] ?? '')}</td>)}
-        <EditCell className={`${td} ${fz[0]} bg-white z-[1]`} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
-        <EditCell className={`${td} ${fz[1]} bg-white z-[1]`} editable={editable} display={p.position} initial={p.position} onCommit={posCommit('position')} />
-        <EditCell className={`${td} ${fz[2]} bg-white z-[1]`} editable={editable} display={p.pic} initial={p.pic} onCommit={posCommit('pic')} />
-        <EditCell className={`${td} ${fz[3]} bg-white z-[1]`} editable={editable} display={p.rank} initial={p.rank} onCommit={posCommit('rank')} />
-        <EditCell className={`${td} ${fz[4]} text-right bg-white z-[1]`} editable={editable} display={p.ap} initial={numText(p.ap)} onCommit={posCommit('ap')} />
+        <td className={`${td} ${FZ[0]} bg-white z-[1]`}>{p.dept}</td>
+        <td className={`${td} ${FZ[1]} bg-white z-[1]`}>{p.region}</td>
+        <EditCell className={`${td} ${FZ[2]} bg-white z-[1]`} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
+        <EditCell className={`${td} ${FZ[3]} bg-white z-[1]`} editable={editable} display={p.position} initial={p.position} onCommit={posCommit('position')} />
+        <EditCell className={`${td} ${FZ[4]} bg-white z-[1]`} editable={editable} display={p.pic} initial={p.pic} onCommit={posCommit('pic')} />
+        <EditCell className={`${td} ${FZ[5]} bg-white z-[1]`} editable={editable} display={p.rank} initial={p.rank} onCommit={posCommit('rank')} />
+        <EditCell className={`${td} ${FZ[6]} text-right bg-white z-[1]`} editable={editable} display={p.ap} initial={numText(p.ap)} onCommit={posCommit('ap')} />
         {shownWeeks.map((w) => <React.Fragment key={w}>{weekCols(p, w)}</React.Fragment>)}
       </tr>,
     );
@@ -475,7 +403,7 @@ function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWee
       </div>
       <label className="flex items-center gap-1 text-xs text-slate-600">
         <input type="checkbox" checked={groupTotals} onChange={(e) => setGroupTotals(e.target.checked)} />
-        {hasUnit ? 'Hiện dòng tổng theo Unit và vùng' : 'Hiện dòng tổng theo Dept và vùng'}
+        Hiện dòng tổng theo Dept và vùng
       </label>
       {active.length > 0 && (
         <span className="flex items-center gap-2 text-xs text-slate-600">
@@ -488,14 +416,13 @@ function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWee
       <table className="min-w-full border-separate border-spacing-0">
         {/* Nền xen kẽ theo tuần */}
         <colgroup>
-          <col span={fixed.length} />
+          <col span={7} />
           {shownWeeks.map((w) => <col key={w} span={WEEK_COLS.length} className={Number(w) % 2 ? 'bg-tint/50' : ''} />)}
         </colgroup>
         <thead className="sticky top-0 z-20">
           <tr>
-            {hasUnit && <th className="bg-brand-dark" colSpan={lead.length} />}
-            <th data-frozen-start className="sticky left-0 z-30 bg-brand-dark text-white text-left text-base font-bold px-2 py-1.5 whitespace-nowrap" colSpan={hasUnit ? 4 : 6}>FULFILLMENT UPDATE</th>
-            <th data-frozen-end className={`${fz[4]} z-30 bg-brand-dark text-white text-sm font-bold px-2 text-right`}>{first.ap}</th>
+            <th className="sticky left-0 z-30 bg-brand-dark text-white text-left text-base font-bold px-2 py-1.5 whitespace-nowrap" colSpan={6}>FULFILLMENT UPDATE</th>
+            <th data-frozen-end className={`${FZ[6]} z-30 bg-brand-dark text-white text-sm font-bold px-2 text-right`}>{first.ap}</th>
             {shownWeeks.map((w) => {
               const range = isoWeekRange(year, Number(w));
               return (
@@ -506,9 +433,8 @@ function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWee
             })}
           </tr>
           <tr>
-            {hasUnit && <th className="bg-white" colSpan={lead.length} />}
-            <th className="sticky left-0 z-30 bg-white" colSpan={hasUnit ? 4 : 6} />
-            <th className={`${fz[4]} z-30 bg-white`} />
+            <th className="sticky left-0 z-30 bg-white" colSpan={6} />
+            <th className={`${FZ[6]} z-30 bg-white`} />
             {shownWeeks.map((w) => {
               const all = totalsForWeek(rows, w);
               const sum = (field: FfmWeekField) => rows.reduce((s, p) => s + (nv(p.weeks[w] ?? {}, field) ?? 0), 0);
@@ -534,25 +460,24 @@ function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWee
             })}
           </tr>
           <tr>
-            {fixed.map(([k, h], i) => <th key={k} className={`${headCls} ${fzAt(i)}`}>{headFilter(k, k === 'ap' ? `AP${year}` : h)}</th>)}
+            {FIXED_COLS.map(([k, h], i) => <th key={k} className={`${headCls} ${FZ[i]} z-30`}>{headFilter(k, k === 'ap' ? `AP${year}` : h)}</th>)}
             {shownWeeks.flatMap((w) => WEEK_COLS.map(([k, h], i) => <th key={`${w}-${k}`} className={`${headCls} ${i === 0 ? HEAD_EDGE : ''}`}>{headFilter(`${w}|${k}`, `${h} W${w}`)}</th>))}
           </tr>
         </thead>
-        <tbody>{out}{!rows.length && <tr><td colSpan={fixed.length + shownWeeks.length * WEEK_COLS.length} className="px-3 py-6 text-xs text-muted">Không có vị trí nào khớp bộ lọc.</td></tr>}</tbody>
+        <tbody>{out}{!rows.length && <tr><td colSpan={7 + shownWeeks.length * WEEK_COLS.length} className="px-3 py-6 text-xs text-muted">Không có vị trí nào khớp bộ lọc.</td></tr>}</tbody>
       </table>
     </WeekScroller>
     </div>
   );
 }
 
-function TotalRow({ hasUnit, label, list, weeks }: { hasUnit: boolean; label: string; list: FfmPosition[]; weeks: string[] }) {
+function TotalRow({ label, list, weeks }: { label: string; list: FfmPosition[]; weeks: string[] }) {
   const c = `${tdBase} bg-tint text-brand`;
   const ap = totalsForWeek(list, weeks[weeks.length - 1]).ap;
   return (
     <tr className="font-bold">
-      {hasUnit && <td className={c} colSpan={LEAD_COLS_UNIT.length} />}
-      <td className={`${c} sticky left-[0px] z-[1]`} colSpan={hasUnit ? 4 : 6}>Tổng · {label}</td>
-      <td className={`${c} ${hasUnit ? FZ_UNIT[4] : FZ[6]} text-right z-[1]`}>{ap}</td>
+      <td className={`${c} sticky left-[0px] z-[1]`} colSpan={6}>Tổng · {label}</td>
+      <td className={`${c} ${FZ[6]} text-right z-[1]`}>{ap}</td>
       {weeks.map((w) => {
         const t = totalsForWeek(list, w);
         const sumOf = (field: FfmWeekField) => list.reduce((s, p) => s + (nv(p.weeks[w] ?? {}, field) ?? 0), 0);
