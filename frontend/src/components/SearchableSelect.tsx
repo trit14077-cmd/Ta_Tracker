@@ -14,6 +14,8 @@ interface SearchableSelectProps {
   onProposeNewValue?: () => void;
   /** Optional heading per option; options must already be ordered by group. */
   groupOf?: (option: string) => string;
+  /** Optional text to search in, when it differs from the option itself (e.g. includes a former name). */
+  searchTextOf?: (option: string) => string;
   /** Optional display text per option; the stored value stays unchanged. */
   labelOf?: (option: string) => string;
 }
@@ -33,6 +35,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   compact = false,
   onProposeNewValue,
   groupOf,
+  searchTextOf,
   labelOf = (o) => o,
 }) => {
   const [open, setOpen] = useState(false);
@@ -92,8 +95,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return options;
-    return options.filter((opt) => opt.toLowerCase().includes(q));
-  }, [options, query]);
+    return options.filter((opt) => (searchTextOf ? searchTextOf(opt) : opt).toLowerCase().includes(q));
+  }, [options, query, searchTextOf]);
 
   return (
     <div ref={containerRef} className="relative w-full">

@@ -323,7 +323,7 @@ export function sortPositions(list: string[]): string[] {
   };
   return [...list].sort((a, b) => {
     const ka = keyOf(a), kb = keyOf(b);
-    return ka[0] - ka[1] || a.localeCompare(b, 'vi');
+    return ka[0] - kb[0] || ka[1] - kb[1] || a.localeCompare(b, 'vi');
   });
 }
 

@@ -130,6 +130,11 @@ export function renamePosition(v: string): string {
   return s;
 }
 
+/** Chữ dùng để tìm một vị trí: tên hiện tại kèm tên cũ "Dữ liệu", vì nhiều người vẫn quen gõ tên cũ. */
+export function positionSearchText(v: string): string {
+  return /kiểm\s+soát\s+số\s+liệu/i.test(v) ? `${v} | ${v.replace(/(kiểm\s+soát\s+)số(\s+liệu)/i, '$1dữ$2')}` : v;
+}
+
 /** Tên chuẩn của 1 vị trí (tên cũ => tên mới; còn lại giữ nguyên). */
 export function normalizePosition(v: string): string {
   const s = renamePosition(String(v ?? '').normalize('NFC').trim());

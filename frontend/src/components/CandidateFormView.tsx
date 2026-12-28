@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
+import { positionSearchText } from '../../../shared/positionCatalog.ts';
 import { autoContractDate, contractDateOnOpen, autoProbationPeriod, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
 import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
@@ -1391,6 +1392,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           options={getDropdownOptionsForField(field)}
                           labelOf={(o: string) => valueLabel(field.key, o)}
                           groupOf={field.key === 'position' ? positionGroupLabel : field.key === 'wd_step' && WD_STEPS_BY_PROCESS[values.wd_process] ? (o: string) => wdStepGroup(values.wd_process, o) : undefined}
+                          searchTextOf={field.key === 'position' ? positionSearchText : undefined}
                           onChange={(val) => updateField(field.key, val)}
                           disabled={
                             disabled ||
