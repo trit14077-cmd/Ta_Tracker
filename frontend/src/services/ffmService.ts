@@ -29,8 +29,9 @@ export const ffmService = {
   },
 
   async load(year: number): Promise<{ positions: FfmPosition[]; monthly: FfmMonthly[]; monthlyDc: FfmMonthlyDc[]; weeklyDc: FfmWeeklyDc[]; transfers: FfmTransfer[] }> {
+    // Vị trí lấy mọi cột: máy chủ chưa áp migration 0115 (location, sub_dept, line) vẫn đọc được.
     const [pos, mon, dc, wk, tr] = await Promise.all([
-      supabase.from('ffm_positions').select('id,dept,region,site,position,pic,rank,ap,weeks').eq('year', year).order('id').limit(5000),
+      supabase.from('ffm_positions').select('*').eq('year', year).order('id').limit(5000),
       supabase.from('ffm_monthly').select('month,dept,region,ap,request,actual,ffm_rq').eq('year', year).limit(5000),
       supabase.from('ffm_monthly_dc').select('month,dept,region,dc,ap,request,actual,ffm_rq').eq('year', year).limit(10000),
       supabase.from('ffm_weekly_dc').select('week,dept,region,dc,ord,ap,request,actual,ob,churn').eq('year', year).limit(10000),
