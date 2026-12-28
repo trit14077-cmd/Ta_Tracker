@@ -55,7 +55,7 @@ export const HeaderFilter: React.FC<{ label: string; all?: string; options: () =
       {allText ? (
         <button ref={btn} type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Lọc ${label}`} title={value?.join(', ')}
           className={`${FIELD_SM} inline-flex max-w-[210px] items-center gap-1.5 ${value ? '!border-brand font-semibold' : ''}`}>
-          {value ? <span className="truncate" data-no-i18n>{value[0]}{value.length > 1 ? ` +${value.length - 1}` : ''}</span> : <span className="truncate">{allText}</span>}
+          {value ? <span className="truncate" data-no-i18n>{value[0] || '(Trống)'}{value.length > 1 ? ` +${value.length - 1}` : ''}</span> : <span className="truncate">{allText}</span>}
           <ChevronDown className="h-3.5 w-3.5 shrink-0" />
         </button>
       ) : <button ref={btn} type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Lọc ${label}`} title={`Lọc ${label}`}
