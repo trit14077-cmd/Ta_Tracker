@@ -753,6 +753,11 @@ export default function App() {
           canEdit={canEditPic(user, openDetail.pic)}
           error={openError}
           onClose={() => setOpenDetail(null)}
+          onDeleted={() => {
+            setOpenDetail(null);
+            setCandListKey((k) => k + 1);
+            setKanbanKey((k) => k + 1);
+          }}
           onEdit={() => {
             setKanbanForm(openDetail);
             setOpenDetail(null);

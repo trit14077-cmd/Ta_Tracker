@@ -147,7 +147,7 @@ export const DateRangeField: React.FC<{
       </div>
 
       {open && (
-        <div className="absolute z-30 left-0 top-12 w-[min(92vw,580px)] rounded-xl border border-slate-200 bg-white p-4 shadow-xl" onMouseLeave={() => setHover('')}>
+        <div className="absolute z-40 left-0 top-12 w-[min(92vw,580px)] rounded-xl border border-slate-200 bg-white p-4 shadow-xl" onMouseLeave={() => setHover('')}>
           <div className="flex flex-wrap gap-1.5 mb-3">
             {PRESETS.map(([k, text]) => (
               <button key={k} type="button" onClick={() => setDraft(presetRange(k, todayIso()))}

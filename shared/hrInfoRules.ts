@@ -63,10 +63,10 @@ export const HR_FIELDS: HrField[] = [
   { key: 'emergency_relation', label: 'Mối quan hệ', group: 'emergency', type: 'text', required: true },
   { key: 'emergency_phone', label: 'Số điện thoại liên hệ', group: 'emergency', type: 'phone', required: true },
 
-  { key: 'tax_code', label: 'Mã số thuế', group: 'tax', type: 'taxcode', required: true, hint: 'Chưa có thì ghi KHÔNG.' },
+  { key: 'tax_code', label: 'Mã số thuế', group: 'tax', type: 'taxcode', required: false, hint: 'Chưa có thì để trống.' },
   { key: 'dependents', label: 'Có người phụ thuộc giảm trừ gia cảnh không', group: 'tax', type: 'select', required: true, options: ['Có', 'Không'] },
 
-  { key: 'social_insurance_no', label: 'Mã số sổ BHXH', group: 'insurance', type: 'bhxh', required: true, hint: 'Chưa có thì ghi KHÔNG.' },
+  { key: 'social_insurance_no', label: 'Mã số sổ BHXH', group: 'insurance', type: 'bhxh', required: false, hint: 'Chưa có thì để trống.' },
   { key: 'health_facility', label: 'Nơi đăng ký khám chữa bệnh mong muốn', group: 'insurance', type: 'text', required: true },
 ];
 

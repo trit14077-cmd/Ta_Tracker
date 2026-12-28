@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { missingEmpId, valueLabel, wdVisible } from '../../../shared/formRules.ts';
-import { Edit3, FileText, Download, Mail, ClipboardList } from 'lucide-react';
+import { Edit3, FileText, Download, Mail, ClipboardList, Trash2 } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
-import { Modal } from './overlay.tsx';
+import { Modal, alertDialog, confirmDialog, toast } from './overlay.tsx';
 import { BTN, LINK_BTN, FIELD_BASE, H } from './ui.tsx';
 import { StageBadge } from './StageBadge.tsx';
 import { dupText } from '../../../shared/dup.ts';
@@ -39,6 +39,8 @@ interface Props {
   onClose: () => void;
   /** Chuyển hồ sơ tiến lên một ô (thay cho kéo thả, dùng được trên điện thoại). Ném lỗi nếu thất bại. */
   onMove?: (target: BoardCol) => Promise<void>;
+  /** Có thì hiện nút Xóa hẳn; gọi sau khi xóa xong (đóng cửa sổ, tải lại danh sách). */
+  onDeleted?: () => void;
   extra?: React.ReactNode;
 }
 
@@ -51,8 +53,24 @@ export const CandidateDetailModal: React.FC<Props> = ({
   onEdit,
   onClose,
   onMove,
+  onDeleted,
   extra,
 }) => {
+  const [deleting, setDeleting] = useState(false);
+  const canDelete = Boolean(onDeleted) && canEdit && (user.role === 'admin' || candidate.ob_status !== 'Joined');
+  const doDelete = async () => {
+    const code = String(candidate.candidate_code ?? '');
+    if (!(await confirmDialog(`Xóa hẳn hồ sơ ${code} · ${String(candidate.full_name ?? '')}? Lịch hẹn, ghi chú và thông tin nhân sự của hồ sơ này cũng bị xóa. Không khôi phục được.`))) return;
+    setDeleting(true);
+    try {
+      await candidateService.deleteCandidate(Number(candidate.id), code);
+      toast('Đã xóa hồ sơ.');
+      onDeleted?.();
+    } catch (e) {
+      setDeleting(false);
+      await alertDialog(e instanceof Error ? e.message : 'Không xóa được hồ sơ.');
+    }
+  };
   const archived = Boolean(candidate.is_archived);
   const pos = boardPosition(candidate as unknown as Record<string, unknown>);
   const curIdx = BOARD_COLS.findIndex((c) => c.key === pos.col);
@@ -152,6 +170,9 @@ export const CandidateDetailModal: React.FC<Props> = ({
             <button type="button" onClick={() => setShowCv(true)} className={BTN.outlineSm}><FileText className="w-3.5 h-3.5" /> Tạo CV</button>
             <button type="button" onClick={() => setShowMail(true)} className={BTN.outlineSm}><Mail className="w-3.5 h-3.5" /> Soạn email</button>
             <button type="button" onClick={() => setShowBrief(true)} className={BTN.outlineSm}><ClipboardList className="w-3.5 h-3.5" /> Brief gửi HM</button>
+            {canDelete && (
+              <button type="button" onClick={() => void doDelete()} disabled={busy || deleting} className={BTN.dangerOutlineSm}><Trash2 className="w-3.5 h-3.5" /> Xóa hẳn</button>
+            )}
             {canEdit && (
               <button type="button" data-tour="detail-edit" onClick={onEdit} disabled={busy} className={BTN.primarySm}><Edit3 className="w-3.5 h-3.5" /> Sửa</button>
             )}

@@ -423,6 +423,14 @@ export const candidateService = {
     return r.candidate;
   },
 
+  /** Xóa hẳn (0110), không khôi phục được. Admin: mọi hồ sơ; TA: hồ sơ mình phụ trách, chưa Joined. */
+  async deleteCandidate(id: number, code: string): Promise<void> {
+    const { error } = await supabase.rpc('record_delete', { p_id: id, p_code: code });
+    if (!error) return;
+    const known = ['42501', 'PT404', 'PT409'].includes(error.code);
+    throw new ApiError((known && error.details) || 'Không xóa được hồ sơ.', known ? 400 : 500, error.code || 'ERROR');
+  },
+
   async moveCandidate(id: number, to: string, rowVersion: number): Promise<CandidateRecord> {
     const r = await callRecordsSave({ op: 'move', id, expected_version: rowVersion, target_box: to }, 'Không chuyển được hồ sơ.');
     return r.candidate;

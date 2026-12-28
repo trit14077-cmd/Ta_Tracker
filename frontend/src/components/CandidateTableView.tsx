@@ -1304,6 +1304,11 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           canEdit={canUserEditRow(detailRow)}
           error={detailError}
           onClose={() => setDetailRow(null)}
+          onDeleted={() => {
+            setDetailRow(null);
+            fetchCandidates();
+            setKpiKey((k) => k + 1);
+          }}
           onEdit={() => onEditCandidate(detailRow)}
           onMove={async (target) => {
             const updated = await candidateService.moveCandidate(Number(detailRow.id), target, Number(detailRow.row_version));

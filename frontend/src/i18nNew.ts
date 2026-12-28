@@ -2232,6 +2232,17 @@ export const NEW_EN: Record<string, string> = {
   'Gửi lỗi hoặc góp ý đầu tiên của bạn.': 'Send your first bug report or suggestion.',
   'Trả lời từ nhóm': 'Reply from the team',
   'Không xóa được phản hồi.': 'Could not delete the feedback.',
+  'Xóa hẳn': 'Delete permanently',
+  'Đã xóa hồ sơ.': 'Candidate deleted.',
+  'Bạn cần đăng nhập để xóa hồ sơ.': 'Sign in to delete a candidate.',
+  'Mã ứng viên vừa thay đổi. Tải lại rồi thử lại.': 'The candidate code has just changed. Reload and try again.',
+  'Ứng viên đã Joined, chỉ Admin xóa được.': 'This candidate has Joined. Only an Admin can delete them.',
+  'Hồ sơ đã xác nhận tuyển nên không xóa được.': 'This hire is confirmed, so the candidate cannot be deleted.',
+  'Hồ sơ đã nằm trong đợt CNB nên không xóa được.': 'This candidate is in a C&B batch and cannot be deleted.',
+  'Hồ sơ đã có dữ liệu bonus nên không xóa được.': 'This candidate has bonus data and cannot be deleted.',
+  'Không xóa được hồ sơ.': 'Could not delete the candidate.',
+  'DELETE (Xóa hẳn hồ sơ)': 'DELETE (candidate deleted)',
+  'Chưa có thì để trống.': 'Leave blank if you do not have one.',
   'Xóa phản hồi này? Người gửi cũng sẽ không còn thấy nó.': 'Delete this feedback? The sender will no longer see it either.',
   'Chỉ admin xóa được phản hồi.': 'Only admins can delete feedback.',
   'Không còn phản hồi nào cần xử lý': 'No feedback left to handle',
@@ -2572,6 +2583,7 @@ const noun = (s: string) => NOUN_EN[s] ?? translateText(s);
 
 // [mẫu, cách dựng câu tiếng Anh] – giá trị chen vào (tên, mã, số) giữ nguyên
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [
+  [/^Xóa hẳn hồ sơ (.+)\? Lịch hẹn, ghi chú và thông tin nhân sự của hồ sơ này cũng bị xóa\. Không khôi phục được\.$/, (_, who) => `Permanently delete ${who}? Its interviews, notes and HR information will also be deleted. This cannot be undone.`],
   [/^Đang lọc (\d+) cột: (\d+)\/(\d+) vị trí$/, (_, n, a, b) => `${n} column filter(s): ${a}/${b} positions`],
   // Lỗi máy chủ không nói lý do (services/fnErrorText.ts)
   [/^(.+) Phiên đăng nhập đã hết hạn\. Hãy đăng nhập lại ở tab mới, rồi quay lại đây thử lại\.$/, (_, x) => `${translateAll(x)} Your session has expired. Sign in again in a new tab, then come back here and retry.`],
