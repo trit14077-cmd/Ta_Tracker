@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXTRA_FIELDS, parseExtra, setExtra } from '../../frontend/src/services/extraFilters.ts';
+import { BUILTIN_FILTERS, cleanFields, EXTRA_FIELDS, layoutOf, parseExtra, setExtra } from '../../frontend/src/services/extraFilters.ts';
 import { readFileSync } from 'node:fs';
 import { activeFilters, compactFilters, countActive, EMPTY_FILTERS, expandFilters, joinValues, obMonthValues, splitValues, type FilterValues } from '../../frontend/src/services/savedFiltersLogic.ts';
 
@@ -67,6 +67,17 @@ describe('ô lọc tự thêm', () => {
     const chips = activeFilters({ ...EMPTY_FILTERS, extra });
     expect(chips.map((c) => c.key)).toEqual(['extra:basic_salary', 'extra:rank']);
     expect(parseExtra(chips[0].clear.extra)).toEqual({ rank: { in: ['', '6A'] } });
+  });
+  it('ẩn ô có sẵn, thêm ô mới, về mặc định là bố cục trống', () => {
+    const all = BUILTIN_FILTERS.map((b) => b.key);
+    expect(layoutOf(all)).toEqual([]);
+    expect(layoutOf([...all.filter((k) => k !== 'pic'), 'rank'])).toEqual(['-pic', 'rank']);
+    expect(cleanFields(['-pic', '-lạ', 'pic', 'rank', 3])).toEqual(['-pic', 'rank']);
+  });
+  it('mỗi ô một tên riêng, phần xóa đều là ô lọc thật', () => {
+    const labels = [...BUILTIN_FILTERS, ...EXTRA_FIELDS].map((o) => o.label);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(BUILTIN_FILTERS.flatMap((b) => b.clear).filter((k) => !(k in EMPTY_FILTERS))).toEqual([]);
   });
   it('mọi trường cho chọn đều có trong danh sách cột của 0122', () => {
     const sql = readFileSync(new URL('../../supabase/migrations/0122_list_extra_filters.sql', import.meta.url), 'utf8');

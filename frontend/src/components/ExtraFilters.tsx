@@ -1,12 +1,12 @@
 // Ô lọc TA tự thêm vào bộ lọc bảng Ứng viên: chọn trường, mỗi loại trường có kiểu lọc riêng.
 import React, { useEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
-import { FIELD_BY_KEY, type FieldDefinition } from '../../../shared/fieldCatalog.ts';
+import { type FieldDefinition } from '../../../shared/fieldCatalog.ts';
 import { formatIsoDateToDisplay, parseDisplayDateToIso } from '../../../shared/validation.ts';
-import { EXTRA_FIELDS, extraKind, type ExtraCond } from '../services/extraFilters.ts';
+import { BUILTIN_FILTERS, EXTRA_FIELDS, extraKind, type ExtraCond } from '../services/extraFilters.ts';
 import { DateRangeField } from './DateRangeField.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
-import { FIELD_SM, ICON_BTN, LABEL } from './ui.tsx';
+import { FIELD_SM, LABEL, LINK_BTN } from './ui.tsx';
 
 /** Gõ xong 400ms mới lọc. */
 const LazyInput: React.FC<{ value: string; label: string; placeholder: string; numeric?: boolean; onChange: (v: string) => void }> = ({ value, label, placeholder, numeric, onChange }) => {
@@ -25,18 +25,18 @@ const LazyInput: React.FC<{ value: string; label: string; placeholder: string; n
   );
 };
 
-export const ExtraFilterField: React.FC<{ field: FieldDefinition; cond: ExtraCond; options: string[]; onChange: (c: ExtraCond | undefined) => void; onRemove: () => void }> = ({ field, cond, options, onChange, onRemove }) => {
+export const ExtraFilterField: React.FC<{ field: FieldDefinition; cond: ExtraCond; options: string[]; onChange: (c: ExtraCond | undefined) => void}> = ({ field, cond, options, onChange }) => {
   const kind = extraKind(field);
   const has = cond.has === undefined ? '' : cond.has ? 'yes' : 'no';
   return (
-    <div className={`fl flex items-start gap-1 ${kind === 'list' || kind === 'has' ? '' : 'col-span-2'}`}>
+    <div className="fl flex items-start gap-1">
       <label className={LABEL}>{field.label}</label>
       {kind === 'list' ? (
         <HeaderFilter label={field.label} all="Tất cả" keepAll className="!h-9 w-full min-w-0 !text-[13px]" options={() => [...options, '']} value={cond.in} onChange={(v) => onChange(v ? { in: v } : undefined)} />
       ) : (
         <>
           <select value={has} aria-label={field.label} onChange={(e) => onChange(e.target.value ? { has: e.target.value === 'yes' } : undefined)}
-            className={`${FIELD_SM} ${kind === 'has' ? 'w-full min-w-0' : 'w-28 shrink-0'}`}>
+            className={`${FIELD_SM} ${kind === 'has' ? 'w-full min-w-0' : 'w-32 shrink-0'}`}>
             <option value="">{kind === 'has' ? 'Tất cả' : kind === 'text' ? 'Có chứa' : 'Trong khoảng'}</option>
             <option value="yes">Đã có</option>
             <option value="no">Chưa có</option>
@@ -56,20 +56,32 @@ export const ExtraFilterField: React.FC<{ field: FieldDefinition; cond: ExtraCon
           )}
         </>
       )}
-      <button type="button" onClick={onRemove} title="Bỏ ô lọc này" aria-label="Bỏ ô lọc này" className={`${ICON_BTN} shrink-0`}><X className="h-3.5 w-3.5" /></button>
     </div>
   );
 };
 
-/** Nút "Thêm ô lọc": tick các trường muốn có ô lọc. */
-export const AddFilterButton: React.FC<{ shown: string[]; onChange: (keys: string[]) => void }> = ({ shown, onChange }) => {
-  const labels = shown.map((k) => FIELD_BY_KEY[k].label);
-  return (
-    <div className="flex items-center gap-1">
-      <Plus className="h-3.5 w-3.5 shrink-0 text-brand" />
-      <HeaderFilter label="trường" all="Thêm ô lọc" keepAll className="!h-9 w-full !text-[13px]" options={() => EXTRA_FIELDS.map((f) => f.label)}
-        value={labels.length ? labels : undefined}
-        onChange={(v) => onChange((v ?? []).flatMap((l) => EXTRA_FIELDS.filter((f) => f.label === l).map((f) => f.key)))} />
-    </div>
-  );
-};
+/** Khung một ô lọc, có nút ✕ ở góc để xóa ô. onRemove trống = chưa tải được bố cục, không cho xóa. */
+export const FilterCell: React.FC<{ wide?: boolean; onRemove?: () => void; children: React.ReactNode }> = ({ wide, onRemove, children }) => (
+  <div className={`relative ${wide ? 'col-span-2' : ''}`}>
+    {children}
+    {onRemove && (
+      <button type="button" onClick={onRemove} title="Xóa ô lọc này" aria-label="Xóa ô lọc này"
+        className="absolute -right-1.5 -top-2.5 z-[2] inline-flex h-5 w-5 items-center justify-center rounded-full border border-line-strong bg-white text-red-700 hover:border-red-700 hover:bg-red-50">
+        <X className="h-3 w-3" />
+      </button>
+    )}
+  </div>
+);
+export const isWide = (f: FieldDefinition): boolean => !['list', 'has'].includes(extraKind(f));
+
+const CHOICES = [...BUILTIN_FILTERS, ...EXTRA_FIELDS].map(({ key, label }) => ({ key, label }));
+/** Nút "Thêm / bớt ô lọc": tick để hiện, bỏ tick để xóa, cả ô có sẵn lẫn ô tự thêm. */
+export const AddFilterButton: React.FC<{ shown: string[]; custom: boolean; onChange: (keys: string[]) => void }> = ({ shown, custom, onChange }) => (
+  <div className="flex flex-wrap items-center gap-1">
+    <Plus className="h-3.5 w-3.5 shrink-0 text-brand" />
+    <HeaderFilter label="trường" all="Thêm / bớt ô lọc" keepAll fixedText className="!h-9 min-w-0 flex-1 !text-[13px]" options={() => CHOICES.map((o) => o.label)}
+      value={shown.length ? CHOICES.filter((o) => shown.includes(o.key)).map((o) => o.label) : undefined}
+      onChange={(v) => onChange(CHOICES.filter((o) => v?.includes(o.label)).map((o) => o.key))} />
+    {custom && <button type="button" onClick={() => onChange(BUILTIN_FILTERS.map((b) => b.key))} className={`${LINK_BTN} w-full pl-4 text-left text-xs`}>Về mặc định</button>}
+  </div>
+);

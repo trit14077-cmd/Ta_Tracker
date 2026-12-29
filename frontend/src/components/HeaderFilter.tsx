@@ -9,10 +9,11 @@ const HEIGHT = 340;
 
 /**
  * value = các giá trị đang chọn; undefined = không lọc.
+ * fixedText = nút luôn hiện chữ của all, không đổi theo giá trị đang tick.
  * keepAll = tick hết vẫn là đang lọc (hồ sơ để trống ô đó không khớp).
  * all = chữ khi không lọc: nút hiện như một ô chọn, chưa tick gì nghĩa là tất cả.
  */
-export const HeaderFilter: React.FC<{ label: string; all?: string; keepAll?: boolean; className?: string; options: () => string[]; value?: string[]; onChange: (v?: string[]) => void }> = ({ label, all: allText, keepAll, className = 'max-w-[210px]', options, value, onChange }) => {
+export const HeaderFilter: React.FC<{ label: string; all?: string; keepAll?: boolean; fixedText?: boolean; className?: string; options: () => string[]; value?: string[]; onChange: (v?: string[]) => void }> = ({ label, all: allText, keepAll, fixedText, className = 'max-w-[210px]', options, value, onChange }) => {
   const [open, setOpen] = useState<{ top: number; left: number; all: string[] } | null>(null);
   const [q, setQ] = useState('');
   const btn = useRef<HTMLButtonElement>(null);
@@ -56,7 +57,7 @@ export const HeaderFilter: React.FC<{ label: string; all?: string; keepAll?: boo
       {allText ? (
         <button ref={btn} type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Lọc ${label}`} title={value?.join(', ')}
           className={`${FIELD_SM} inline-flex ${className} items-center gap-1.5 ${value ? '!border-brand font-semibold' : ''}`}>
-          {value ? <span className="truncate" data-no-i18n>{value[0] || '(Trống)'}{value.length > 1 ? ` +${value.length - 1}` : ''}</span> : <span className="truncate">{allText}</span>}
+          {value && !fixedText ? <span className="truncate" data-no-i18n>{value[0] || '(Trống)'}{value.length > 1 ? ` +${value.length - 1}` : ''}</span> : <span className="truncate">{allText}</span>}
           <ChevronDown className="ml-auto h-3.5 w-3.5 shrink-0" />
         </button>
       ) : <button ref={btn} type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Lọc ${label}`} title={`Lọc ${label}`}
