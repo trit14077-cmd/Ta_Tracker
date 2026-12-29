@@ -63,6 +63,17 @@ export function defaultFlow(candidate: Record<string, unknown>): EmailFlow {
   return currentStage(candidate) === 'New' ? 'apply' : flowOfRank(String(candidate.rank || ''));
 }
 
+export const HONORIFICS = ['Anh', 'Chị', 'Anh/Chị'] as const;
+export type Honorific = (typeof HONORIFICS)[number];
+
+/** Cách gọi ứng viên theo ô Giới tính; trống hoặc giá trị khác thì "Anh/Chị". */
+export function honorificOf(candidate: Record<string, unknown>): Honorific {
+  const g = String(candidate.gender ?? '').trim().normalize('NFC').toLowerCase();
+  if (g === 'nam' || g === 'male') return 'Anh';
+  if (g === 'nữ' || g === 'female') return 'Chị';
+  return 'Anh/Chị';
+}
+
 export type EmailSuggestion = EmailTemplateMeta & { due: 'now' | 'later' | 'need_ob_date' };
 
 /**
@@ -170,7 +181,7 @@ class Doc {
 
 const s = (c: Candidate, k: string) => String(c[k] ?? '').trim();
 
-export function composeEmail(id: EmailTemplateId, c: Candidate, x: EmailExtras, sender: EmailSender): ComposedEmail {
+export function composeEmail(id: EmailTemplateId, c: Candidate, x: EmailExtras, sender: EmailSender, honorific: Honorific = honorificOf(c)): ComposedEmail {
   const d = new Doc();
   const name = s(c, 'full_name');
   const obIso = s(c, 'ob_date');
@@ -179,15 +190,15 @@ export function composeEmail(id: EmailTemplateId, c: Candidate, x: EmailExtras, 
   switch (id) {
     case 'apply_received': {
       const position = s(c, 'position');
-      d.p(join(txt('Kính gửi Anh/Chị '), d.val('Họ và tên', name), txt(',')));
-      d.p(join(txt('Cảm ơn Anh/Chị đã quan tâm và ứng tuyển vào vị trí '), bold(d.val('Vị trí', position)), txt(' tại '), bold(txt('The Supra')), txt('.')));
-      d.plain('Bộ phận Tuyển dụng đã nhận được thông tin và CV của Anh/Chị. Hồ sơ ứng tuyển sẽ được đội ngũ Tuyển dụng xem xét và sàng lọc dựa trên các yêu cầu của vị trí.');
+      d.p(join(txt(`Kính gửi ${honorific} `), d.val('Họ và tên', name), txt(',')));
+      d.p(join(txt(`Cảm ơn ${honorific} đã quan tâm và ứng tuyển vào vị trí `), bold(d.val('Vị trí', position)), txt(' tại '), bold(txt('The Supra')), txt('.')));
+      d.plain(`Bộ phận Tuyển dụng đã nhận được thông tin và CV của ${honorific}. Hồ sơ ứng tuyển sẽ được đội ngũ Tuyển dụng xem xét và sàng lọc dựa trên các yêu cầu của vị trí.`);
       d.p(join(
-        txt('Trong trường hợp kinh nghiệm và năng lực của Anh/Chị phù hợp với nhu cầu tuyển dụng hiện tại, chúng tôi sẽ liên hệ trong vòng '),
+        txt(`Trong trường hợp kinh nghiệm và năng lực của ${honorific} phù hợp với nhu cầu tuyển dụng hiện tại, chúng tôi sẽ liên hệ trong vòng `),
         bold(txt('03–05 ngày làm việc')),
         txt(' để trao đổi về các bước tiếp theo trong quy trình tuyển dụng.'),
       ));
-      d.plain('Một lần nữa, cảm ơn Anh/Chị đã dành sự quan tâm đến cơ hội nghề nghiệp tại The Supra. Kính chúc Anh/Chị nhiều sức khỏe và thành công.');
+      d.plain(`Một lần nữa, cảm ơn ${honorific} đã dành sự quan tâm đến cơ hội nghề nghiệp tại The Supra. Kính chúc ${honorific} nhiều sức khỏe và thành công.`);
       d.plain('Trân trọng,');
       d.plain('Đội ngũ Tuyển dụng The Supra', true);
       return d.out(`RE: Ứng tuyển ${position || '[Vị trí]'} – ${name || '[Họ và tên]'}`);
