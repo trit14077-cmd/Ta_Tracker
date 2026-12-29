@@ -1,6 +1,6 @@
 // FFM Week theo tab Fulfillment (Tuần) của Dashboard Apps Script: từng tuần hoặc nhiều tuần cạnh nhau, có khung nhận xét và ngăn chi tiết.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { buildBoard, positionLines, siteReview, weekNo, weekWindow, type BoardRow, type PositionLine, type WeekWindow } from '../../../shared/ffmReview.ts';
+import { buildBoard, padWeeks, positionLines, siteReview, weekNo, weekWindow, type BoardRow, type PositionLine, type WeekWindow } from '../../../shared/ffmReview.ts';
 import { regionEn } from '../../../shared/ffmSummary.ts';
 import { buildTree, findNode, type TreeNode } from '../../../shared/ffmTree.ts';
 import { totalNeeds } from '../../../shared/targetSplit.ts';
@@ -82,10 +82,12 @@ export const FfmWeekBoard: React.FC<{
   const [about, setAbout] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const folds = useFolds();
-  const board = useMemo(() => buildBoard(positions, weeks), [positions, weeks]);
+  // Các cột của bảng nhiều tuần: luôn đủ 4 tuần, kể cả tuần chưa có số.
+  const allCols = useMemo(() => padWeeks(weeks), [weeks]);
+  const board = useMemo(() => buildBoard(positions, allCols), [positions, allCols]);
   const nodes = useMemo(() => buildTree(board.top, board.sections.flatMap((s) => s.rows)), [board]);
   const at = weeks.indexOf(week), prev = weeks[at - 1] ?? null, next = weeks[at + 1] ?? null;
-  const win = useMemo(() => weekWindow(weeks, week, current), [weeks, week, current]);
+  const win = useMemo(() => weekWindow(allCols, week, current), [allCols, week, current]);
   const open = findNode(nodes, openId);
 
   // Nhiều tuần: cuộn tới tuần đầu của cụm đang xem, chừa phần cột tên đứng yên.
@@ -100,7 +102,7 @@ export const FfmWeekBoard: React.FC<{
   if (!board.nation) return <div className="text-xs text-slate-500">Không có dòng nào khớp bộ lọc.</div>;
   const back = weeks.slice(Math.max(0, at - 2), at).reverse();
   const section = board.sections.find((s) => s.dept === about);
-  const cols = wide ? weeks : win.weeks;
+  const cols = wide ? allCols : win.weeks;
   const table = multi ? (
     <FfmTreeTable key="multi" box={box} nodes={nodes} folds={folds} nameOf={nameOf} onOpen={setOpenId} full={full}
       groups={cols.map((w) => (

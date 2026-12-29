@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FfmPosition } from '../../shared/ffm.ts';
-import { bandOf, buildBoard, diffPct, drift, isLow, isStuck, monthOfWeek, openGaps, siteReview, watchList, weekReview, weekSpan, weekWindow } from '../../shared/ffmReview.ts';
+import { bandOf, buildBoard, diffPct, drift, isLow, isStuck, monthOfWeek, openGaps, padWeeks, siteReview, watchList, weekReview, weekSpan, weekWindow } from '../../shared/ffmReview.ts';
 import { buildMonthBoard } from '../../shared/ffmMonthBoard.ts';
 import { erByLine } from '../../shared/ffmAuto.ts';
 
@@ -54,7 +54,18 @@ describe('nhận xét', () => {
     expect([v.down.map((r) => r.label), v.up.map((r) => r.label)]).toEqual([['Kho A'], ['Kho C']]);
     expect(v.next).toMatchObject({ week: '4', actual: 0, drop: null });
     // Cụm nằm hẳn sau tuần hiện tại: so trong cụm, không có dòng dự kiến.
-    expect(weekWindow(W, '4', '0')).toEqual({ weeks: ['2', '3', '4'], past: ['2', '3', '4'], next: null });
+    expect(weekWindow(W, '4', '0')).toEqual({ weeks: W, past: W, next: null });
+  });
+  it('cụm luôn đủ 4 tuần ở đầu năm, cuối năm và khi tuần sau chưa có số', () => {
+    const year = Array.from({ length: 53 }, (_, i) => String(i));
+    expect(weekWindow(year, '0', '0')).toEqual({ weeks: ['0', '1', '2', '3'], past: ['0'], next: '1' });
+    expect(weekWindow(year, '1', '1').weeks).toEqual(['0', '1', '2', '3']);
+    expect(weekWindow(year, '10', '10').weeks).toEqual(['8', '9', '10', '11']);
+    expect(weekWindow(year, '52', '52').weeks).toEqual(['49', '50', '51', '52']);
+    expect(padWeeks(['0', '1'])).toEqual(['0', '1', '2', '3']);
+    expect([padWeeks([]), padWeeks(year)]).toEqual([[], year]);
+    const padded = buildBoard(list, padWeeks(['3', '4']));
+    expect(padded.nation!.byWeek['6']).toMatchObject({ request: 0, actual: 0, ffmRq: null });
   });
 });
 
