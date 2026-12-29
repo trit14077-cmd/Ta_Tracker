@@ -11,7 +11,7 @@ describe('isoWeekRange', () => {
 });
 
 describe('thứ tự bảng 2027', () => {
-  const row = (dept: string, region: string, site: string, people = 1) => ({ dept, region, site, sub_dept: dept, weeks: { '1': { actual_begin: people } } });
+  const row = (dept: string, region: string, site: string, rank = '', sub_dept = dept) => ({ dept, region, site, sub_dept, rank });
   const excel = [
     row('Ambient Retail', 'Miền Bắc', 'Retail Hưng Yên'), row('IT', 'Miền Bắc', 'Retail Hưng Yên'),
     row('Ambient Retail', 'Miền Bắc', 'Retail Bắc Ninh'), row('HR', 'Miền Nam', 'HO-HCM'),
@@ -19,12 +19,14 @@ describe('thứ tự bảng 2027', () => {
   ];
   const at = (list: typeof excel) => list.map((p) => excel.indexOf(p));
   it('theo Excel, HO cuối cùng', () => expect(at(clusterOrder(excel))).toEqual([0, 1, 2, 5, 3, 4]));
-  it('gom cùng kho, cùng Unit một cụm; dòng HO chưa có người dưới cùng', () => {
+  it('gom cùng kho giữ thứ tự Excel; HO gom theo Unit, Dept rồi rank cao xuống thấp', () => {
+    const ho = (dept: string, sub: string, rank: string) => row(dept, 'Miền Nam', 'HO-HCM', rank, sub);
     const list = [
-      row('Ambient Retail', 'Miền Bắc', 'Retail Hưng Yên'), row('HR', 'Miền Nam', 'HO-HCM', 0), row('Coolchain', 'Miền Bắc', 'Coolchain Hà Nam'),
-      row('HR', 'Miền Nam', 'HO-HCM'), row('IT', 'Miền Nam', 'HO-HCM'), row('Security', 'Miền Bắc', 'Retail Hưng Yên', 0), row('HR', 'Miền Nam', 'HO-HCM'),
+      row('Ambient Retail', 'Miền Bắc', 'Retail Hưng Yên', '5A'), ho('Finance', 'Finance', '5A'), ho('Finance', 'Finance', '4C/4B'),
+      ho('Finance', 'Finance-FMCG', '5A/5B/5C'), ho('HR', 'HR', ''), ho('Finance', 'Finance', '4A/3C'), ho('Finance', 'Finance-FMCG', '4B/4C'),
+      row('Security', 'Miền Bắc', 'Retail Hưng Yên', '3A'), ho('Finance', 'Finance', '4B'), ho('HR', 'HR', '2'), ho('Finance', 'Finance', '3B'),
     ];
-    expect(clusterOrder(list).map((p) => list.indexOf(p))).toEqual([0, 5, 2, 3, 6, 4, 1]);
+    expect(clusterOrder(list).map((p) => list.indexOf(p))).toEqual([0, 7, 10, 5, 8, 2, 1, 6, 3, 9, 4]);
   });
   it('gom khối, vùng theo thứ tự Excel, HO cuối cùng', () => expect(at(groupedSheetOrder(excel))).toEqual([0, 2, 5, 1, 3, 4]));
 });

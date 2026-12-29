@@ -1,5 +1,5 @@
 // Ô bảng FFM dùng chung cho bảng 2026 (FfmView) và bảng theo sheet 2027 (FfmSheetGrid).
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { FIELD_SM } from './ui.tsx';
 import { STATUS_OPTIONS } from '../../../shared/ffmEdit.ts';
@@ -18,11 +18,14 @@ export const textOf = (x: unknown) => (typeof x === 'string' ? x : '');
 
 /* ---------- FFM: chi tiết theo vị trí, có dòng tổng cho từng dept × region ---------- */
 /* Ô sửa được (admin): bấm để nhập, Enter/rời ô để lưu, Esc để hủy. Ô không sửa được hiển thị như thường. */
-export function EditCell({ display, initial, editable, onCommit, className, style }: {
+export function EditCell({ display, initial, editable, onCommit, className, style, options }: {
+  /** Giá trị gợi ý khi gõ. */
+  options?: () => string[];
   display: React.ReactNode; initial: string; editable: boolean; onCommit: (raw: string) => void; className: string; style?: React.CSSProperties;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(initial);
+  const listId = useId();
   if (!editable) return <td className={className} style={style}>{display}</td>;
   if (!editing) {
     return (
@@ -37,12 +40,13 @@ export function EditCell({ display, initial, editable, onCommit, className, styl
   return (
     <td className={className} style={style}>
       <input autoFocus className={`${FIELD_SM} w-full min-w-[56px]`}
-        value={draft} onChange={(e) => setDraft(e.target.value)}
+        list={options ? listId : undefined} value={draft} onChange={(e) => setDraft(e.target.value)}
         onBlur={() => finish(true)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') { setDraft(initial); finish(false); }
         }} />
+      {options && <datalist id={listId}>{options().map((o) => <option key={o} value={o} />)}</datalist>}
     </td>
   );
 }

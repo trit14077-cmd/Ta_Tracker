@@ -48,20 +48,27 @@ const bySheetRank = (a: DeptRegion, b: DeptRegion) => deptRank(a, b) || regionRa
 /** Dòng Head Office: sheet 2027 ghi site HO-HCM, HO-HN; FFM Week gom thành khối "Head Office". */
 export const isHeadOffice = (p: { dept: string; site: string }): boolean => p.dept === 'Head Office' || /^(head office|HO-)/i.test(p.site);
 
-type SheetLine = Pick<FfmPosition, 'dept' | 'region' | 'site' | 'sub_dept' | 'weeks'>;
-/** Dòng có người ở ít nhất một tuần. */
-const hasPeople = (p: SheetLine): boolean => Object.values(p.weeks).some((v) => Number(v.actual_begin ?? 0) !== 0 || Number(v.actual_end ?? 0) !== 0);
+type SheetLine = Pick<FfmPosition, 'dept' | 'region' | 'site' | 'sub_dept' | 'rank'>;
+
+/** Thứ bậc của rank, cao (2, 3) trước thấp (5, 6), A trước B. Ghi nhiều bậc ("4C/4B") thì so bậc cao nhất, rồi bậc thấp nhất. Không có rank xếp cuối. */
+function rankLevels(rank: string): [number, number] {
+  const levels = [...rank.toUpperCase().matchAll(/(\d+)\s*([A-Z]?)/g)].map((m) => Number(m[1]) * 100 + (m[2] ? m[2].charCodeAt(0) - 64 : 0));
+  return levels.length ? [Math.min(...levels), Math.max(...levels)] : [Infinity, Infinity];
+}
+export const byRank = (a: { rank: string }, b: { rank: string }): number => {
+  const [a1, a2] = rankLevels(a.rank ?? ''), [b1, b2] = rankLevels(b.rank ?? '');
+  return a1 !== b1 ? (a1 < b1 ? -1 : 1) : a2 !== b2 ? (a2 < b2 ? -1 : 1) : 0;
+};
 
 /**
- * Thứ tự bảng 2027, mỗi nhóm một cụm liền nhau: các dòng cùng kho đứng cạnh nhau (kho theo thứ tự file Excel),
- * rồi Head Office gom theo Unit và Dept, cuối cùng là các dòng Head Office chưa có người. Trong cụm giữ thứ tự Excel.
+ * Thứ tự bảng 2027, mỗi nhóm một cụm liền nhau: các dòng cùng kho đứng cạnh nhau, giữ thứ tự file Excel;
+ * cuối cùng là Head Office gom theo Unit và Dept, trong mỗi Dept xếp rank cao xuống thấp.
  */
 export function clusterOrder<T extends SheetLine>(list: readonly T[]): T[] {
-  const office = list.filter(isHeadOffice);
-  const byUnit = (rows: T[]) => [...groupBy(rows, (p) => p.dept).values()].flatMap((unit) => [...groupBy(unit, (p) => p.sub_dept ?? '').values()].flat());
+  const office = groupBy(list.filter(isHeadOffice), (p) => p.dept);
   return [
     ...[...groupBy(list.filter((p) => !isHeadOffice(p)), (p) => p.site).values()].flat(),
-    ...byUnit(office.filter(hasPeople)), ...byUnit(office.filter((p) => !hasPeople(p))),
+    ...[...office.values()].flatMap((unit) => [...groupBy(unit, (p) => p.sub_dept ?? '').values()].flatMap((dept) => [...dept].sort(byRank))),
   ];
 }
 

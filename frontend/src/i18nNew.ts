@@ -230,6 +230,8 @@ export const NEW_EN: Record<string, string> = {
   'Máy chủ chưa có chức năng xóa dòng FFM (cần áp migration 0116).': 'The server does not support deleting FFM rows yet (migration 0116 is required).',
   'Dòng này đã được xóa trước đó. Tải lại trang để xem số mới.': 'This row was already deleted. Reload the page to see current data.',
   'Vị trí này đang có ca thuyên chuyển. Xóa ca thuyên chuyển trước rồi xóa dòng.': 'This position has transfers. Delete the transfers first, then the row.',
+  'Vị trí này đang có ca thuyên chuyển. Xóa ca thuyên chuyển trước rồi đổi Unit hoặc Region.': 'This position has transfers. Delete the transfers first, then change Unit or Region.',
+  'Máy chủ chưa cho sửa Region, Location, Unit, Dept (cần áp migration 0123).': 'The server does not allow editing Region, Location, Unit, Dept yet (migration 0123 must be applied).',
   'Dòng này vừa được người khác sửa. Tải lại trang rồi thử lại.': 'Someone else just changed this row. Reload the page and try again.',
   'Tổng theo nhóm': 'Group totals',
   'Lưu cột đang hiện và bộ lọc trên máy này': 'Save visible columns and filters on this device',
