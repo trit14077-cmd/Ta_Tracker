@@ -113,6 +113,8 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
   const offsets = frozenOffsets(leads, FROZEN, view.width / zoom);
   const frozenW = leads.reduce((s, c, i) => s + (offsets[i] === null ? 0 : c.w), 0);
 
+  // Phải chặn chiều cao khung trước khi đo ở dưới, không thì lần vẽ đầu sẽ vẽ gần hết các dòng.
+  useFillHeight(box);
   // Chỉ vẽ các dòng và các tuần đang nhìn thấy: 13 tuần x 14 cột x hơn 350 dòng thì vẽ hết sẽ rất chậm.
   useLayoutEffect(() => {
     const el = box.current;
@@ -141,7 +143,6 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     const i = week ? shownWeeks.indexOf(week) : -1;
     if (i >= 0) box.current?.scrollTo({ left: i === 0 && (view.width < 768 || fitAll >= 0.7) ? 0 : (leadW - frozenW + i * weekW) * zoom });
   }, [week, zoom]);
-  useFillHeight(box);
 
   const active = activeFilters(filters, weeks);
   const rows = useMemo(() => {
