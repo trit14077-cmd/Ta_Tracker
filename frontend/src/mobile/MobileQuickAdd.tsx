@@ -3,12 +3,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ChevronRight, RefreshCw } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
-import { ApiError, candidateService, type DropdownDataResponse } from '../services/candidateService.ts';
+import { ApiError, candidateService, type DropdownDataResponse, type DupRow } from '../services/candidateService.ts';
 import { DatePickButton } from '../components/DatePickButton.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { useLang } from '../i18n.tsx';
 import { localIso } from '../components/overviewCalc.ts';
 import { activeValues, EMPTY_QUICK_ADD, quickAddErrors, quickAddPayload, siteOptions, type QuickAddValues } from './quickAddLogic.ts';
+import { DupProfileModal } from '../components/DupProfiles.tsx';
 import { TopBar } from './MobileShell.tsx';
 import { applicationPrefill, type AppPrefillIn } from './noticesLogic.ts';
 
@@ -26,8 +27,6 @@ interface Props {
   choosePic?: boolean;
 }
 
-type Dup = { id: number; candidate_code: string; full_name: string; pic: string };
-
 const FIELD = 'h-12 w-full rounded-xl border bg-white px-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-brand/15';
 
 export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCandidate, onCreated, fromApp, title, sub, onBack, choosePic }) => {
@@ -38,7 +37,8 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
   const [loadError, setLoadError] = useState('');
   const [v, setV] = useState<QuickAddValues>(() => (fromApp ? { ...EMPTY_QUICK_ADD, full_name: fromApp.full_name, phone: fromApp.phone } : EMPTY_QUICK_ADD));
   const [tried, setTried] = useState(false);
-  const [dups, setDups] = useState<Dup[]>([]);
+  const [dups, setDups] = useState<DupRow[]>([]);
+  const [viewDup, setViewDup] = useState<DupRow | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [rehire, setRehire] = useState(false);
@@ -162,14 +162,15 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
           <Field label="Số điện thoại" required error={shown('phone')}>
             <input type="tel" inputMode="tel" value={v.phone} onChange={(e) => set('phone')(e.target.value)} autoComplete="off" className={`${FIELD} ${shown('phone') ? 'border-red-400' : 'border-line'}`} />
           </Field>
+          {viewDup && <DupProfileModal row={viewDup} dupKey={{ phone: v.phone }} user={user} onClose={() => setViewDup(null)} />}
           {dups.length > 0 && (
             <div role="alert" className="rounded-xl border border-orange-200 bg-orange-50 p-3 text-[13px] text-orange-900">
               <p className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="h-4 w-4 shrink-0" />SĐT này đã có hồ sơ</p>
               <ul className="mt-1">
                 {dups.slice(0, 3).map((d) => (
                   <li key={d.id}>
-                    <button type="button" onClick={() => onOpenCandidate(d.id)} className="flex min-h-11 w-full items-center gap-2 text-left">
-                      <span className="min-w-0 flex-1 truncate" data-no-i18n><b>{d.candidate_code}</b> · {d.full_name} · {d.pic}</span>
+                    <button type="button" onClick={() => (d.mine === false ? setViewDup(d) : onOpenCandidate(d.id))} className="flex min-h-11 w-full items-center gap-2 text-left">
+                      <span className="min-w-0 flex-1 truncate" data-no-i18n><b>{d.candidate_code}</b> · {d.full_name} · {d.pic}{d.ta_off ? ' (TA đã nghỉ)' : ''}</span>
                       <span className="flex items-center font-semibold text-brand">Xem hồ sơ<ChevronRight className="h-4 w-4" /></span>
                     </button>
                   </li>

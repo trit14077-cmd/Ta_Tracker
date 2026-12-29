@@ -116,8 +116,8 @@ begin
   perform set_config('request.jwt.claim.sub', t1::text, true);
   res := public.check_phone('0900000001');
   assert jsonb_array_length(res -> 'duplicates') = 2, 'TA1 check_phone thấy 2 kết quả'; c := c + 1;
-  -- Dòng của TA2 bị che:
-  assert (res -> 'duplicates' -> 0 ->> 'candidate_code') = '(ẩn)' or (res -> 'duplicates' -> 1 ->> 'candidate_code') = '(ẩn)', 'Hồ sơ của TA khác bị che'; c := c + 1;
+  -- 0118: TA1 thấy mã hồ sơ của TA2, đánh dấu không phải của mình
+  assert res -> 'duplicates' @> '[{"candidate_code":"CLIST02","mine":false},{"candidate_code":"CLIST01","mine":true}]'::jsonb, 'Hồ sơ trùng của TA khác hiện mã: ' || res::text; c := c + 1;
 
   -- 7. Bảo mật / tương thích bổ sung khi tiếp quản (19/11):
   -- 7.1 TA hỏi thông tin trùng của hồ sơ PIC khác => null (không lộ)

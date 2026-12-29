@@ -6,6 +6,7 @@ import { Modal, alertDialog, confirmDialog, toast } from './overlay.tsx';
 import { BTN, LINK_BTN, FIELD_BASE, H } from './ui.tsx';
 import { StageBadge } from './StageBadge.tsx';
 import { dupText } from '../../../shared/dup.ts';
+import { DupOfRecord } from './DupProfiles.tsx';
 import { formatVndDisplay } from '../../../shared/validation.ts';
 import { candidateService, type CandidateRecord } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
@@ -42,6 +43,8 @@ interface Props {
   /** Có thì hiện nút Xóa hẳn; gọi sau khi xóa xong (đóng cửa sổ, tải lại danh sách). */
   onDeleted?: () => void;
   extra?: React.ReactNode;
+  /** Hồ sơ trùng của TA khác (0118): chỉ hiện thông tin, bỏ mọi nút thao tác và khối cần quyền đọc riêng. */
+  viewOnly?: boolean;
 }
 
 export const CandidateDetailModal: React.FC<Props> = ({
@@ -55,6 +58,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
   onMove,
   onDeleted,
   extra,
+  viewOnly = false,
 }) => {
   const [deleting, setDeleting] = useState(false);
   const canDelete = Boolean(onDeleted) && canEdit && (user.role === 'admin' || candidate.ob_status !== 'Joined');
@@ -165,7 +169,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
             <span data-tour="detail-stage" className="inline-flex"><StageBadge candidate={candidate as unknown as Record<string, unknown>} /></span>
           </span>
         }
-        actions={
+        actions={viewOnly ? undefined : (
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             <button type="button" onClick={() => setShowCv(true)} className={BTN.outlineSm}><FileText className="w-3.5 h-3.5" /> Tạo CV</button>
             <button type="button" onClick={() => setShowMail(true)} className={BTN.outlineSm}><Mail className="w-3.5 h-3.5" /> Soạn email</button>
@@ -177,7 +181,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
               <button type="button" data-tour="detail-edit" onClick={onEdit} disabled={busy} className={BTN.primarySm}><Edit3 className="w-3.5 h-3.5" /> Sửa</button>
             )}
           </div>
-        }
+        )}
       >
         {canMove && (
           <div data-tour="detail-move" className="px-5 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center gap-2 text-xs">
@@ -203,7 +207,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
           </div>
         )}
 
-        {!archived && (
+        {!archived && !viewOnly && (
           <HrInfoBanner
             candidate={candidate as unknown as React.ComponentProps<typeof HrInfoBanner>['candidate']}
             canEdit={canEdit}
@@ -218,13 +222,16 @@ export const CandidateDetailModal: React.FC<Props> = ({
         )}
 
         <div className="overflow-y-auto p-5 space-y-5">
-          {candidate.sub_source === 'Freelancer' && <CandidateCtvCard recordId={candidate.id} />}
+          {!viewOnly && candidate.sub_source === 'Freelancer' && <CandidateCtvCard recordId={candidate.id} />}
           {extra}
-          {candidate.dup && (
-            <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-sm px-3 py-2">
-              {dupText(candidate.dup)}
-            </p>
+          {(candidate.dup || candidate.cccd_dup) && (
+            <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-sm px-3 py-2">
+              {candidate.dup && <p className="font-semibold">{dupText(candidate.dup)}</p>}
+              {candidate.cccd_dup && <p className="font-semibold">{dupText(candidate.cccd_dup).replace('số điện thoại', 'số CCCD')}</p>}
+              <DupOfRecord recordId={Number(candidate.id)} user={user} />
+            </div>
           )}
+          {!viewOnly && <>
           {/* Lịch sử mở hồ sơ (0071): mọi người mở đều được ghi; chỉ admin thấy khối này */}
           <RecordViewsPanel recordId={Number(candidate.id)} isAdmin={user.role === 'admin'} />
           {/* Task 21: trạng thái / nút đề xuất không tuyển lại */}
@@ -243,6 +250,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
               canEdit={canEdit && !archived && user.role !== 'admin'}
             />
           )}
+          </>}
           {SECTIONS.map((section) => (
             <section key={section.id}>
               <h3 className={`${H.group} mb-2 pb-1 border-b border-slate-200`}>
@@ -295,11 +303,13 @@ export const CandidateDetailModal: React.FC<Props> = ({
               </div>
             </section>
           ))}
+          {!viewOnly && <>
           {/* M6-1: phỏng vấn, checklist tuyển, công việc của hồ sơ (như hệ cũ) */}
           <CandidateOpsPanel candidate={candidate} user={user} canEdit={canEdit && !archived} />
           {/* M7-2: bản tiếng Anh của ô chữ tự do (như hệ cũ) */}
           <TranslationPanel candidateId={Number(candidate.id)} canEdit={canEdit} refreshKey={Number(candidate.row_version)} />
           <CommentsPanel candidateId={Number(candidate.id)} user={user} />
+          </>}
         </div>
       </Modal>
       {showCv && <CvBuilderModal candidate={candidate} onClose={() => setShowCv(false)} />}

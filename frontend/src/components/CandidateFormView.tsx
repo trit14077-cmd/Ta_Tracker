@@ -48,6 +48,7 @@ import {
   type DropdownDataResponse,
   type FormInfo,
   ApiError,
+  type DupRow,
 } from '../services/candidateService.ts';
 import { canEditPic, type UserProfile } from '../services/authService.ts';
 import { SearchableSelect } from './SearchableSelect.tsx';
@@ -64,6 +65,7 @@ import { rehireService, type RehireMatch } from '../services/rehireService.ts';
 import { RehireWarningBox } from './RehireWarningBox.tsx';
 import type { WdSummary } from '../../../shared/wdFlow.ts';
 import { alertDialog, confirmDialog } from './overlay.tsx';
+import { DupList } from './DupProfiles.tsx';
 import { BTN, FIELD_SM, LINK_DANGER, LINK_BTN, CARD_PAD, H, CARD, Banner } from './ui.tsx';
 
 /** Các ô WD cũ do checklist tự tính (khoá khi hồ sơ đã có bước WD); khớp app.wd_refresh. */
@@ -193,15 +195,15 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [fieldNotices, setFieldNotices] = useState<Record<string, string>>({});
   const [phoneDuplicates, setPhoneDuplicates] = useState<
-    { candidate_code: string; full_name: string; pic: string; position?: string }[]
+    DupRow[]
   >([]);
   const [phoneCheckFailed, setPhoneCheckFailed] = useState<boolean>(false);
   const [emailDuplicates, setEmailDuplicates] = useState<
-    { candidate_code: string; full_name: string; pic: string; position?: string }[]
+    DupRow[]
   >([]);
   const [emailCheckFailed, setEmailCheckFailed] = useState<boolean>(false);
   const [empIdDuplicates, setEmpIdDuplicates] = useState<
-    { candidate_code: string; full_name: string; pic: string; position?: string }[]
+    DupRow[]
   >([]);
   const [empIdCheckFailed, setEmpIdCheckFailed] = useState<boolean>(false);
   // Task 21: SĐT / email khớp danh sách không nên tuyển lại => khung đỏ + tick "Đã xem cảnh báo" mới lưu được
@@ -956,14 +958,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
             <p className="font-semibold">
               Cảnh báo trùng số điện thoại ({values.phone}) — Hệ thống vẫn cho phép lưu nhưng vui lòng kiểm tra:
             </p>
-            <ul className="mt-1 space-y-0.5 list-disc list-inside text-amber-800">
-              {phoneDuplicates.map((d) => (
-                <li key={d.candidate_code}>
-                  Mã UV: <span className="font-mono-tabular font-semibold">{d.candidate_code}</span> —{' '}
-                  {d.full_name} (PIC: {d.pic})
-                </li>
-              ))}
-            </ul>
+            <DupList rows={phoneDuplicates} dupKey={{ phone: values.phone }} user={user} />
           </div>
         </Banner>
       )}
@@ -980,14 +975,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
             <p className="font-semibold">
               Cảnh báo trùng email ({values.email}) — Hệ thống vẫn cho phép lưu nhưng vui lòng kiểm tra:
             </p>
-            <ul className="mt-1 space-y-0.5 list-disc list-inside text-amber-800">
-              {emailDuplicates.map((d, i) => (
-                <li key={`${d.candidate_code}-${i}`}>
-                  Mã UV: <span className="font-mono-tabular font-semibold">{d.candidate_code}</span> —{' '}
-                  {d.full_name} (PIC: {d.pic})
-                </li>
-              ))}
-            </ul>
+            <DupList rows={emailDuplicates} dupKey={{ email: values.email }} user={user} />
           </div>
         </Banner>
       )}
