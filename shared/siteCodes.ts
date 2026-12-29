@@ -1,5 +1,5 @@
-// Sub của vị trí và mã site (số) của kho, theo hai bảng user gửi 29/12/2026.
-// Danh sách chọn nằm ở Drop-list (sub_position, site_code – migration 0127); file này chỉ giữ quan hệ vị trí -> Sub, kho -> mã site.
+// Role của vị trí (trường sub_position, trước gọi là Sub) và mã site của kho, theo hai bảng user gửi 29/12/2026.
+// Role chọn từ Drop-list. Site (số) gõ tay (user chốt 29/12), bảng mã dưới đây chỉ để gợi ý theo kho.
 
 export const SUBS_BY_POSITION: Record<string, string[]> = {
   'Nhân viên Kho': ['Pick Pack', 'Inbound', 'Outbound', 'Inventory'],
@@ -48,22 +48,22 @@ export const SITE_CODES: string[] = SITE_CODE_ROWS.map((r) => r[0]);
 
 const known = (key: string): string[] => (key === 'sub_position' ? SUB_POSITIONS : SITE_CODES);
 
-/** Các giá trị ứng với vị trí / kho đang chọn; rỗng = vị trí, kho này không có Sub / mã site. */
+/** Các giá trị ứng với vị trí / kho đang chọn; rỗng = vị trí, kho này không có Role / mã gợi ý. */
 export function linkedValues(key: 'sub_position' | 'site_code', values: Record<string, unknown>): string[] {
   if (key === 'sub_position') return SUBS_BY_POSITION[String(values.position ?? '')] ?? [];
   const site = String(values.site ?? '');
   return SITE_CODE_ROWS.filter((r) => r[2].includes(site)).map((r) => r[0]);
 }
 
-/** Lọc Drop-list theo vị trí / kho. Giá trị Admin thêm sau (chưa có trong bảng) thì luôn cho chọn. Giữ thứ tự của bảng để nhóm theo kho. */
-export function linkedOptions(key: 'sub_position' | 'site_code', values: Record<string, unknown>, active: string[]): string[] {
-  return [...linkedValues(key, values).filter((v) => active.includes(v)), ...active.filter((v) => !known(key).includes(v))];
+/** Role chọn được cho vị trí. Giá trị Admin thêm sau (chưa có trong bảng) thì luôn cho chọn. */
+export function roleOptions(values: Record<string, unknown>, active: string[]): string[] {
+  return [...linkedValues('sub_position', values).filter((v) => active.includes(v)), ...active.filter((v) => !SUB_POSITIONS.includes(v))];
 }
 
-/** Đổi vị trí / kho: giá trị cũ thuộc vị trí, kho khác thì xóa. */
+/** Đổi vị trí / kho: giá trị cũ thuộc vị trí, kho khác thì xóa; mã site lạ (gõ tay) thì giữ. */
 export function keepLinked(key: 'sub_position' | 'site_code', values: Record<string, unknown>): string {
   const v = String(values[key] ?? '');
   return !v || !known(key).includes(v) || linkedValues(key, values).includes(v) ? v : '';
 }
 
-export const siteCodeWarehouse = (code: string): string => SITE_CODE_ROWS.find((r) => r[0] === code)?.[1] ?? 'Khác';
+export const siteCodeWarehouse = (code: string): string => SITE_CODE_ROWS.find((r) => r[0] === code)?.[1] ?? '';
