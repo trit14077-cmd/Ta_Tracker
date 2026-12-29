@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildMonthly, byDeptRegion, clusterOrder, groupedSheetOrder, isoWeekRange, regionEn } from '../../shared/ffmSummary.ts';
+import { buildMonthly, byDeptRegion, bySiteGroup, clusterOrder, groupedSheetOrder, isoWeekRange, regionEn } from '../../shared/ffmSummary.ts';
 import type { FfmMonthly } from '../../shared/ffm.ts';
 
 describe('isoWeekRange', () => {
@@ -36,6 +36,21 @@ describe('thứ tự bảng 2027', () => {
     expect(clusterOrder(list).map((p) => list.indexOf(p))).toEqual([0, 4, 1, 2, 3]);
   });
   it('gom khối, vùng theo thứ tự Excel, HO cuối cùng', () => expect(at(groupedSheetOrder(excel))).toEqual([0, 2, 5, 1, 3, 4]));
+});
+
+describe('FFM Week, FFM Month 2027 xếp theo kho', () => {
+  const p = (dept: string, region: string, site: string) => ({ dept, region, site });
+  const list = [
+    p('Ambient Retail', 'Miền Bắc', 'HO-HN'), p('Security', 'Miền Bắc', 'Retail Hưng Yên'), p('Coolchain', 'Miền Nam', 'Coolchain HCM'), p('IT', 'Miền Nam', 'HO-HCM'),
+    p('Ambient Retail', 'Miền Trung', 'Retail Đà Nẵng'), p('Ambient Retail', 'Miền Bắc', 'Retail Hưng Yên'), p('Security', 'Miền Nam', 'FMCG Tân Bình'), p('Transportation', 'Miền Nam', 'Kho khác'),
+  ];
+  it('FMCG, Retail, Coolchain, HO; Unit khác tính vào khối của kho', () => {
+    expect(bySiteGroup(list).map((x) => `${x.dept}/${x.site}`)).toEqual([
+      'Ambient FMCG/FMCG Tân Bình', 'Ambient Retail/Retail Hưng Yên', 'Ambient Retail/Retail Hưng Yên', 'Ambient Retail/Retail Đà Nẵng',
+      'Coolchain/Coolchain HCM', 'Head Office/HO-HN', 'Head Office/HO-HCM', 'Transportation/Kho khác',
+    ]);
+  });
+  it('không sửa dữ liệu gốc', () => { bySiteGroup(list); expect(list[0].dept).toBe('Ambient Retail'); });
 });
 
 describe('thứ tự và vùng như Sheet', () => {
