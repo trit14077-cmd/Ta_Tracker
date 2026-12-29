@@ -17,7 +17,7 @@ import {
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
 import { positionSearchText } from '../../../shared/positionCatalog.ts';
-import { keepLinked, linkedOptions, siteCodeWarehouse } from '../../../shared/siteCodes.ts';
+import { keepLinked, linkedValues, roleOptions, siteCodeWarehouse } from '../../../shared/siteCodes.ts';
 import { autoContractDate, contractDateOnOpen, autoProbationPeriod, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
 import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
@@ -328,8 +328,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         }
       }
 
-      next.sub_position = keepLinked('sub_position', next);
-      next.site_code = keepLinked('site_code', next);
+      if (key === 'position') next.sub_position = keepLinked('sub_position', next);
+      if (key === 'site') next.site_code = keepLinked('site_code', next);
 
       // Hiring Operation: Position + Site fill Dept, Unit and Rank
       if (key === 'site' || key === 'position') {
@@ -494,7 +494,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       return withCurrent(allActive);
     }
 
-    if (field.key === 'sub_position' || field.key === 'site_code') return withCurrent(linkedOptions(field.key, values, allActive));
+    if (field.key === 'sub_position') return withCurrent(roleOptions(values, allActive));
 
     if (field.key === 'rank') {
       const info = lookupPositionInfo(values.site, values.position);
@@ -1368,7 +1368,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           value={displayValue}
                           options={getDropdownOptionsForField(field)}
                           labelOf={(o: string) => valueLabel(field.key, o)}
-                          groupOf={field.key === 'position' ? positionGroupLabel : field.key === 'site_code' ? siteCodeWarehouse : field.key === 'wd_step' && WD_STEPS_BY_PROCESS[values.wd_process] ? (o: string) => wdStepGroup(values.wd_process, o) : undefined}
+                          groupOf={field.key === 'position' ? positionGroupLabel : field.key === 'wd_step' && WD_STEPS_BY_PROCESS[values.wd_process] ? (o: string) => wdStepGroup(values.wd_process, o) : undefined}
                           searchTextOf={field.key === 'position' ? positionSearchText : undefined}
                           onChange={(val) => updateField(field.key, val)}
                           disabled={
@@ -1418,7 +1418,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                         <div className="relative">
                         <input
                           type="text"
-                          list={field.key === 'pending_at' ? 'suggest-pending_at' : undefined}
+                          list={field.key === 'pending_at' ? 'suggest-pending_at' : field.key === 'site_code' ? 'site-code-list' : undefined}
                           value={displayValue}
                           disabled={disabled}
                           onChange={(e) => updateField(field.key, e.target.value)}
@@ -1465,6 +1465,13 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
                           } ${(field.type === 'date' || field.key === 'birth') && !disabled ? 'pr-9' : ''}`}
                         />
+                        {field.key === 'site_code' && (
+                          <datalist id="site-code-list">
+                            {linkedValues('site_code', values).map((c) => (
+                              <option key={c} value={c}>{siteCodeWarehouse(c)}</option>
+                            ))}
+                          </datalist>
+                        )}
                         {(field.type === 'date' || field.key === 'birth') && (
                           <DatePickButton value={String(displayValue ?? '')} disabled={disabled} onPick={(d) => updateField(field.key, d)} />
                         )}

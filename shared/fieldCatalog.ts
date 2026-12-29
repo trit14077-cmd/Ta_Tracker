@@ -40,8 +40,8 @@ export interface FieldDefinition {
   maxRankNumber?: number;
   /** Chỉ áp dụng cho kho FMCG (tên cũ: TTPP). */
   fmcgSiteOnly?: boolean;
-  /** Chỉ hiện khi vị trí / kho đang chọn có Sub / mã site (shared/siteCodes.ts). */
-  linkedTo?: 'position' | 'site';
+  /** Chỉ hiện khi vị trí đang chọn có Role (shared/siteCodes.ts). */
+  linkedTo?: 'position';
 }
 
 export interface SectionDefinition {
@@ -952,9 +952,9 @@ export const FIELD_CATALOG: FieldDefinition[] = [
   {
     index: 84,
     key: 'sub_position',
-    label: 'Sub',
-    excelHeader: 'Sub Position',
-    aliases: ['Sub'],
+    label: 'Role',
+    excelHeader: 'Role',
+    aliases: ['Sub', 'Sub Position'],
     sectionId: 2,
     type: 'dropdown',
     dropdownListKey: 'sub_position',
@@ -968,9 +968,7 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     excelHeader: 'Site Code',
     aliases: ['Site (số)'],
     sectionId: 2,
-    type: 'dropdown',
-    dropdownListKey: 'site_code',
-    linkedTo: 'site',
+    type: 'text',
     width: 110,
   },
 ];
@@ -980,7 +978,7 @@ export const FIELD_BY_KEY: Record<string, FieldDefinition> = Object.fromEntries(
 );
 
 /**
- * Thứ tự ô trên form và màn chi tiết: "Phản hồi thư mời" đứng ngay trước "OB Status", "Sub" ngay sau Vị trí, "Site (số)" ngay sau Kho.
+ * Thứ tự ô trên form và màn chi tiết: "Phản hồi thư mời" đứng ngay trước "OB Status", "Role" ngay sau Vị trí, "Site (số)" ngay sau Kho.
  * Không đổi thứ tự trong FIELD_CATALOG, vì cột file xuất Excel theo thứ tự đó.
  */
 const FORM_ORDER = FIELD_CATALOG.map((f) => f.key).filter((k) => !['offer_status', 'sub_position', 'site_code'].includes(k));
@@ -1021,6 +1019,6 @@ export function isFieldApplicable(f: FieldDefinition, values: Record<string, unk
   }
   // Kho khác mà đã lưu số tiền thì vẫn hiện, để TA thấy và xóa được.
   if (f.fmcgSiteOnly && !isFmcgSite(values.site) && !(Number(values[f.key]) > 0)) return false;
-  if (f.linkedTo && !values[f.key] && linkedValues(f.key as 'sub_position' | 'site_code', values).length === 0) return false;
+  if (f.linkedTo && !values[f.key] && linkedValues('sub_position', values).length === 0) return false;
   return true;
 }

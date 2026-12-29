@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { linkedOptions } from '../../../shared/siteCodes.ts';
+import { roleOptions } from '../../../shared/siteCodes.ts';
 import { missingEmpId, valueLabel } from '../../../shared/formRules.ts';
 import { useHeroTitleSlot } from './PageHero.tsx';
 import { DataTable, FilterChips, type DataColumn } from './DataTable.tsx';
@@ -400,7 +400,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       const allowed = dropdowns.locationToSites[loc] || [];
       return activeOpts.filter((v) => allowed.includes(v));
     }
-    if (field.key === 'sub_position' || field.key === 'site_code') return linkedOptions(field.key, row as unknown as Record<string, unknown>, activeOpts);
+    if (field.key === 'sub_position') return roleOptions(row as unknown as Record<string, unknown>, activeOpts);
     return activeOpts;
   };
 
