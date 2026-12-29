@@ -196,6 +196,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
   // Search & Filters
   const [localSearch, setLocalSearch] = useState<string>(globalSearch);
+  /** Đang bớt ô lọc: chỉ lúc này các ô mới hiện dấu X. */
+  const [trimming, setTrimming] = useState(false);
   const [showFilters, setShowFilters] = useState<boolean>(false); // bộ lọc nâng cao ẩn mặc định, bấm nút để mở
   const [showGroupBar, setShowGroupBar] = useState<boolean>(false); // hàng "Nhóm cột" (10 nhóm) ẩn mặc định, bấm nút để mở
   const [filters, setFilters] = useState<FilterValues>({ ...EMPTY_FILTERS, ...initialFilters, stuck: initialStuck });
@@ -253,7 +255,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     if (gone.includes('stuck') && sortBy === 'stuck_days') setSortBy('id');
     setPage(1);
   };
-  const removeCell = (key: string) => (extraFields ? () => changeShown(filterKeys.filter((x) => x !== key)) : undefined);
+  const removeCell = (key: string) => (extraFields && trimming ? () => changeShown(filterKeys.filter((x) => x !== key)) : undefined);
   const cell = (key: string, node: React.ReactNode) => shownBuiltin.includes(key) && <FilterCell key={key} onRemove={removeCell(key)}>{node}</FilterCell>;
   /** Ô lọc tick được nhiều giá trị, khớp một trong các giá trị đã tick. */
   const multiFilter = (key: 'pic' | 'position' | 'site' | 'source' | 'r1_status' | 'r2_status' | 'ob_status' | 'emp_status' | 'tenor' | 'wd_process' | 'wd_step', label: string, all: string, options: () => string[]) => (
@@ -781,7 +783,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => { setShowFilters((prev) => !prev); setShowGroupBar(false); }}
+                onClick={() => { setShowFilters((prev) => !prev); setShowGroupBar(false); setTrimming(false); }}
                 aria-expanded={showFilters}
                 className={showFilters ? BTN.outlineOn : BTN.outline}
               >
@@ -795,7 +797,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => { setShowGroupBar((prev) => !prev); setShowFilters(false); }}
+                onClick={() => { setShowGroupBar((prev) => !prev); setShowFilters(false); setTrimming(false); }}
                 aria-expanded={showGroupBar}
                 className={showGroupBar ? BTN.outlineOn : BTN.outline}
               >
@@ -1084,7 +1086,12 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             })}
             {extraFields && <AddFilterButton shown={filterKeys} custom={extraFields.length > 0} onChange={changeShown} />}
 
-            <div className="flex items-start">
+            <div className="flex items-start gap-1.5">
+              {extraFields && filterKeys.length > 0 && (
+                <button type="button" aria-pressed={trimming} onClick={() => setTrimming((v) => !v)} className={trimming ? BTN.outlineOn : BTN.outline}>
+                  {trimming ? 'Xong' : 'Bớt ô'}
+                </button>
+              )}
               <button
                 type="button"
                 title="Xóa toàn bộ bộ lọc"
