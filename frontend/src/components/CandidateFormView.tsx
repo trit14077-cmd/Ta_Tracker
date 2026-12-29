@@ -22,6 +22,7 @@ import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
 import { sortWdSteps, wdStepGroup, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { requiredDocuments, visibleDocumentKeys } from '../../../shared/documentRules.ts';
+import { StoredDocs, useDocFiles } from './StoredDocs.tsx';
 import { copyText, summaryPrompt } from '../../../shared/aiPrompts.ts';
 import { FAIL_LABEL, failedStage, lockedFieldKeys } from '../../../shared/pipelineRules.ts';
 
