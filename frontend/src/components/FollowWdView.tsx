@@ -40,6 +40,8 @@ function dmyToNum(v: string): number {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v || '');
   return m ? Number(m[3]) * 10000 + Number(m[2]) * 100 + Number(m[1]) : 0;
 }
+/** 28/12/2026 -> 28/12/26 cho cột hẹp; rê chuột vẫn thấy đủ năm. */
+const shortDate = (v: string): string => v.replace(/^(\d{2}\/\d{2}\/)\d{2}(\d{2})$/, '$1$2');
 function todayNum(): number {
   const d = new Date();
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
@@ -834,9 +836,12 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   };
 
   const cellText = (r: CandidateRecord, key: string, label: string) => {
+    const show = key === 'wd_deadline' ? shortDate(s(r, key)) : s(r, key);
     const late = key === 'wd_deadline' && isOverdue(r) ? 'font-semibold text-bad' : '';
-    if (!canEditRow(r)) return <span className={`px-1 ${late}`} title={s(r, key)}>{s(r, key)}</span>;
+    if (!canEditRow(r)) return <span className={`px-1 ${late}`} title={s(r, key)}>{show}</span>;
+    // Input không tự xuống dòng: hiện chữ riêng cho đủ, input đè lên và chỉ hiện khi đang gõ.
     return (
+      <div title={s(r, key)} className={`relative flex min-h-5 items-center hover:bg-tint ${key === 'wd_deadline' ? 'whitespace-nowrap' : ''}`}>
       <input
         key={`${r.id}-${key}-${s(r, key)}`}
         defaultValue={s(r, key)}
@@ -846,8 +851,10 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         list={key === 'pending_at' ? 'wd-pending-suggest' : undefined}
         onBlur={(e) => void saveCell(r, key, e.target.value.trim(), label)}
         onKeyDown={(e) => moveCell(e, key)}
-        className={`block h-5 w-full min-w-0 truncate border-0 bg-transparent px-1 text-2xs outline-none hover:bg-tint focus:bg-white focus:ring-2 focus:ring-inset focus:ring-brand [&::-webkit-calendar-picker-indicator]:!hidden ${late}`}
+        className={`absolute inset-0 h-full w-full min-w-0 border-0 bg-white px-1 text-2xs opacity-0 outline-none focus:opacity-100 focus:ring-2 focus:ring-inset focus:ring-brand [&::-webkit-calendar-picker-indicator]:!hidden ${late}`}
       />
+      <span aria-hidden className={`min-w-0 flex-1 break-words px-1 ${late}`}>{show}</span>
+      </div>
     );
   };
 
@@ -870,11 +877,12 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   ];
   const statusOn = (v: string | null) => { const f = colF[STATUS_COL] ?? []; return v === null ? !f.length : f.length === 1 && f[0] === v; };
 
-  // Màu tiêu đề như tab Follow WD bên Sheet: cột A-H xanh, cột I-P đỏ. width tính theo px của bảng rộng 1470px.
+  // Màu tiêu đề như tab Follow WD bên Sheet: cột A-H xanh, cột I-P đỏ. px là tỉ lệ: 17 cột chia hết bề ngang màn hình (chừa 2.2% cho ô chọn), chữ dài tự xuống dòng.
+  const WIDTH_SUM = 1211;
   const RED = 'bg-[#990000]';
   const isOverdue = (r: CandidateRecord) => statusOf(r) === 'In-Progress' && dmyToNum(s(r, 'wd_deadline')) > 0 && dmyToNum(s(r, 'wd_deadline')) < todayNum();
   const col = (key: string, title: string, px: number, cell: (r: CandidateRecord) => React.ReactNode, extra: Partial<DataColumn<CandidateRecord>> = {}, label?: React.ReactNode): DataColumn<CandidateRecord> => ({
-    key, width: px / 14.7, cell, headClass: Number(key.slice(1)) > 8 ? RED : undefined,
+    key, width: (px / WIDTH_SUM) * 97.8, cell, headClass: Number(key.slice(1)) > 8 ? RED : undefined,
     header: (
       <HeadMenu colKey={key} title={title} label={label} canHide={key !== '#2'} dir={sort?.key === key ? sort.dir : undefined} onSort={(dir) => setSort(dir ? { key, dir } : null)}
         options={() => headOptions(key)} value={colF[key]} onChange={(v) => setCol(key, v)} />
@@ -883,28 +891,30 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   });
   const tip = (field: string) => (r: CandidateRecord) => ({ title: s(r, field) });
   const tight = () => ({ className: '!px-0.5' });
+  // Mã, ngày, trạng thái ngắn: không ngắt giữa chữ.
+  const oneLine = (field: string) => (r: CandidateRecord) => ({ title: s(r, field), className: 'whitespace-nowrap' });
   const flush = () => ({ className: '!p-0' });
   const listCols: DataColumn<CandidateRecord>[] = [
-    col('#1', 'Emp ID', 64, (r) => s(r, 'emp_id') || <span className="text-muted">{s(r, 'candidate_code')}</span>, { pinned: 'soft', raw: true, cellProps: (r) => ({ title: colValue(r, '#1') }) }),
-    col('#2', 'Name', 126, (r) => s(r, 'full_name'), { pinned: true, raw: true, cellProps: tip('full_name') }),
-    col('#3', 'Position', 118, (r) => s(r, 'position'), { pinned: 'soft', cellProps: tip('position') }),
-    col('#4', 'Site', 106, (r) => s(r, 'site'), { cellProps: tip('site') }),
-    col('#5', 'OBD', 68, (r) => s(r, 'ob_date')),
-    col('#6', 'Emp_STT', 58, (r) => s(r, 'emp_status'), { cellProps: tip('emp_status') }),
-    col('#7', 'Attrition_Date', 68, (r) => s(r, 'attrition_date'), {}, <>Attrition_<wbr />Date</>),
-    col('#8', 'TA', 58, (r) => s(r, 'pic'), { cellProps: tip('pic') }),
-    col('#9', 'Tình trạng ký HĐTV', 98, (r) => cellSelect(r, 'contract_sign_status', 'Tình trạng ký HĐTV'), { cellProps: tight }),
-    col('#10', 'Tình trạng chi lương', 100, (r) => cellSelect(r, 'salary_pay_status', 'Tình trạng chi lương'), { cellProps: tight }),
-    col('#11', 'Quy trình', 104, (r) => cellSelect(r, 'wd_process', 'Quy trình'), { cellProps: tight }),
-    col('#12', 'Bước', 132, (r) => cellSelect(r, 'wd_step', 'Bước'), { cellProps: tight }),
-    col('#13', 'WD Status', 86, (r) => (
-      <PickCell label="WD Status" value={s(r, 'wd_status')} tone={s(r, 'wd_status') ? `font-semibold ${STATUS_PILL[statusOf(r)] ?? ''}` : ''} editable={canEditRow(r)}
+    col('#1', 'Emp ID', 57, (r) => s(r, 'emp_id') || <span className="text-muted">{s(r, 'candidate_code')}</span>, { pinned: 'soft', raw: true, cellProps: (r) => ({ title: colValue(r, '#1'), className: 'whitespace-nowrap' }) }),
+    col('#2', 'Name', 84, (r) => s(r, 'full_name'), { pinned: true, raw: true, cellProps: tip('full_name') }),
+    col('#3', 'Position', 80, (r) => s(r, 'position'), { pinned: 'soft', cellProps: tip('position') }),
+    col('#4', 'Site', 76, (r) => s(r, 'site'), { cellProps: tip('site') }),
+    col('#5', 'OBD', 54, (r) => shortDate(s(r, 'ob_date')), { cellProps: oneLine('ob_date') }),
+    col('#6', 'Emp_STT', 58, (r) => s(r, 'emp_status'), { cellProps: oneLine('emp_status') }, <>Emp_<wbr />STT</>),
+    col('#7', 'Attrition_Date', 66, (r) => shortDate(s(r, 'attrition_date')), { cellProps: oneLine('attrition_date') }, <>Attrition_<wbr />Date</>),
+    col('#8', 'TA', 56, (r) => s(r, 'pic'), { cellProps: tip('pic') }),
+    col('#9', 'Tình trạng ký HĐTV', 72, (r) => cellSelect(r, 'contract_sign_status', 'Tình trạng ký HĐTV'), { cellProps: tight }),
+    col('#10', 'Tình trạng chi lương', 70, (r) => cellSelect(r, 'salary_pay_status', 'Tình trạng chi lương'), { cellProps: tight }),
+    col('#11', 'Quy trình', 92, (r) => cellSelect(r, 'wd_process', 'Quy trình'), { cellProps: tight }),
+    col('#12', 'Bước', 122, (r) => cellSelect(r, 'wd_step', 'Bước'), { cellProps: tight }),
+    col('#13', 'WD Status', 77, (r) => (
+      <PickCell label="WD Status" value={s(r, 'wd_status')} tone={s(r, 'wd_status') ? `font-semibold whitespace-nowrap ${STATUS_PILL[statusOf(r)] ?? ''}` : ''} editable={canEditRow(r)}
         groups={() => [{ options: [...WD_STATUSES] }]} onPick={(v) => void saveCell(r, 'wd_status', v, 'WD Status')} clearable={!hasSteps(r)} />
     ), { cellProps: tight }),
-    col('#14', 'Pending Ai?', 82, (r) => cellText(r, 'pending_at', 'Pending Ai?'), { cellProps: flush }),
-    col('#15', 'Deadline', 70, (r) => cellText(r, 'wd_deadline', 'Deadline'), { cellProps: flush }),
-    col('#16', 'Note', 62, (r) => cellText(r, 'wd_note', 'Note'), { cellProps: flush }),
-    col('#17', 'Checklist WD', 54, progressCell, { cellProps: flush }, 'Checklist'),
+    col('#14', 'Pending Ai?', 65, (r) => cellText(r, 'pending_at', 'Pending Ai?'), { cellProps: flush }),
+    col('#15', 'Deadline', 60, (r) => cellText(r, 'wd_deadline', 'Deadline'), { cellProps: flush }),
+    col('#16', 'Note', 58, (r) => cellText(r, 'wd_note', 'Note'), { cellProps: flush }),
+    col('#17', 'Checklist WD', 64, progressCell, { cellProps: flush }, 'Checklist'),
   ];
 
   const overdue = listRows.filter(isOverdue).length;

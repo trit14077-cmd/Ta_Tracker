@@ -62,7 +62,7 @@ interface Props<T> extends ToolProps {
   totals?: 'top' | 'bottom';
   /** Bảng sửa trực tiếp kiểu Google Sheet: cột chia theo %, chữ nhỏ tự xuống dòng, không theo mức giãn dòng. */
   sheet?: boolean;
-  /** Đi cùng sheet: dòng thấp như Google Sheet, mỗi ô một hàng chữ, dài thì cắt bằng dấu ba chấm. */
+  /** Đi cùng sheet: dòng thấp như Google Sheet, chữ dài tự xuống dòng để luôn thấy đủ. */
   dense?: boolean;
   selection?: RowSelection<T>;
   rowProps?: (row: T, index: number) => React.HTMLAttributes<HTMLTableRowElement> & { 'data-tour'?: string };
@@ -72,7 +72,7 @@ interface Props<T> extends ToolProps {
 
 const TH = 'sticky top-0 py-2.5 px-2 border-r border-line';
 const SHEET = 'w-full min-w-[1100px] table-fixed text-2xs break-words border-separate border-spacing-0 [font-family:Arial,sans-serif] [&_td]:border-r [&_td]:border-b [&_td]:border-slate-300 [&_th]:border-r [&_th]:border-b [&_th]:border-slate-300';
-const DENSE = 'w-full min-w-[1470px] table-fixed text-2xs border-separate border-spacing-0 tabular-nums [&_td]:h-[21px] [&_td]:overflow-hidden [&_td]:text-ellipsis [&_td]:whitespace-nowrap [&_td]:border-r [&_td]:border-b [&_td]:border-line [&_th]:h-8 [&_th]:border-r [&_th]:border-white/20';
+const DENSE = 'w-full min-w-[1180px] table-fixed text-2xs leading-[14px] border-separate border-spacing-0 tabular-nums [&_td]:h-[21px] [&_td]:break-words [&_td]:border-r [&_td]:border-b [&_td]:border-line [&_th]:h-8 [&_th]:border-r [&_th]:border-white/20';
 const PIN_LEFT = ['md:left-(--dt-pin)', 'md:left-(--dt-pin1)', 'md:left-(--dt-pin2)'];
 const ALIGN = { right: 'text-right', center: 'text-center' } as const;
 
