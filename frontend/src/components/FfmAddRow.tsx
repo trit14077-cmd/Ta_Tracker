@@ -1,6 +1,6 @@
 // Form thêm một dòng vị trí vào bảng FFM 2027 (admin, migration 0124). Ô nào cũng chọn từ danh sách đang dùng hoặc gõ giá trị mới.
 import React, { useMemo, useState } from 'react';
-import { FFM_REGIONS } from '../../../shared/ffmEdit.ts';
+import { DROP_UNITS, dropOptions, isDropKey } from '../../../shared/ffmDropList.ts';
 import { picChoices, type PicNames } from '../../../shared/ffmPic.ts';
 import type { FfmPosition } from '../../../shared/ffm.ts';
 import { ComboField } from './ComboField.tsx';
@@ -29,13 +29,15 @@ export function FfmAddRow({ positions, pics, onAdd, onClose }: {
   const [ap, setAp] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const options = useMemo(() => Object.fromEntries(FIELDS.map(({ key }) => [key, key === 'region' ? [...FFM_REGIONS] : key === 'pic' ? picChoices(positions, pics)
-    : [...new Set(positions.map((p) => (p[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'))])) as Record<TextKey, string[]>, [positions, pics]);
+  const options = useMemo(() => Object.fromEntries(FIELDS.map(({ key }) => [key, isDropKey(key) ? dropOptions(key, positions, row.dept) : key === 'pic' ? picChoices(positions, pics)
+    : [...new Set(positions.map((p) => (p[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'))])) as Record<TextKey, string[]>, [positions, pics, row.dept]);
 
-  // Chọn kho đang có thì điền luôn vùng và địa điểm của kho đó.
+  // Chọn kho đang có thì điền luôn vùng và địa điểm của kho đó. Đổi Unit thì bỏ Dept của Unit cũ; Unit chỉ có một Dept thì điền luôn.
   const put = (key: TextKey, v: string) => setRow((r) => {
     const same = key === 'site' ? positions.find((p) => p.site === v) : undefined;
-    return { ...r, [key]: v, ...(same ? { region: same.region, location: same.location ?? '' } : {}) };
+    const depts = key === 'dept' ? DROP_UNITS[v] : undefined;
+    const sub = depts && !depts.includes(r.sub_dept) ? { sub_dept: depts.length === 1 ? depts[0] : '' } : {};
+    return { ...r, [key]: v, ...sub, ...(same ? { region: same.region, location: same.location ?? '' } : {}) };
   });
 
   const submit = async (e: React.FormEvent) => {

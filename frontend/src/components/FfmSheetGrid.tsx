@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import { Check, Columns3, Plus, Save } from 'lucide-react';
 import { ffmTone, PREV_YEAR_WEEK, totalsForWeek, weekLabel, type FfmFilter, type FfmPosition, type FfmWeekField, type FfmWeekValues } from '../../../shared/ffm.ts';
 import { clusterOrder, groupedSheetOrder, isHeadOffice, isoWeekRange } from '../../../shared/ffmSummary.ts';
-import { FFM_REGIONS, positionPatch, weekPatch, type FfmPatch, type WeekEditField } from '../../../shared/ffmEdit.ts';
+import { dropOptions, isDropKey } from '../../../shared/ffmDropList.ts';
+import { positionPatch, weekPatch, type FfmPatch, type WeekEditField } from '../../../shared/ffmEdit.ts';
 import { picChoices, type PicNames } from '../../../shared/ffmPic.ts';
 import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
 import { frozenOffsets, visibleColumns, weekRange, windowRange } from '../../../shared/ffmGrid.ts';
@@ -216,7 +217,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     }
     if (c.key !== 'ap') {
       const key = c.key, now = p[key] ?? '';
-      const used = () => (key === 'region' ? [...FFM_REGIONS] : [...new Set(source.map((x) => (x[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')));
+      const used = () => (isDropKey(key) ? dropOptions(key, source, p.dept) : [...new Set(source.map((x) => (x[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')));
       return <EditCell key={key} className={cls} style={stick(i)} editable={editable} display={i === 0 ? head(now) : now} initial={now} options={used} onCommit={(raw) => onEdit(p, positionPatch(key, raw))} />;
     }
     return <EditCell key={c.key} className={cls} style={stick(i)} editable={editable} display={dashZero(String(p.ap ?? 0))} initial={p.ap ? String(p.ap) : ''} onCommit={(raw) => onEdit(p, positionPatch('ap', raw.trim() ? raw : '0'))} />;
