@@ -30,6 +30,7 @@ import { useRouteState } from '../lib/useRouteState.ts';
 import { confirmDialog, toast } from './overlay.tsx';
 import { EditCell, nv, numText, pctText, RowHead, StatusCell, tdBase, textOf } from './FfmCells.tsx';
 import { FfmSheetGrid } from './FfmSheetGrid.tsx';
+import type { FfmNewRow } from './FfmAddRow.tsx';
 import { FfmDrawer } from './ControlParts.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
 import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
@@ -125,6 +126,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   const year = route.year ?? (years.length && !years.includes(thisYear) ? years[0] : thisYear);
   // stored: số đã lưu. positions: đã cộng/trừ thuyên chuyển, dùng để hiển thị.
   const [stored, setPositions] = useState<FfmPosition[]>([]);
+  const [addedId, setAddedId] = useState<number | null>(null);
   const [transfers, setTransfers] = useState<FfmTransfer[]>([]);
   /** OB, Incoming tự đếm từ hồ sơ; null = năm cũ hoặc máy chủ chưa có, giữ số đã lưu. */
   const [auto, setAuto] = useState<FfmAutoCount[] | null>(null);
@@ -153,6 +155,20 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
       setPositions((list) => list.map((x) => (x.id === p.id ? applyPositionPatch(x, patch) : x)));
     } catch (e) {
       setError((e as Error).message);
+    }
+  };
+
+  /** Thêm một dòng vị trí (admin): trả về câu báo lỗi để form hiện, null là xong. */
+  const addPosition = async (row: FfmNewRow): Promise<string | null> => {
+    try {
+      const saved = await ffmService.addPosition(year, row);
+      setError(null);
+      setPositions((list) => [...list, saved]);
+      setAddedId(saved.id ?? null);
+      toast('Đã thêm dòng FFM.');
+      return null;
+    } catch (e) {
+      return (e as Error).message;
     }
   };
 
@@ -337,7 +353,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
       ) : sub === 'ffm' ? (
         <>
           {hasUnit
-            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} auto={auto !== null} onEdit={editPosition} onDelete={deletePosition} filter={shown} bar={bar} />
+            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} auto={auto !== null} onEdit={editPosition} onDelete={deletePosition} onAdd={addPosition} addedId={addedId} source={positions} filter={shown} bar={bar} />
             : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} onDelete={deletePosition} bar={bar} />}
         </>
       ) : sub === 'summary' ? (

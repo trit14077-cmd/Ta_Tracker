@@ -19,7 +19,7 @@ describe('thứ tự bảng 2027', () => {
   ];
   const at = (list: typeof excel) => list.map((p) => excel.indexOf(p));
   it('theo Excel, HO cuối cùng', () => expect(at(clusterOrder(excel))).toEqual([0, 1, 2, 5, 3, 4]));
-  it('gom cùng kho giữ thứ tự Excel; HO gom theo Unit, Dept rồi rank cao xuống thấp', () => {
+  it('gom từng kho rồi HO; trong đó theo Unit, Dept, rank cao xuống thấp', () => {
     const ho = (dept: string, sub: string, rank: string) => row(dept, 'Miền Nam', 'HO-HCM', rank, sub);
     const list = [
       row('Ambient Retail', 'Miền Bắc', 'Retail Hưng Yên', '5A'), ho('Finance', 'Finance', '5A'), ho('Finance', 'Finance', '4C/4B'),
@@ -27,6 +27,13 @@ describe('thứ tự bảng 2027', () => {
       row('Security', 'Miền Bắc', 'Retail Hưng Yên', '3A'), ho('Finance', 'Finance', '4B'), ho('HR', 'HR', '2'), ho('Finance', 'Finance', '3B'),
     ];
     expect(clusterOrder(list).map((p) => list.indexOf(p))).toEqual([0, 7, 10, 5, 8, 2, 1, 6, 3, 9, 4]);
+  });
+  it('dòng mới thêm (cuối danh sách) tự vào đúng kho, đúng Dept, đúng rank', () => {
+    const list = [
+      row('FMCG', 'Miền Bắc', 'FMCG A', '4A'), row('FMCG', 'Miền Bắc', 'FMCG A', '6A'), row('Security', 'Miền Bắc', 'FMCG A', '5B'),
+      row('FMCG', 'Miền Bắc', 'FMCG B', '4A'), row('FMCG', 'Miền Bắc', 'FMCG A', '5A'),
+    ];
+    expect(clusterOrder(list).map((p) => list.indexOf(p))).toEqual([0, 4, 1, 2, 3]);
   });
   it('gom khối, vùng theo thứ tự Excel, HO cuối cùng', () => expect(at(groupedSheetOrder(excel))).toEqual([0, 2, 5, 1, 3, 4]));
 });

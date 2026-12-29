@@ -135,6 +135,15 @@ export const ffmService = {
     }
   },
 
+  /** Thêm một dòng vị trí (admin, migration 0124). Trả về dòng đã lưu, có sẵn các tuần. */
+  async addPosition(year: number, row: Partial<FfmPosition>): Promise<FfmPosition> {
+    const { data, error } = await supabase.rpc('ffm_position_add', { p_year: year, p: row });
+    if (!error) return data as unknown as FfmPosition;
+    if (error.code === 'PGRST202') throw new ApiError('Máy chủ chưa có chức năng thêm dòng FFM (cần áp migration 0124).', 501, 'NOT_READY');
+    if (error.code === 'PT409') throw new ApiError('Dòng này đã có trên bảng (cùng Unit, Dept, Region, Site, Position, Rank).', 409, 'DUPLICATE');
+    throw dbError(error, 'Không thêm được dòng FFM.');
+  },
+
   /** Xóa một dòng vị trí (admin, migration 0116). Dòng cũ còn trong nhật ký. */
   async deletePosition(p: FfmPosition): Promise<void> {
     const { error } = await supabase.rpc('ffm_position_delete', { p_id: p.id, p_site: p.site, p_position: p.position });

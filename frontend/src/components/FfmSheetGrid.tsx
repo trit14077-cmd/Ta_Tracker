@@ -2,7 +2,7 @@
 // Màu giống bảng 2026: nền trắng, tuần lẻ nền xanh nhạt, % FFM tô theo mức. Người dùng ẩn/hiện cột, tuần rồi bấm "Lưu view" để giữ.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Columns3, Save } from 'lucide-react';
+import { Check, Columns3, Plus, Save } from 'lucide-react';
 import { ffmTone, PREV_YEAR_WEEK, totalsForWeek, weekLabel, type FfmFilter, type FfmPosition, type FfmWeekField, type FfmWeekValues } from '../../../shared/ffm.ts';
 import { clusterOrder, groupedSheetOrder, isHeadOffice, isoWeekRange } from '../../../shared/ffmSummary.ts';
 import { FFM_REGIONS, positionPatch, weekPatch, type FfmPatch, type WeekEditField } from '../../../shared/ffmEdit.ts';
@@ -11,6 +11,7 @@ import { frozenOffsets, visibleColumns, weekRange, windowRange } from '../../../
 import { readFfmView, saveFfmView, viewKey } from '../lib/ffmSheetView.ts';
 import { useFillHeight } from '../lib/useFillHeight.ts';
 import { EditCell, nv, numText, RowHead, StatusCell, textOf } from './FfmCells.tsx';
+import { FfmAddRow, type FfmNewRow } from './FfmAddRow.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
 import { BTN, CARD, LINK_BTN } from './ui.tsx';
 
@@ -73,10 +74,15 @@ function totalTone(list: FfmPosition[], w: string, key: WeekKey): string {
 
 type Line = { p: FfmPosition; no: number } | { total: string; list: FfmPosition[] };
 
-export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editable, auto, onEdit, onDelete, filter, bar }: {
+export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editable, auto, onEdit, onDelete, onAdd, addedId, source, filter, bar }: {
   positions: FfmPosition[]; year: number; week: string | null; weeks: string[]; onWeek: (w: string) => void; editable: boolean;
   onEdit: (p: FfmPosition, result: FfmPatch | string) => void;
   onDelete: (p: FfmPosition) => void;
+  onAdd: (row: FfmNewRow) => Promise<string | null>;
+  /** Dòng vừa thêm: cuộn tới và tô nền. */
+  addedId: number | null;
+  /** Mọi dòng của năm, chưa lọc: lấy danh sách chọn. */
+  source: FfmPosition[];
   /** OB và Incoming đang tự đếm từ hồ sơ: chỉ xem. */
   auto: boolean;
   /** Bộ lọc đang chọn trên thanh lọc, lưu cùng view. */
@@ -86,6 +92,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
 }) {
   const [saved, setSaved] = useState(readFfmView);
   const [saveError, setSaveError] = useState(false);
+  const [adding, setAdding] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState<string[]>(saved.hidden);
   const [panel, setPanel] = useState(false);
@@ -165,6 +172,12 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     });
     return out;
   }, [all, rows, groupTotals]);
+  // Thêm dòng xong thì cuộn tới chỗ dòng đó vừa được xếp vào.
+  useEffect(() => {
+    const i = addedId === null ? -1 : lines.findIndex((l) => 'p' in l && l.p.id === addedId);
+    const el = box.current;
+    if (i >= 0 && el) el.scrollTo({ top: Math.max(0, i * ROW_H * zoom - el.clientHeight / 3) });
+  }, [addedId]);
   // Vạch ngăn giữa các nhóm Unit và vùng, như bảng 2026.
   const newGroup = (i: number) => {
     const a = lines[i - 1], b = lines[i];
@@ -193,10 +206,10 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
 
   const leadCell = (p: FfmPosition, c: Lead, i: number) => {
     const head = (text: string) => <RowHead text={text} name={`${p.site} · ${p.position}`} onDelete={editable ? () => onDelete(p) : undefined} />;
-    const cls = `${cell} bg-white ${z(i, 'z-[1]')}`;
+    const cls = `${cell} ${p.id !== undefined && p.id === addedId ? 'bg-tint' : 'bg-white'} ${z(i, 'z-[1]')}`;
     if (c.key !== 'ap') {
       const key = c.key, now = p[key] ?? '';
-      const used = () => (key === 'region' ? [...FFM_REGIONS] : [...new Set(all.map((x) => (x[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')));
+      const used = () => (key === 'region' ? [...FFM_REGIONS] : [...new Set(source.map((x) => (x[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')));
       return <EditCell key={key} className={cls} style={stick(i)} editable={editable} display={i === 0 ? head(now) : now} initial={now} options={used} onCommit={(raw) => onEdit(p, positionPatch(key, raw))} />;
     }
     return <EditCell key={c.key} className={cls} style={stick(i)} editable={editable} display={dashZero(String(p.ap ?? 0))} initial={p.ap ? String(p.ap) : ''} onCommit={(raw) => onEdit(p, positionPatch('ap', raw.trim() ? raw : '0'))} />;
@@ -256,6 +269,11 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
           <span className="text-xs font-semibold text-slate-700 tabular-nums">Tuần {weekLabel(week)}</span>
           <button type="button" className={BTN.outlineSm} disabled={at < 0 || at >= weeks.length - 1} onClick={() => onWeek(weeks[at + 1])} aria-label="Xem tuần sau">Tuần sau ›</button>
         </div>
+        {editable && (
+          <button type="button" className={`${BTN.outlineSm} inline-flex items-center gap-1`} onClick={() => setAdding(true)}>
+            <Plus className="w-3.5 h-3.5" /><span>Thêm dòng</span>
+          </button>
+        )}
         <button type="button" className={`${BTN.outlineSm} inline-flex items-center gap-1`} aria-expanded={panel} onClick={() => setPanel(!panel)}>
           <Columns3 className="w-3.5 h-3.5" /><span>Ẩn/hiện cột</span>
         </button>
@@ -281,6 +299,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
 
   return (
     <div className="space-y-2">
+      {adding && <FfmAddRow positions={source} onAdd={onAdd} onClose={() => setAdding(false)} />}
       {bar && createPortal(tools, bar)}
       {panel && (
         <div className={`${CARD} p-3 space-y-3`}>

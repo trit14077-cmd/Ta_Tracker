@@ -61,14 +61,15 @@ export const byRank = (a: { rank: string }, b: { rank: string }): number => {
 };
 
 /**
- * Thứ tự bảng 2027, mỗi nhóm một cụm liền nhau: các dòng cùng kho đứng cạnh nhau, giữ thứ tự file Excel;
- * cuối cùng là Head Office gom theo Unit và Dept, trong mỗi Dept xếp rank cao xuống thấp.
+ * Thứ tự bảng 2027, mỗi nhóm một cụm liền nhau: từng kho theo thứ tự file Excel, Head Office cuối cùng.
+ * Trong mỗi kho (và trong Head Office) gom theo Unit rồi Dept, mỗi Dept xếp rank cao xuống thấp. Dòng thêm mới theo đúng công thức này.
  */
 export function clusterOrder<T extends SheetLine>(list: readonly T[]): T[] {
-  const office = groupBy(list.filter(isHeadOffice), (p) => p.dept);
+  const byDept = (rows: T[]) => [...groupBy(rows, (p) => p.dept).values()]
+    .flatMap((unit) => [...groupBy(unit, (p) => p.sub_dept ?? '').values()].flatMap((dept) => [...dept].sort(byRank)));
   return [
-    ...[...groupBy(list.filter((p) => !isHeadOffice(p)), (p) => p.site).values()].flat(),
-    ...[...office.values()].flatMap((unit) => [...groupBy(unit, (p) => p.sub_dept ?? '').values()].flatMap((dept) => [...dept].sort(byRank))),
+    ...[...groupBy(list.filter((p) => !isHeadOffice(p)), (p) => p.site).values()].flatMap(byDept),
+    ...byDept(list.filter(isHeadOffice)),
   ];
 }
 
