@@ -85,7 +85,7 @@ export const HeadMenu: React.FC<{
     <>
       <button type="button" title={title} aria-haspopup="dialog" aria-expanded={Boolean(anchor)}
         onClick={(e) => { setQ(''); setAnchor(anchor ? null : e.currentTarget); }}
-        className={`group/h relative flex h-8 w-full items-center px-1 pr-2.5 text-left text-2xs font-semibold leading-[1.15] hover:bg-white/15 ${value.length ? 'shadow-[inset_0_-3px_0_0_white]' : ''}`}>
+        className={`group/h relative flex h-8 w-full items-center px-1 pr-2 text-left text-2xs font-semibold leading-[1.15] hover:bg-white/15 ${value.length ? 'shadow-[inset_0_-3px_0_0_white]' : ''}`}>
         <span className="min-w-0 flex-1">{label ?? title}{dir && (dir === 'asc' ? ' ↑' : ' ↓')}</span>
         <ChevronDown aria-hidden className={`absolute bottom-0.5 right-2.5 h-2.5 w-2.5 group-hover/h:opacity-100 ${value.length ? 'opacity-100' : 'opacity-0'}`} />
       </button>
@@ -138,8 +138,8 @@ export const PickCell: React.FC<{
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [q, setQ] = useState('');
   const text = value || blank;
-  const pill = `flex h-4 w-full min-w-0 items-center rounded-full px-1.5 text-left leading-4 ${tone || (value ? 'bg-ice' : '')}`;
-  if (!editable) return <span title={text} className={pill}><span className="truncate">{text}</span></span>;
+  const pill = `relative flex min-h-4 w-full min-w-0 items-center rounded-lg px-1 py-px text-left leading-[14px] ${tone || (value ? 'bg-ice' : '')}`;
+  if (!editable) return <span title={text} className={pill}><span className="min-w-0 break-words">{text}</span></span>;
   const all = anchor ? groups().map((g) => ({ ...g, options: [...new Set(g.options)] })) : [];
   const total = all.reduce((n, g) => n + g.options.length, 0);
   const shown = all.map((g) => ({ ...g, options: g.options.filter((o) => has(o, q)) })).filter((g) => g.options.length);
@@ -149,8 +149,8 @@ export const PickCell: React.FC<{
       <button type="button" title={text} aria-label={`${label}: ${text || BLANK}`} aria-haspopup="dialog" aria-expanded={Boolean(anchor)}
         onClick={(e) => { setQ(''); setAnchor(anchor ? null : e.currentTarget); }}
         className={`${pill} ${tone ? '' : 'group-hover:bg-ice hover:!bg-tint'}`}>
-        <span className="min-w-0 flex-1 truncate">{text}</span>
-        <ChevronDown aria-hidden className="h-2.5 w-2.5 shrink-0 opacity-0 group-hover:opacity-80" />
+        <span className="min-w-0 flex-1 break-words">{text}</span>
+        <ChevronDown aria-hidden className="absolute right-0.5 top-1 h-2.5 w-2.5 opacity-0 group-hover:opacity-80" />
       </button>
       {anchor && (
         <Pop anchor={anchor} width={wide ? 340 : 190} label={label} onClose={() => setAnchor(null)}>
