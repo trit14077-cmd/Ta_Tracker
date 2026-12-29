@@ -7,6 +7,7 @@ import {
   DEFAULT_EXTRAS,
   EMAIL_TEMPLATES,
   HONORIFICS,
+  HONORIFIC_MAILS,
   type Honorific,
   type EmailExtras,
   type EmailFlow,
@@ -37,16 +38,16 @@ const DUE: Record<EmailSuggestion['due'], { label: string; cls: string }> = {
   later: { label: 'Chưa đến lúc / đã qua', cls: 'bg-slate-100 text-slate-600' },
   need_ob_date: { label: 'Chờ ngày OB', cls: 'bg-amber-100 text-amber-800' },
 };
-const TIMING = { on_apply: 'Khi nhận CV', before_ob: 'Trước OB', after_ob: 'Sau OB' } as const;
+const TIMING = { on_apply: 'Khi nhận CV', after_interview: 'Sau phỏng vấn', before_ob: 'Trước OB', after_ob: 'Sau OB' } as const;
 
 const firstPick = (list: EmailSuggestion[]) => (list.find((t) => t.due === 'now') || list[0]).id;
 
-const FLOW_LABEL: Record<EmailFlow, string> = { apply: 'Phản hồi ứng tuyển', rank6: 'Luồng 1 – Rank 6', rank5up: 'Luồng 2 – Rank 5 trở lên' };
+const FLOW_LABEL: Record<EmailFlow, string> = { apply: 'Ứng tuyển & phỏng vấn', rank6: 'Luồng 1 – Rank 6', rank5up: 'Luồng 2 – Rank 5 trở lên' };
 
 export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose: () => void }> = ({ candidate, onClose }) => {
   const c = candidate as unknown as Record<string, unknown>;
   const today = getTodayIsoInHoChiMinh();
-  const [flow, setFlow] = useState<EmailFlow>(() => defaultFlow(c));
+  const [flow, setFlow] = useState<EmailFlow>(() => defaultFlow(c, today));
   const templates = useMemo(() => suggestEmails(c, today, flow), [c, today, flow]);
   const [tplId, setTplId] = useState<EmailTemplateId>(() => firstPick(suggestEmails(c, today, flow)));
   const [extras, setExtras] = useState<EmailExtras>({ ...DEFAULT_EXTRAS, sendDate: today });
@@ -88,6 +89,7 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
   // chỉ hiện ô nhập cần cho mẫu đang chọn
   const need: Record<EmailTemplateId, (keyof EmailExtras)[]> = {
     apply_received: [],
+    interview_thanks: [],
     r6_new_hire: ['sendDate'],
     support_prep: ['workAddress'],
     ob_schedule: ['workEmail'],
@@ -139,7 +141,7 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
             <div className="rounded-sm bg-slate-50 border border-slate-200 p-2 space-y-1">
               {meta.purpose}
             </div>
-            {tplId === 'apply_received' && (
+            {HONORIFIC_MAILS.includes(tplId) && (
               <div className="space-y-1" role="group" aria-label="Gọi ứng viên là">
                 <span className="block font-semibold text-slate-700">Gọi ứng viên là</span>
                 <div className="flex flex-wrap gap-1.5">
@@ -157,7 +159,7 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
                 <input className={input} type={k === 'sendDate' ? 'date' : k === 'obTime' ? 'time' : 'text'} value={extras[k]} onChange={(e) => setX(k, e.target.value)} />
               </label>
             ))}
-            {tplId !== 'apply_received' && <details className="border-t border-slate-200 pt-2" open={!sender.name}>
+            {meta.flow !== 'apply' && <details className="border-t border-slate-200 pt-2" open={!sender.name}>
               <summary className="font-semibold text-slate-700 cursor-pointer">Chữ ký người gửi (lưu trên máy này)</summary>
               <div className="space-y-2 mt-2">
                 {(['name', 'title', 'phone', 'email'] as (keyof EmailSender)[]).map((k) => (

@@ -2,7 +2,9 @@
 // Khung lấy từ docs/email-templates/ (mail mẫu, dữ liệu giả) + "Thứ tự gửi mail.docx".
 // Hệ thống chỉ soạn nội dung theo từng ứng viên; TA copy rồi dán vào Outlook, tự chọn người nhận.
 //
-// Ứng tuyển – mọi rank: 1 mail xác nhận đã nhận CV, gửi khi ứng viên mail apply (ký tên chung, không dùng chữ ký TA).
+// Ứng tuyển & phỏng vấn – mọi rank (ký tên chung, không dùng chữ ký TA):
+//   1. Xác nhận đã nhận CV, gửi khi ứng viên mail apply
+//   2. Thư cảm ơn đã tham gia phỏng vấn, gửi sau buổi phỏng vấn khi chưa có kết quả
 // Luồng 1 – Rank 6: 1 mail "THÔNG BÁO NHÂN SỰ MỚI" (trước OB).
 // Luồng 2 – Rank 5 trở lên, theo thứ tự:
 //   1a. THE SUPRA - THÔNG TIN HỖ TRỢ NHÂN SỰ MỚI NHẬN VIỆC – [HỌ TÊN]   (trước OB)
@@ -14,8 +16,8 @@ import { currentStage } from './stage.ts';
 import { formatIsoDateToDisplay } from './validation.ts';
 
 export type EmailFlow = 'apply' | 'rank6' | 'rank5up';
-export type EmailTemplateId = 'apply_received' | 'r6_new_hire' | 'support_prep' | 'ob_schedule' | 'reminder' | 'after_ob_contacts';
-export type EmailTiming = 'on_apply' | 'before_ob' | 'after_ob';
+export type EmailTemplateId = 'apply_received' | 'interview_thanks' | 'r6_new_hire' | 'support_prep' | 'ob_schedule' | 'reminder' | 'after_ob_contacts';
+export type EmailTiming = 'on_apply' | 'after_interview' | 'before_ob' | 'after_ob';
 
 /** Người gửi (chữ ký). TA tự nhập một lần, UI lưu lại trên máy. */
 export interface EmailSender {
@@ -46,6 +48,7 @@ export interface EmailTemplateMeta {
 
 export const EMAIL_TEMPLATES: EmailTemplateMeta[] = [
   { id: 'apply_received', flow: 'apply', step: '1', timing: 'on_apply', label: 'Phản hồi đã nhận CV', purpose: 'Trả lời ứng viên vừa gửi mail ứng tuyển: đã nhận CV, liên hệ trong 03–05 ngày làm việc nếu phù hợp.' },
+  { id: 'interview_thanks', flow: 'apply', step: '2', timing: 'after_interview', label: 'Cảm ơn đã tham gia phỏng vấn', purpose: 'Cảm ơn ứng viên sau buổi phỏng vấn, báo sẽ phản hồi kết quả trong thời gian sớm nhất.' },
   { id: 'r6_new_hire', flow: 'rank6', step: '1', timing: 'before_ob', label: 'Thông báo nhân sự mới', purpose: 'Báo nhân sự mới để IT tạo user Wincare, site chuẩn bị đón.' },
   { id: 'support_prep', flow: 'rank5up', step: '1a', timing: 'before_ob', label: 'Thông tin hỗ trợ nhân sự mới nhận việc', purpose: 'Nhờ các bộ phận chuẩn bị user, email, laptop, thẻ xe.' },
   { id: 'ob_schedule', flow: 'rank5up', step: '1b', timing: 'before_ob', label: 'Thông tin nhân sự nhận việc', purpose: 'Báo Line Manager/HOD có nhân sự nhận việc và lịch ngày đầu.' },
@@ -58,13 +61,26 @@ export function flowOfRank(rank: string | null | undefined): EmailFlow {
   return /^\s*6/.test(String(rank || '')) ? 'rank6' : 'rank5up';
 }
 
-/** Luồng mở sẵn khi bấm Soạn email: hồ sơ mới, chưa vào vòng nào → mail phản hồi ứng tuyển; còn lại theo rank. */
-export function defaultFlow(candidate: Record<string, unknown>): EmailFlow {
-  return currentStage(candidate) === 'New' ? 'apply' : flowOfRank(String(candidate.rank || ''));
+/** Vừa phỏng vấn xong: vòng gần nhất (R2, không có thì R1) đã tới ngày mà chưa có kết quả, và chưa có ngày OB. */
+function awaitingInterviewResult(c: Record<string, unknown>, todayIso: string): boolean {
+  const g = (k: string) => String(c[k] ?? '').trim();
+  if (g('ob_status') || g('ob_date')) return false;
+  const round = g('r2_date') || g('r2_status') ? 'r2' : 'r1';
+  const date = g(`${round}_date`).slice(0, 10);
+  const status = g(`${round}_status`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= todayIso && (!status || status === 'Pending');
+}
+
+/** Luồng mở sẵn khi bấm Soạn email: đang có mail ứng tuyển / cảm ơn phỏng vấn cần gửi thì mở luồng đó; còn lại theo rank. */
+export function defaultFlow(candidate: Record<string, unknown>, todayIso: string): EmailFlow {
+  return suggestEmails(candidate, todayIso, 'apply').some((t) => t.due === 'now') ? 'apply' : flowOfRank(String(candidate.rank || ''));
 }
 
 export const HONORIFICS = ['Anh', 'Chị', 'Anh/Chị'] as const;
 export type Honorific = (typeof HONORIFICS)[number];
+
+/** Các mail gửi thẳng cho ứng viên / nhân sự mới, gọi được Anh hoặc Chị. Mail nội bộ gửi nhiều người nên giữ "Anh/Chị". */
+export const HONORIFIC_MAILS: readonly EmailTemplateId[] = ['apply_received', 'interview_thanks', 'reminder', 'after_ob_contacts'];
 
 /** Cách gọi ứng viên theo ô Giới tính; trống hoặc giá trị khác thì "Anh/Chị". */
 export function honorificOf(candidate: Record<string, unknown>): Honorific {
@@ -79,6 +95,7 @@ export type EmailSuggestion = EmailTemplateMeta & { due: 'now' | 'later' | 'need
 /**
  * Ứng viên này cần những mail nào, mail nào đến lúc gửi:
  * - mail phản hồi ứng tuyển không phụ thuộc ngày OB: hồ sơ còn mới là now, đã vào vòng là later;
+ * - mail cảm ơn phỏng vấn là now khi đã phỏng vấn mà chưa có kết quả;
  * - chưa có ngày OB → các mail còn lại chờ ngày OB;
  * - trước ngày OB → mail "trước OB" là now, mail "sau OB" là later;
  * - từ ngày OB trở đi → mail "sau OB" là now, mail "trước OB" vẫn hiện (later = đã qua) để tra lại.
@@ -87,6 +104,7 @@ export function suggestEmails(candidate: Record<string, unknown>, todayIso: stri
   const ob = String(candidate.ob_date || '').slice(0, 10);
   return EMAIL_TEMPLATES.filter((t) => t.flow === flow).map((t) => {
     if (t.timing === 'on_apply') return { ...t, due: currentStage(candidate) === 'New' ? ('now' as const) : ('later' as const) };
+    if (t.timing === 'after_interview') return { ...t, due: awaitingInterviewResult(candidate, todayIso) ? ('now' as const) : ('later' as const) };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ob)) return { ...t, due: 'need_ob_date' as const };
     const afterOb = todayIso >= ob;
     const now = t.timing === 'after_ob' ? afterOb : !afterOb;
@@ -204,6 +222,18 @@ export function composeEmail(id: EmailTemplateId, c: Candidate, x: EmailExtras, 
       return d.out(`RE: Ứng tuyển ${position || '[Vị trí]'} – ${name || '[Họ và tên]'}`);
     }
 
+    case 'interview_thanks': {
+      d.p(join(txt(`Kính gửi ${honorific} `), d.val('Họ và tên', name), txt(',')));
+      d.p(join(txt(`Cảm ơn ${honorific} đã dành thời gian tham gia buổi phỏng vấn cho vị trí `), bold(d.val('Vị trí', s(c, 'position'))), txt(' tại '), bold(txt('The Supra.'))));
+      d.plain(`Chúng tôi rất trân trọng sự quan tâm, tinh thần hợp tác và những chia sẻ của ${honorific} trong buổi trao đổi vừa qua. Đây cũng là cơ hội để đội ngũ Tuyển dụng hiểu thêm về kinh nghiệm, năng lực và định hướng nghề nghiệp của ${honorific}.`);
+      d.plain(`Bộ phận Tuyển dụng sẽ tổng hợp kết quả và phản hồi đến ${honorific} trong thời gian sớm nhất.`);
+      d.plain(`Một lần nữa, cảm ơn ${honorific} đã quan tâm và dành thời gian tìm hiểu cơ hội nghề nghiệp tại The Supra.`);
+      d.plain(`Kính chúc ${honorific} nhiều sức khỏe và thành công!`);
+      d.plain('Trân trọng,');
+      d.plain('Đội ngũ Tuyển dụng The Supra', true);
+      return d.out(`Thư cảm ơn ${honorific} đã tham gia phỏng vấn tại The Supra`);
+    }
+
     case 'r6_new_hire': {
       const sendDisp = formatIsoDateToDisplay(x.sendDate).replace(/\//g, '.');
       const place = s(c, 'site') || s(c, 'location');
@@ -286,27 +316,27 @@ export function composeEmail(id: EmailTemplateId, c: Candidate, x: EmailExtras, 
     }
 
     case 'reminder': {
-      d.plain('Kính gửi Anh/Chị,', true);
-      d.plain('Trước tiên, Phòng Nhân sự xin chúc mừng Anh/Chị đã chính thức trở thành thành viên mới của The Supra.');
-      d.plain('Nhằm hỗ trợ Anh/Chị chuẩn bị tốt cho ngày nhận việc sắp tới, Phòng Nhân sự The Supra xin phép thông tin đến Anh/Chị các thông tin như bên dưới:');
+      d.plain(`Kính gửi ${honorific},`, true);
+      d.plain(`Trước tiên, Phòng Nhân sự xin chúc mừng ${honorific} đã chính thức trở thành thành viên mới của The Supra.`);
+      d.plain(`Nhằm hỗ trợ ${honorific} chuẩn bị tốt cho ngày nhận việc sắp tới, Phòng Nhân sự The Supra xin phép thông tin đến ${honorific} các thông tin như bên dưới:`);
       d.plain('1. Thời gian nhận việc:', true);
       d.list([d.val('Ngày nhận việc', longVnDate(obIso)), d.field('Thời gian', x.obTime)]);
       d.plain('2. Địa điểm làm việc:', true);
       d.list([d.val('Địa điểm làm việc', x.workAddress || s(c, 'site') || s(c, 'location')), txt('Khi đến, vui lòng thông báo Bảo vệ là nhân sự mới của Công ty để được hướng dẫn.')]);
       d.plain('3. Hồ sơ và giấy tờ cần chuẩn bị:', true);
-      d.plain('Anh/Chị vui lòng mang theo các hồ sơ sau (bản sao công chứng không quá 06 tháng):');
+      d.plain(`${honorific} vui lòng mang theo các hồ sơ sau (bản sao công chứng không quá 06 tháng):`);
       d.items(['Bằng cấp (công chứng 1 bản)', 'Giấy khám sức khỏe (bản gốc)', 'Sơ yếu lý lịch (công chứng 1 bản)', 'CCCD (công chứng 1 bản)']);
-      d.plain('Trong ngày làm việc đầu tiên, Anh/Chị sẽ được hướng dẫn hoàn tất thủ tục tiếp nhận, ký kết hợp đồng và tham gia chương trình định hướng hội nhập nhằm hỗ trợ Anh/Chị nhanh chóng thích nghi với môi trường làm việc và văn hóa doanh nghiệp.');
-      d.plain('Trong trường hợp cần hỗ trợ thêm thông tin hoặc có thay đổi về lịch nhận việc, Anh/Chị vui lòng phản hồi email này hoặc liên hệ theo thông tin bên dưới.');
-      d.plain('Chúng tôi trân trọng chào đón Anh/Chị gia nhập The Supra và tin rằng sự đồng hành của Anh/Chị sẽ đóng góp tích cực vào sự phát triển bền vững của Công ty.');
+      d.plain(`Trong ngày làm việc đầu tiên, ${honorific} sẽ được hướng dẫn hoàn tất thủ tục tiếp nhận, ký kết hợp đồng và tham gia chương trình định hướng hội nhập nhằm hỗ trợ ${honorific} nhanh chóng thích nghi với môi trường làm việc và văn hóa doanh nghiệp.`);
+      d.plain(`Trong trường hợp cần hỗ trợ thêm thông tin hoặc có thay đổi về lịch nhận việc, ${honorific} vui lòng phản hồi email này hoặc liên hệ theo thông tin bên dưới.`);
+      d.plain(`Chúng tôi trân trọng chào đón ${honorific} gia nhập The Supra và tin rằng sự đồng hành của ${honorific} sẽ đóng góp tích cực vào sự phát triển bền vững của Công ty.`);
       d.plain('Trân trọng.');
       d.signature(sender);
       return d.out('[THE SUPRA] REMINDER: THÔNG TIN NHẬN VIỆC');
     }
 
     case 'after_ob_contacts': {
-      d.plain('Xin chào Anh/Chị,', true);
-      d.plain('Để thuận tiện trong quá trình làm việc, Anh/Chị có thể tham khảo các thông tin sau đây:');
+      d.plain(`Xin chào ${honorific},`, true);
+      d.plain(`Để thuận tiện trong quá trình làm việc, ${honorific} có thể tham khảo các thông tin sau đây:`);
       d.plain('I. CÁC ĐẦU MỐI LIÊN HỆ', true);
       d.items([
         'IT: thiết bị làm việc, Outlook, tài khoản hệ thống hoặc các sự cố kỹ thuật.',
@@ -321,9 +351,9 @@ export function composeEmail(id: EmailTemplateId, c: Candidate, x: EmailExtras, 
         'Bảo hiểm sức khỏe: nhân viên cấp bậc 4, 5 tham gia từ ngày ký HĐLĐ với Công ty; nhân viên cấp bậc 3 trở lên tham gia từ ngày bắt đầu làm việc tại Công ty.',
         'Bảo hiểm y tế xã hội bắt buộc: áp dụng với toàn bộ nhân viên từ ngày ký HĐLĐ với Công ty.',
       ]);
-      d.plain('Anh/Chị vui lòng tham khảo tài liệu đính kèm liên quan đến Chương trình Bảo hiểm Tai nạn và Sức khỏe dành cho Nhân viên và người thân, bao gồm quyền lợi, phạm vi bảo hiểm và hướng dẫn sử dụng App Insmart.');
-      d.plain('Trong quá trình làm việc, nếu có bất kỳ thắc mắc hoặc cần trao đổi thêm, Anh/Chị đừng ngần ngại trao đổi với Quản lý trực tiếp hoặc Phòng Nhân sự để được hỗ trợ kịp thời.');
-      d.plain('Một lần nữa, chào mừng Anh/Chị gia nhập The Supra. Chúc Anh/Chị có một hành trình làm việc hiệu quả và nhiều thành công tại Công ty.');
+      d.plain(`${honorific} vui lòng tham khảo tài liệu đính kèm liên quan đến Chương trình Bảo hiểm Tai nạn và Sức khỏe dành cho Nhân viên và người thân, bao gồm quyền lợi, phạm vi bảo hiểm và hướng dẫn sử dụng App Insmart.`);
+      d.plain(`Trong quá trình làm việc, nếu có bất kỳ thắc mắc hoặc cần trao đổi thêm, ${honorific} đừng ngần ngại trao đổi với Quản lý trực tiếp hoặc Phòng Nhân sự để được hỗ trợ kịp thời.`);
+      d.plain(`Một lần nữa, chào mừng ${honorific} gia nhập The Supra. Chúc ${honorific} có một hành trình làm việc hiệu quả và nhiều thành công tại Công ty.`);
       d.plain('Trân trọng,');
       d.signature(sender);
       return d.out('[TSC] - THÔNG TIN ĐẦU MỐI HỖ TRỢ DÀNH CHO NHÂN SỰ MỚI');
