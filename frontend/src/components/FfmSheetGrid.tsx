@@ -5,7 +5,9 @@ import { createPortal } from 'react-dom';
 import { Check, Columns3, Plus, Save } from 'lucide-react';
 import { ffmTone, PREV_YEAR_WEEK, totalsForWeek, weekLabel, type FfmFilter, type FfmPosition, type FfmWeekField, type FfmWeekValues } from '../../../shared/ffm.ts';
 import { clusterOrder, groupedSheetOrder, isHeadOffice, isoWeekRange } from '../../../shared/ffmSummary.ts';
-import { FFM_REGIONS, positionPatch, weekPatch, type FfmPatch, type WeekEditField } from '../../../shared/ffmEdit.ts';
+import { dropOptions, isDropKey } from '../../../shared/ffmDropList.ts';
+import { positionPatch, weekPatch, type FfmPatch, type WeekEditField } from '../../../shared/ffmEdit.ts';
+import { picChoices, type PicNames } from '../../../shared/ffmPic.ts';
 import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
 import { frozenOffsets, visibleColumns, weekRange, windowRange } from '../../../shared/ffmGrid.ts';
 import { readFfmView, saveFfmView, viewKey } from '../lib/ffmSheetView.ts';
@@ -74,13 +76,15 @@ function totalTone(list: FfmPosition[], w: string, key: WeekKey): string {
 
 type Line = { p: FfmPosition; no: number } | { total: string; list: FfmPosition[] };
 
-export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editable, auto, onEdit, onDelete, onAdd, addedId, source, filter, bar }: {
+export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editable, auto, onEdit, onDelete, onAdd, addedId, source, pics, filter, bar }: {
   positions: FfmPosition[]; year: number; week: string | null; weeks: string[]; onWeek: (w: string) => void; editable: boolean;
   onEdit: (p: FfmPosition, result: FfmPatch | string) => void;
   onDelete: (p: FfmPosition) => void;
   onAdd: (row: FfmNewRow) => Promise<string | null>;
   /** Dòng vừa thêm: cuộn tới và tô nền. */
   addedId: number | null;
+  /** Cột PIC: mã lưu bên trong, hiện tên đăng nhập. */
+  pics: PicNames;
   /** Mọi dòng của năm, chưa lọc: lấy danh sách chọn. */
   source: FfmPosition[];
   /** OB và Incoming đang tự đếm từ hồ sơ: chỉ xem. */
@@ -198,7 +202,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
   const headFilter = (key: string, label: string) => (
     <span className="flex items-center justify-between gap-0.5">
       <span className="whitespace-normal leading-tight">{label}</span>
-      <HeaderFilter label={label} options={() => columnOptions(all, active, key)} value={filters[key]} onChange={(v) => setFilters((f) => ({ ...f, [key]: v }))} />
+      <HeaderFilter label={label} options={() => columnOptions(all, active, key)} show={key === 'pic' ? pics.show : undefined} value={filters[key]} onChange={(v) => setFilters((f) => ({ ...f, [key]: v }))} />
     </span>
   );
   const stick = (i: number): React.CSSProperties | undefined => (offsets[i] === null ? undefined : { position: 'sticky', left: offsets[i]! });
@@ -207,9 +211,13 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
   const leadCell = (p: FfmPosition, c: Lead, i: number) => {
     const head = (text: string) => <RowHead text={text} name={`${p.site} · ${p.position}`} onDelete={editable ? () => onDelete(p) : undefined} />;
     const cls = `${cell} ${p.id !== undefined && p.id === addedId ? 'bg-tint' : 'bg-white'} ${z(i, 'z-[1]')}`;
+    if (c.key === 'pic') {
+      const used = () => picChoices(source, pics);
+      return <EditCell key="pic" className={cls} style={stick(i)} editable={editable} display={i === 0 ? head(pics.show(p.pic)) : pics.show(p.pic)} initial={pics.show(p.pic)} options={used} onCommit={(raw) => onEdit(p, positionPatch('pic', pics.code(raw)))} />;
+    }
     if (c.key !== 'ap') {
       const key = c.key, now = p[key] ?? '';
-      const used = () => (key === 'region' ? [...FFM_REGIONS] : [...new Set(source.map((x) => (x[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')));
+      const used = () => (isDropKey(key) ? dropOptions(key, source, p.dept) : [...new Set(source.map((x) => (x[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')));
       return <EditCell key={key} className={cls} style={stick(i)} editable={editable} display={i === 0 ? head(now) : now} initial={now} options={used} onCommit={(raw) => onEdit(p, positionPatch(key, raw))} />;
     }
     return <EditCell key={c.key} className={cls} style={stick(i)} editable={editable} display={dashZero(String(p.ap ?? 0))} initial={p.ap ? String(p.ap) : ''} onCommit={(raw) => onEdit(p, positionPatch('ap', raw.trim() ? raw : '0'))} />;
@@ -299,7 +307,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
 
   return (
     <div className="space-y-2">
-      {adding && <FfmAddRow positions={source} onAdd={onAdd} onClose={() => setAdding(false)} />}
+      {adding && <FfmAddRow positions={source} pics={pics} onAdd={onAdd} onClose={() => setAdding(false)} />}
       {bar && createPortal(tools, bar)}
       {panel && (
         <div className={`${CARD} p-3 space-y-3`}>

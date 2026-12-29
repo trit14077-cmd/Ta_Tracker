@@ -11,9 +11,10 @@ const HEIGHT = 340;
  * value = các giá trị đang chọn; undefined = không lọc.
  * fixedText = nút luôn hiện chữ của all, không đổi theo giá trị đang tick.
  * keepAll = tick hết vẫn là đang lọc (hồ sơ để trống ô đó không khớp).
+ * show = chữ hiện của một giá trị (giá trị lọc vẫn giữ nguyên).
  * all = chữ khi không lọc: nút hiện như một ô chọn, chưa tick gì nghĩa là tất cả.
  */
-export const HeaderFilter: React.FC<{ label: string; all?: string; keepAll?: boolean; fixedText?: boolean; className?: string; options: () => string[]; value?: string[]; onChange: (v?: string[]) => void }> = ({ label, all: allText, keepAll, fixedText, className = 'max-w-[210px]', options, value, onChange }) => {
+export const HeaderFilter: React.FC<{ label: string; all?: string; keepAll?: boolean; fixedText?: boolean; className?: string; options: () => string[]; show?: (o: string) => string; value?: string[]; onChange: (v?: string[]) => void }> = ({ label, all: allText, keepAll, fixedText, className = 'max-w-[210px]', options, show = (o) => o, value, onChange }) => {
   const [open, setOpen] = useState<{ top: number; left: number; all: string[] } | null>(null);
   const [q, setQ] = useState('');
   const btn = useRef<HTMLButtonElement>(null);
@@ -47,7 +48,7 @@ export const HeaderFilter: React.FC<{ label: string; all?: string; keepAll?: boo
     });
   };
   const all = open?.all ?? [];
-  const shown = all.filter((o) => o.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = all.filter((o) => show(o).toLowerCase().includes(q.trim().toLowerCase()));
   const on = (o: string) => (value ? value.includes(o) : !allText);
   const pick = (next: string[]) => onChange((!keepAll && all.every((o) => next.includes(o))) || (allText && !next.length) ? undefined : next);
   const allShownOn = shown.length > 0 && shown.every(on);
@@ -55,9 +56,9 @@ export const HeaderFilter: React.FC<{ label: string; all?: string; keepAll?: boo
   return (
     <>
       {allText ? (
-        <button ref={btn} type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Lọc ${label}`} title={value?.join(', ')}
+        <button ref={btn} type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Lọc ${label}`} title={value?.map(show).join(', ')}
           className={`${FIELD_SM} inline-flex ${className} items-center gap-1.5 ${value ? '!border-brand font-semibold' : ''}`}>
-          {value && !fixedText ? <span className="truncate" data-no-i18n>{value[0] || '(Trống)'}{value.length > 1 ? ` +${value.length - 1}` : ''}</span> : <span className="truncate">{allText}</span>}
+          {value && !fixedText ? <span className="truncate" data-no-i18n>{(value[0] && show(value[0])) || '(Trống)'}{value.length > 1 ? ` +${value.length - 1}` : ''}</span> : <span className="truncate">{allText}</span>}
           <ChevronDown className="ml-auto h-3.5 w-3.5 shrink-0" />
         </button>
       ) : <button ref={btn} type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Lọc ${label}`} title={`Lọc ${label}`}
@@ -79,7 +80,7 @@ export const HeaderFilter: React.FC<{ label: string; all?: string; keepAll?: boo
             {shown.map((o) => (
               <label key={o} className="flex items-center gap-2 rounded-sm px-1 py-1 hover:bg-tint">
                 <input type="checkbox" checked={on(o)} onChange={() => pick(on(o) ? all.filter((x) => on(x) && x !== o) : [...all.filter(on), o])} />
-                <span className="min-w-0 break-words">{o || '(Trống)'}</span>
+                <span className="min-w-0 break-words">{(o && show(o)) || '(Trống)'}</span>
               </label>
             ))}
             {!shown.length && <div className="px-1 py-2 text-muted">Không có giá trị phù hợp.</div>}

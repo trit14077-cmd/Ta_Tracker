@@ -27,6 +27,8 @@ import { ffmQuery, NO_FFM_FILTER, parseFfmQuery, type FfmSub } from '../../../sh
 import { useFillHeight } from '../lib/useFillHeight.ts';
 import { readFfmView } from '../lib/ffmSheetView.ts';
 import { useRouteState } from '../lib/useRouteState.ts';
+import { userAdminService } from '../services/userAdminService.ts';
+import { picChoices, picNames, type PicNames } from '../../../shared/ffmPic.ts';
 import { confirmDialog, toast } from './overlay.tsx';
 import { EditCell, nv, numText, pctText, RowHead, StatusCell, tdBase, textOf } from './FfmCells.tsx';
 import { FfmSheetGrid } from './FfmSheetGrid.tsx';
@@ -103,6 +105,13 @@ function allWeeksOf(positions: FfmPosition[]): string[] {
 
 export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../services/candidateService').DropdownDataResponse; onOpenList?: (f: { site: string; position: string }) => void }> = ({ user, dropdowns, onOpenList }) => {
   const isAdmin = user.role === 'admin';
+  // Cột PIC hiện tên đăng nhập. Máy chủ chỉ cho admin đọc tài khoản của người khác; TA thấy tên của mình, người khác vẫn là mã. Lỗi tải thì hiện mã.
+  const [pics, setPics] = useState<PicNames>(() => picNames([]));
+  useEffect(() => {
+    let live = true;
+    userAdminService.listUsers().then((list) => { if (live) setPics(picNames(list)); }, () => undefined);
+    return () => { live = false; };
+  }, []);
   const [years, setYears] = useState<number[]>([]);
   // Năm, tuần, bộ lọc và tab con nằm trên địa chỉ.
   const [route, put] = useRouteState('#/ffm', parseFfmQuery, ffmQuery);
@@ -293,7 +302,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
           const label = k === 'dept' ? (hasUnit ? 'Unit' : 'Dept') : FILTER_LABELS[k];
           return (
             <FilterField key={k} label={k === 'status' && week ? `${label} W${weekLabel(week)}` : label} className={hasUnit ? 'min-w-26 flex-1' : k === 'position' ? 'w-60' : 'w-44'}>
-              <HeaderFilter label={label} all="Tất cả" className="h-9 w-full !rounded-lg !text-sm" options={() => options(k)} value={shown[k]} onChange={(v) => put({ [k]: v ?? [] })} />
+              <HeaderFilter label={label} all="Tất cả" className="h-9 w-full !rounded-lg !text-sm" options={() => options(k)} show={k === 'pic' ? pics.show : undefined} value={shown[k]} onChange={(v) => put({ [k]: v ?? [] })} />
             </FilterField>
           );
         })}
@@ -353,8 +362,8 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
       ) : sub === 'ffm' ? (
         <>
           {hasUnit
-            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} auto={auto !== null} onEdit={editPosition} onDelete={deletePosition} onAdd={addPosition} addedId={addedId} source={positions} filter={shown} bar={bar} />
-            : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} onDelete={deletePosition} bar={bar} />}
+            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} auto={auto !== null} onEdit={editPosition} onDelete={deletePosition} onAdd={addPosition} addedId={addedId} source={positions} pics={pics} filter={shown} bar={bar} />
+            : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} onDelete={deletePosition} pics={pics} bar={bar} />}
         </>
       ) : sub === 'summary' ? (
         <FfmSummary positions={filtered} sheetOrder={hasUnit} year={year} week={week} onOpenList={onOpenList}
@@ -383,7 +392,8 @@ const WEEK_COLS: [string, string][] = [
   ['incoming', 'Incoming'], ['gap_needs', 'GAP/Needs'], ['remark', 'Remark'],
 ];
 
-function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWeek, editable, onEdit, onDelete, bar }: {
+function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWeek, editable, onEdit, onDelete, pics, bar }: {
+  pics: PicNames;
   onDelete: (p: FfmPosition) => void;
   /** Chỗ trống cùng hàng với các tab con để đặt thanh nút. */
   bar: HTMLElement | null;
@@ -403,7 +413,7 @@ function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWee
   const headFilter = (key: string, label: string) => (
     <span className="flex items-center justify-between gap-0.5">
       <span>{label}</span>
-      <HeaderFilter label={label} options={() => columnOptions(allPositions, active, key)} value={filters[key]} onChange={(v) => setFilters((f) => ({ ...f, [key]: v }))} />
+      <HeaderFilter label={label} options={() => columnOptions(allPositions, active, key)} show={key === 'pic' ? pics.show : undefined} value={filters[key]} onChange={(v) => setFilters((f) => ({ ...f, [key]: v }))} />
     </span>
   );
   const canPrev = endIdx - 3 > 0;
@@ -466,7 +476,7 @@ function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWee
         <td className={`${td} ${FZ[1]} bg-white z-[1]`}>{p.region}</td>
         <EditCell className={`${td} ${FZ[2]} bg-white z-[1]`} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
         <EditCell className={`${td} ${FZ[3]} bg-white z-[1]`} editable={editable} display={p.position} initial={p.position} onCommit={posCommit('position')} />
-        <EditCell className={`${td} ${FZ[4]} bg-white z-[1]`} editable={editable} display={p.pic} initial={p.pic} onCommit={posCommit('pic')} />
+        <EditCell className={`${td} ${FZ[4]} bg-white z-[1]`} editable={editable} display={pics.show(p.pic)} initial={pics.show(p.pic)} options={() => picChoices(allPositions, pics)} onCommit={(raw) => posCommit('pic')(pics.code(raw))} />
         <EditCell className={`${td} ${FZ[5]} bg-white z-[1]`} editable={editable} display={p.rank} initial={p.rank} onCommit={posCommit('rank')} />
         <EditCell className={`${td} ${FZ[6]} text-right bg-white z-[1]`} editable={editable} display={p.ap} initial={numText(p.ap)} onCommit={posCommit('ap')} />
         {shownWeeks.map((w) => <React.Fragment key={w}>{weekCols(p, w)}</React.Fragment>)}
