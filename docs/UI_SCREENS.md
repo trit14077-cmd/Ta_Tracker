@@ -62,8 +62,8 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 | 37 | CTV | Ứng viên của CTV | `#/ctv` (tab trong trang) | Admin, TA | 4A | Chưa làm | `components/CtvView.tsx` |
 | 38 | Báo cáo | Báo cáo | `#/reports` | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/OverviewDashboard.tsx` |
 | 39 | FFM | FFM (Tổng quan) | `#/ffm` | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmView.tsx` |
-| 40 | FFM | FFM Week | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmView.tsx` |
-| 41 | FFM | FFM Month | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmView.tsx` |
+| 40 | FFM | FFM Week | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmWeekBoard.tsx`, `components/FfmReview.tsx` |
+| 41 | FFM | FFM Month | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmMonthBoard.tsx` |
 | 42 | FFM | Attrition | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmAttrition.tsx` |
 | 43 | Cài đặt | Nhập Excel | `#/import_excel` | Admin | 4B | Chưa làm | `components/ImportExcelView.tsx` |
 | 44 | Cài đặt | Drop-list | `#/droplist` | Admin | 4A | Chưa làm | `components/DropdownAdminView.tsx` |
@@ -152,8 +152,8 @@ Không tính vào tổng số màn. Phase 5 phải rà hết danh sách này.
 
 ## 5. Phase 3: đã làm đủ màn, còn giới hạn
 Điều hành ở PR #233, tám màn còn lại ở nhánh `redesign/phase-3`. Những số sau cố ý không bấm được:
-- **FFM Month, Attrition:** số dán từ Sheets, không có hồ sơ phía sau.
-- **FFM Week:** % của một DC chỉ bấm được khi tổng các vị trí bên trong đúng bằng số đang hiện.
+- **FFM Month, Attrition:** số dán từ Sheets, không có hồ sơ phía sau. Cột "Hiện tại" của FFM Month lấy từ tuần hiện tại của FFM Week.
+- **FFM Week:** theo Dashboard Apps Script; bấm tên DC mở popup từng vị trí. Kho chỉ có số tổng thì popup báo chưa có số theo vị trí.
 - **Tổng quan WD:** "Cần chú ý" gộp hai trạng thái; "Đang pending ở ai" khi cùng một tên được gõ nhiều kiểu; "Bước đang chờ" khi đang lọc theo bước.
 - **Bảng FFM (Tổng quan):** giữ nguyên cấu trúc sửa trực tiếp, làm lại ở Phase 4A.
 

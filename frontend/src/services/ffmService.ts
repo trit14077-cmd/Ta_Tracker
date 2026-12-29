@@ -5,7 +5,7 @@ import { ApiError } from './candidateService.ts';
 import { isMovedWeek, MOVED_WEEK, PREV_YEAR_WEEK, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmWeeklyDc } from '../../../shared/ffm.ts';
 import type { FfmPatch } from '../../../shared/ffmEdit.ts';
 import type { FfmChurnRow } from '../../../shared/ffmChurn.ts';
-import { FFM_AUTO_FROM, liveFfm, type FfmAutoCount } from '../../../shared/ffmAuto.ts';
+import { FFM_AUTO_FROM, liveFfm, type FfmAutoCount, type FfmErCount } from '../../../shared/ffmAuto.ts';
 import type { FfmPosKey, FfmTransfer } from '../../../shared/ffmTransfer.ts';
 import type { PicAccount } from '../../../shared/ffmPic.ts';
 import { userAdminService } from './userAdminService.ts';
@@ -94,6 +94,12 @@ export const ffmService = {
       if (r.error) throw dbError(r.error, 'Chưa nhập được số Coolchain và Head Office.');
     }
     return count;
+  },
+
+  /** ER theo vị trí và tuần (migration 0129). null: máy chủ chưa có hàm đếm. */
+  async loadEr(year: number): Promise<FfmErCount[] | null> {
+    const { data, error } = await supabase.rpc('ffm_er_counts', { p_year: year });
+    return error ? null : ((data ?? []) as FfmErCount[]);
   },
 
   /** Số Attrition theo tháng của từng DC (migration 0079). */

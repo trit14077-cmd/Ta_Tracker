@@ -33,6 +33,29 @@ function pick(lines: number[], positions: FfmPosition[], rank: string): number {
     ?? lines[0];
 }
 
+function lineIndex(positions: FfmPosition[]): Map<string, number[]> {
+  const lines = new Map<string, number[]>();
+  positions.forEach((p, i) => { const k = keyOf(p); lines.set(k, [...(lines.get(k) ?? []), i]); });
+  return lines;
+}
+
+/** ER (migration 0129): số người đã vào làm trong tuần và hiện vẫn Active. Tuần 0 của bảng 2027 là tuần 53/2026. */
+export interface FfmErCount { region: string; site: string; position: string; rank: string; week: number; er: number }
+/** Gắn ER vào từng dòng vị trí: id dòng → tuần → số người. Ghép tên như OB. */
+export function erByLine(positions: FfmPosition[], counts: FfmErCount[]): Map<number, Record<string, number>> {
+  const lines = lineIndex(positions);
+  const out = new Map<number, Record<string, number>>();
+  for (const c of counts) {
+    const at = lines.get(keyOf(c));
+    const id = at && positions[pick(at, positions, c.rank)].id;
+    if (id === undefined) continue;
+    const row = out.get(id) ?? {};
+    row[c.week] = (row[c.week] ?? 0) + c.er;
+    out.set(id, row);
+  }
+  return out;
+}
+
 /**
  * Thay OB, Incoming bằng số đếm ở mọi tuần đang có trên bảng, tính lại Actual End, GAP, FFM, GAP/Needs và đẩy phần chênh sang các tuần sau.
  * counts = null (năm cũ, máy chủ chưa có hàm đếm): giữ nguyên số đã lưu. missed: số đếm không khớp dòng nào.
@@ -40,8 +63,7 @@ function pick(lines: number[], positions: FfmPosition[], rank: string): number {
 export function applyAutoCounts(positions: FfmPosition[], counts: FfmAutoCount[] | null): { positions: FfmPosition[]; missed: FfmAutoCount[] } {
   if (!counts || !positions.length) return { positions, missed: [] };
   const weeks = [...new Set(positions.flatMap((p) => Object.keys(p.weeks)))].filter((w) => w !== PREV_YEAR_WEEK).sort((a, b) => Number(a) - Number(b));
-  const lines = new Map<string, number[]>();
-  positions.forEach((p, i) => { const k = keyOf(p); lines.set(k, [...(lines.get(k) ?? []), i]); });
+  const lines = lineIndex(positions);
 
   const got = new Map<string, { ob: number; incoming: number }>();
   const missed: FfmAutoCount[] = [];
