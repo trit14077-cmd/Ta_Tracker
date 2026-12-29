@@ -857,7 +857,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               {isEditMode ? (
                 <>
                   Phiên bản hiện tại: <span className="font-mono-tabular font-semibold">v{rowVersion}</span> · Ngày tạo:{' '}
-                  <span className="font-mono-tabular">{values.created_at || '—'}</span>
+                  <span className="font-mono-tabular" data-no-i18n>{/T\d{2}:/.test(values.created_at) ? new Date(values.created_at).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : values.created_at || '—'}</span>
                 </>
               ) : (
                 'Điền đủ các trường đánh dấu (*) của mục hiện tại thì mới sang được mục tiếp theo. Mã ứng viên tự động.'
@@ -1559,18 +1559,25 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                       <CtvPicker user={user} value={ctvId} disabled={!canEdit} onChange={(id) => { setCtvId(id); setIsDirty(true); onDirtyChange(true); }} />
                     )}
                     {field.key === 'sub_source' && values.sub_source === 'Referrals' && (
-                      <label className="col-span-full flex flex-wrap items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2">
-                        <span className="text-xs font-semibold text-slate-700">Tên người giới thiệu</span>
+                      <div className="flex flex-col">
+                        <label htmlFor="referrer-name" className="mb-1 text-xs font-semibold text-slate-700">Tên người giới thiệu</label>
                         <input
-                          className={`${FIELD_SM} flex-1 min-w-[200px]`}
+                          id="referrer-name"
+                          type="text"
+                          autoComplete="off"
                           maxLength={200}
                           placeholder="Họ tên nhân viên giới thiệu"
                           value={refName}
                           disabled={!canEdit || refSaved === null}
                           onChange={(e) => { setRefName(e.target.value); setIsDirty(true); onDirtyChange(true); }}
+                          className={`w-full px-3 py-2 text-sm rounded-md border transition-colors ${
+                            !canEdit || refSaved === null
+                              ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
+                          }`}
                         />
-                        {refErr && <span className="text-xs text-red-700">{refErr}</span>}
-                      </label>
+                        {refErr && <p className="mt-1 text-xs text-red-600">{refErr}</p>}
+                      </div>
                     )}
                     </React.Fragment>
                   );
