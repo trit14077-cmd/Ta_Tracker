@@ -2697,6 +2697,7 @@ export const NEW_EN: Record<string, string> = {
   'Tất cả quy trình': 'All processes',
   'Tất cả bước': 'All steps',
   'Gõ tên người': 'Type a name',
+  'Nhập đủ DD/MM/YYYY hoặc chỉ năm sinh, ví dụ 1999.': 'Enter the full DD/MM/YYYY or just the birth year, e.g. 1999.',
 };
 
 // Danh từ trong các câu ghép "Không tải được …" / "Không tìm thấy … hoặc …" / "… chưa có trong hệ thống mới"
