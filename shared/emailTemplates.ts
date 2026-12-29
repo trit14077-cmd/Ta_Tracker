@@ -2,6 +2,7 @@
 // Khung lấy từ docs/email-templates/ (mail mẫu, dữ liệu giả) + "Thứ tự gửi mail.docx".
 // Hệ thống chỉ soạn nội dung theo từng ứng viên; TA copy rồi dán vào Outlook, tự chọn người nhận.
 //
+// Ứng tuyển – mọi rank: 1 mail xác nhận đã nhận CV, gửi khi ứng viên mail apply (ký tên chung, không dùng chữ ký TA).
 // Luồng 1 – Rank 6: 1 mail "THÔNG BÁO NHÂN SỰ MỚI" (trước OB).
 // Luồng 2 – Rank 5 trở lên, theo thứ tự:
 //   1a. THE SUPRA - THÔNG TIN HỖ TRỢ NHÂN SỰ MỚI NHẬN VIỆC – [HỌ TÊN]   (trước OB)
@@ -9,11 +10,12 @@
 //   2.  [THE SUPRA] REMINDER: THÔNG TIN NHẬN VIỆC                          (trước OB, gửi ứng viên)
 //   3.  [TSC] - THÔNG TIN ĐẦU MỐI HỖ TRỢ DÀNH CHO NHÂN SỰ MỚI              (sau OB)
 
+import { currentStage } from './stage.ts';
 import { formatIsoDateToDisplay } from './validation.ts';
 
-export type EmailFlow = 'rank6' | 'rank5up';
-export type EmailTemplateId = 'r6_new_hire' | 'support_prep' | 'ob_schedule' | 'reminder' | 'after_ob_contacts';
-export type EmailTiming = 'before_ob' | 'after_ob';
+export type EmailFlow = 'apply' | 'rank6' | 'rank5up';
+export type EmailTemplateId = 'apply_received' | 'r6_new_hire' | 'support_prep' | 'ob_schedule' | 'reminder' | 'after_ob_contacts';
+export type EmailTiming = 'on_apply' | 'before_ob' | 'after_ob';
 
 /** Người gửi (chữ ký). TA tự nhập một lần, UI lưu lại trên máy. */
 export interface EmailSender {
@@ -43,6 +45,7 @@ export interface EmailTemplateMeta {
 }
 
 export const EMAIL_TEMPLATES: EmailTemplateMeta[] = [
+  { id: 'apply_received', flow: 'apply', step: '1', timing: 'on_apply', label: 'Phản hồi đã nhận CV', purpose: 'Trả lời ứng viên vừa gửi mail ứng tuyển: đã nhận CV, liên hệ trong 03–05 ngày làm việc nếu phù hợp.' },
   { id: 'r6_new_hire', flow: 'rank6', step: '1', timing: 'before_ob', label: 'Thông báo nhân sự mới', purpose: 'Báo nhân sự mới để IT tạo user Wincare, site chuẩn bị đón.' },
   { id: 'support_prep', flow: 'rank5up', step: '1a', timing: 'before_ob', label: 'Thông tin hỗ trợ nhân sự mới nhận việc', purpose: 'Nhờ các bộ phận chuẩn bị user, email, laptop, thẻ xe.' },
   { id: 'ob_schedule', flow: 'rank5up', step: '1b', timing: 'before_ob', label: 'Thông tin nhân sự nhận việc', purpose: 'Báo Line Manager/HOD có nhân sự nhận việc và lịch ngày đầu.' },
@@ -55,17 +58,24 @@ export function flowOfRank(rank: string | null | undefined): EmailFlow {
   return /^\s*6/.test(String(rank || '')) ? 'rank6' : 'rank5up';
 }
 
+/** Luồng mở sẵn khi bấm Soạn email: hồ sơ mới, chưa vào vòng nào → mail phản hồi ứng tuyển; còn lại theo rank. */
+export function defaultFlow(candidate: Record<string, unknown>): EmailFlow {
+  return currentStage(candidate) === 'New' ? 'apply' : flowOfRank(String(candidate.rank || ''));
+}
+
 export type EmailSuggestion = EmailTemplateMeta & { due: 'now' | 'later' | 'need_ob_date' };
 
 /**
  * Ứng viên này cần những mail nào, mail nào đến lúc gửi:
- * - chưa có ngày OB → mọi mail đều chờ ngày OB;
+ * - mail phản hồi ứng tuyển không phụ thuộc ngày OB: hồ sơ còn mới là now, đã vào vòng là later;
+ * - chưa có ngày OB → các mail còn lại chờ ngày OB;
  * - trước ngày OB → mail "trước OB" là now, mail "sau OB" là later;
  * - từ ngày OB trở đi → mail "sau OB" là now, mail "trước OB" vẫn hiện (later = đã qua) để tra lại.
  */
 export function suggestEmails(candidate: Record<string, unknown>, todayIso: string, flow = flowOfRank(String(candidate.rank || ''))): EmailSuggestion[] {
   const ob = String(candidate.ob_date || '').slice(0, 10);
   return EMAIL_TEMPLATES.filter((t) => t.flow === flow).map((t) => {
+    if (t.timing === 'on_apply') return { ...t, due: currentStage(candidate) === 'New' ? ('now' as const) : ('later' as const) };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ob)) return { ...t, due: 'need_ob_date' as const };
     const afterOb = todayIso >= ob;
     const now = t.timing === 'after_ob' ? afterOb : !afterOb;
@@ -97,6 +107,8 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 type Cell = { h: string; t: string };
 const txt = (s: string): Cell => ({ h: esc(s), t: s });
+const bold = (c: Cell): Cell => ({ h: `<b>${c.h}</b>`, t: c.t });
+const join = (...cells: Cell[]): Cell => ({ h: cells.map((c) => c.h).join(''), t: cells.map((c) => c.t).join('') });
 const multi = (lines: string[]): Cell => ({ h: lines.map(esc).join('<br>'), t: lines.join('\n') });
 
 /**
@@ -165,6 +177,22 @@ export function composeEmail(id: EmailTemplateId, c: Candidate, x: EmailExtras, 
   const obDate = formatIsoDateToDisplay(obIso);
 
   switch (id) {
+    case 'apply_received': {
+      const position = s(c, 'position');
+      d.p(join(txt('Kính gửi Anh/Chị '), d.val('Họ và tên', name), txt(',')));
+      d.p(join(txt('Cảm ơn Anh/Chị đã quan tâm và ứng tuyển vào vị trí '), bold(d.val('Vị trí', position)), txt(' tại '), bold(txt('The Supra')), txt('.')));
+      d.plain('Bộ phận Tuyển dụng đã nhận được thông tin và CV của Anh/Chị. Hồ sơ ứng tuyển sẽ được đội ngũ Tuyển dụng xem xét và sàng lọc dựa trên các yêu cầu của vị trí.');
+      d.p(join(
+        txt('Trong trường hợp kinh nghiệm và năng lực của Anh/Chị phù hợp với nhu cầu tuyển dụng hiện tại, chúng tôi sẽ liên hệ trong vòng '),
+        bold(txt('03–05 ngày làm việc')),
+        txt(' để trao đổi về các bước tiếp theo trong quy trình tuyển dụng.'),
+      ));
+      d.plain('Một lần nữa, cảm ơn Anh/Chị đã dành sự quan tâm đến cơ hội nghề nghiệp tại The Supra. Kính chúc Anh/Chị nhiều sức khỏe và thành công.');
+      d.plain('Trân trọng,');
+      d.plain('Đội ngũ Tuyển dụng The Supra', true);
+      return d.out(`RE: Ứng tuyển ${position || '[Vị trí]'} – ${name || '[Họ và tên]'}`);
+    }
+
     case 'r6_new_hire': {
       const sendDisp = formatIsoDateToDisplay(x.sendDate).replace(/\//g, '.');
       const place = s(c, 'site') || s(c, 'location');

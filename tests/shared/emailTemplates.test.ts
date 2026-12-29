@@ -1,6 +1,6 @@
 // Mẫu email theo quy trình (task tracking #1–#3).
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_EXTRAS, EMAIL_TEMPLATES, composeEmail, flowOfRank, longVnDate, suggestEmails } from '../../shared/emailTemplates.ts';
+import { DEFAULT_EXTRAS, EMAIL_TEMPLATES, composeEmail, defaultFlow, flowOfRank, longVnDate, suggestEmails } from '../../shared/emailTemplates.ts';
 
 const sender = { name: 'Nguyen Van A', title: 'Talent Acquisition Specialist', phone: '0900000000', email: 'a@example.com' };
 const cand = {
@@ -30,8 +30,8 @@ describe('emailTemplates', () => {
     expect(longVnDate('')).toBe('');
   });
 
-  it('dựng đủ 5 mẫu, có tiêu đề và chữ ký', () => {
-    for (const t of EMAIL_TEMPLATES) {
+  it('dựng đủ các mẫu, có tiêu đề và chữ ký', () => {
+    for (const t of EMAIL_TEMPLATES.filter((t) => t.id !== 'apply_received')) {
       const m = composeEmail(t.id, cand, { ...DEFAULT_EXTRAS, sendDate: '2026-11-26' }, sender);
       expect(m.subject.length).toBeGreaterThan(10);
       expect(m.text).toContain('Nguyen Van A');
@@ -70,6 +70,27 @@ describe('emailTemplates', () => {
     expect(due(cand, '2026-07-20')).toEqual(['support_prep:now', 'ob_schedule:now', 'reminder:now', 'after_ob_contacts:later']);
     expect(due(cand, '2026-07-23')).toEqual(['support_prep:later', 'ob_schedule:later', 'reminder:later', 'after_ob_contacts:now']);
     expect(due({ ...cand, rank: '6A' }, '2026-07-20')).toEqual(['r6_new_hire:now']);
+  });
+
+  it('mail phản hồi ứng tuyển: điền tên, vị trí; ký tên chung, không lộ chữ ký TA', () => {
+    const m = composeEmail('apply_received', cand, DEFAULT_EXTRAS, sender);
+    expect(m.subject).toBe('RE: Ứng tuyển HSE Supervisor – Nguyễn Văn B');
+    expect(m.text).toContain('Kính gửi Anh/Chị Nguyễn Văn B,');
+    expect(m.text).toContain('ứng tuyển vào vị trí HSE Supervisor tại The Supra.');
+    expect(m.html).toContain('<b>03–05 ngày làm việc</b>');
+    expect(m.text.endsWith('Đội ngũ Tuyển dụng The Supra')).toBe(true);
+    expect(m.text).not.toContain('Nguyen Van A');
+    expect(m.missing).toEqual([]);
+    expect(composeEmail('apply_received', { ...cand, position: '' }, DEFAULT_EXTRAS, sender).missing).toEqual(['Vị trí']);
+  });
+
+  it('hồ sơ mới mở sẵn mail phản hồi, đã vào vòng thì theo rank', () => {
+    const fresh = { full_name: 'B', rank: '6A' };
+    expect(defaultFlow(fresh)).toBe('apply');
+    expect(suggestEmails(fresh, '2026-07-01', 'apply').map((t) => t.due)).toEqual(['now']);
+    expect(defaultFlow({ ...fresh, r1_status: 'Passed' })).toBe('rank6');
+    expect(defaultFlow(cand)).toBe('rank5up');
+    expect(suggestEmails(cand, '2026-07-01', 'apply').map((t) => t.due)).toEqual(['later']);
   });
 
   it('không còn tên/email người phụ trách gắn cứng', () => {
