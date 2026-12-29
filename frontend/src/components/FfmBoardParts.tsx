@@ -35,8 +35,8 @@ export const ROW_BG: Record<RowKind, string> = {
   site: 'bg-white text-ink hover:bg-ice', region: 'bg-white text-ink font-semibold hover:bg-ice',
   dept: 'bg-tint text-brand-dark font-bold', grand: 'bg-white text-ink font-bold',
 };
-export const TH = 'border-b border-line-strong bg-white px-2 py-2 text-xs font-semibold text-muted whitespace-nowrap';
-export const TD = 'border-b border-line px-2 py-2 text-[13px] tabular-nums whitespace-nowrap';
+export const TH = 'border-b border-line-strong bg-white px-1 py-1 text-xs font-semibold text-muted whitespace-nowrap';
+export const TD = 'border-b border-line px-1 py-1 text-xs tabular-nums whitespace-nowrap';
 /** Kỳ đang chọn (tuần đang xem, cột Hiện tại). */
 export const ON = 'bg-brand/5';
 /** Vạch ngăn giữa hai tuần hoặc hai tháng. */
