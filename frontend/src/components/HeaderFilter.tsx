@@ -9,9 +9,10 @@ const HEIGHT = 340;
 
 /**
  * value = các giá trị đang chọn; undefined = không lọc.
+ * keepAll = tick hết vẫn là đang lọc (hồ sơ để trống ô đó không khớp).
  * all = chữ khi không lọc: nút hiện như một ô chọn, chưa tick gì nghĩa là tất cả.
  */
-export const HeaderFilter: React.FC<{ label: string; all?: string; className?: string; options: () => string[]; value?: string[]; onChange: (v?: string[]) => void }> = ({ label, all: allText, className = 'max-w-[210px]', options, value, onChange }) => {
+export const HeaderFilter: React.FC<{ label: string; all?: string; keepAll?: boolean; className?: string; options: () => string[]; value?: string[]; onChange: (v?: string[]) => void }> = ({ label, all: allText, keepAll, className = 'max-w-[210px]', options, value, onChange }) => {
   const [open, setOpen] = useState<{ top: number; left: number; all: string[] } | null>(null);
   const [q, setQ] = useState('');
   const btn = useRef<HTMLButtonElement>(null);
@@ -47,7 +48,7 @@ export const HeaderFilter: React.FC<{ label: string; all?: string; className?: s
   const all = open?.all ?? [];
   const shown = all.filter((o) => o.toLowerCase().includes(q.trim().toLowerCase()));
   const on = (o: string) => (value ? value.includes(o) : !allText);
-  const pick = (next: string[]) => onChange(all.every((o) => next.includes(o)) || (allText && !next.length) ? undefined : next);
+  const pick = (next: string[]) => onChange((!keepAll && all.every((o) => next.includes(o))) || (allText && !next.length) ? undefined : next);
   const allShownOn = shown.length > 0 && shown.every(on);
 
   return (
