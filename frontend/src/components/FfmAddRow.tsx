@@ -1,6 +1,7 @@
 // Form thêm một dòng vị trí vào bảng FFM 2027 (admin, migration 0124). Ô nào cũng chọn từ danh sách đang dùng hoặc gõ giá trị mới.
 import React, { useMemo, useState } from 'react';
 import { FFM_REGIONS } from '../../../shared/ffmEdit.ts';
+import { picChoices, type PicNames } from '../../../shared/ffmPic.ts';
 import type { FfmPosition } from '../../../shared/ffm.ts';
 import { ComboField } from './ComboField.tsx';
 import { Modal } from './overlay.tsx';
@@ -17,8 +18,9 @@ const FIELDS: { key: TextKey; label: string; need?: boolean }[] = [
 ];
 const EMPTY: Record<TextKey, string> = { site: '', position: '', dept: '', sub_dept: '', region: '', location: '', rank: '', pic: '' };
 
-export function FfmAddRow({ positions, onAdd, onClose }: {
+export function FfmAddRow({ positions, pics, onAdd, onClose }: {
   positions: FfmPosition[];
+  pics: PicNames;
   /** Trả về câu báo lỗi, null là đã thêm xong. */
   onAdd: (row: FfmNewRow) => Promise<string | null>;
   onClose: () => void;
@@ -27,8 +29,8 @@ export function FfmAddRow({ positions, onAdd, onClose }: {
   const [ap, setAp] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const options = useMemo(() => Object.fromEntries(FIELDS.map(({ key }) => [key, key === 'region' ? [...FFM_REGIONS]
-    : [...new Set(positions.map((p) => (p[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'))])) as Record<TextKey, string[]>, [positions]);
+  const options = useMemo(() => Object.fromEntries(FIELDS.map(({ key }) => [key, key === 'region' ? [...FFM_REGIONS] : key === 'pic' ? picChoices(positions, pics)
+    : [...new Set(positions.map((p) => (p[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'))])) as Record<TextKey, string[]>, [positions, pics]);
 
   // Chọn kho đang có thì điền luôn vùng và địa điểm của kho đó.
   const put = (key: TextKey, v: string) => setRow((r) => {
@@ -42,7 +44,7 @@ export function FfmAddRow({ positions, onAdd, onClose }: {
     if (missing.length) { setError(`Chưa nhập: ${missing.join(', ')}.`); return; }
     if (ap.trim() && !/^\d{1,5}$/.test(ap.trim())) { setError('AP phải là số nguyên không âm.'); return; }
     setBusy(true);
-    const failed = await onAdd({ ...row, ap: Number(ap.trim() || 0) });
+    const failed = await onAdd({ ...row, pic: pics.code(row.pic), ap: Number(ap.trim() || 0) });
     setBusy(false);
     if (failed) setError(failed); else onClose();
   };
