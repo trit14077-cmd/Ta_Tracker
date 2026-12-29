@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
 import { ffmService } from './ffmService.ts';
 import { DEFAULT_SETTINGS, type ActualCount, type ManualAssign, type SplitSettings } from '../../../shared/taSplit.ts';
+import type { FfmAutoCount } from '../../../shared/ffmAuto.ts';
 import type { FfmPosition } from '../../../shared/ffm.ts';
 import type { FfmTransfer } from '../../../shared/ffmTransfer.ts';
 import type { ObExtra } from '../../../shared/taTargetReport.ts';
@@ -15,6 +16,7 @@ function fail(error: { code?: string; message: string }, fallback: string): neve
 export interface TaSplitData {
   positions: FfmPosition[];
   transfers: FfmTransfer[];
+  auto: FfmAutoCount[] | null;
   settings: SplitSettings;
   manual: ManualAssign[];
   actuals: ActualCount[];
@@ -36,6 +38,7 @@ export const taSplitService = {
     return {
       positions: ffm.positions,
       transfers: ffm.transfers,
+      auto: ffm.auto,
       settings: { ...DEFAULT_SETTINGS, ...((set.data?.data ?? {}) as Partial<SplitSettings>) },
       manual: (man.data ?? []) as ManualAssign[],
       actuals: ((act.data ?? []) as ActualRow[]).map((r) => ({ pic: r.pic, site: r.site, position: r.position, counts: [r.leads, r.r1, r.lu, r.su, r.r2, r.ob] })),

@@ -5,6 +5,7 @@ import { ApiError } from './candidateService.ts';
 import type { FfmMonthly, FfmMonthlyDc, FfmPosition, FfmWeeklyDc } from '../../../shared/ffm.ts';
 import type { FfmPatch } from '../../../shared/ffmEdit.ts';
 import type { FfmChurnRow } from '../../../shared/ffmChurn.ts';
+import { FFM_AUTO_FROM, type FfmAutoCount } from '../../../shared/ffmAuto.ts';
 import type { FfmPosKey, FfmTransfer } from '../../../shared/ffmTransfer.ts';
 
 type TransferRow = Omit<FfmTransfer, 'from' | 'to'> & {
@@ -28,20 +29,23 @@ export const ffmService = {
     return [...new Set((data || []).map((r: { year: number }) => r.year))].sort((a, b) => b - a);
   },
 
-  async load(year: number): Promise<{ positions: FfmPosition[]; monthly: FfmMonthly[]; monthlyDc: FfmMonthlyDc[]; weeklyDc: FfmWeeklyDc[]; transfers: FfmTransfer[] }> {
+  async load(year: number): Promise<{ positions: FfmPosition[]; monthly: FfmMonthly[]; monthlyDc: FfmMonthlyDc[]; weeklyDc: FfmWeeklyDc[]; transfers: FfmTransfer[]; auto: FfmAutoCount[] | null }> {
     // Vị trí lấy mọi cột: máy chủ chưa áp migration 0115 (location, sub_dept, line) vẫn đọc được.
-    const [pos, mon, dc, wk, tr] = await Promise.all([
+    const [pos, mon, dc, wk, tr, au] = await Promise.all([
       supabase.from('ffm_positions').select('*').eq('year', year).order('id').limit(5000),
       supabase.from('ffm_monthly').select('month,dept,region,ap,request,actual,ffm_rq').eq('year', year).limit(5000),
       supabase.from('ffm_monthly_dc').select('month,dept,region,dc,ap,request,actual,ffm_rq').eq('year', year).limit(10000),
       supabase.from('ffm_weekly_dc').select('week,dept,region,dc,ord,ap,request,actual,ob,churn').eq('year', year).limit(10000),
       supabase.from('ffm_transfers').select('id,year,week,effective_date,from_dept,from_region,from_site,from_position,to_dept,to_region,to_site,to_position,qty,note')
         .eq('year', year).order('effective_date', { ascending: false }).limit(5000),
+      year >= FFM_AUTO_FROM ? supabase.rpc('ffm_auto_counts', { p_year: year }) : null,
     ]);
     if (pos.error) throw dbError(pos.error, 'Không tải được dữ liệu FFM.');
     if (mon.error) throw dbError(mon.error, 'Không tải được dữ liệu FFM theo tháng.');
     // Bảng theo DC (migration 0076, 0077) có thể chưa có trên máy chủ cũ: lỗi thì coi như chưa có số.
     return {
+      // OB, Incoming tự đếm (migration 0117). Chưa áp thì null: giữ số đã lưu và cho sửa tay như cũ.
+      auto: au && !au.error ? ((au.data ?? []) as FfmAutoCount[]) : null,
       // Migration 0078 chưa áp thì coi như chưa có ca thuyên chuyển.
       transfers: tr.error ? [] : ((tr.data || []) as unknown as TransferRow[]).map((r) => ({
         id: r.id, year: r.year, week: r.week, effective_date: r.effective_date, qty: r.qty, note: r.note,

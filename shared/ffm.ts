@@ -325,7 +325,8 @@ export function totalsByDept(positions: FfmPosition[], week: string): Map<string
 /** Các ô lọc theo cột cấp vị trí. */
 export const FFM_FILTER_KEYS = ['region', 'location', 'dept', 'sub_dept', 'site', 'position', 'pic', 'rank'] as const;
 export type FfmFilterKey = (typeof FFM_FILTER_KEYS)[number] | 'status';
-export type FfmFilter = Partial<Record<FfmFilterKey, string>>;
+/** Mỗi ô lọc chọn được nhiều giá trị; không có hoặc rỗng = tất cả. */
+export type FfmFilter = Partial<Record<FfmFilterKey, string[]>>;
 
 /** Lựa chọn "ô trống" (chưa có PIC, chưa có Status). */
 export const FFM_BLANK = '(Trống)';
@@ -338,8 +339,8 @@ export function filterValue(p: FfmPosition, key: FfmFilterKey, week: string | nu
 
 /** week: tuần dùng để lọc Status. */
 export function filterPositions(positions: FfmPosition[], f: FfmFilter, week: string | null = null): FfmPosition[] {
-  const on = (Object.entries(f) as [FfmFilterKey, string | undefined][]).filter(([, v]) => v);
-  return on.length ? positions.filter((p) => on.every(([k, v]) => filterValue(p, k, week) === v)) : positions;
+  const on = (Object.entries(f) as [FfmFilterKey, string[] | undefined][]).filter((x): x is [FfmFilterKey, string[]] => Boolean(x[1]?.length));
+  return on.length ? positions.filter((p) => on.every(([k, v]) => v.includes(filterValue(p, k, week)))) : positions;
 }
 
 /** Lựa chọn của một ô lọc: chỉ các giá trị còn dòng sau khi áp những ô lọc khác, ô trống xếp cuối. */

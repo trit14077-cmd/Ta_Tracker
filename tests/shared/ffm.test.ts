@@ -96,8 +96,8 @@ describe('tổng và nhóm', () => {
   });
 
   it('lọc theo dept và gợi ý PIC', () => {
-    expect(filterPositions(list, { dept: 'Ambient FMCG' })).toHaveLength(2);
-    expect(filterPositions(list, { pic: 'TA2' })).toHaveLength(1);
+    expect(filterPositions(list, { dept: ['Ambient FMCG'] })).toHaveLength(2);
+    expect(filterPositions(list, { pic: ['TA2'] })).toHaveLength(1);
     expect(distinctValues(list, 'pic')).toEqual(['TA1', 'TA2']);
   });
 

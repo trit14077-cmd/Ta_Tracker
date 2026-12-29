@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_REPORT, ffmQuery, NO_FFM_FILTER, parseFfmQuery, parseReportQuery, reportQuery } from '../../shared/routeFilters.ts';
+import { DEFAULT_REPORT, ffmQuery, type FfmRoute, NO_FFM_FILTER, parseFfmQuery, parseReportQuery, reportQuery } from '../../shared/routeFilters.ts';
 import { clearQuery, initialQuery, withQuery, writeQuery } from '../../frontend/src/lib/routeQuery.ts';
 
 describe('bộ lọc FFM trên địa chỉ', () => {
@@ -9,9 +9,9 @@ describe('bộ lọc FFM trên địa chỉ', () => {
   });
   it('ghi rồi đọc lại ra đúng như cũ', () => {
     const f = {
-      sub: 'summary', year: 2026, week: '46', dept: 'Kho & Vận', region: 'Bắc', pic: 'ta1',
-      location: 'HCM', sub_dept: 'HR-L&D & Engagement', site: 'HO-HCM', position: 'Thủ kho', rank: '4C/4B', status: '(Trống)',
-    } as const;
+      sub: 'summary', year: 2026, week: '46', dept: ['Kho & Vận', 'HR, Admin'], region: ['Bắc'], pic: ['ta1'],
+      location: ['HCM'], sub_dept: ['HR-L&D & Engagement'], site: ['HO-HCM'], position: ['Thủ kho', 'Trưởng kho'], rank: ['4C/4B'], status: ['(Trống)'],
+    } satisfies FfmRoute;
     expect(parseFfmQuery(ffmQuery(f))).toEqual(f);
   });
   it('giá trị lạ thì về mặc định', () => {
