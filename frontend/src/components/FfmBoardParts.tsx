@@ -31,25 +31,23 @@ export const Legend: React.FC = () => (
 
 /* ---------- Bảng ---------- */
 export type RowKind = 'site' | 'region' | 'dept' | 'grand';
-export const ROW_BG: Record<RowKind, string> = { site: 'bg-white text-ink', region: 'bg-slate-200 text-ink font-bold', dept: 'bg-brand text-white font-bold', grand: 'bg-brand-dark text-white font-bold' };
-export const TH = 'border-b border-r border-white/20 bg-brand-dark px-2 py-1.5 text-xs font-semibold text-white whitespace-nowrap';
-export const TD = 'border-b border-r border-line px-2 py-1 text-[13px] tabular-nums whitespace-nowrap';
-const strong = (k: RowKind) => k === 'dept' || k === 'grand';
-/** Ô có màu theo ngưỡng; trên dòng nền xanh thì lót nền trắng để vẫn đọc được màu. */
-export const PctTd: React.FC<{ v: number | null; kind: RowKind; className?: string }> = ({ v, kind, className = '' }) => (
-  <td className={`${TD} text-right font-bold ${BAND_TEXT[bandOf(v)]} ${strong(kind) ? 'bg-white' : ''} ${className}`} data-no-i18n>{fmtP(v)}</td>
+export const ROW_BG: Record<RowKind, string> = {
+  site: 'bg-white text-ink hover:bg-ice', region: 'bg-white text-ink font-semibold hover:bg-ice',
+  dept: 'bg-tint text-brand-dark font-bold', grand: 'bg-white text-ink font-bold',
+};
+export const TH = 'border-b border-line-strong bg-white px-2 py-2 text-xs font-semibold text-muted whitespace-nowrap';
+export const TD = 'border-b border-line px-2 py-2 text-[13px] tabular-nums whitespace-nowrap';
+/** Kỳ đang chọn (tuần đang xem, cột Hiện tại). */
+export const ON = 'bg-brand/5';
+/** Vạch ngăn giữa hai tuần hoặc hai tháng. */
+export const SPLIT = 'border-l border-l-line-strong';
+export const PctTd: React.FC<{ v: number | null; className?: string }> = ({ v, className = '' }) => (
+  <td className={`${TD} text-right font-bold ${BAND_TEXT[bandOf(v)]} ${className}`} data-no-i18n>{fmtP(v)}</td>
 );
 export const NumTd: React.FC<{ v: number | null | undefined; className?: string }> = ({ v, className = '' }) => <td className={`${TD} text-right ${className}`} data-no-i18n>{fmtN(v)}</td>;
-export const GapTd: React.FC<{ v: number | null; kind: RowKind }> = ({ v, kind }) => (
-  <td className={`${TD} text-right ${v && v > 0 ? `font-bold text-bad ${strong(kind) ? 'bg-white' : ''}` : ''}`} data-no-i18n>{fmtN(v)}</td>
+export const GapTd: React.FC<{ v: number | null; className?: string }> = ({ v, className = '' }) => (
+  <td className={`${TD} text-right ${v && v > 0 ? 'font-bold text-bad' : ''} ${className}`} data-no-i18n>{fmtN(v)}</td>
 );
-export const DeltaTd: React.FC<{ a: number | null; b: number | null | undefined; kind: RowKind; className?: string }> = ({ a, b, kind, className = '' }) => {
-  const d = diffPct(a, b);
-  return <td className={`${TD} text-right ${d && strong(kind) ? 'bg-white' : ''} ${className}`}><Delta d={d} empty="-" /></td>;
-};
-export const BoardCard: React.FC<{ title: React.ReactNode; children: React.ReactNode }> = ({ title, children }) => (
-  <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
-    <h3 className="border-b border-line px-3 py-2 text-sm font-bold text-brand" data-no-i18n>{title}</h3>
-    {children}
-  </div>
+export const DeltaTd: React.FC<{ a: number | null; b: number | null | undefined; className?: string }> = ({ a, b, className = '' }) => (
+  <td className={`${TD} text-right ${className}`}><Delta d={diffPct(a, b)} empty="-" /></td>
 );
