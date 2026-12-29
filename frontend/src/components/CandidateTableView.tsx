@@ -28,7 +28,7 @@ import {
   Copy
 } from 'lucide-react';
 import { STUCK_STATE_LABEL, stuckBadge, type StuckState } from '../services/stuckService.ts';
-import { FIELD_CATALOG, VISIBLE_FIELDS, SECTIONS, sectionOfPart, type FieldDefinition } from '../../../shared/fieldCatalog.ts';
+import { FIELD_BY_KEY, FIELD_CATALOG, VISIBLE_FIELDS, SECTIONS, sectionOfPart, type FieldDefinition } from '../../../shared/fieldCatalog.ts';
 import { dupText } from '../../../shared/dup.ts';
 import { ColumnCustomizer } from './ColumnCustomizer.tsx';
 import {
@@ -55,10 +55,12 @@ import { CommentsPanel } from './CommentsPanel.tsx';
 import { requiredDocuments } from '../../../shared/documentRules.ts';
 import { DateRangeField } from './DateRangeField.tsx';
 import { MATCHED_BY_LABEL, rehireService } from '../services/rehireService.ts';
+import { AddFilterButton, ExtraFilterField } from './ExtraFilters.tsx';
+import { parseExtra, setExtra, stringifyExtra } from '../services/extraFilters.ts';
 import { HeaderFilter } from './HeaderFilter.tsx';
 import { SavedFiltersBar } from './SavedFiltersBar.tsx';
 import { EMPTY_FILTERS, type FilterValues } from '../services/savedFiltersService.ts';
-import { WD_STEP_GROUP_MATCH, WD_STEP_GROUP_OTHER, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
+import { WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { activeFilters, joinValues, LOSS_LABEL, obMonthValues, splitValues } from '../services/savedFiltersLogic.ts';
 import { Modal, confirmDialog } from './overlay.tsx';
 
@@ -226,16 +228,25 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
   // Search waits until the user pauses typing: one list request per pause, not one per keystroke.
   const [debouncedSearch, setDebouncedSearch] = useState<string>(localSearch);
-  // Đã chọn quy trình thì các bước của quy trình đó đứng thành một khối ở trên.
-  const wdStepGroups = useMemo((): [string, string[]][] => {
+  // Đã chọn quy trình thì các bước của quy trình đó đứng trên cùng.
+  const wdStepOptions = () => {
     const all = (dropdowns.lists.wd_step || []).map((o) => o.value);
-    const own = WD_STEPS_BY_PROCESS[filters.wd_process];
-    if (!own) return [['', all]];
-    const groups: [string, string[]][] = [[WD_STEP_GROUP_MATCH, all.filter((v) => own.includes(v))], [WD_STEP_GROUP_OTHER, all.filter((v) => !own.includes(v))]];
-    return groups.filter(([, list]) => list.length > 0);
-  }, [dropdowns, filters.wd_process]);
+    const own = splitValues(filters.wd_process).flatMap((p) => WD_STEPS_BY_PROCESS[p] ?? []);
+    return [...all.filter((v) => own.includes(v)), ...all.filter((v) => !own.includes(v))];
+  };
+  // Ô lọc tự thêm: theo tài khoản, cộng các trường mà bộ lọc đang áp có dùng
+  const [extraFields, setExtraFields] = useState<string[] | null>(null);
+  const extra = parseExtra(filters.extra);
+  const shownExtra = [...new Set([...(extraFields ?? []), ...Object.keys(extra)])];
+  const changeExtraFields = (keys: string[]) => {
+    setExtraFields(keys);
+    if (Object.keys(extra).some((k) => !keys.includes(k))) {
+      setFilters((f) => ({ ...f, extra: stringifyExtra(Object.fromEntries(Object.entries(parseExtra(f.extra)).filter(([k]) => keys.includes(k)))) }));
+      setPage(1);
+    }
+  };
   /** Ô lọc tick được nhiều giá trị, khớp một trong các giá trị đã tick. */
-  const multiFilter = (key: 'pic' | 'position' | 'site' | 'source' | 'r1_status' | 'r2_status' | 'ob_status' | 'emp_status' | 'tenor', label: string, all: string, options: () => string[]) => (
+  const multiFilter = (key: 'pic' | 'position' | 'site' | 'source' | 'r1_status' | 'r2_status' | 'ob_status' | 'emp_status' | 'tenor' | 'wd_process' | 'wd_step', label: string, all: string, options: () => string[]) => (
     <HeaderFilter
       label={label}
       all={all}
@@ -293,6 +304,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       wd_process: filters.wd_process,
       wd_step: filters.wd_step,
       pending_at: filters.pending_at.trim(),
+      extra: filters.extra,
       region: filters.region,
       location: filters.location,
       archived: false,
@@ -844,6 +856,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           sortBy={sortBy}
           sortDir={sortDir}
           skipDefault={Boolean(initialStuck || initialFilters)}
+          fields={extraFields}
+          onFields={setExtraFields}
           onApply={(f, sb, sd) => {
             setFilters(f);
             setSortBy(sb);
@@ -925,41 +939,14 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               <label className={LABEL}>
                 Quy trình (WD)
               </label>
-              <select
-                value={filters.wd_process}
-                onChange={(e) => {
-                  setFilters((f) => ({ ...f, wd_process: e.target.value }));
-                  setPage(1);
-                }}
-                className={`${FIELD_SM} w-full`}
-              >
-                <option value="">Tất cả quy trình</option>
-                {(dropdowns.lists.wd_process || []).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.value}
-                  </option>
-                ))}
-              </select>
+              {multiFilter('wd_process', 'Quy trình (WD)', 'Tất cả quy trình', () => (dropdowns.lists.wd_process || []).map((o) => o.value))}
             </div>
 
             <div className="fl">
               <label className={LABEL}>
                 Bước (WD)
               </label>
-              <select
-                value={filters.wd_step}
-                onChange={(e) => {
-                  setFilters((f) => ({ ...f, wd_step: e.target.value }));
-                  setPage(1);
-                }}
-                className={`${FIELD_SM} w-full`}
-              >
-                <option value="">Tất cả bước</option>
-                {wdStepGroups.map(([group, steps]) => {
-                  const opts = steps.map((v) => <option key={v} value={v}>{v}</option>);
-                  return group ? <optgroup key={group} label={group}>{opts}</optgroup> : opts;
-                })}
-              </select>
+              {multiFilter('wd_step', 'Bước (WD)', 'Tất cả bước', wdStepOptions)}
             </div>
 
             <div className="fl">
@@ -1039,6 +1026,24 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 }}
               />
             ))}
+
+            {shownExtra.map((k) => {
+              const field = FIELD_BY_KEY[k];
+              return (
+                <ExtraFilterField
+                  key={k}
+                  field={field}
+                  cond={extra[k] ?? {}}
+                  options={(dropdowns.lists[(field.dropdownListKey || '') as keyof typeof dropdowns.lists] || []).map((o) => o.value)}
+                  onChange={(c) => {
+                    setFilters((f) => ({ ...f, extra: setExtra(f.extra, k, c) }));
+                    setPage(1);
+                  }}
+                  onRemove={() => changeExtraFields(shownExtra.filter((x) => x !== k))}
+                />
+              );
+            })}
+            {extraFields && <AddFilterButton shown={shownExtra} onChange={changeExtraFields} />}
 
             <div className="flex items-start">
               <button
