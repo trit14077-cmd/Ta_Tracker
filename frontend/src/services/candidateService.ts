@@ -1,3 +1,4 @@
+import { splitValues } from './savedFiltersLogic.ts';
 import { CARD_STATUS_FIELDS, cardStatus, type CardStatus } from '../../../shared/pipelineRules.ts';
 import { vnSearchPattern } from '../../../shared/vnSearch.ts';
 import { supabase } from '../lib/supabase.ts';
@@ -361,12 +362,16 @@ export const candidateService = {
   },
 
   async listCandidates(params: CandidateListParams): Promise<CandidateListResponse> {
-    const filters: Record<string, string> = {};
+    const filters: Record<string, string | string[]> = {};
+    // Ô chọn nhiều giá trị gửi mảng (0121); một giá trị vẫn gửi chuỗi như cũ
+    const put = (k: string, v?: string) => { const vs = splitValues(v); if (vs.length) filters[k] = vs.length > 1 ? vs : vs[0]; };
+    const manyTenor = splitValues(params.tenor).length > 1;
     const exactKeys = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'ob_month', 'region', 'location',
       'r1_date_from', 'r1_date_to', 'r2_date_from', 'r2_date_to', 'ob_date_from', 'ob_date_to'] as const;
-    for (const k of exactKeys) if (params[k]) filters[k] = params[k]!;
+    for (const k of exactKeys) put(k, params[k]);
+    if (manyTenor) put('tenor', params.tenor);
     if (params.stuck) filters.stuck = params.stuck;
-    if (params.loss) filters.loss = params.loss;
+    put('loss', params.loss);
     if (params.rehire) filters.rehire = '1';
     const { data, error } = await supabase.rpc('list_candidates', {
       p_page: params.page || 1,
@@ -377,7 +382,7 @@ export const candidateService = {
       p_filters: filters,
       p_box: params.box || '',
       p_sub: params.sub || '',
-      p_tenor: params.tenor || '',
+      p_tenor: manyTenor ? '' : params.tenor || '',
       p_dup: Boolean(params.dup),
       p_archived: Boolean(params.archived),
       p_date_from: params.date_from || '',

@@ -40,6 +40,15 @@ export const EMPTY_FILTERS: FilterValues = {
   archived: false, dup: false, stuck: '', loss: '', rehire: false,
 };
 
+/** Các ô chọn được nhiều giá trị. Lưu thành một chuỗi nối bằng SEP; một giá trị thì y như bộ lọc đã lưu trước đây. */
+const MULTI_KEYS: readonly string[] = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'tenor', 'loss'];
+const SEP = '\u001f';
+export const splitValues = (v: string | undefined): string[] => (v ?? '').split(SEP).filter((x) => x.trim() !== '');
+/** Bỏ trùng và xếp thứ tự, để hai bộ lọc giống nhau luôn ra cùng một chuỗi. */
+export const joinValues = (vs: readonly string[] | undefined): string => [...new Set(vs ?? [])].filter((x) => x.trim() !== '').sort().join(SEP);
+/** Tháng OB gõ nhiều tháng cách nhau bằng dấu phẩy: "Nov'26, Dec'26". */
+export const obMonthValues = (text: string): string => joinValues(text.split(',').map((x) => x.trim()));
+
 export interface SavedFilter {
   /** 'p:<id>' bộ lọc riêng, 's:<id>' bộ lọc dùng chung. */
   key: string;
@@ -70,7 +79,9 @@ export function compactFilters(f: Partial<Record<string, unknown>>): Partial<Fil
   const out: Record<string, unknown> = {};
   for (const k of STRING_KEYS) {
     const v = f[k];
-    if (typeof v === 'string' && v.trim() !== '') out[k] = v.slice(0, 200);
+    if (typeof v !== 'string') continue;
+    const clean = MULTI_KEYS.includes(k) ? joinValues(splitValues(v).map((x) => x.slice(0, 200))) : v.slice(0, 200);
+    if (clean.trim() !== '') out[k] = clean;
   }
   for (const k of BOOL_KEYS) if (f[k] === true) out[k] = true;
   if (out.stuck !== undefined && out.stuck !== 'stuck' && out.stuck !== 'treo') delete out.stuck;
@@ -147,17 +158,17 @@ const DATE_RANGES = [
   ['date_from_display', 'date_to_display', 'Ngày V1 / OB'], ['r1_from_display', 'r1_to_display', 'Ngày R1'],
   ['r2_from_display', 'r2_to_display', 'Ngày R2'], ['ob_from_display', 'ob_to_display', 'Ngày OB'],
 ] as const;
-const LOSS_LABEL: Record<string, string> = { ...REASON_GROUP_LABEL, other: 'Khác / chưa ghi lý do' };
+export const LOSS_LABEL: Record<string, string> = { ...REASON_GROUP_LABEL, other: 'Khác / chưa ghi lý do' };
 export function activeFilters(all: Partial<FilterValues>): ActiveFilter[] {
   const f = compactFilters(all as Record<string, unknown>);
   const out: ActiveFilter[] = [];
   const add = (key: keyof FilterValues, label: string, value: string, raw: boolean, clear: Partial<FilterValues> = { [key]: EMPTY_FILTERS[key] }) => out.push({ key, label, value, raw, clear });
-  for (const [k, label] of CHIP_LABEL) if (f[k]) add(k, label, String(f[k]), true);
+  for (const [k, label] of CHIP_LABEL) if (f[k]) add(k, label, splitValues(String(f[k])).join(', '), true);
   for (const [a, b, label] of DATE_RANGES) {
     const from = f[a] ?? '', to = f[b] ?? '';
     if (from || to) add(a, label, from && to ? `${from} → ${to}` : from ? `≥ ${from}` : `≤ ${to}`, true, { [a]: '', [b]: '' });
   }
-  if (f.loss) add('loss', 'Lý do mất ứng viên', LOSS_LABEL[f.loss] ?? f.loss, false);
+  if (f.loss) add('loss', 'Lý do mất ứng viên', splitValues(f.loss).map((x) => LOSS_LABEL[x] ?? x).join(', '), false);
   if (f.stuck) add('stuck', 'Kẹt bước', f.stuck === 'stuck' ? 'Chỉ hồ sơ kẹt' : 'Hồ sơ treo (chờ quá lâu)', false);
   if (f.dup) add('dup', 'Trùng SĐT', '', false);
   if (f.rehire) add('rehire', 'Có cờ không tuyển lại', '', false);
