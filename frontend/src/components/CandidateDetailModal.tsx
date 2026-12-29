@@ -3,6 +3,7 @@ import { missingEmpId, valueLabel, wdVisible } from '../../../shared/formRules.t
 import { Edit3, FileText, Download, Mail, ClipboardList, Trash2 } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { StoredDocs, useDocFiles } from './StoredDocs.tsx';
+import { ReferrerCard } from './ReferrerCard.tsx';
 import { Modal, alertDialog, confirmDialog, toast } from './overlay.tsx';
 import { BTN, LINK_BTN, FIELD_BASE, H } from './ui.tsx';
 import { StageBadge } from './StageBadge.tsx';
@@ -215,6 +216,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
 
         <div className="overflow-y-auto p-5 space-y-5">
           {!viewOnly && candidate.sub_source === 'Freelancer' && <CandidateCtvCard recordId={candidate.id} />}
+          {!viewOnly && candidate.sub_source === 'Referrals' && <ReferrerCard recordId={Number(candidate.id)} />}
           {extra}
           {(candidate.dup || candidate.cccd_dup) && (
             <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-sm px-3 py-2">

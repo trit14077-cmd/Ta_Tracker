@@ -163,6 +163,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/ctv_link_test.sql 2>&1 | tee ctv_link.log
           grep -q "CTV_LINK_TEST_PASSED" ctv_link.log
+      - name: Tên người giới thiệu từ form (0127) – quyền TA, giữ dữ liệu thưởng, khóa khi đã chốt, không chặn xóa hồ sơ (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/referrer_name_test.sql 2>&1 | tee referrer_name.log
+          grep -q "REFERRER_NAME_TEST_PASSED" referrer_name.log
       - name: Lý do mất ứng viên (0063) – danh mục mới, report_loss_reasons, danh sách hồ sơ, RLS (tự rollback)
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/loss_reasons_test.sql 2>&1 | tee loss_reasons.log

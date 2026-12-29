@@ -62,6 +62,7 @@ import { AttachmentsPanel } from './AttachmentsPanel.tsx';
 import { WdChecklistButton } from './WdChecklistButton.tsx';
 import { CtvPicker } from './CtvPicker.tsx';
 import { ctvService } from '../services/ctvService.ts';
+import { referrerService } from '../services/referrerService.ts';
 import { rehireService, type RehireMatch } from '../services/rehireService.ts';
 import { RehireWarningBox } from './RehireWarningBox.tsx';
 import type { WdSummary } from '../../../shared/wdFlow.ts';
@@ -145,6 +146,29 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   const saveCtvLink = async (recordId: number): Promise<string> => {
     if (values.sub_source !== 'Freelancer' || ctvId === ctvInit) return '';
     try { await ctvService.linkRecord(recordId, ctvId); setCtvInit(ctvId); return ''; }
+    catch (e) { return e instanceof Error ? e.message : 'lỗi không rõ'; }
+  };
+
+  // Tên người giới thiệu (Sub_Source = Referrals): ghi vào Bonus Referral sau khi lưu hồ sơ (migration 0127).
+  const [refName, setRefName] = useState('');
+  /** Tên đang lưu trên server; null = chưa tải được, khóa ô để không ghi đè nhầm. */
+  const [refSaved, setRefSaved] = useState<string | null>(editingId ? null : '');
+  const [refErr, setRefErr] = useState('');
+  useEffect(() => {
+    if (!editingId) return;
+    let alive = true;
+    setRefSaved(null);
+    setRefName('');
+    setRefErr('');
+    referrerService.get(editingId).then(
+      (n) => { if (alive) { setRefName(n); setRefSaved(n); } },
+      (e: Error) => { if (alive) setRefErr(e.message); },
+    );
+    return () => { alive = false; };
+  }, [editingId]);
+  const saveReferrer = async (recordId: number): Promise<string> => {
+    if (values.sub_source !== 'Referrals' || refSaved === null || refName.trim() === refSaved) return '';
+    try { const n = await referrerService.save(recordId, refName); setRefName(n); setRefSaved(n); return ''; }
     catch (e) { return e instanceof Error ? e.message : 'lỗi không rõ'; }
   };
 
@@ -712,12 +736,14 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
           }
         }
         const ctvErr = await saveCtvLink(res.candidate.id);
+        const referrerErr = await saveReferrer(res.candidate.id);
         setIsDirty(false);
         onDirtyChange(false);
         setRowVersion(res.candidate.row_version);
         setConflictRow(null);
         setBannerMessage(ctvErr
           ? { type: 'error', text: `Đã lưu hồ sơ nhưng chưa gán được CTV giới thiệu: ${ctvErr}` }
+          : referrerErr ? { type: 'error', text: `Đã lưu hồ sơ nhưng chưa lưu được tên người giới thiệu: ${referrerErr}` }
           : { type: 'success', text: `Đã lưu cập nhật hồ sơ "${res.candidate.candidate_code}" (Phiên bản v${res.candidate.row_version}).` });
         onSaved(res.candidate, stayForNext);
       } else {
@@ -738,8 +764,12 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         setCvFile(null);
         const ctvErr = await saveCtvLink(res.candidate.id);
         if (ctvErr) void alertDialog(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa gán được CTV giới thiệu: ${ctvErr}. Bạn mở hồ sơ để chọn lại.`);
+        const referrerErr = await saveReferrer(res.candidate.id);
+        if (referrerErr) void alertDialog(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa lưu được tên người giới thiệu: ${referrerErr}. Bạn mở hồ sơ để nhập lại.`);
         setCtvId(null);
         setCtvInit(null);
+        setRefName('');
+        setRefSaved('');
         setIsDirty(false);
         onDirtyChange(false);
 
@@ -1514,6 +1544,20 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                     </div>
                     {field.key === 'sub_source' && values.sub_source === 'Freelancer' && (
                       <CtvPicker user={user} value={ctvId} disabled={!canEdit} onChange={(id) => { setCtvId(id); setIsDirty(true); onDirtyChange(true); }} />
+                    )}
+                    {field.key === 'sub_source' && values.sub_source === 'Referrals' && (
+                      <label className="col-span-full flex flex-wrap items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2">
+                        <span className="text-xs font-semibold text-slate-700">Tên người giới thiệu</span>
+                        <input
+                          className={`${FIELD_SM} flex-1 min-w-[200px]`}
+                          maxLength={200}
+                          placeholder="Họ tên nhân viên giới thiệu"
+                          value={refName}
+                          disabled={!canEdit || refSaved === null}
+                          onChange={(e) => { setRefName(e.target.value); setIsDirty(true); onDirtyChange(true); }}
+                        />
+                        {refErr && <span className="text-xs text-red-700">{refErr}</span>}
+                      </label>
                     )}
                     </React.Fragment>
                   );

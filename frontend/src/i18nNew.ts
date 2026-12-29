@@ -2698,6 +2698,12 @@ export const NEW_EN: Record<string, string> = {
   'Tất cả bước': 'All steps',
   'Gõ tên người': 'Type a name',
   'Nhập đủ DD/MM/YYYY hoặc chỉ năm sinh, ví dụ 1999.': 'Enter the full DD/MM/YYYY or just the birth year, e.g. 1999.',
+  'Tên người giới thiệu': 'Referrer name',
+  'Họ tên nhân viên giới thiệu': 'Full name of the referring employee',
+  'Không tải được tên người giới thiệu.': 'Could not load the referrer name.',
+  'Không lưu được tên người giới thiệu.': 'Could not save the referrer name.',
+  'Hồ sơ đã chốt thưởng người giới thiệu, không đổi được tên.': 'The referrer bonus for this profile is closed, so the name cannot be changed.',
+  'Bạn không có quyền sửa hồ sơ này.': 'You do not have permission to edit this profile.',
 };
 
 // Danh từ trong các câu ghép "Không tải được …" / "Không tìm thấy … hoặc …" / "… chưa có trong hệ thống mới"
