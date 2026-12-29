@@ -8,8 +8,8 @@ export type OverviewKind = 'admin' | 'manager' | 'staff';
 export type WeekRow = SplitRow & { actual: number[] };
 export type Tone = 'good' | 'warn' | 'bad' | 'none';
 
-export function overviewKind(u: { role: string; managed_pics?: string[] }): OverviewKind {
-  return u.role === 'admin' ? 'admin' : (u.managed_pics ?? []).length ? 'manager' : 'staff';
+export function overviewKind(u: { role: string; group_pics?: string[] }): OverviewKind {
+  return u.role === 'admin' ? 'admin' : (u.group_pics ?? []).length ? 'manager' : 'staff';
 }
 
 /** "TA10-T.Chung" → "T.Chung": tên ngắn cho nút và danh sách. */

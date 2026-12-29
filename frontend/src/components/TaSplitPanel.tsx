@@ -43,7 +43,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
   const year = wk?.year ?? 0, week = wk?.week ?? 0;
   const [from, to] = useMemo(() => weekRange(year, week), [year, week]);
   const isAdmin = user.role === 'admin';
-  const managed = user.managed_pics ?? [];
+  const managed = user.group_pics ?? [];
   const myRegions = (data?.settings.splitters ?? [])
     .filter((s) => s.username.trim().toLowerCase() === user.username.trim().toLowerCase())
     .map((s) => s.region);

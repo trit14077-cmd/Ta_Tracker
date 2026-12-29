@@ -11,9 +11,9 @@ const row = (pic: string, target: number, actual: number[], over: Partial<WeekRo
 
 describe('vai trò', () => {
   it('Admin, quản lý nhóm, TA/Intern', () => {
-    expect(overviewKind({ role: 'admin', managed_pics: ['X'] })).toBe('admin');
-    expect(overviewKind({ role: 'pic', managed_pics: ['TA6-T.Thuong'] })).toBe('manager');
-    expect(overviewKind({ role: 'pic', managed_pics: [] })).toBe('staff');
+    expect(overviewKind({ role: 'admin', group_pics: ['X'] })).toBe('admin');
+    expect(overviewKind({ role: 'pic', group_pics: ['TA6-T.Thuong'] })).toBe('manager');
+    expect(overviewKind({ role: 'pic', group_pics: [] })).toBe('staff');
     expect(overviewKind({ role: 'pic' })).toBe('staff');
   });
   it('tên ngắn', () => {

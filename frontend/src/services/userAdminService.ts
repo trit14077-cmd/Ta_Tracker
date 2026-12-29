@@ -22,7 +22,21 @@ async function callAdminUsers(body: Record<string, unknown>): Promise<Record<str
   return (data ?? {}) as Record<string, unknown>;
 }
 
+/** Quyền làm thay đang bật: cover xem và điền hồ sơ của away (0119). */
+export interface TaCover { away: string; cover: string }
+
 export const userAdminService = {
+  async listCovers(): Promise<TaCover[]> {
+    const { data, error } = await supabase.from('pic_delegations').select('manager_pic, managed_pic').eq('temp', true).order('created_at');
+    if (error) throw new Error('Không tải được danh sách làm thay.');
+    return (data ?? []).map((d) => ({ away: d.managed_pic as string, cover: d.manager_pic as string }));
+  },
+
+  async setCover({ away, cover }: TaCover, on: boolean): Promise<void> {
+    const { error } = await supabase.rpc('ta_cover_set', { p_away: away, p_cover: cover, p_on: on });
+    if (error) throw new Error(error.details || 'Không lưu được quyền làm thay.');
+  },
+
   async listUsers(): Promise<UserProfile[]> {
     const { data, error } = await supabase
       .from('profiles')

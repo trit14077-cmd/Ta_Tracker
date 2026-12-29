@@ -8,6 +8,7 @@ import { userAdminService } from '../services/userAdminService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { defaultTabs, SELECTABLE_TABS, STAFF_LABEL, staffKind } from '../lib/navTabs.ts';
 import { confirmDialog } from './overlay.tsx';
+import { TaCoverCard } from './TaCoverCard.tsx';
 import { BTN, LABEL, FIELD, FIELD_SM, CARD_PAD, CARD, H, SortTh, useSort, LoadingRows } from './ui.tsx';
 
 interface UserAdminViewProps {
@@ -137,6 +138,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
 
   return (
     <div className="space-y-5">
+      {!limited && <TaCoverCard users={users} pics={picOptions} />}
       {!limited && (
         <div className={`${CARD_PAD} flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}>
           <p className="text-xs text-slate-600">

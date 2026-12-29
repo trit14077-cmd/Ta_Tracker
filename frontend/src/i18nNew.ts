@@ -443,6 +443,23 @@ export const NEW_EN: Record<string, string> = {
   'Dán đoạn Claude đã viết (để trống thì dùng nguyên ý đầu dòng ở bước 1)': 'Paste the text Claude wrote (leave empty to use the key points from step 1 as they are)',
   'Bước 3 - Brief hoàn chỉnh': 'Step 3 - Final brief',
   'Chưa có nội dung.': 'No content yet.',
+  // ---- làm thay TA nghỉ phép (TaCoverCard, 0119)
+  'Đã chuyển quyền làm thay.': 'Cover access granted.',
+  'Đã tắt quyền làm thay.': 'Cover access turned off.',
+  'Không lưu được quyền làm thay.': 'Could not save cover access.',
+  'Không tải được danh sách làm thay.': 'Could not load the cover list.',
+  'Làm thay khi TA nghỉ phép': 'Cover for a TA on leave',
+  'TA nghỉ': 'TA on leave',
+  '-- Chọn TA --': '-- Select TA --',
+  'TA làm thay': 'Covering TA',
+  'Chuyển quyền': 'Grant access',
+  'Tắt quyền': 'Turn off',
+  'đang làm thay': 'is covering for',
+  'TA làm thay xem và điền được hồ sơ của TA nghỉ. Ứng viên vẫn đứng tên TA nghỉ. Hết phép thì bấm Tắt quyền.': 'The covering TA can view and fill in the profiles of the TA on leave. Candidates stay under the TA on leave. Turn access off when the leave ends.',
+  'Chọn hai TA khác nhau.': 'Choose two different TAs.',
+  'Không tìm thấy TA nghỉ.': 'TA on leave not found.',
+  'TA làm thay không có tài khoản đang hoạt động.': 'The covering TA has no active account.',
+  'TA này đã có quyền với hồ sơ của TA nghỉ.': 'This TA already has access to those profiles.',
   // ---- kiểm trùng mã nhân viên (CandidateFormView, task #14)
   'Không kiểm tra được trùng mã nhân viên — vui lòng kiểm tra thủ công trước khi lưu.': 'Could not check for a duplicate employee ID — please check manually before saving.',
   // ---- Soạn email theo mẫu (EmailComposerModal)
