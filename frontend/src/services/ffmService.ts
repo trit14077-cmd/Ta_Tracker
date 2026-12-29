@@ -122,10 +122,16 @@ export const ffmService = {
 
   /** Sửa một vị trí (admin): trường cấp vị trí và/hoặc số liệu theo tuần. */
   async savePosition(id: number, patch: FfmPatch): Promise<void> {
-    const { error } = await supabase.rpc('ffm_position_save', { p_id: id, p: patch });
+    const { data, error } = await supabase.rpc('ffm_position_save', { p_id: id, p: patch });
     if (error) {
+      if (error.code === 'PT409' && error.details === 'has_transfers') throw new ApiError('Vị trí này đang có ca thuyên chuyển. Xóa ca thuyên chuyển trước rồi đổi Unit hoặc Region.', 409, 'CONFLICT');
       if (error.code === 'PT409') throw new ApiError('Vị trí này đã có trong năm với cùng Dept, vùng, site.', 409, 'DUPLICATE');
       throw dbError(error, 'Không lưu được thay đổi FFM.');
+    }
+    // Máy chủ chưa áp migration 0123 bỏ qua các cột này mà không báo lỗi: so lại để không hiện số chưa lưu.
+    const row = data as Partial<FfmPosition> | null;
+    if ((['region', 'location', 'dept', 'sub_dept'] as const).some((k) => patch[k] !== undefined && row?.[k] !== patch[k])) {
+      throw new ApiError('Máy chủ chưa cho sửa Region, Location, Unit, Dept (cần áp migration 0123).', 501, 'NOT_READY');
     }
   },
 

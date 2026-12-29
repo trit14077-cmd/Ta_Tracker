@@ -3,7 +3,7 @@ import { parseFfmCell, PREV_YEAR_WEEK, type FfmPosition } from './ffm.ts';
 import { ratios } from './ffmTransfer.ts';
 
 /** Trường cấp vị trí (không theo tuần). */
-export const POSITION_FIELDS = ['site', 'position', 'pic', 'rank', 'ap'] as const;
+export const POSITION_FIELDS = ['region', 'location', 'dept', 'sub_dept', 'site', 'position', 'pic', 'rank', 'ap'] as const;
 export type PositionField = (typeof POSITION_FIELDS)[number];
 
 /** Trường theo tuần, hiển thị trên bảng FFM. */
@@ -15,7 +15,16 @@ export const STATUS_OPTIONS = ['Critical', 'Urgent', 'On-hold', 'Closed'] as con
 /** Trường kiểu chữ trong tuần; các trường còn lại là số hoặc phần trăm. */
 const TEXT_WEEK_FIELDS: ReadonlySet<WeekEditField> = new Set(['status', 'remark']);
 
+/** Vùng hợp lệ của bảng FFM. */
+export const FFM_REGIONS = ['Miền Bắc', 'Miền Nam', 'Miền Trung'] as const;
+
 export type FfmPatch = {
+  region?: string;
+  location?: string;
+  /** Cột "Unit" của bảng 2027. */
+  dept?: string;
+  /** Cột "Dept" của bảng 2027. */
+  sub_dept?: string;
   site?: string;
   position?: string;
   pic?: string;
@@ -49,12 +58,15 @@ export function positionPatch(field: PositionField, raw: string): FfmPatch | str
   }
   const s = raw.trim();
   if (field === 'position' && s === '') return 'Vị trí không được để trống.';
+  if (field === 'dept' && s === '') return 'Unit không được để trống.';
+  if (field === 'region' && !(FFM_REGIONS as readonly string[]).includes(s)) return `Region phải là một trong: ${FFM_REGIONS.join(', ')}.`;
   return { [field]: s } as FfmPatch;
 }
 
 /** Áp patch lên bản ghi (bản sao) để màn hình cập nhật ngay, khớp với cách RPC gộp theo tuần. */
 export function applyPositionPatch(p: FfmPosition, patch: FfmPatch): FfmPosition {
   const next: FfmPosition = { ...p, weeks: { ...p.weeks } };
+  for (const k of ['region', 'location', 'dept', 'sub_dept'] as const) if (patch[k] !== undefined) next[k] = patch[k];
   if (patch.site !== undefined) next.site = patch.site;
   if (patch.position !== undefined) next.position = patch.position;
   if (patch.pic !== undefined) next.pic = patch.pic;

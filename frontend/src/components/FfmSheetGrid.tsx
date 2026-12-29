@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Check, Columns3, Save } from 'lucide-react';
 import { ffmTone, PREV_YEAR_WEEK, totalsForWeek, weekLabel, type FfmFilter, type FfmPosition, type FfmWeekField, type FfmWeekValues } from '../../../shared/ffm.ts';
 import { clusterOrder, groupedSheetOrder, isHeadOffice, isoWeekRange } from '../../../shared/ffmSummary.ts';
-import { positionPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField } from '../../../shared/ffmEdit.ts';
+import { FFM_REGIONS, positionPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField } from '../../../shared/ffmEdit.ts';
 import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
 import { frozenOffsets, visibleColumns, weekRange, windowRange } from '../../../shared/ffmGrid.ts';
 import { readFfmView, saveFfmView, viewKey } from '../lib/ffmSheetView.ts';
@@ -195,7 +195,10 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     const head = (text: string) => <RowHead text={text} name={`${p.site} · ${p.position}`} onDelete={editable ? () => onDelete(p) : undefined} />;
     const cls = `${cell} bg-white ${z(i, 'z-[1]')}`;
     if (c.key === 'region' || c.key === 'location' || c.key === 'dept' || c.key === 'sub_dept') {
-      return <td key={c.key} className={cls} style={stick(i)} title={p[c.key]}>{i === 0 ? head(p[c.key] ?? '') : p[c.key]}</td>;
+      const key = c.key, now = p[key] ?? '';
+      if (!editable) return <td key={key} className={cls} style={stick(i)} title={now}>{now}</td>;
+      const used = () => (key === 'region' ? [...FFM_REGIONS] : [...new Set(all.map((x) => x[key] ?? '').filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')));
+      return <EditCell key={key} className={cls} style={stick(i)} editable display={i === 0 ? head(now) : now} initial={now} options={used} onCommit={(raw) => onEdit(p, positionPatch(key, raw))} />;
     }
     const field: PositionField = c.key;
     const text = c.key === 'ap' ? dashZero(String(p.ap ?? 0)) : p[c.key];
