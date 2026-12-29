@@ -21,7 +21,7 @@ import { autoContractDate, contractDateOnOpen, autoProbationPeriod, missingEmpId
 import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
 import { sortWdSteps, wdStepGroup, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
-import { requiredDocuments, visibleDocumentKeys, docFolderName, docFileName } from '../../../shared/documentRules.ts';
+import { requiredDocuments, visibleDocumentKeys } from '../../../shared/documentRules.ts';
 import { copyText, summaryPrompt } from '../../../shared/aiPrompts.ts';
 import { FAIL_LABEL, failedStage, lockedFieldKeys } from '../../../shared/pipelineRules.ts';
 
@@ -124,7 +124,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     return () => URL.revokeObjectURL(url);
   }, [cvFile]);
   // Section 9 documents picked but not yet uploaded (uploaded after the record is saved).
-  const [docFiles, setDocFiles] = useState<Record<string, File>>({});
+  const [docFiles, setDocFiles] = useState<Record<string, File[]>>({});
+  const [docList, reloadDocs] = useDocFiles(editingCandidate?.id);
   const docInputs = useRef<Record<string, HTMLInputElement | null>>({});
   const [autoCode, setAutoCode] = useState<string>('');
   const cvInputRef = useRef<HTMLInputElement>(null);
@@ -601,13 +602,21 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   const uploadStagedDocs = async (cand: CandidateRecord): Promise<{ cand: CandidateRecord; failed: string[] }> => {
     let cur = cand;
     const failed: string[] = [];
-    for (const [key, file] of Object.entries(docFiles)) {
-      try {
-        cur = await candidateService.uploadDoc(cur.id, key, file);
-      } catch (e) {
-        failed.push(`${FIELD_CATALOG.find((f) => f.key === key)?.label || key}: ${e instanceof Error ? e.message : 'lỗi không rõ'}`);
+    // Máy chủ chưa hỗ trợ nhiều file thì file sau sẽ thay file trước: chỉ tải file đầu, báo các file còn lại.
+    const many = Object.values(docFiles).some((l) => l.length > 1);
+    const multi = many && (await candidateService.listDocs(cur.id).catch(() => undefined)) !== undefined;
+    for (const [key, files] of Object.entries(docFiles)) {
+      const label = FIELD_CATALOG.find((f) => f.key === key)?.label || key;
+      for (const [n, file] of files.entries()) {
+        try {
+          if (n > 0 && !multi) throw new Error('máy chủ chưa nhận nhiều file cho một loại');
+          cur = await candidateService.uploadDoc(cur.id, key, file);
+        } catch (e) {
+          failed.push(`${label} (${file.name}): ${e instanceof Error ? e.message : 'lỗi không rõ'}`);
+        }
       }
     }
+    reloadDocs();
     return { cand: cur, failed };
   };
 
@@ -1129,7 +1138,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                     <React.Fragment key={field.key}>
                     {firstDoc && (
                       <div className="col-span-full pt-2 mt-1 border-t border-slate-200 text-xs font-bold text-slate-700">
-                        Giấy tờ <span className="font-normal text-slate-500">· bấm vào ô để tải file lên (PDF, Word hoặc ảnh, tối đa 10 MB)</span>
+                        Giấy tờ <span className="font-normal text-slate-500">· bấm vào ô để tải file lên, mỗi loại tải được nhiều file (PDF, Word hoặc ảnh, tối đa 10 MB mỗi file)</span>
                       </div>
                     )}
                     <div data-tour={`field-${field.key}`} className={`flex flex-col ${field.key === 'cv_file' ? 'md:col-span-2 lg:col-span-3' : ''} ${(isReadonly || isAutoFilled || isStepLocked) && field.key !== 'cv_file' ? 'opacity-50' : ''}`}>
@@ -1152,35 +1161,31 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
 
                       {field.type === 'document' ? (
                         (() => {
-                          const staged = docFiles[field.key];
+                          const staged = docFiles[field.key] ?? [];
                           const stored = values[field.key] || '';
                           const isFile = stored.includes('|');
-                          const storedName = isFile ? stored.split('|')[1] : '';
                           const isLegacy = Boolean(stored) && !isFile;
                           const needed = requiredDocKeys.includes(field.key);
-                          const missing = needed && !staged && !stored;
-                          const ownerCode = String((values.emp_id || '').trim() || (isEditMode ? editingCandidate?.candidate_code : autoCode) || '');
-                          const planned = staged
-                            ? `${docFolderName(values.emp_id || '', ownerCode, values.full_name)}/${docFileName(values.emp_id || '', ownerCode, values.full_name, field.docName || field.label, staged.name)}`
-                            : '';
+                          const missing = needed && !staged.length && !stored;
                           return (
                             <div
                               className={`rounded-md border p-3 text-xs flex-1 min-h-[118px] flex flex-col gap-1.5 ${
-                                missing ? 'border-red-300 bg-red-50' : staged || stored ? 'border-emerald-300 bg-emerald-50' : 'border-dashed border-slate-300 bg-slate-50'
+                                missing ? 'border-red-300 bg-red-50' : staged.length || stored ? 'border-emerald-300 bg-emerald-50' : 'border-dashed border-slate-300 bg-slate-50'
                               }`}
                             >
                               <input
                                 type="file"
+                                multiple
                                 accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
                                 className="hidden"
                                 ref={(el) => {
                                   docInputs.current[field.key] = el;
                                 }}
                                 onChange={(e) => {
-                                  const f = e.target.files?.[0];
+                                  const picked = [...(e.target.files ?? [])];
                                   e.target.value = '';
-                                  if (!f) return;
-                                  if (f.size > 10 * 1024 * 1024) {
+                                  if (!picked.length) return;
+                                  if (picked.some((f) => f.size > 10 * 1024 * 1024)) {
                                     setFieldErrors((p) => ({ ...p, [field.key]: 'File tối đa 10 MB.' }));
                                     return;
                                   }
@@ -1189,7 +1194,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                                     delete c[field.key];
                                     return c;
                                   });
-                                  setDocFiles((p) => ({ ...p, [field.key]: f }));
+                                  setDocFiles((p) => ({ ...p, [field.key]: [...(p[field.key] ?? []), ...picked] }));
                                   if (!isDirty) {
                                     setIsDirty(true);
                                     onDirtyChange(true);
@@ -1203,21 +1208,20 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                                 className={`${BTN.outline} w-full`}
                               >
                                 <Upload className="w-3.5 h-3.5" />
-                                {staged || stored ? 'Bấm để chọn file khác' : 'Bấm để tải file lên'}
+                                {staged.length || isFile ? 'Bấm để thêm file' : 'Bấm để tải file lên'}
                               </button>
                               {missing && <p className="mt-1.5 font-semibold text-red-700">Thiếu giấy tờ bắt buộc</p>}
-                              {staged && (
-                                <p className="mt-1.5 text-slate-800">
-                                  <strong>{staged.name}</strong> · tải lên khi bấm Lưu
-                                  <br />
-                                  <span className="text-slate-500">Sẽ lưu thành: {planned}</span>{' '}
+                              {staged.map((f, n) => (
+                                <p key={`${f.name}-${n}`} className="text-slate-800">
+                                  <strong className="break-all">{f.name}</strong> · tải lên khi bấm Lưu{' '}
                                   <button
                                     type="button"
                                     className={LINK_DANGER}
                                     onClick={() =>
                                       setDocFiles((p) => {
-                                        const c = { ...p };
-                                        delete c[field.key];
+                                        const left = (p[field.key] ?? []).filter((x) => x !== f);
+                                        const c = { ...p, [field.key]: left };
+                                        if (!left.length) delete c[field.key];
                                         return c;
                                       })
                                     }
@@ -1225,45 +1229,23 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                                     bỏ
                                   </button>
                                 </p>
+                              ))}
+                              {editingCandidate && isFile && (
+                                <StoredDocs
+                                  candidateId={editingCandidate.id}
+                                  kind={field.key}
+                                  stored={stored}
+                                  files={docList}
+                                  onError={(text) => setBannerMessage({ type: 'error', text })}
+                                  onDeleted={canEdit ? (c) => {
+                                    setValues((p) => ({ ...p, [field.key]: String(c[field.key] ?? '') }));
+                                    setRowVersion(c.row_version);
+                                    reloadDocs();
+                                  } : undefined}
+                                />
                               )}
-                              {!staged && isFile && (
-                                <p className="mt-1.5 text-slate-800 flex flex-wrap items-center gap-2">
-                                  <span className="font-semibold break-all">{storedName}</span>
-                                  {editingCandidate && (
-                                    <button
-                                      type="button"
-                                      className={`${LINK_BTN} inline-flex items-center gap-1`}
-                                      onClick={() =>
-                                        candidateService
-                                          .downloadDoc(editingCandidate.id, field.key, storedName)
-                                          .catch((e) => setBannerMessage({ type: 'error', text: e instanceof Error ? e.message : 'Không tải được file.' }))
-                                      }
-                                    >
-                                      <Download className="w-3 h-3" /> Tải xuống
-                                    </button>
-                                  )}
-                                  {editingCandidate && canEdit && (
-                                    <button
-                                      type="button"
-                                      className={`${LINK_DANGER} inline-flex items-center gap-1`}
-                                      onClick={async () => {
-                                        if (!(await confirmDialog(`Xóa file "${storedName}"?`))) return;
-                                        try {
-                                          const c = await candidateService.deleteDoc(editingCandidate.id, field.key);
-                                          setValues((p) => ({ ...p, [field.key]: '' }));
-                                          setRowVersion(c.row_version);
-                                        } catch (e) {
-                                          setBannerMessage({ type: 'error', text: e instanceof Error ? e.message : 'Không xóa được file.' });
-                                        }
-                                      }}
-                                    >
-                                      <Trash2 className="w-3 h-3" /> Xóa
-                                    </button>
-                                  )}
-                                </p>
-                              )}
-                              {!staged && isLegacy && <p className="mt-1.5 text-slate-600">Đã nộp (dữ liệu cũ, chưa có file). Bấm nút trên để tải file lên.</p>}
-                              {!staged && !stored && !missing && <p className="mt-1.5 text-slate-500">Chưa nộp</p>}
+                              {!staged.length && isLegacy && <p className="mt-1.5 text-slate-600">Đã nộp (dữ liệu cũ, chưa có file). Bấm nút trên để tải file lên.</p>}
+                              {!staged.length && !stored && !missing && <p className="mt-1.5 text-slate-500">Chưa nộp</p>}
                             </div>
                           );
                         })()

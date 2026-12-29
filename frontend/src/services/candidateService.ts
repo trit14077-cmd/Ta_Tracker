@@ -141,6 +141,9 @@ export interface AttachmentInfo {
   uploaded_at: string;
 }
 
+/** Một file giấy tờ. id null = giấy tờ từ hệ cũ, chỉ có ở cột trên hồ sơ. */
+export interface DocFile { id: number | null; kind: string; file_name: string }
+
 /** Bản tiếng Anh của 1 ô chữ tự do (= TranslationInfo của hệ cũ; RPC 0023). */
 export interface TranslationInfo {
   field_key: string;
@@ -504,8 +507,13 @@ export const candidateService = {
   async downloadDoc(id: number, key: string, fileName: string): Promise<void> {
     await filesDownload({ record_id: id, kind: key }, fileName);
   },
-  async deleteDoc(id: number, key: string): Promise<CandidateRecord> {
-    return hydrateCandidate((await filesCall<{ record: Record<string, unknown> }>({ op: 'delete', record_id: id, kind: key }, 'Không xóa được file.')).record);
+  /** Mọi file giấy tờ của hồ sơ. undefined = máy chủ chưa hỗ trợ nhiều file (chưa có 0126): tải thêm sẽ thay file cũ. */
+  async listDocs(id: number): Promise<DocFile[] | undefined> {
+    return (await filesCall<{ documents?: DocFile[] }>({ op: 'list', record_id: id }, 'Không tải được danh sách tài liệu.')).documents;
+  },
+  /** Xóa một file. Không có fileId thì xóa file đang ghi ở cột của hồ sơ. */
+  async deleteDoc(id: number, key: string, fileId?: number | null): Promise<CandidateRecord> {
+    return hydrateCandidate((await filesCall<{ record: Record<string, unknown> }>({ op: 'delete', record_id: id, kind: key, ...(fileId ? { file_id: fileId } : {}) }, 'Không xóa được file.')).record);
   },
   async listAttachments(candidateId: number): Promise<{ kinds: AttachmentKindInfo[]; attachments: AttachmentInfo[]; max_per_kind: number }> {
     return filesCall({ op: 'list', record_id: candidateId }, 'Không tải được danh sách tài liệu.');
