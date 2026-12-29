@@ -2678,6 +2678,7 @@ export const NEW_EN: Record<string, string> = {
   'Tháng OB': 'OB month',
   'Thêm / bớt ô lọc': 'Add / remove filters',
   'Không nên tuyển lại': 'Do not rehire',
+  'Bớt ô': 'Remove fields',
   'Xóa ô lọc này': 'Remove this filter',
   'Về mặc định': 'Reset to default',
   'Có chứa': 'Contains',

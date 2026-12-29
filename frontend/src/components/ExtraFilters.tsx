@@ -60,7 +60,7 @@ export const ExtraFilterField: React.FC<{ field: FieldDefinition; cond: ExtraCon
   );
 };
 
-/** Khung một ô lọc, có nút ✕ ở góc để xóa ô. onRemove trống = chưa tải được bố cục, không cho xóa. */
+/** Khung một ô lọc, có nút ✕ ở góc để xóa ô. onRemove trống = không ở chế độ bớt ô, hoặc chưa tải được bố cục. */
 export const FilterCell: React.FC<{ wide?: boolean; onRemove?: () => void; children: React.ReactNode }> = ({ wide, onRemove, children }) => (
   <div className={`relative ${wide ? 'col-span-2' : ''}`}>
     {children}
