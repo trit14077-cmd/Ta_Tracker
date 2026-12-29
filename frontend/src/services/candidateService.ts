@@ -58,6 +58,10 @@ export interface CandidateListParams {
   ob_date_from?: string;
   ob_date_to?: string;
   ob_month?: string;
+  /** Workday (0120): quy trình, bước khớp đúng; pending_at chứa chuỗi đã gõ. */
+  wd_process?: string;
+  wd_step?: string;
+  pending_at?: string;
   region?: string;
   location?: string;
   archived?: boolean;
@@ -367,7 +371,7 @@ export const candidateService = {
     const put = (k: string, v?: string) => { const vs = splitValues(v); if (vs.length) filters[k] = vs.length > 1 ? vs : vs[0]; };
     const manyTenor = splitValues(params.tenor).length > 1;
     const exactKeys = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'ob_month', 'region', 'location',
-      'r1_date_from', 'r1_date_to', 'r2_date_from', 'r2_date_to', 'ob_date_from', 'ob_date_to'] as const;
+      'r1_date_from', 'r1_date_to', 'r2_date_from', 'r2_date_to', 'ob_date_from', 'ob_date_to', 'wd_process', 'wd_step', 'pending_at'] as const;
     for (const k of exactKeys) put(k, params[k]);
     if (manyTenor) put('tenor', params.tenor);
     if (params.stuck) filters.stuck = params.stuck;

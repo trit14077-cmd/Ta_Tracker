@@ -24,6 +24,10 @@ export interface FilterValues {
   ob_from_display: string;
   ob_to_display: string;
   ob_month: string;
+  wd_process: string;
+  wd_step: string;
+  /** Pending ai: gõ một phần tên. */
+  pending_at: string;
   region: string;
   location: string;
   archived: boolean;
@@ -37,6 +41,7 @@ export const EMPTY_FILTERS: FilterValues = {
   pic: '', position: '', site: '', source: '', r1_status: '', r2_status: '', ob_status: '', emp_status: '', tenor: '',
   date_from_display: '', date_to_display: '', r1_from_display: '', r1_to_display: '', r2_from_display: '', r2_to_display: '',
   ob_from_display: '', ob_to_display: '', ob_month: '', region: '', location: '',
+  wd_process: '', wd_step: '', pending_at: '',
   archived: false, dup: false, stuck: '', loss: '', rehire: false,
 };
 
@@ -153,6 +158,7 @@ export interface ActiveFilter { key: string; label: string; value: string; raw: 
 const CHIP_LABEL: [keyof FilterValues, string][] = [
   ['pic', 'PIC'], ['position', 'Vị trí'], ['site', 'Site'], ['region', 'Miền'], ['location', 'Tỉnh / thành'], ['source', 'Nguồn'],
   ['r1_status', 'R1_STT'], ['r2_status', 'R2_STT'], ['ob_status', 'OB Status'], ['emp_status', 'Emp_STT'], ['tenor', 'Tenor'], ['ob_month', 'Tháng OB'],
+  ['wd_process', 'Quy trình (WD)'], ['wd_step', 'Bước (WD)'], ['pending_at', 'Pending ai'],
 ];
 const DATE_RANGES = [
   ['date_from_display', 'date_to_display', 'Ngày V1 / OB'], ['r1_from_display', 'r1_to_display', 'Ngày R1'],

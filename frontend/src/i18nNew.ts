@@ -2644,6 +2644,12 @@ export const NEW_EN: Record<string, string> = {
   'Trùng SĐT': 'Duplicate phone',
   'Có cờ không tuyển lại': 'Do-not-rehire flag',
   'Tháng OB': 'OB month',
+  'Quy trình (WD)': 'Process (WD)',
+  'Bước (WD)': 'Step (WD)',
+  'Pending ai': 'Pending with',
+  'Tất cả quy trình': 'All processes',
+  'Tất cả bước': 'All steps',
+  'Gõ tên người': 'Type a name',
 };
 
 // Danh từ trong các câu ghép "Không tải được …" / "Không tìm thấy … hoặc …" / "… chưa có trong hệ thống mới"
