@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { missingEmpId, valueLabel, wdVisible } from '../../../shared/formRules.ts';
 import { Edit3, FileText, Download, Mail, ClipboardList, Trash2 } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
+import { StoredDocs, useDocFiles } from './StoredDocs.tsx';
 import { Modal, alertDialog, confirmDialog, toast } from './overlay.tsx';
 import { BTN, LINK_BTN, FIELD_BASE, H } from './ui.tsx';
 import { StageBadge } from './StageBadge.tsx';
@@ -61,6 +62,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
   viewOnly = false,
 }) => {
   const [deleting, setDeleting] = useState(false);
+  const [docFiles] = useDocFiles(FIELD_CATALOG.some((f) => f.type === 'document' && String(candidate[f.key] ?? '').includes('|')) ? Number(candidate.id) : undefined);
   const canDelete = Boolean(onDeleted) && canEdit && (user.role === 'admin' || candidate.ob_status !== 'Joined');
   const doDelete = async () => {
     const code = String(candidate.candidate_code ?? '');
@@ -119,17 +121,7 @@ export const CandidateDetailModal: React.FC<Props> = ({
     const fdef = FIELD_CATALOG.find((x) => x.key === key);
     if (fdef?.type === 'document') {
       if (!v.includes('|')) return <span className="text-slate-600">Đã nộp (dữ liệu cũ)</span>;
-      const name = v.split('|')[1] || v;
-      return (
-        <button
-          type="button"
-          className={`${LINK_BTN} text-left break-all inline-flex items-center gap-1`}
-          onClick={() => candidateService.downloadDoc(candidate.id, key, name).catch(() => undefined)}
-        >
-          <Download className="w-3 h-3 shrink-0" />
-          <span>{name}</span>
-        </button>
-      );
+      return <StoredDocs candidateId={Number(candidate.id)} kind={key} stored={v} files={docFiles} onError={(m) => void alertDialog(m)} />;
     }
     if (key === 'cv_file') {
       const name = v.split('|')[1] || v;

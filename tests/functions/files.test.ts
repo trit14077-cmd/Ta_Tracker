@@ -1,6 +1,6 @@
 // M7-1: Edge `files` – kiểm file trước khi đưa lên Drive, tên thư mục/file như hệ cũ.
 import { describe, expect, it } from 'vitest';
-import { attachmentKinds, checkFile, contentDisposition, drivePlacement, magicMatches, renamePlan } from '../../supabase/functions/files/logic.ts';
+import { attachmentKinds, checkFile, contentDisposition, drivePlacement, magicMatches, nextDocNumber, renamePlan } from '../../supabase/functions/files/logic.ts';
 
 const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]);
 const ZIP = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0, 0]);
@@ -94,5 +94,28 @@ describe('thư mục theo PIC (mỗi TA một thư mục, Intern dùng chung)', 
     const files = [{ id: 1, kind: 'payslip', drive_file_id: 'd1', file_name: 'x.pdf' }];
     const p = renamePlan({ ...rec, pic: 'TA4-V.Khanh' }, { ...rec, pic: 'Intern23-NM.Linh' }, files);
     expect(p.folder?.[0]).toBe('Intern');
+  });
+});
+
+describe('nhiều file cho một loại giấy tờ (0126)', () => {
+  const rec = { emp_id: 'E7', candidate_code: 'TA1', full_name: 'B' };
+  it('file đầu không có số, file sau tiếp theo số lớn nhất', () => {
+    expect(nextDocNumber('id_card', [{ kind: 'resume', file_name: 'E7_B_Resume.pdf' }])).toBeNull();
+    expect(nextDocNumber('id_card', [{ kind: 'id_card', file_name: 'E7_B_CCCD.pdf' }])).toBe(2);
+    expect(nextDocNumber('id_card', [{ kind: 'id_card', file_name: 'scan 2019.pdf' }, { kind: 'id_card', file_name: 'E7_B_CCCD 4.png' }])).toBe(5);
+    expect(drivePlacement(rec, 'id_card', 'x.PDF', 2).file).toBe('E7_B_CCCD 2.pdf');
+    expect(drivePlacement(rec, 'id_card', 'x.pdf', null).file).toBe('E7_B_CCCD.pdf');
+  });
+  it('đổi Mã NV: mọi file cùng loại đổi tên, giữ số', () => {
+    const before = { ...rec, emp_id: '', id_card: 'D2|TA1_B_CCCD 2.pdf' };
+    const p = renamePlan(before, { ...before, emp_id: 'E7' }, [
+      { id: 1, kind: 'id_card', drive_file_id: 'D1', file_name: 'TA1_B_CCCD.jpg' },
+      { id: 2, kind: 'id_card', drive_file_id: 'D2', file_name: 'TA1_B_CCCD 2.pdf' },
+    ]);
+    expect(p.columns).toEqual({ id_card: 'D2|E7_B_CCCD 2.pdf' });
+    expect(p.items).toEqual([
+      { id: 1, drive_file_id: 'D1', file_name: 'E7_B_CCCD.jpg' },
+      { id: 2, drive_file_id: 'D2', file_name: 'E7_B_CCCD 2.pdf' },
+    ]);
   });
 });

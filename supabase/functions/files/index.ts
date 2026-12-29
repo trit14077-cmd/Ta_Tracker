@@ -12,7 +12,7 @@ import {
   BODY_MAX_JSON, BODY_MAX_UPLOAD, BodyTooLarge, corsHeaders, readFormLimited, readJsonLimited, TOO_LARGE_MESSAGE,
 } from '../admin-users/logic.ts';
 import { attachmentKind, attachmentKindApplicable } from '../../../shared/attachmentRules.ts';
-import { ATTACH_KINDS, MAX_PER_KIND, attachmentKinds, checkFile, contentDisposition, drivePlacement, picRoot, CV_ROOT, DOCS_ROOT, LOG_ROOT } from './logic.ts';
+import { ATTACH_KINDS, MAX_PER_KIND, attachmentKinds, checkFile, contentDisposition, drivePlacement, nextDocNumber, picRoot, CV_ROOT, DOCS_ROOT, LOG_ROOT } from './logic.ts';
 import { DriveError, download, driveConfigured, ensurePath, trash, upload } from './drive.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
@@ -95,8 +95,8 @@ Deno.serve(async (req) => {
     if (body.op === 'list') {
       const { data, error } = await db.rpc('file_list', { p_actor: prof.id, p_record_id: recordId });
       if (error) return fail(rpcError(error));
-      const r = data as { rank: string; attachments: unknown[] };
-      return json(200, { kinds: attachmentKinds(r.rank), attachments: r.attachments, max_per_kind: MAX_PER_KIND });
+      const r = data as { rank: string; attachments: unknown[]; documents?: unknown[] };
+      return json(200, { kinds: attachmentKinds(r.rank), attachments: r.attachments, documents: r.documents, max_per_kind: MAX_PER_KIND });
     }
 
     if (body.op === 'download') {
@@ -147,6 +147,8 @@ Deno.serve(async (req) => {
           if (re) throw new Error(re.message);
           attId = Number(rid);
         }
+      } else if (kind !== 'cv') {
+        attId = nextDocNumber(kind, (perm.data as { documents?: { kind: string; file_name: string }[] }).documents ?? []);
       }
       const place = drivePlacement(rec, kind, file.name, attId);
       const folderId = await ensurePath(place.path);

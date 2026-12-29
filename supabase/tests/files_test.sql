@@ -53,10 +53,33 @@ begin
   -- ---------- giấy tờ: ghi "<drive id>|<tên>" vào cột, tăng version ----------
   update public.recruitment_records set health_check = 'Yes', id_card = 'OLDDRV|cccd cũ.pdf' where id = r;
   j := public.file_attach(t1, r, 'id_card', 'DID1', 'FL001_Người File_CCCD.pdf', 500, 'application/pdf');
-  assert j -> 'trash' = '["OLDDRV"]'::jsonb, 'giấy tờ chuyển từ hệ cũ (chỉ có ở cột) cũng vào thùng rác khi thay'; c := c + 1;
+  -- 0126: mỗi loại giấy tờ nhiều file, tải lên là thêm
+  assert j -> 'trash' = '[]'::jsonb and (select count(*) from public.record_files where record_id = r and kind = 'id_card' and deleted_at is null) = 2,
+         'giấy tờ hệ cũ (chỉ có ở cột) được giữ lại khi thêm file'; c := c + 1;
+  j := public.file_attach(t1, r, 'id_card', 'DID2', 'FL001_Người File_CCCD 3.pdf', 500, 'application/pdf');
+  assert j -> 'record' ->> 'id_card' = 'DID2|FL001_Người File_CCCD 3.pdf', 'cột giữ file mới nhất'; c := c + 1;
+  assert (select count(*) from jsonb_array_elements(public.file_list(t1, r) -> 'documents') d where d ->> 'kind' = 'id_card') = 3, 'file_list trả đủ 3 file'; c := c + 1;
+  assert exists (select 1 from public.audit_logs where record_id = r and changes -> 'id_card' = '{"old":"","new":"DID2|FL001_Người File_CCCD 3.pdf"}'::jsonb), 'nhật ký: thêm, không phải thay'; c := c + 1;
+  -- xóa đúng một file không phải file mới nhất: cột giữ nguyên
+  j := public.file_remove(t1, r, 'id_card', (select id from public.record_files where record_id = r and drive_file_id = 'OLDDRV'));
+  assert j -> 'trash' = '["OLDDRV"]'::jsonb and j -> 'record' ->> 'id_card' = 'DID2|FL001_Người File_CCCD 3.pdf', 'xóa file cũ, cột giữ nguyên'; c := c + 1;
+  -- xóa file mới nhất (không gửi id như web cũ): chỉ mất file đó, cột chuyển về file còn lại
+  j := public.file_remove(t1, r, 'id_card');
+  assert j -> 'trash' = '["DID2"]'::jsonb and j -> 'record' ->> 'id_card' = 'DID1|FL001_Người File_CCCD.pdf', 'xóa file mới nhất, cột về file còn lại'; c := c + 1;
+  begin
+    perform public.file_remove(t2, r, 'id_card');
+    assert false, 'TA khác không xóa được';
+  exception when others then assert sqlstate = 'PT404', 'TA khác xóa: ' || sqlstate; c := c + 1;
+  end;
+  -- giấy tờ hệ cũ chỉ có ở cột: hiện trong danh sách (id null) và xóa được
+  update public.recruitment_records set resume = 'OLDR|cv cũ.pdf' where id = rn;
+  assert (public.file_list(a, rn) -> 'documents' -> 0 ->> 'file_name') = 'cv cũ.pdf' and (public.file_list(a, rn) -> 'documents' -> 0 ->> 'id') is null, 'hệ cũ có trong danh sách'; c := c + 1;
+  j := public.file_remove(a, rn, 'resume');
+  assert j -> 'trash' = '["OLDR"]'::jsonb and j -> 'record' ->> 'resume' = '', 'xóa giấy tờ hệ cũ'; c := c + 1;
+  select row_version into v from public.recruitment_records where id = r;
   j := public.file_attach(t1, r, 'health_check', 'DHC1', 'FL001_Người File_Giấy khám sức khỏe.pdf', 500, 'application/pdf');
   assert j -> 'record' ->> 'health_check' = 'DHC1|FL001_Người File_Giấy khám sức khỏe.pdf', 'cột giấy tờ dạng id|tên'; c := c + 1;
-  assert (j -> 'record' ->> 'row_version')::int = v + 2, 'giấy tờ tăng row_version'; c := c + 1;
+  assert (j -> 'record' ->> 'row_version')::int = v + 1, 'giấy tờ tăng row_version'; c := c + 1;
   assert exists (select 1 from public.audit_logs where record_id = r and changes -> 'health_check' ->> 'old' = 'Yes'), 'nhật ký: thay giá trị cũ "Yes"'; c := c + 1;
   j := public.file_open(t1, r, 'health_check');
   assert j ->> 'drive_file_id' = 'DHC1', 'file_open trả drive id'; c := c + 1;
