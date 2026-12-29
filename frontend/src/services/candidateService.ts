@@ -1,3 +1,4 @@
+import { parseExtra, type ExtraMap } from './extraFilters.ts';
 import { splitValues } from './savedFiltersLogic.ts';
 import { CARD_STATUS_FIELDS, cardStatus, type CardStatus } from '../../../shared/pipelineRules.ts';
 import { vnSearchPattern } from '../../../shared/vnSearch.ts';
@@ -62,6 +63,8 @@ export interface CandidateListParams {
   wd_process?: string;
   wd_step?: string;
   pending_at?: string;
+  /** Ô lọc tự thêm (0122), chuỗi JSON. */
+  extra?: string;
   region?: string;
   location?: string;
   archived?: boolean;
@@ -366,7 +369,7 @@ export const candidateService = {
   },
 
   async listCandidates(params: CandidateListParams): Promise<CandidateListResponse> {
-    const filters: Record<string, string | string[]> = {};
+    const filters: Record<string, string | string[] | ExtraMap> = {};
     // Ô chọn nhiều giá trị gửi mảng (0121); một giá trị vẫn gửi chuỗi như cũ
     const put = (k: string, v?: string) => { const vs = splitValues(v); if (vs.length) filters[k] = vs.length > 1 ? vs : vs[0]; };
     const manyTenor = splitValues(params.tenor).length > 1;
@@ -376,6 +379,7 @@ export const candidateService = {
     if (manyTenor) put('tenor', params.tenor);
     if (params.stuck) filters.stuck = params.stuck;
     put('loss', params.loss);
+    if (params.extra) filters.extra = parseExtra(params.extra);
     if (params.rehire) filters.rehire = '1';
     const { data, error } = await supabase.rpc('list_candidates', {
       p_page: params.page || 1,

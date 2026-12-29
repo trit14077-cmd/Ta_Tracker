@@ -152,6 +152,21 @@ begin
   assert (select sum((v ->> 'total')::int) from jsonb_each(public.board_counts('TEST-P1' || chr(31) || 'TEST-P2') -> 'counts') e(k, v)) = 4, 'KPI đếm 2 PIC'; c := c + 1;
   perform set_config('request.jwt.claim.sub', t1::text, true);
 
+  -- 0122: ô lọc tự thêm; mọi cột trong danh sách đều chạy được, cột lạ bỏ qua, TA vẫn chỉ thấy hồ sơ của mình
+  for d in select jsonb_build_object('extra', jsonb_build_object(m[1], '{"in":["zz"],"like":"zz","from":"2099-01-01","to":"2099-01-01","has":true}'::jsonb))
+             from regexp_matches(pg_get_functiondef('public.rr_extra_filter_sql(jsonb)'::regprocedure), '''([a-z][a-z0-9_]+)''', 'g') m
+            where m[1] not in ('object','in','like','from','to','has','array','true','false') loop
+    perform public.list_candidates(p_search => 'CLIST', p_filters => d);
+  end loop; c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"extra":{"attrition_date":{"from":"2026-11-05","to":"2026-11-05"},"full_name":{"like":"LÊ"}}}');
+  assert (res ->> 'total')::int = 1 and res -> 'items' -> 0 ->> 'candidate_code' = 'CLIST04', '2 ô tự thêm: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"extra":{"attrition_date":{"has":false},"email":{"has":false},"rank":{"in":[""]}}}');
+  assert (res ->> 'total')::int = 2, 'chưa có ngày nghỉ, email, rank: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"extra":{"basic_salary":{"from":"1"}}}');
+  assert (res ->> 'total')::int = 0, 'lương từ 1: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"extra":{"id; drop table x":{"has":true},"deleted_by":{"has":true}}}');
+  assert (res ->> 'total')::int = 3, 'cột lạ bỏ qua: ' || (res ->> 'total'); c := c + 1;
+
   res := public.list_candidates(1, 25, 'id', 'desc', '%');
   assert (res ->> 'total')::int = 0, 'Tìm "%" không khớp mọi hồ sơ'; c := c + 1;
   -- 7.4 sắp xếp tăng dần theo mã + phân trang

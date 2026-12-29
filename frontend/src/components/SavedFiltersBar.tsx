@@ -18,6 +18,9 @@ interface Props {
   onApply: (filters: FilterValues, sortBy: string, sortDir: 'asc' | 'desc') => void;
   /** Không tự áp bộ lọc mặc định (VD mở bảng từ chuông "hồ sơ kẹt"). */
   skipDefault?: boolean;
+  /** Các trường tự thêm ô lọc, lưu theo tài khoản. null = chưa tải xong. */
+  fields: string[] | null;
+  onFields: (keys: string[]) => void;
 }
 
 type Mode = { kind: 'save' } | { kind: 'rename'; f: SavedFilter } | null;
@@ -26,7 +29,7 @@ function sameFilters(a: FilterValues, b: Partial<FilterValues>): boolean {
   return JSON.stringify(expandFilters(a)) === JSON.stringify(expandFilters(b));
 }
 
-export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sortDir, onApply, skipDefault }) => {
+export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sortDir, onApply, skipDefault, fields, onFields }) => {
   const [store, setStore] = useState<PersonalStore>({ items: [], default: null });
   const [shared, setShared] = useState<SavedFilter[]>([]);
   const [mode, setMode] = useState<Mode>(null);
@@ -41,6 +44,7 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
     try {
       const r = await savedFiltersService.load();
       setStore(r.personal);
+      if (applyDefault) onFields(r.personal.fields ?? []);
       setShared(r.shared);
       if (applyDefault && !appliedDefault.current && !skipDefault && r.personal.default) {
         const all = [...toSaved(r.personal), ...r.shared];
@@ -70,6 +74,11 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
       setErr(e instanceof Error ? e.message : 'Không lưu được bộ lọc.');
     }
   };
+
+  useEffect(() => {
+    // null = chưa tải được bộ lọc: không ghi, kẻo đè mất bộ đã lưu
+    if (fields && fields.join() !== (store.fields ?? []).join()) void persist({ ...store, fields });
+  }, [fields]);
 
   const submit = async () => {
     setErr('');

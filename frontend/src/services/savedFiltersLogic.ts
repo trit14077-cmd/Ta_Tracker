@@ -1,4 +1,5 @@
 // Task 29: phần logic thuần của bộ lọc đã lưu (không gọi mạng, có unit test).
+import { cleanFields, extraText, parseExtra, setExtra, stringifyExtra } from './extraFilters.ts';
 import { REASON_GROUP_LABEL } from '../../../shared/reasonRules.ts';
 
 export const MAX_PERSONAL_FILTERS = 10;
@@ -28,6 +29,8 @@ export interface FilterValues {
   wd_step: string;
   /** Pending ai: gõ một phần tên. */
   pending_at: string;
+  /** Ô lọc tự thêm, chuỗi JSON (xem extraFilters.ts). */
+  extra: string;
   region: string;
   location: string;
   archived: boolean;
@@ -41,12 +44,12 @@ export const EMPTY_FILTERS: FilterValues = {
   pic: '', position: '', site: '', source: '', r1_status: '', r2_status: '', ob_status: '', emp_status: '', tenor: '',
   date_from_display: '', date_to_display: '', r1_from_display: '', r1_to_display: '', r2_from_display: '', r2_to_display: '',
   ob_from_display: '', ob_to_display: '', ob_month: '', region: '', location: '',
-  wd_process: '', wd_step: '', pending_at: '',
+  wd_process: '', wd_step: '', pending_at: '', extra: '',
   archived: false, dup: false, stuck: '', loss: '', rehire: false,
 };
 
 /** Các ô chọn được nhiều giá trị. Lưu thành một chuỗi nối bằng SEP; một giá trị thì y như bộ lọc đã lưu trước đây. */
-const MULTI_KEYS: readonly string[] = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'tenor', 'loss'];
+const MULTI_KEYS: readonly string[] = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'tenor', 'loss', 'wd_process', 'wd_step'];
 const SEP = '\u001f';
 export const splitValues = (v: string | undefined): string[] => (v ?? '').split(SEP).filter((x) => x.trim() !== '');
 /** Bỏ trùng và xếp thứ tự, để hai bộ lọc giống nhau luôn ra cùng một chuỗi. */
@@ -72,6 +75,8 @@ interface PersonalItem {
   sortDir: 'asc' | 'desc';
 }
 export interface PersonalStore {
+  /** Các trường người dùng tự thêm ô lọc. */
+  fields?: string[];
   items: PersonalItem[];
   default: string | null;
 }
@@ -85,7 +90,7 @@ export function compactFilters(f: Partial<Record<string, unknown>>): Partial<Fil
   for (const k of STRING_KEYS) {
     const v = f[k];
     if (typeof v !== 'string') continue;
-    const clean = MULTI_KEYS.includes(k) ? joinValues(splitValues(v).map((x) => x.slice(0, 200))) : v.slice(0, 200);
+    const clean = k === 'extra' ? stringifyExtra(parseExtra(v)) : MULTI_KEYS.includes(k) ? joinValues(splitValues(v).map((x) => x.slice(0, 200))) : v.slice(0, 200);
     if (clean.trim() !== '') out[k] = clean;
   }
   for (const k of BOOL_KEYS) if (f[k] === true) out[k] = true;
@@ -124,7 +129,8 @@ export function parseStore(raw: unknown): PersonalStore {
       sortDir: r.sortDir === 'asc' ? 'asc' : 'desc',
     });
   }
-  return { items: clean.slice(0, MAX_PERSONAL_FILTERS), default: typeof o.default === 'string' ? o.default : null };
+  const fields = cleanFields(o.fields);
+  return { ...(fields.length ? { fields } : {}), items: clean.slice(0, MAX_PERSONAL_FILTERS), default: typeof o.default === 'string' ? o.default : null };
 }
 
 /** Thêm bộ lọc riêng. Lỗi (chuỗi) nếu trống tên, trùng tên, hoặc đã đủ 10. */
@@ -145,7 +151,7 @@ export function renamePersonal(store: PersonalStore, id: string, name: string): 
 }
 
 export function removePersonal(store: PersonalStore, id: string): PersonalStore {
-  return { items: store.items.filter((x) => x.id !== id), default: store.default === `p:${id}` ? null : store.default };
+  return { ...store, items: store.items.filter((x) => x.id !== id), default: store.default === `p:${id}` ? null : store.default };
 }
 
 export function toSaved(store: PersonalStore): SavedFilter[] {
@@ -176,6 +182,10 @@ export function activeFilters(all: Partial<FilterValues>): ActiveFilter[] {
   }
   if (f.loss) add('loss', 'Lý do mất ứng viên', splitValues(f.loss).map((x) => LOSS_LABEL[x] ?? x).join(', '), false);
   if (f.stuck) add('stuck', 'Kẹt bước', f.stuck === 'stuck' ? 'Chỉ hồ sơ kẹt' : 'Hồ sơ treo (chờ quá lâu)', false);
+  for (const [k, c] of Object.entries(parseExtra(f.extra))) {
+    const t = extraText(k, c);
+    out.push({ key: `extra:${k}`, ...t, clear: { extra: setExtra(f.extra ?? '', k, undefined) } });
+  }
   if (f.dup) add('dup', 'Trùng SĐT', '', false);
   if (f.rehire) add('rehire', 'Có cờ không tuyển lại', '', false);
   return out;
