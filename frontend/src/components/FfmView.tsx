@@ -454,11 +454,11 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
         week === null ? <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div> : (
           <>
             {missingWeeks.length > 0 && <div className="text-xs text-warn"><span>Các tuần chưa có số Coolchain và Head Office:</span> <span data-no-i18n>{missingWeeks.map((w) => `W${weekLabel(w)}`).join(', ')}</span></div>}
-            <FfmWeekBoard positions={sorted} year={year} week={week} weeks={boardWeeks} current={current} er={er} showPic={pics.show} onWeek={(w) => put({ week: w })} onOpenList={onOpenList} />
+            <FfmWeekBoard positions={sorted} year={year} week={week} weeks={boardWeeks} current={current} er={er} showPic={pics.show} onWeek={(w) => put({ week: w })} onOpenList={onOpenList} full={full} />
           </>
         )
       ) : (
-        <FfmMonthBoard monthly={monthNet} monthlyDc={monthDcNet} positions={monthNow} year={year} week={current} filter={shown} editable={isAdmin} onEdit={editMonthly} />
+        <FfmMonthBoard monthly={monthNet} monthlyDc={monthDcNet} positions={monthNow} year={year} week={current} filter={shown} editable={isAdmin} onEdit={editMonthly} er={er} showPic={pics.show} onOpenList={onOpenList} full={full} />
       )}
     </div>
   );

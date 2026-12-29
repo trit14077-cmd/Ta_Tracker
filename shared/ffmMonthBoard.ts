@@ -10,6 +10,8 @@ export interface MonthRow {
   key: string; kind: 'site' | 'region' | 'dept' | 'grand'; dept: string; region: string; dc: string; ap: number;
   byMonth: Record<number, MonthCell & { flow: Flow | null; diff: number | null }>;
   now: (MonthCell & { flow: Flow | null; diff: number | null }) | null;
+  /** Các dòng vị trí của tuần hiện tại nằm trong dòng này. */
+  list: FfmPosition[];
 }
 export interface MonthBoard { months: number[]; region: MonthRow[]; dc: MonthRow[] }
 type Key = { dept: string; region: string; dc: string };
@@ -51,14 +53,15 @@ export function buildMonthBoard({ monthly, monthlyDc, churn, positions, week, no
     const has = inRow(r);
     const cell = (m: number) => r.byMonth[m] ?? EMPTY;
     const byMonth = Object.fromEntries(months.map((m, i) => [m, { ...cell(m), flow: flowOf(kept, m, has), diff: i ? diff(cell(m), cell(months[i - 1])) : null }]));
+    const list = live.filter((p) => has({ ...p, dc: p.site }));
     let now: MonthRow['now'] = null;
     if (week !== null) {
-      const t = totalsForWeek(live.filter((p) => has({ ...p, dc: p.site })), week);
+      const t = totalsForWeek(list, week);
       const c = { request: t.request, actual: t.actual, ffmRq: t.ffmRq };
       const before = months.filter((m) => m < nowMonth).pop();
       now = { ...c, flow: flowOf(keptNow, nowMonth, has), diff: churnNow === churn && before !== undefined ? diff(c, cell(before)) : null };
     }
-    return { key: [r.kind, r.dept, r.region, r.dc].join('|'), kind: r.kind, dept: r.dept, region: r.region, dc: r.dc, ap: r.ap, byMonth, now };
+    return { key: [r.kind, r.dept, r.region, r.dc].join('|'), kind: r.kind, dept: r.dept, region: r.region, dc: r.dc, ap: r.ap, byMonth, now, list };
   };
   return {
     months,
