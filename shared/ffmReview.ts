@@ -116,11 +116,20 @@ export function weekReview(board: Board, week: string, prev: string | null): Wee
 }
 
 /* ---------- Nhận xét nhiều tuần ---------- */
-/** Hai tuần trước, tuần đang chọn, một tuần kế tiếp. past: các tuần tính tới tuần hiện tại (không có thì cả cụm); còn lại là dự kiến. */
+/** Số tuần của một cụm. */
+export const WINDOW = 4;
+/** Bảng chưa đủ một cụm tuần thì thêm các tuần kế tiếp (chưa có số) để vẫn hiện đủ cột. */
+export function padWeeks(weeks: string[]): string[] {
+  const out = [...weeks];
+  while (out.length && out.length < WINDOW) out.push(String(Number(out[out.length - 1]) + 1));
+  return out;
+}
+/** Hai tuần trước, tuần đang chọn, một tuần kế tiếp; ở đầu hoặc cuối năm thì dồn sang phía còn lại cho đủ 4 tuần. past: các tuần tính tới tuần hiện tại (không có thì cả cụm); còn lại là dự kiến. */
 export interface WeekWindow { weeks: string[]; past: string[]; next: string | null }
 export function weekWindow(weeks: string[], selected: string, current: string | null): WeekWindow {
   const i = weeks.indexOf(selected);
-  const win = weeks.slice(Math.max(0, i - 2), i + 2);
+  const from = Math.max(0, Math.min(i - 2, weeks.length - WINDOW));
+  const win = weeks.slice(from, from + WINDOW);
   const past = current === null ? win : win.filter((w) => Number(w) <= Number(current));
   return { weeks: win, past: past.length ? past : win, next: past.length ? win.find((w) => !past.includes(w)) ?? null : null };
 }
