@@ -3,7 +3,7 @@
 // Vạch kéo luôn hiện; nút ẩn luôn hiện, riêng bảng table-fixed (cột rất hẹp) chỉ hiện khi rê chuột.
 // Không đổi code trong bảng: chỉ thêm CSS theo thứ tự cột. Lưu theo trình duyệt. Tiêu đề phải là MỘT dòng, không gộp ô.
 // Cột nhận diện bằng thuộc tính data-col của <th>, không có thì theo thứ tự.
-import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, ChevronDown, EyeOff, X } from 'lucide-react';
 import { ICON_BTN_DANGER } from './ui.tsx';
@@ -23,6 +23,9 @@ function read(key: string): Layout {
   }
 }
 
+/** Ẩn cột từ menu tự làm trong tiêu đề (dùng với quiet). null = cột không cho ẩn hoặc nằm ngoài ColumnTools. */
+export const HideColumn = createContext<((key: string, label: string) => void) | null>(null);
+
 interface Props {
   id: string;
   children: React.ReactNode;
@@ -33,11 +36,13 @@ interface Props {
   onWidths?: (widths: Record<string, number>) => void;
   /** Cột không cho ẩn. */
   locked?: string[];
+  /** Tiêu đề đã có menu riêng (gọi HideColumn): không hiện nút ẩn khi rê chuột. */
+  quiet?: boolean;
   /** Có thì tiêu đề dùng menu ▾. columns: các cột sắp xếp được; onSort(null) là bỏ sắp xếp. */
   sort?: { by: string; dir: 'asc' | 'desc'; columns: string[]; onSort: (key: string | null, dir: 'asc' | 'desc') => void };
 }
 
-export const ColumnTools: React.FC<Props> = ({ id, children, onHide, widths: outer, onWidths, locked = [], sort }) => {
+export const ColumnTools: React.FC<Props> = ({ id, children, onHide, widths: outer, onWidths, locked = [], quiet, sort }) => {
   const storeKey = `ta_cols_${id}`;
   const scope = useId().replace(/[^a-zA-Z0-9]/g, '');
   const root = useRef<HTMLDivElement>(null);
@@ -129,7 +134,7 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, widths: out
       return;
     }
     hit.th.style.cursor = nearEdge(hit.th, e.clientX) ? 'col-resize' : '';
-    if (!canHide(hit.key, hit.th) || ths.find((h) => h.th === hit.th)?.always) { if (hover) setHover(null); return; }
+    if (quiet || !canHide(hit.key, hit.th) || ths.find((h) => h.th === hit.th)?.always) { if (hover) setHover(null); return; }
     if (hover?.key !== hit.key) {
       const b = hit.th.getBoundingClientRect();
       setHover({ key: hit.key, label: labelOf(hit.th), top: b.top + 2, left: b.right - 30 });
@@ -198,7 +203,7 @@ export const ColumnTools: React.FC<Props> = ({ id, children, onHide, widths: out
           {sized && <button type="button" className={`${link} ml-auto`} onClick={() => saveWidths({})}>Độ rộng mặc định</button>}
         </div>
       )}
-      {children}
+      <HideColumn.Provider value={hide}>{children}</HideColumn.Provider>
       {ths.map(({ th, key, hideable, always }) => createPortal(
         <>
           {sort && always && (hideable || canSort(key)) && (
