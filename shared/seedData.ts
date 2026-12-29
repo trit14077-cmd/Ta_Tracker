@@ -9,6 +9,7 @@
  */
 
 import { OPERATION_EXTRA_POSITIONS } from './positionMap.ts';
+import { SITE_CODES, SUB_POSITIONS } from './siteCodes.ts';
 import { ATTRITION_REASONS, REASON_RULES, reasonUniverse } from './reasonRules.ts';
 
 export const INTERVIEW_TIME_SLOTS: string[] = [
@@ -489,6 +490,8 @@ export const INITIAL_DROPDOWN_LISTS: DropdownListMeta[] = [
       'Từ chối',
     ],
   },
+  { listKey: 'sub_position', label: 'Sub (theo vị trí)', options: SUB_POSITIONS },
+  { listKey: 'site_code', label: 'Site (số)', options: SITE_CODES },
   {
     listKey: 'doc_099_250',
     label: '099/250',

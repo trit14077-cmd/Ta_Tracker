@@ -1,3 +1,5 @@
+import { linkedValues } from './siteCodes.ts';
+
 export type FieldType =
   | 'readonly_timestamp'
   | 'readonly_computed'
@@ -38,6 +40,8 @@ export interface FieldDefinition {
   maxRankNumber?: number;
   /** Chỉ áp dụng cho kho FMCG (tên cũ: TTPP). */
   fmcgSiteOnly?: boolean;
+  /** Chỉ hiện khi vị trí / kho đang chọn có Sub / mã site (shared/siteCodes.ts). */
+  linkedTo?: 'position' | 'site';
 }
 
 export interface SectionDefinition {
@@ -945,6 +949,30 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     dropdownListKey: 'offer_status',
     width: 140,
   },
+  {
+    index: 84,
+    key: 'sub_position',
+    label: 'Sub',
+    excelHeader: 'Sub Position',
+    aliases: ['Sub'],
+    sectionId: 2,
+    type: 'dropdown',
+    dropdownListKey: 'sub_position',
+    linkedTo: 'position',
+    width: 120,
+  },
+  {
+    index: 85,
+    key: 'site_code',
+    label: 'Site (số)',
+    excelHeader: 'Site Code',
+    aliases: ['Site (số)'],
+    sectionId: 2,
+    type: 'dropdown',
+    dropdownListKey: 'site_code',
+    linkedTo: 'site',
+    width: 110,
+  },
 ];
 
 export const FIELD_BY_KEY: Record<string, FieldDefinition> = Object.fromEntries(
@@ -952,10 +980,12 @@ export const FIELD_BY_KEY: Record<string, FieldDefinition> = Object.fromEntries(
 );
 
 /**
- * Thứ tự ô trên form và màn chi tiết: "Phản hồi thư mời" đứng ngay trước "OB Status".
+ * Thứ tự ô trên form và màn chi tiết: "Phản hồi thư mời" đứng ngay trước "OB Status", "Sub" ngay sau Vị trí, "Site (số)" ngay sau Kho.
  * Không đổi thứ tự trong FIELD_CATALOG, vì cột file xuất Excel theo thứ tự đó.
  */
-const FORM_ORDER = FIELD_CATALOG.map((f) => f.key).filter((k) => k !== 'offer_status');
+const FORM_ORDER = FIELD_CATALOG.map((f) => f.key).filter((k) => !['offer_status', 'sub_position', 'site_code'].includes(k));
+FORM_ORDER.splice(FORM_ORDER.indexOf('position') + 1, 0, 'sub_position');
+FORM_ORDER.splice(FORM_ORDER.indexOf('site') + 1, 0, 'site_code');
 FORM_ORDER.splice(FORM_ORDER.indexOf('ob_status'), 0, 'offer_status');
 export const byFormOrder = (a: FieldDefinition, b: FieldDefinition): number => FORM_ORDER.indexOf(a.key) - FORM_ORDER.indexOf(b.key);
 
@@ -991,5 +1021,6 @@ export function isFieldApplicable(f: FieldDefinition, values: Record<string, unk
   }
   // Kho khác mà đã lưu số tiền thì vẫn hiện, để TA thấy và xóa được.
   if (f.fmcgSiteOnly && !isFmcgSite(values.site) && !(Number(values[f.key]) > 0)) return false;
+  if (f.linkedTo && !values[f.key] && linkedValues(f.key as 'sub_position' | 'site_code', values).length === 0) return false;
   return true;
 }
