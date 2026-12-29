@@ -11,7 +11,7 @@ import { ffmService } from '../services/ffmService.ts';
 import {
   defaultWeekOfYear, ffmTone, filterOptions, filterPositions, filterValue,
   totalsForWeek, type FfmFilter, type FfmFilterKey, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmTotals,
-  type FfmWeekField, weekLabel, weeklyDcAsPositions, withoutPrevYearWeek, summaryPositions, type FfmWeeklyDc,
+  type FfmWeekField, weekLabel, weeklyDcAsPositions, withoutMovedWeek, isMovedWeek, MOVED_WEEK, summaryPositions, type FfmWeeklyDc,
 } from '../../../shared/ffm.ts';
 import { buildMonthly, buildMonthlyDc, buildSummary, byDeptRegion, isoWeekRange, regionEn, type MonthCell, type SummaryRow } from '../../../shared/ffmSummary.ts';
 import { FfmSheetTable, toneClass, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
@@ -130,9 +130,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   const [auto, setAuto] = useState<FfmAutoCount[] | null>(null);
   const counted = useMemo(() => applyAutoCounts(stored, auto), [stored, auto]);
   const [showMissed, setShowMissed] = useState(false);
-  // Tuần cuối của năm trước (W53 trên bảng 2027) chỉ hiện ở tab FFM, không tính vào các bảng tổng hợp.
-  const inYear = useMemo(() => (sub === 'ffm' ? counted.positions : withoutPrevYearWeek(counted.positions)), [counted, sub]);
-  const positions = useMemo(() => applyTransfers(inYear, transfers), [inYear, transfers]);
+  const positions = useMemo(() => applyTransfers(counted.positions, transfers), [counted, transfers]);
   const [monthly, setMonthly] = useState<FfmMonthly[]>([]);
   const [monthlyDc, setMonthlyDc] = useState<FfmMonthlyDc[]>([]);
   const [weeklyDc, setWeeklyDc] = useState<FfmWeeklyDc[]>([]);
@@ -164,7 +162,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
     const people = week ? nv(p.weeks[week] ?? {}, 'actual_end') : null;
     const what = `${p.site} · ${p.position}${p.rank ? ` (${p.rank})` : ''}`;
     if (!await confirmDialog(people
-      ? `Xóa dòng "${what}" khỏi FFM năm ${year}? Dòng này đang có ${people} người ở tuần ${weekLabel(year, week)}. Số của mọi tuần trên dòng sẽ mất theo.`
+      ? `Xóa dòng "${what}" khỏi FFM năm ${year}? Dòng này đang có ${people} người ở tuần ${weekLabel(week)}. Số của mọi tuần trên dòng sẽ mất theo.`
       : `Xóa dòng "${what}" khỏi FFM năm ${year}? Số của mọi tuần trên dòng sẽ mất theo.`)) return;
     try {
       await ffmService.deletePosition(p);
@@ -206,20 +204,21 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
     setLoading(true);
     setError(null);
     setLoadError('');
-    ffmService.load(year, true).then(({ positions: p, monthly: m, monthlyDc: d, weeklyDc: x, transfers: tr, auto: au }) => {
+    ffmService.load(year).then(({ positions: p, monthly: m, monthlyDc: d, weeklyDc: x, transfers: tr, auto: au }) => {
       if (!alive) return;
       setTransfers(tr);
       setAuto(au);
       setMonthlyDc(d);
-      setWeeklyDc(x);
-      setPositions(p);
+      // Tuần 53/2026 đã chuyển sang bảng 2027: bảng 2026 dừng ở tuần 52.
+      setWeeklyDc(x.filter((r) => !isMovedWeek(year, Number(r.week))));
+      setPositions(year === MOVED_WEEK.year ? withoutMovedWeek(p) : p);
       setMonthly(m);
     }).catch((e: Error) => { if (alive) setLoadError(e.message); }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [year, reloadKey]);
 
   const weeks = useMemo(() => allWeeksOf(positions), [positions]);
-  const week = useMemo(() => (route.week && weeks.includes(route.week) ? route.week : defaultWeekOfYear(sub === 'ffm' ? stored : withoutPrevYearWeek(stored), year) ?? weeks[weeks.length - 1] ?? null), [route.week, weeks, stored, year, sub]);
+  const week = useMemo(() => (route.week && weeks.includes(route.week) ? route.week : defaultWeekOfYear(stored, year) ?? weeks[weeks.length - 1] ?? null), [route.week, weeks, stored, year]);
   // FFM Week cộng thêm Coolchain và Head Office (từ tab FFM_summary); tab FFM (Tổng quan) chỉ có số tab FFM.
   const extra = useMemo(() => applyTransfersToSummary(weeklyDcAsPositions(weeklyDc), transfers), [weeklyDc, transfers]);
   const weekPositions = useMemo(() => summaryPositions(positions, extra), [positions, extra]);
@@ -270,14 +269,14 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
         {sub === 'summary' && (
           <FilterField label="Tuần" className="w-32">
             <select className={FIELD} value={week ?? ''} onChange={(e) => put({ week: e.target.value || null })}>
-              {weeks.map((w) => <option key={w} value={w}>Tuần {w}</option>)}
+              {weeks.map((w) => <option key={w} value={w}>Tuần {weekLabel(w)}</option>)}
             </select>
           </FilterField>
         )}
         {filterKeys.map((k) => {
           const label = k === 'dept' ? (hasUnit ? 'Unit' : 'Dept') : FILTER_LABELS[k];
           return (
-            <FilterField key={k} label={k === 'status' && week ? `${label} W${weekLabel(year, week)}` : label} className={hasUnit ? 'min-w-26 flex-1' : k === 'position' ? 'w-60' : 'w-44'}>
+            <FilterField key={k} label={k === 'status' && week ? `${label} W${weekLabel(week)}` : label} className={hasUnit ? 'min-w-26 flex-1' : k === 'position' ? 'w-60' : 'w-44'}>
               <HeaderFilter label={label} all="Tất cả" className="h-9 w-full !rounded-lg !text-sm" options={() => options(k)} value={shown[k]} onChange={(v) => put({ [k]: v ?? [] })} />
             </FilterField>
           );
@@ -595,7 +594,7 @@ function FfmSummary({ positions, year, week, extraWeeks, onOpenList }: {
   return (
     <div className="space-y-3">
       {missing.length > 0 && (
-        <div className="text-xs text-warn"><span>Các tuần chưa có số Coolchain và Head Office:</span> {missing.map((w) => `W${w}`).join(', ')}</div>
+        <div className="text-xs text-warn"><span>Các tuần chưa có số Coolchain và Head Office:</span> {missing.map((w) => `W${weekLabel(w)}`).join(', ')}</div>
       )}
       <p className="text-xs text-muted">Bấm % FFM/RQ của một DC để xem các vị trí bên trong.</p>
       <WeekTables positions={sorted} year={year} weeks={weeks} onOpen={setOpen} />
@@ -619,7 +618,7 @@ const dcHead = (dept: string) => (dept === 'Head Office' ? 'Unit' : 'DC');
 function WeekTables({ positions, year, weeks, onOpen }: { positions: FfmPosition[]; year: number; weeks: string[]; onOpen: (o: Open) => void }) {
   const periods = weeks.map((w) => {
     const r = isoWeekRange(year, Number(w));
-    return { key: w, band: `FULFILLMENT W${w} · From ${r.from} To ${r.to}` };
+    return { key: w, band: `FULFILLMENT W${weekLabel(w)} · From ${r.from} To ${r.to}` };
   });
   const row = (key: string, kind: 'data' | 'region' | 'dept' | 'grand', r: SummaryRow, lead: SheetLead[]): SheetRow => ({
     key, kind, lead: [...lead, { text: r.ap.toLocaleString('en-US') }], periods: weeks.map((w) => weekCells(r.byWeek[w])),
@@ -662,7 +661,7 @@ function WeekTables({ positions, year, weeks, onOpen }: { positions: FfmPosition
                 const rows = ffmPositionLines(inside, weeks[wi]);
                 const same = rows.reduce((s, x) => s + x.t.request, 0) === t.request && rows.reduce((s, x) => s + x.t.actual, 0) === t.actual;
                 if (!rows.length || !same || t.ffmRq === null) return cells;
-                return cells.map((c, ci) => (ci === cells.length - 1 ? { ...c, label: `FFM ${r.label} W${weeks[wi]}`, onOpen: () => onOpen({ title: r.label, week: weeks[wi], total: { request: t.request, actual: t.actual }, rows }) } : c));
+                return cells.map((c, ci) => (ci === cells.length - 1 ? { ...c, label: `FFM ${r.label} W${weekLabel(weeks[wi])}`, onOpen: () => onOpen({ title: r.label, week: weeks[wi], total: { request: t.request, actual: t.actual }, rows }) } : c));
               }),
             };
           });

@@ -56,7 +56,8 @@ export function applyTransfers(positions: FfmPosition[], transfers: FfmTransfer[
     for (const w of actualWeeks) {
       const n = Number(w);
       let before = 0;
-      for (const [wk, m] of mine) if (wk < n) before += m.in - m.out;
+      // Tuần 53 năm trước (khóa 0) tách riêng, không cộng sang tuần 1.
+      for (const [wk, m] of mine) if (wk < n && wk !== 0) before += m.in - m.out;
       const now = mine.get(n) ?? { in: 0, out: 0 };
       const net = before + now.in - now.out;
       if (!before && !net && !now.in && !now.out) continue;

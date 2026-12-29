@@ -1,6 +1,6 @@
 // Tab FFM trên trang hub của DC: số của kho đã gắn, cùng cách tính với tab FFM trong app (chỉ xem).
 import React, { useState } from 'react';
-import { defaultWeek, ffmTone, isoWeek, totalsForWeek, weeksWithActuals, withoutPrevYearWeek, type FfmWeekField } from '../../../shared/ffm.ts';
+import { ffmTone, totalsForWeek, pastWeeks, weekLabel, type FfmWeekField } from '../../../shared/ffm.ts';
 import { applyTransfers } from '../../../shared/ffmTransfer.ts';
 import type { DcHubViewData } from '../../../shared/dcHub.ts';
 import { FfmChart } from './HubFfmChart.tsx';
@@ -16,21 +16,20 @@ export const HubFfm: React.FC<{ data: DcHubViewData }> = ({ data }) => {
   const [picked, setPicked] = useState('');
   const ffm = data.ffm!;
   if (!ffm.positions.length) return <div className={note}>Chưa có số FFM cho kho này. TA cần gắn đúng tên kho FFM trong phần cấu hình DC.</div>;
-  const positions = applyTransfers(withoutPrevYearWeek(ffm.positions), ffm.transfers);
-  const current = isoWeek(new Date());
-  const weeks = weeksWithActuals(positions).filter((w) => Number(w) <= current).reverse();
-  const week = picked || defaultWeek(positions) || '';
+  const positions = applyTransfers(ffm.positions, ffm.transfers);
+  const weeks = pastWeeks(positions, new Date(), ffm.year ?? undefined).reverse();
+  const week = picked || weeks[0] || '';
   if (!week) return <div className={note}>Chưa có tuần nào có số thực tế.</div>;
   const total = totalsForWeek(positions, week);
   return (
     <>
       <FilterField label="Tuần" className="w-56">
         <select className={FIELD} value={week} onChange={(e) => setPicked(e.target.value)}>
-          {weeks.map((w) => <option key={w} value={w}>{`W${w} · ${ffm.year}`}</option>)}
+          {weeks.map((w) => <option key={w} value={w}>{`W${weekLabel(w)} · ${ffm.year}`}</option>)}
         </select>
       </FilterField>
       <Boxes items={[['Định biên', total.ap], ['Request', total.request], ['Actual End', total.actual], ['GAP', total.gap], ['FFM/AP', pct(total.ffmAp)]]} />
-      <FfmChart positions={positions} />
+      <FfmChart positions={positions} year={ffm.year} />
       <Table head={['Vị trí', 'Rank', 'AP', 'Request', 'Actual Begin', 'Actual End', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Chuyển đến', 'Chuyển đi', 'Status', 'Needs', 'OB', 'Incoming', 'GAP/Needs']}
         empty="Chưa có vị trí nào.">
         {positions.map((p, i) => {

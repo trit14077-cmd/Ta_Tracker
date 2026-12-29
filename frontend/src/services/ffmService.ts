@@ -2,10 +2,10 @@
 // Nhập từ sheet qua RPC ffm_import (chỉ admin).
 import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
-import { withoutPrevYearWeek, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmWeeklyDc } from '../../../shared/ffm.ts';
+import { isMovedWeek, MOVED_WEEK, PREV_YEAR_WEEK, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmWeeklyDc } from '../../../shared/ffm.ts';
 import type { FfmPatch } from '../../../shared/ffmEdit.ts';
 import type { FfmChurnRow } from '../../../shared/ffmChurn.ts';
-import { FFM_AUTO_FROM, type FfmAutoCount } from '../../../shared/ffmAuto.ts';
+import { FFM_AUTO_FROM, liveFfm, type FfmAutoCount } from '../../../shared/ffmAuto.ts';
 import type { FfmPosKey, FfmTransfer } from '../../../shared/ffmTransfer.ts';
 
 type TransferRow = Omit<FfmTransfer, 'from' | 'to'> & {
@@ -29,8 +29,14 @@ export const ffmService = {
     return [...new Set((data || []).map((r: { year: number }) => r.year))].sort((a, b) => b - a);
   },
 
-  /** prevWeek: lấy cả tuần cuối của năm trước (chỉ tab FFM hiện tuần này). */
-  async load(year: number, prevWeek = false): Promise<{ positions: FfmPosition[]; monthly: FfmMonthly[]; monthlyDc: FfmMonthlyDc[]; weeklyDc: FfmWeeklyDc[]; transfers: FfmTransfer[]; auto: FfmAutoCount[] | null }> {
+  /** Số FFM để hiện của tuần 53/2026: lấy từ bảng 2027. Tuần khác, hoặc bảng 2027 chưa có tuần 53, thì null. */
+  async loadMoved(year: number, week: number): Promise<FfmPosition[] | null> {
+    if (!isMovedWeek(year, week)) return null;
+    const positions = liveFfm(await ffmService.load(MOVED_WEEK.toYear));
+    return positions.some((p) => PREV_YEAR_WEEK in p.weeks) ? positions : null;
+  },
+
+  async load(year: number): Promise<{ positions: FfmPosition[]; monthly: FfmMonthly[]; monthlyDc: FfmMonthlyDc[]; weeklyDc: FfmWeeklyDc[]; transfers: FfmTransfer[]; auto: FfmAutoCount[] | null }> {
     // Vị trí lấy mọi cột: máy chủ chưa áp migration 0115 (location, sub_dept, line) vẫn đọc được.
     const [pos, mon, dc, wk, tr, au] = await Promise.all([
       supabase.from('ffm_positions').select('*').eq('year', year).order('id').limit(5000),
@@ -44,7 +50,6 @@ export const ffmService = {
     if (pos.error) throw dbError(pos.error, 'Không tải được dữ liệu FFM.');
     if (mon.error) throw dbError(mon.error, 'Không tải được dữ liệu FFM theo tháng.');
     // Bảng theo DC (migration 0076, 0077) có thể chưa có trên máy chủ cũ: lỗi thì coi như chưa có số.
-    const rows = (pos.data || []) as unknown as FfmPosition[];
     return {
       // OB, Incoming tự đếm (migration 0117). Chưa áp thì null: giữ số đã lưu và cho sửa tay như cũ.
       auto: au && !au.error ? ((au.data ?? []) as FfmAutoCount[]) : null,
@@ -56,7 +61,7 @@ export const ffmService = {
       })),
       weeklyDc: wk.error ? [] : ((wk.data || []) as unknown as FfmWeeklyDc[]),
       monthlyDc: dc.error ? [] : ((dc.data || []) as unknown as FfmMonthlyDc[]),
-      positions: prevWeek ? rows : withoutPrevYearWeek(rows),
+      positions: (pos.data || []) as unknown as FfmPosition[],
       // Bản nhập cũ đọc lẫn dòng kho của rpv2 vào bảng này (Dept là North/South/Central): bỏ.
       monthly: ((mon.data || []) as unknown as FfmMonthly[]).filter((m) => !['North', 'South', 'Central'].includes(m.dept)),
     };

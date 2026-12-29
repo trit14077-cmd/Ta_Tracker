@@ -1,6 +1,6 @@
 // Biểu đồ FFM của một kho: Request và Actual End theo tuần.
 import React from 'react';
-import { isoWeek, weeksWithActuals, type FfmPosition } from '../../../shared/ffm.ts';
+import { pastWeeks, weekLabel, type FfmPosition } from '../../../shared/ffm.ts';
 import { weekSeries } from '../../../shared/dcHub.ts';
 import { card } from './HubTable.tsx';
 
@@ -10,9 +10,8 @@ const LINES = [
   { key: 'actual', label: 'Actual End', color: '#00447C' },
 ] as const;
 
-export const FfmChart: React.FC<{ positions: FfmPosition[] }> = ({ positions }) => {
-  const current = isoWeek(new Date());
-  const weeks = weeksWithActuals(positions).filter((w) => Number(w) <= current).sort((a, b) => Number(a) - Number(b)).slice(-12);
+export const FfmChart: React.FC<{ positions: FfmPosition[]; year: number | null }> = ({ positions, year }) => {
+  const weeks = pastWeeks(positions, new Date(), year ?? undefined).slice(-12);
   if (weeks.length < 2) return null;
   const data = weekSeries(positions, weeks);
   const max = Math.max(1, ...data.flatMap((d) => [d.request, d.actual]));
@@ -32,11 +31,11 @@ export const FfmChart: React.FC<{ positions: FfmPosition[] }> = ({ positions }) 
             <text x={L - 6} y={y(max * f) + 3} textAnchor="end" fontSize="10" fill="#64707F">{Math.round(max * f)}</text>
           </g>
         ))}
-        {data.map((d, i) => <text key={d.week} x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#64707F">{`W${d.week}`}</text>)}
+        {data.map((d, i) => <text key={d.week} x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#64707F">{`W${weekLabel(d.week)}`}</text>)}
         {LINES.map((l) => (
           <g key={l.key}>
             <polyline fill="none" stroke={l.color} strokeWidth="2" strokeLinejoin="round" points={data.map((d, i) => `${x(i)},${y(d[l.key])}`).join(' ')} />
-            {data.map((d, i) => <circle key={d.week} cx={x(i)} cy={y(d[l.key])} r="3" fill={l.color}><title>{`W${d.week} · ${l.label}: ${d[l.key]}`}</title></circle>)}
+            {data.map((d, i) => <circle key={d.week} cx={x(i)} cy={y(d[l.key])} r="3" fill={l.color}><title>{`W${weekLabel(d.week)} · ${l.label}: ${d[l.key]}`}</title></circle>)}
           </g>
         ))}
       </svg>

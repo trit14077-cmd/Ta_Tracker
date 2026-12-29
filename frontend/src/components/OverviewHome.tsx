@@ -22,7 +22,7 @@ import { weekNumberOf } from '../../../shared/targetSplit.ts';
 import { needsOfWeek, splitWeek, withActuals } from '../../../shared/taSplit.ts';
 import { STUCK_STATES, STUCK_STATE_LABEL } from '../../../shared/stuckRules.ts';
 import { cycleOf, currentCycleKey, daysToLock } from '../../../shared/cnbRules.ts';
-import { defaultWeek, type FfmPosition } from '../../../shared/ffm.ts';
+import { defaultWeek, weekLabel, type FfmPosition } from '../../../shared/ffm.ts';
 import { useLang } from '../i18n.tsx';
 import { canSeeTab, staffKind } from '../lib/navTabs.ts';
 import {
@@ -103,7 +103,9 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       isAdmin ? dcHubService.loadRequests() : Promise.resolve(null),
     ]);
     const sp = settled(split, null);
-    let positions = sp ? liveFfm(sp) : [];
+    // Tuần 53/2026: số FFM hiện theo bảng 2027; Needs để chia target giữ nguồn cũ.
+    const moved = sp ? await ffmService.loadMoved(year, week).catch(() => null) : null;
+    let positions = moved ?? (sp ? liveFfm(sp) : []);
     if (sp && !positions.length) {
       // Đầu năm, sheet FFM của năm mới chưa nhập: hiện số của năm gần nhất.
       try {
@@ -297,7 +299,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
   const todayCard = (cls: string) => <Card id="ov-today" className={cls} title="Lịch hôm nay" right={link('calendar', 'Mở Lịch')}>{guard('cal', <AgendaRows {...list} events={v?.evToday ?? []} />)}</Card>;
   const obCard = (cls: string) => <Card id="ov-ob" className={cls} title="Sắp nhận việc" sub="Trong 7 ngày tới">{guard('cal', <ObRows {...list} events={v?.obSoon ?? []} missing={docsOf} />)}</Card>;
   const funnelCard = (cls: string) => <Card id="ov-funnel" className={cls} title="Phễu tuần so với kế hoạch" sub={<><span>Tuần</span> <span data-no-i18n>{data?.week ?? ''}</span></>}>{guard('split', <FunnelBars f={v?.total ?? { target: 0, plan: [], actual: [] }} loading={loading && !data} />)}</Card>;
-  const sitesCard = (cls: string) => <Card id="ov-sites" className={cls} title="Tiến độ tuyển theo kho" sub={<><span>Kho thấp nhất xếp trên</span>{v?.ffmWeek && <span data-no-i18n> · W{v.ffmWeek}</span>}</>} right={link('ffm', 'Mở FFM')}>{guard('split', <SitesTable sites={v?.sites ?? []} owners={v?.owners ?? new Map()} loading={loading} />)}</Card>;
+  const sitesCard = (cls: string) => <Card id="ov-sites" className={cls} title="Tiến độ tuyển theo kho" sub={<><span>Kho thấp nhất xếp trên</span>{v?.ffmWeek && <span data-no-i18n> · W{weekLabel(v.ffmWeek)}</span>}</>} right={link('ffm', 'Mở FFM')}>{guard('split', <SitesTable sites={v?.sites ?? []} owners={v?.owners ?? new Map()} loading={loading} />)}</Card>;
   const weeksCard = (cls: string) => <Card className={cls} title="Lịch 2 tuần">{guard('cal', <TwoWeeks bars={v?.bars ?? []} max={v?.maxBar ?? 1} today={v?.today ?? ''} />)}</Card>;
   const missingCard = (cls: string) => <Card id="ov-missing" className={cls} title="Hồ sơ mới thiếu CV hoặc nguồn" sub="Hồ sơ tạo trong 30 ngày gần đây">{guard('team', <MissingRows {...list} items={v?.missing ?? []} />)}</Card>;
   const peopleCard = (

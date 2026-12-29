@@ -1,7 +1,7 @@
 // Các khối của Trung tâm điều hành (ControlCenter.tsx). Mỗi khối tự lo trạng thái đang tải / trống / lỗi của mình.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { FfmTotals } from '../../../shared/ffm.ts';
-import { ffmTone } from '../../../shared/ffm.ts';
+import { ffmTone, weekLabel } from '../../../shared/ffm.ts';
 import { monthLabel, type TrendPoint } from '../../../shared/dashboardCalc.ts';
 import type { DrillRow, FfmLine, FunnelStep, StageKey } from '../../../shared/controlCenter.ts';
 import type { TeamTask } from '../services/overviewService.ts';
@@ -235,7 +235,7 @@ export const RecordsDrawer: React.FC<{ title: string; note?: string; metric: str
 
 export const FfmDrawer: React.FC<{ title: string; week: string; total: Pick<FfmTotals, 'request' | 'actual'>; rows: FfmLine[]; onCandidates: (r: FfmLine) => void; onFfm?: () => void; onClose: () => void }> = ({ title, week, total, rows, onCandidates, onFfm, onClose }) => (
   <Drawer onClose={onClose} width="sm:max-w-3xl" title={title}
-    subtitle={<><span>Tuần</span> <span data-no-i18n>W{week} · {fmt(total.actual)}/{fmt(total.request)} · {pct1(total.request > 0 ? total.actual / total.request : null)}</span></>}
+    subtitle={<><span>Tuần</span> <span data-no-i18n>W{weekLabel(week)} · {fmt(total.actual)}/{fmt(total.request)} · {pct1(total.request > 0 ? total.actual / total.request : null)}</span></>}
     footer={onFfm && <button type="button" className={BTN.outline} onClick={onFfm}>Mở tab FFM</button>}>
     <p className="mb-2 text-xs text-muted">Bấm một dòng để mở danh sách ứng viên của kho và vị trí đó.</p>
     <div className="overflow-x-auto">

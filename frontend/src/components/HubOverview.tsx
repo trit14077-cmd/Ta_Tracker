@@ -17,7 +17,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
 
 export const HubOverview: React.FC<{ data: DcHubViewData; can: (t: DcHubTab) => boolean }> = ({ data, can }) => {
   const positions = can('ffm') && data.ffm ? applyTransfers(data.ffm.positions, data.ffm.transfers) : [];
-  const week = positions.length ? defaultWeek(positions) || '' : '';
+  const week = positions.length ? defaultWeek(positions, new Date(), data.ffm?.year ?? undefined) || '' : '';
   const total = week ? totalsForWeek(positions, week) : null;
   const short = week
     ? positions.map((p) => ({ name: p.position, rank: p.rank, gap: p.weeks[week]?.gap }))
@@ -44,7 +44,7 @@ export const HubOverview: React.FC<{ data: DcHubViewData; can: (t: DcHubTab) => 
           {total ? (
             <>
               <Boxes items={[['Định biên', total.ap], ['Request', total.request], ['Actual End', total.actual], ['GAP', total.gap], ['FFM/AP', pct(total.ffmAp)]]} />
-              <FfmChart positions={positions} />
+              <FfmChart positions={positions} year={data.ffm?.year ?? null} />
             </>
           ) : <div className={`${card} p-4 text-xs text-slate-600`}>Chưa có số FFM cho kho này.</div>}
         </Section>
