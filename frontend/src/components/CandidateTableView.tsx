@@ -55,8 +55,8 @@ import { CommentsPanel } from './CommentsPanel.tsx';
 import { requiredDocuments } from '../../../shared/documentRules.ts';
 import { DateRangeField } from './DateRangeField.tsx';
 import { MATCHED_BY_LABEL, rehireService } from '../services/rehireService.ts';
-import { AddFilterButton, ExtraFilterField } from './ExtraFilters.tsx';
-import { parseExtra, setExtra, stringifyExtra } from '../services/extraFilters.ts';
+import { AddFilterButton, ExtraFilterField, FilterCell, isWide } from './ExtraFilters.tsx';
+import { BUILTIN_FILTERS, layoutOf, parseExtra, setExtra, stringifyExtra } from '../services/extraFilters.ts';
 import { HeaderFilter } from './HeaderFilter.tsx';
 import { SavedFiltersBar } from './SavedFiltersBar.tsx';
 import { EMPTY_FILTERS, type FilterValues } from '../services/savedFiltersService.ts';
@@ -237,14 +237,24 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   // Ô lọc tự thêm: theo tài khoản, cộng các trường mà bộ lọc đang áp có dùng
   const [extraFields, setExtraFields] = useState<string[] | null>(null);
   const extra = parseExtra(filters.extra);
-  const shownExtra = [...new Set([...(extraFields ?? []), ...Object.keys(extra)])];
-  const changeExtraFields = (keys: string[]) => {
-    setExtraFields(keys);
-    if (Object.keys(extra).some((k) => !keys.includes(k))) {
-      setFilters((f) => ({ ...f, extra: stringifyExtra(Object.fromEntries(Object.entries(parseExtra(f.extra)).filter(([k]) => keys.includes(k)))) }));
-      setPage(1);
-    }
+  const shownExtra = [...new Set([...(extraFields ?? []).filter((k) => k[0] !== '-'), ...Object.keys(extra)])];
+  // Ô có sẵn đã ẩn vẫn hiện lại khi bộ lọc đang áp có dùng tới, để không lọc ngầm
+  const shownBuiltin = BUILTIN_FILTERS.filter((b) => !extraFields?.includes(`-${b.key}`) || b.clear.some((k) => Boolean(filters[k as keyof FilterValues]))).map((b) => b.key);
+  const filterKeys = [...shownBuiltin, ...shownExtra];
+  const changeShown = (keys: string[]) => {
+    setExtraFields(layoutOf(keys));
+    const gone = BUILTIN_FILTERS.filter((b) => !keys.includes(b.key)).flatMap((b) => b.clear as (keyof FilterValues)[]).filter((k) => Boolean(filters[k]));
+    if (!gone.length && Object.keys(extra).every((k) => keys.includes(k))) return;
+    setFilters((f) => ({
+      ...f,
+      ...Object.fromEntries(gone.map((k) => [k, EMPTY_FILTERS[k]])),
+      extra: stringifyExtra(Object.fromEntries(Object.entries(parseExtra(f.extra)).filter(([k]) => keys.includes(k)))),
+    }));
+    if (gone.includes('stuck') && sortBy === 'stuck_days') setSortBy('id');
+    setPage(1);
   };
+  const removeCell = (key: string) => (extraFields ? () => changeShown(filterKeys.filter((x) => x !== key)) : undefined);
+  const cell = (key: string, node: React.ReactNode) => shownBuiltin.includes(key) && <FilterCell key={key} onRemove={removeCell(key)}>{node}</FilterCell>;
   /** Ô lọc tick được nhiều giá trị, khớp một trong các giá trị đã tick. */
   const multiFilter = (key: 'pic' | 'position' | 'site' | 'source' | 'r1_status' | 'r2_status' | 'ob_status' | 'emp_status' | 'tenor' | 'wd_process' | 'wd_step', label: string, all: string, options: () => string[]) => (
     <HeaderFilter
@@ -872,83 +882,106 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         {/* Multi-criteria Filter Bar */}
         {showFilters && (
           <div className="mt-3 pt-5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-3 gap-y-5">
+            {cell('pic', (
             <div className="fl">
               <label className={LABEL}>
                 PIC phụ trách
               </label>
               {multiFilter('pic', 'PIC', 'Tất cả PIC', () => (dropdowns.lists.pic || []).filter((o) => o.active).map((o) => o.value))}
             </div>
+            ))}
 
+            {cell('position', (
             <div className="fl">
               <label className={LABEL}>
                 Vị trí (Position)
               </label>
               {multiFilter('position', 'Vị trí', 'Tất cả vị trí', () => (dropdowns.lists.position || []).map((o) => o.value))}
             </div>
+            ))}
 
+            {cell('site', (
             <div className="fl">
               <label className={LABEL}>
                 Điểm làm việc (Site)
               </label>
               {multiFilter('site', 'Site', 'Tất cả Site', () => (dropdowns.lists.site || []).map((o) => o.value))}
             </div>
+            ))}
 
+            {cell('source', (
             <div className="fl">
               <label className={LABEL}>
                 Nguồn chính (Source)
               </label>
               {multiFilter('source', 'Nguồn', 'Tất cả Nguồn', () => distinctSources)}
             </div>
+            ))}
 
+            {cell('r1_status', (
             <div className="fl">
               <label className={LABEL}>
                 Kết quả V1 (R1_STT)
               </label>
               {multiFilter('r1_status', 'R1_STT', 'Tất cả R1_STT', () => (dropdowns.lists.r1_status || []).map((o) => o.value))}
             </div>
+            ))}
 
+            {cell('r2_status', (
             <div className="fl">
               <label className={LABEL}>
                 Kết quả V2 (R2_STT)
               </label>
               {multiFilter('r2_status', 'R2_STT', 'Tất cả R2_STT', () => (dropdowns.lists.r2_status || []).map((o) => o.value))}
             </div>
+            ))}
 
+            {cell('ob_status', (
             <div className="fl">
               <label className={LABEL}>
                 Trạng thái OB (OB Status)
               </label>
               {multiFilter('ob_status', 'OB Status', 'Tất cả OB Status', () => (dropdowns.lists.ob_status || []).map((o) => o.value))}
             </div>
+            ))}
 
+            {cell('emp_status', (
             <div className="fl">
               <label className={LABEL}>
                 Làm việc (Emp_STT)
               </label>
               {multiFilter('emp_status', 'Emp_STT', 'Tất cả Emp_STT', () => (dropdowns.lists.emp_status || []).map((o) => o.value))}
             </div>
+            ))}
 
+            {cell('tenor', (
             <div className="fl">
               <label className={LABEL}>
                 Thâm niên (Tenor)
               </label>
               {multiFilter('tenor', 'Tenor', 'Tất cả Tenor', () => TENOR_BUCKETS)}
             </div>
+            ))}
 
+            {cell('wd_process', (
             <div className="fl">
               <label className={LABEL}>
                 Quy trình (WD)
               </label>
               {multiFilter('wd_process', 'Quy trình (WD)', 'Tất cả quy trình', () => (dropdowns.lists.wd_process || []).map((o) => o.value))}
             </div>
+            ))}
 
+            {cell('wd_step', (
             <div className="fl">
               <label className={LABEL}>
                 Bước (WD)
               </label>
               {multiFilter('wd_step', 'Bước (WD)', 'Tất cả bước', wdStepOptions)}
             </div>
+            ))}
 
+            {cell('pending_at', (
             <div className="fl">
               <label className={LABEL}>
                 Pending ai
@@ -962,7 +995,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 }}
               />
             </div>
+            ))}
 
+            {cell('ob_month', (
             <div className="fl">
               <label className={LABEL}>
                 Tháng OB (VD: Nov&apos;26)
@@ -978,7 +1013,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 className={`${FIELD_SM} w-full font-mono-tabular`}
               />
             </div>
+            ))}
 
+            {cell('loss', (
             <div className="fl">
               <label className={LABEL} title="Hồ sơ có ít nhất 1 bước bị loại / không đi tiếp thuộc nhóm lý do này">
                 Lý do mất ứng viên
@@ -996,7 +1033,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 }}
               />
             </div>
+            ))}
 
+            {cell('rehire', (
             <div className="fl">
               <label className={LABEL}>
                 Không nên tuyển lại
@@ -1013,10 +1052,10 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 Chỉ hồ sơ có cờ
               </label>
             </div>
+            ))}
 
-            {DATE_FILTERS.map(([label, from, to]) => (
+            {DATE_FILTERS.map(([label, from, to]) => cell(from, (
               <DateRangeField
-                key={from}
                 label={label}
                 from={filters[from]}
                 to={filters[to]}
@@ -1025,13 +1064,13 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   setPage(1);
                 }}
               />
-            ))}
+            )))}
 
             {shownExtra.map((k) => {
               const field = FIELD_BY_KEY[k];
               return (
+                <FilterCell key={k} wide={isWide(field)} onRemove={removeCell(k)}>
                 <ExtraFilterField
-                  key={k}
                   field={field}
                   cond={extra[k] ?? {}}
                   options={(dropdowns.lists[(field.dropdownListKey || '') as keyof typeof dropdowns.lists] || []).map((o) => o.value)}
@@ -1039,11 +1078,11 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                     setFilters((f) => ({ ...f, extra: setExtra(f.extra, k, c) }));
                     setPage(1);
                   }}
-                  onRemove={() => changeExtraFields(shownExtra.filter((x) => x !== k))}
                 />
+                </FilterCell>
               );
             })}
-            {extraFields && <AddFilterButton shown={shownExtra} onChange={changeExtraFields} />}
+            {extraFields && <AddFilterButton shown={filterKeys} custom={extraFields.length > 0} onChange={changeShown} />}
 
             <div className="flex items-start">
               <button
@@ -1060,7 +1099,8 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
         {showFilters && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800">
+          {cell('stuck', (
+          <label className="pr-4 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800">
             <Hourglass className="w-3.5 h-3.5" />
             <select
               value={filters.stuck}
@@ -1083,8 +1123,10 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               <option value="treo">Hồ sơ treo (chờ quá lâu)</option>
             </select>
           </label>
+          ))}
 
-          <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 cursor-pointer">
+          {cell('dup', (
+          <label className="pr-4 inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 cursor-pointer">
             <input
               type="checkbox"
               checked={filters.dup}
@@ -1096,6 +1138,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             />
             <span>Chỉ hiện hồ sơ trùng SĐT</span>
           </label>
+          ))}
 
         </div>
         )}

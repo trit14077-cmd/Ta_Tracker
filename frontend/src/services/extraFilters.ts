@@ -32,7 +32,26 @@ function cleanCond(raw: unknown): ExtraCond | null {
   return Object.keys(out).length ? out : null;
 }
 
-export const cleanFields = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Set(raw.filter((k): k is string => ALLOWED.has(k)))] : []);
+/** Ô lọc có sẵn, người dùng ẩn được. clear = các phần của bộ lọc phải xóa khi ẩn ô. */
+export const BUILTIN_FILTERS: { key: string; label: string; clear: string[] }[] = [
+  ...([['pic', 'PIC phụ trách'], ['position', 'Vị trí (Position)'], ['site', 'Điểm làm việc (Site)'], ['source', 'Nguồn chính (Source)'],
+    ['r1_status', 'Kết quả V1 (R1_STT)'], ['r2_status', 'Kết quả V2 (R2_STT)'], ['ob_status', 'Trạng thái OB (OB Status)'], ['emp_status', 'Làm việc (Emp_STT)'],
+    ['tenor', 'Thâm niên (Tenor)'], ['wd_process', 'Quy trình (WD)'], ['wd_step', 'Bước (WD)'], ['pending_at', 'Pending ai'], ['ob_month', 'Tháng OB'],
+    ['loss', 'Lý do mất ứng viên'], ['rehire', 'Không nên tuyển lại']] as const).map(([key, label]) => ({ key, label, clear: [key] })),
+  { key: 'r1_from_display', label: 'Ngày R1 (R1_Date)', clear: ['r1_from_display', 'r1_to_display'] },
+  { key: 'r2_from_display', label: 'Ngày R2 (R2_Date)', clear: ['r2_from_display', 'r2_to_display'] },
+  { key: 'ob_from_display', label: 'Ngày OB (OBD)', clear: ['ob_from_display', 'ob_to_display'] },
+  { key: 'stuck', label: 'Kẹt bước', clear: ['stuck'] },
+  { key: 'dup', label: 'Trùng SĐT', clear: ['dup'] },
+];
+const BUILTIN_KEYS = new Set(BUILTIN_FILTERS.map((b) => b.key));
+
+/** Bố cục ô lọc của một người: 'rank' = ô tự thêm, '-pic' = ô có sẵn đã ẩn. Trống = mặc định. */
+export const cleanFields = (raw: unknown): string[] =>
+  (Array.isArray(raw) ? [...new Set(raw.filter((k): k is string => typeof k === 'string' && (ALLOWED.has(k) || (k[0] === '-' && BUILTIN_KEYS.has(k.slice(1))))))] : []);
+/** Bố cục từ danh sách ô muốn hiện. */
+export const layoutOf = (shown: string[]): string[] =>
+  cleanFields([...BUILTIN_FILTERS.filter((b) => !shown.includes(b.key)).map((b) => `-${b.key}`), ...shown.filter((k) => ALLOWED.has(k))]);
 
 /** Bỏ trường lạ và điều kiện trống, xếp theo tên trường: hai bộ lọc giống nhau ra cùng một chuỗi. */
 export function stringifyExtra(m: Record<string, unknown>): string {
