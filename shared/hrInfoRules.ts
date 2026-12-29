@@ -4,7 +4,7 @@
  * Apps Script server, so both agree. To add or change a field edit HR_FIELDS only.
  */
 import { currentStage } from './stage.ts';
-import { normalizeAndValidatePhone, parseDisplayDateToIso } from './validation.ts';
+import { normalizeAndValidatePhone, normalizeBirth, parseDisplayDateToIso } from './validation.ts';
 
 export type HrFieldType = 'text' | 'textarea' | 'date' | 'select' | 'phone' | 'email' | 'cccd' | 'cmnd' | 'taxcode' | 'bhxh' | 'account' | 'period';
 
@@ -32,7 +32,7 @@ export const HR_GROUPS = [
 
 export const HR_FIELDS: HrField[] = [
   { key: 'full_name', label: 'Họ tên đầy đủ', group: 'personal', type: 'text', required: true, prefill: 'full_name' },
-  { key: 'birth_date', label: 'Ngày tháng năm sinh', group: 'personal', type: 'date', required: true, hint: 'DD/MM/YYYY' },
+  { key: 'birth_date', label: 'Ngày tháng năm sinh', group: 'personal', type: 'date', required: true, hint: 'Nhập đủ DD/MM/YYYY hoặc chỉ năm sinh, ví dụ 1999.' },
   { key: 'phone', label: 'Số điện thoại', group: 'personal', type: 'phone', required: true, prefill: 'phone' },
   { key: 'email', label: 'Email (Gmail)', group: 'personal', type: 'email', required: true, hint: 'Bắt buộc dùng Gmail, không dùng iCloud hoặc Yahoo.', prefill: 'email' },
   { key: 'birth_place', label: 'Nơi sinh', group: 'personal', type: 'text', required: true, hint: 'Chỉ ghi tên tỉnh/thành.' },
@@ -157,7 +157,8 @@ export function validateHrInfo(input: Record<string, unknown>, mode: 'draft' | '
       }
       case 'date': {
         const d = parseDisplayDateToIso(v);
-        if (d.error) err = d.error;
+        // Ngày sinh: ứng viên có thể chỉ cho năm (YYYY); các ô ngày khác vẫn phải đủ ngày.
+        if (d.error) err = f.key === 'birth_date' ? normalizeBirth(v).error ?? (/^\d{4}$/.test(v) ? '' : d.error) : d.error;
         break;
       }
       case 'cccd':

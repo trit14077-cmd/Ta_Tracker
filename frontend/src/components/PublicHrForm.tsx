@@ -6,15 +6,10 @@ import { ArrowLeft, ArrowRight, Calendar, ChevronDown, CircleCheck, LoaderCircle
 import { HR_FIELDS, validateHrInfo, type HrField } from '../../../shared/hrInfoRules.ts';
 import { ApiError } from '../services/candidateService.ts';
 import { hrService } from '../services/hrService.ts';
+import { typeDate } from '../services/typeDate.ts';
 import markUrl from '../assets/supra-mark.png';
 import heroUrl from '../assets/hr-form-hero.jpg';
 
-/** Gõ số tới đâu tự thêm dấu / tới đó: 20102021 -> 20/10/2021. Đang xóa hoặc gõ dấu khác thì để nguyên. */
-function typeDate(v: string, prev: string): string {
-  if (v.length <= prev.length || /[^\d/]/.test(v)) return v;
-  const d = v.replace(/\D/g, '').slice(0, 8);
-  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
-}
 const NUMERIC = new Set(['date', 'phone', 'cccd', 'cmnd', 'account']);
 const REQUIRED = HR_FIELDS.filter((f) => f.required);
 const WRAP = 'mx-auto w-full max-w-[1920px] px-5 sm:px-8 lg:px-14';
@@ -153,7 +148,7 @@ export const PublicHrForm: React.FC<{ token: string }> = ({ token }) => {
 
   const set = (f: HrField, raw: string) => {
     setData((d) => {
-      const next = { ...d, [f.key]: f.type === 'date' ? typeDate(raw, d[f.key] ?? '') : raw };
+      const next = { ...d, [f.key]: f.type === 'date' ? typeDate(raw, d[f.key] ?? '', f.key === 'birth_date') : raw };
       try { sessionStorage.setItem(draftKey, JSON.stringify(next)); } catch { /* trình duyệt chặn lưu: vẫn điền được */ }
       return next;
     });
