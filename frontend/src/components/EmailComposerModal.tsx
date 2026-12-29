@@ -6,6 +6,8 @@ import { BTN } from './ui.tsx';
 import {
   DEFAULT_EXTRAS,
   EMAIL_TEMPLATES,
+  HONORIFICS,
+  type Honorific,
   type EmailExtras,
   type EmailFlow,
   type EmailSender,
@@ -14,6 +16,7 @@ import {
   composeEmail,
   copyEmailHtml,
   defaultFlow,
+  honorificOf,
   suggestEmails,
 } from '../../../shared/emailTemplates.ts';
 import { Modal } from './overlay.tsx';
@@ -48,10 +51,11 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
   const [tplId, setTplId] = useState<EmailTemplateId>(() => firstPick(suggestEmails(c, today, flow)));
   const [extras, setExtras] = useState<EmailExtras>({ ...DEFAULT_EXTRAS, sendDate: today });
   const [sender, setSender] = useState<EmailSender>(loadSender);
+  const [honorific, setHonorific] = useState<Honorific>(() => honorificOf(c));
   const [copied, setCopied] = useState('');
 
   const meta = EMAIL_TEMPLATES.find((t) => t.id === tplId)!;
-  const mail = useMemo(() => composeEmail(tplId, c, extras, sender), [tplId, c, extras, sender]);
+  const mail = useMemo(() => composeEmail(tplId, c, extras, sender, honorific), [tplId, c, extras, sender, honorific]);
 
   const pickFlow = (f: EmailFlow) => {
     setFlow(f);
@@ -135,6 +139,18 @@ export const EmailComposerModal: React.FC<{ candidate: CandidateRecord; onClose:
             <div className="rounded-sm bg-slate-50 border border-slate-200 p-2 space-y-1">
               {meta.purpose}
             </div>
+            {tplId === 'apply_received' && (
+              <div className="space-y-1" role="group" aria-label="Gọi ứng viên là">
+                <span className="block font-semibold text-slate-700">Gọi ứng viên là</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {HONORIFICS.map((h) => (
+                    <button key={h} type="button" aria-pressed={honorific === h} onClick={() => setHonorific(h)} className={honorific === h ? BTN.primarySm : BTN.outlineSm}>
+                      {h}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {need[tplId].map((k) => (
               <label key={k} className="block space-y-1">
                 <span className="font-semibold text-slate-700">{LABELS[k]}</span>

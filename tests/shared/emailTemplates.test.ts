@@ -1,6 +1,6 @@
 // Mẫu email theo quy trình (task tracking #1–#3).
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_EXTRAS, EMAIL_TEMPLATES, composeEmail, defaultFlow, flowOfRank, longVnDate, suggestEmails } from '../../shared/emailTemplates.ts';
+import { DEFAULT_EXTRAS, EMAIL_TEMPLATES, composeEmail, defaultFlow, flowOfRank, honorificOf, longVnDate, suggestEmails } from '../../shared/emailTemplates.ts';
 
 const sender = { name: 'Nguyen Van A', title: 'Talent Acquisition Specialist', phone: '0900000000', email: 'a@example.com' };
 const cand = {
@@ -82,6 +82,15 @@ describe('emailTemplates', () => {
     expect(m.text).not.toContain('Nguyen Van A');
     expect(m.missing).toEqual([]);
     expect(composeEmail('apply_received', { ...cand, position: '' }, DEFAULT_EXTRAS, sender).missing).toEqual(['Vị trí']);
+  });
+
+  it('mail phản hồi gọi Anh hoặc Chị theo giới tính, TA đổi tay được', () => {
+    expect(['Nam', 'Nữ', 'Male', 'Female', '', 'Khác'].map((gender) => honorificOf({ gender }))).toEqual(['Anh', 'Chị', 'Anh', 'Chị', 'Anh/Chị', 'Anh/Chị']);
+    const nu = { ...cand, gender: 'Nữ' };
+    const m = composeEmail('apply_received', nu, DEFAULT_EXTRAS, sender);
+    expect(m.text).toContain('Kính gửi Chị Nguyễn Văn B,');
+    expect(m.text).not.toContain('Anh');
+    expect(composeEmail('apply_received', nu, DEFAULT_EXTRAS, sender, 'Anh').text).not.toContain('Chị');
   });
 
   it('hồ sơ mới mở sẵn mail phản hồi, đã vào vòng thì theo rank', () => {

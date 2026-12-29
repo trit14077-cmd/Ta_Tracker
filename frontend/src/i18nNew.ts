@@ -500,6 +500,7 @@ export const NEW_EN: Record<string, string> = {
   'Chưa đến lúc / đã qua': 'Not yet / already passed',
   'Chờ ngày OB': 'Waiting for OB date',
   'Trước OB': 'Before OB',
+  'Gọi ứng viên là': 'Address the candidate as',
   'Khi nhận CV': 'When CV is received',
   'Phản hồi ứng tuyển': 'Application reply',
   'Phản hồi đã nhận CV': 'CV received reply',
