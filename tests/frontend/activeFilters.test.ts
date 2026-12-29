@@ -79,8 +79,8 @@ describe('ô lọc tự thêm', () => {
     expect(new Set(labels).size).toBe(labels.length);
     expect(BUILTIN_FILTERS.flatMap((b) => b.clear).filter((k) => !(k in EMPTY_FILTERS))).toEqual([]);
   });
-  it('mọi trường cho chọn đều có trong danh sách cột của 0122', () => {
-    const sql = readFileSync(new URL('../../supabase/migrations/0122_list_extra_filters.sql', import.meta.url), 'utf8');
+  it('mọi trường cho chọn đều có trong danh sách cột của 0122, 0127', () => {
+    const sql = ['0122_list_extra_filters.sql', '0127_sub_site_code.sql'].map((f) => readFileSync(new URL(`../../supabase/migrations/${f}`, import.meta.url), 'utf8')).join('\n');
     expect(EXTRA_FIELDS.filter((f) => !sql.includes(`'${f.key}'`)).map((f) => f.key)).toEqual([]);
   });
 });
