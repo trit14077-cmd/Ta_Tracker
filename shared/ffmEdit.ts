@@ -1,5 +1,5 @@
 // Tab FFM: sửa số liệu trực tiếp (migration 0062). Hàm thuần: đổi ô nhập thành patch gửi lên RPC và cập nhật bản ghi trên màn hình.
-import { parseFfmCell, type FfmPosition } from './ffm.ts';
+import { parseFfmCell, PREV_YEAR_WEEK, type FfmPosition } from './ffm.ts';
 import { ratios } from './ffmTransfer.ts';
 
 /** Trường cấp vị trí (không theo tuần). */
@@ -79,7 +79,12 @@ export function recalcPatch(p: FfmPosition, patch: FfmPatch): FfmPatch {
   const set = (w: string, v: Record<string, unknown>) => { weeks[w] = { ...weeks[w], ...(v as Record<string, number>) }; };
   for (const [w, fields] of Object.entries(patch.weeks ?? {})) set(w, fields);
 
-  const all = Object.keys(p.weeks).sort((a, b) => Number(a) - Number(b));
+  const all = Object.keys(p.weeks).filter((w) => w !== PREV_YEAR_WEEK).sort((a, b) => Number(a) - Number(b));
+  // Tuần của năm trước không có AP để so (AP trên dòng là của năm nay) và không đẩy chênh lệch sang tuần 1.
+  const ratiosOf = (w: string, v: Parameters<typeof ratios>[1], end: number) => {
+    const { ffm_ap, ...rest } = ratios(ap, v, end);
+    return w === PREV_YEAR_WEEK ? rest : { ...rest, ffm_ap };
+  };
   for (const [w, fields] of Object.entries(patch.weeks ?? {})) {
     const next = { ...(p.weeks[w] ?? {}), ...fields };
     const flow = ['actual_begin', 'ob', 'attrition'].some((f) => f in fields);
@@ -92,7 +97,7 @@ export function recalcPatch(p: FfmPosition, patch: FfmPatch): FfmPatch {
       end = begin + (isNum(next.ob) ? next.ob : 0) - (isNum(next.attrition) ? next.attrition : 0);
       set(w, { actual_end: end });
       const delta = isNum(p.weeks[w]?.actual_end) ? end - (p.weeks[w].actual_end as number) : 0;
-      if (delta) {
+      if (delta && w !== PREV_YEAR_WEEK) {
         for (const later of all.filter((x) => Number(x) > Number(w))) {
           const v = p.weeks[later];
           if (!isNum(v.actual_end)) continue;
@@ -101,7 +106,7 @@ export function recalcPatch(p: FfmPosition, patch: FfmPatch): FfmPatch {
         }
       }
     }
-    if (isNum(end)) set(w, ratios(ap, next, end));
+    if (isNum(end)) set(w, ratiosOf(w, next, end));
   }
   if (patch.ap !== undefined) {
     for (const w of all) {

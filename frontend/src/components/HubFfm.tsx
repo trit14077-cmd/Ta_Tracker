@@ -1,6 +1,6 @@
 // Tab FFM trên trang hub của DC: số của kho đã gắn, cùng cách tính với tab FFM trong app (chỉ xem).
 import React, { useState } from 'react';
-import { defaultWeek, ffmTone, isoWeek, totalsForWeek, weeksWithActuals, type FfmWeekField } from '../../../shared/ffm.ts';
+import { defaultWeek, ffmTone, isoWeek, totalsForWeek, weeksWithActuals, withoutPrevYearWeek, type FfmWeekField } from '../../../shared/ffm.ts';
 import { applyTransfers } from '../../../shared/ffmTransfer.ts';
 import type { DcHubViewData } from '../../../shared/dcHub.ts';
 import { FfmChart } from './HubFfmChart.tsx';
@@ -16,7 +16,7 @@ export const HubFfm: React.FC<{ data: DcHubViewData }> = ({ data }) => {
   const [picked, setPicked] = useState('');
   const ffm = data.ffm!;
   if (!ffm.positions.length) return <div className={note}>Chưa có số FFM cho kho này. TA cần gắn đúng tên kho FFM trong phần cấu hình DC.</div>;
-  const positions = applyTransfers(ffm.positions, ffm.transfers);
+  const positions = applyTransfers(withoutPrevYearWeek(ffm.positions), ffm.transfers);
   const current = isoWeek(new Date());
   const weeks = weeksWithActuals(positions).filter((w) => Number(w) <= current).reverse();
   const week = picked || defaultWeek(positions) || '';
