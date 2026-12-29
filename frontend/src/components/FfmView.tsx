@@ -13,7 +13,7 @@ import {
   totalsForWeek, type FfmFilter, type FfmFilterKey, type FfmMonthly, type FfmMonthlyDc, type FfmPosition,
   type FfmWeekField, weekLabel, weeklyDcAsPositions, withoutMovedWeek, isMovedWeek, MOVED_WEEK, summaryPositions, type FfmWeeklyDc,
 } from '../../../shared/ffm.ts';
-import { byDeptRegion, groupedSheetOrder, isoWeekRange } from '../../../shared/ffmSummary.ts';
+import { bySiteGroup, byDeptRegion, groupedSheetOrder, isoWeekRange } from '../../../shared/ffmSummary.ts';
 import { toneClass } from './FfmSheetTable.tsx';
 import { FfmWeekBoard } from './FfmWeekBoard.tsx';
 import { FfmMonthBoard } from './FfmMonthBoard.tsx';
@@ -336,7 +336,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   };
   // FFM Week: bảng từ 2027 theo thứ tự file Excel, Head Office cuối; năm cũ xếp theo tên DC, Coolchain / Head Office (position trống) giữ thứ tự dòng của Sheet.
   const inOrder = (list: FfmPosition[]) => (hasUnit ? groupedSheetOrder(list) : [...list].sort((a, b) => byDeptRegion(a, b) || (a.position && b.position ? a.site.localeCompare(b.site, 'vi') : 0)));
-  const sorted = useMemo(() => (sub === 'summary' ? inOrder(filtered) : []), [sub, filtered, hasUnit]);
+  const sorted = useMemo(() => (sub === 'summary' ? (hasUnit ? bySiteGroup(filtered) : inOrder(filtered)) : []), [sub, filtered, hasUnit]);
   const boardWeeks = useMemo(() => allWeeksOf(weekPositions), [weekPositions]);
   const current = useMemo(() => defaultWeekOfYear(stored, year), [stored, year]);
   const missingWeeks = useMemo(() => {
@@ -344,7 +344,12 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
     return has.size && week !== null ? boardWeeks.filter((w) => Number(w) <= Number(week) && !has.has(w)) : [];
   }, [extra, boardWeeks, week]);
   // FFM Month: cột Hiện tại lấy số tuần hiện tại của FFM Week, cùng bộ lọc.
-  const monthNow = useMemo(() => (sub === 'rpv2' ? inOrder(filterPositions(weekPositions, shown, current)) : []), [sub, weekPositions, shown, current, hasUnit]);
+  // Lọc theo Dept thì giữ Unit của bảng 2027 để khớp ô lọc; không lọc thì gom theo kho như FFM Week.
+  const monthNow = useMemo(() => {
+    if (sub !== 'rpv2') return [];
+    const list = filterPositions(weekPositions, shown, current);
+    return hasUnit && !shown.dept?.length ? bySiteGroup(list) : inOrder(list);
+  }, [sub, weekPositions, shown, current, hasUnit]);
   const monthNet = useMemo(() => applyTransfersMonthly(monthly, transfers), [monthly, transfers]);
   const monthDcNet = useMemo(() => applyTransfersMonthly(monthlyDc, transfers), [monthlyDc, transfers]);
   // ER (migration 0129): chỉ bảng tự đếm từ 2027. Chưa có số thì cột ER hiện "-".

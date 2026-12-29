@@ -84,6 +84,17 @@ export function groupedSheetOrder<T extends { dept: string; region: string; site
   return out;
 }
 
+/** Khối của một dòng tính theo kho: FMCG, Retail, Coolchain hoặc Head Office. Kho không theo cách đặt tên này thì giữ khối đang ghi. */
+export const siteGroup = (p: { dept: string; site: string }): string =>
+  isHeadOffice(p) ? 'Head Office' : /^FMCG\b/i.test(p.site) ? 'Ambient FMCG' : /^Retail\b/i.test(p.site) ? 'Ambient Retail' : /^Cool ?chain\b/i.test(p.site) ? 'Coolchain' : p.dept;
+
+/**
+ * FFM Week, FFM Month của bảng 2027: xếp theo kho, FMCG rồi Retail, Coolchain, Head Office; trong khối là Bắc, Nam, Trung, kho theo thứ tự Excel.
+ * Dòng của Security, IT, HR... ở một kho tính vào khối của kho đó.
+ */
+export const bySiteGroup = <T extends { dept: string; region: string; site: string }>(list: readonly T[]): T[] =>
+  list.map((p) => ({ ...p, dept: siteGroup(p) })).sort(bySheetRank);
+
 /** Ngày thứ Hai và Chủ nhật (dd/mm) của tuần ISO, như ô "From ... To ..." trên Sheet. */
 export function isoWeekRange(year: number, week: number): { from: string; to: string } {
   const jan4 = Date.UTC(year, 0, 4); // 04/01 luôn thuộc tuần 1
