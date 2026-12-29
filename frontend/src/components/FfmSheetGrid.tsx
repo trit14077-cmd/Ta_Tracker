@@ -2,19 +2,21 @@
 // Màu giống bảng 2026: nền trắng, tuần lẻ nền xanh nhạt, % FFM tô theo mức. Người dùng ẩn/hiện cột, tuần rồi bấm "Lưu view" để giữ.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Columns3, Plus, Save } from 'lucide-react';
+import { Check, Columns3, Plus, Save, Undo2 } from 'lucide-react';
 import { ffmTone, PREV_YEAR_WEEK, totalsForWeek, weekLabel, type FfmFilter, type FfmPosition, type FfmWeekField, type FfmWeekValues } from '../../../shared/ffm.ts';
 import { clusterOrder, groupedSheetOrder, isHeadOffice, isoWeekRange } from '../../../shared/ffmSummary.ts';
 import { dropOptions, isDropKey } from '../../../shared/ffmDropList.ts';
-import { positionPatch, weekPatch, type FfmPatch, type WeekEditField } from '../../../shared/ffmEdit.ts';
+import { positionPatch, STATUS_OPTIONS, weekPatch, type FfmPatch, type WeekEditField } from '../../../shared/ffmEdit.ts';
 import { picChoices, type PicNames } from '../../../shared/ffmPic.ts';
 import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
 import { frozenOffsets, visibleColumns, weekRange, windowRange } from '../../../shared/ffmGrid.ts';
 import { readFfmView, saveFfmView, viewKey } from '../lib/ffmSheetView.ts';
 import { useFillHeight } from '../lib/useFillHeight.ts';
+import { useSheetSelection, type SheetChange } from '../lib/useSheetSelection.ts';
 import { EditCell, nv, numText, RowHead, StatusCell, textOf } from './FfmCells.tsx';
 import { FfmAddRow, type FfmNewRow } from './FfmAddRow.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
+import { toast } from './overlay.tsx';
 import { BTN, CARD, LINK_BTN } from './ui.tsx';
 
 type Lead = { key: 'region' | 'location' | 'dept' | 'sub_dept' | 'site' | 'position' | 'pic' | 'rank' | 'ap'; label: string; w: number };
@@ -76,9 +78,15 @@ function totalTone(list: FfmPosition[], w: string, key: WeekKey): string {
 
 type Line = { p: FfmPosition; no: number } | { total: string; list: FfmPosition[] };
 
-export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editable, auto, onEdit, onDelete, onAdd, addedId, source, pics, filter, bar }: {
+export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editable, auto, onEdit, onEditMany, onUndo, canUndo, saving, onDelete, onAdd, addedId, source, pics, filter, bar }: {
   positions: FfmPosition[]; year: number; week: string | null; weeks: string[]; onWeek: (w: string) => void; editable: boolean;
   onEdit: (p: FfmPosition, result: FfmPatch | string) => void;
+  /** Dán, kéo xuống, xóa nhiều ô: mỗi dòng một danh sách ô cần đổi. */
+  onEditMany: (list: { p: FfmPosition; edits: FfmPatch[] }[]) => void;
+  onUndo: () => void;
+  canUndo: boolean;
+  /** Số dòng còn đang lưu. */
+  saving: number;
   onDelete: (p: FfmPosition) => void;
   onAdd: (row: FfmNewRow) => Promise<string | null>;
   /** Dòng vừa thêm: cuộn tới và tô nền. */
@@ -213,15 +221,19 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     const cls = `${cell} ${p.id !== undefined && p.id === addedId ? 'bg-tint' : 'bg-white'} ${z(i, 'z-[1]')}`;
     if (c.key === 'pic') {
       const used = () => picChoices(source, pics);
-      return <EditCell key="pic" className={cls} style={stick(i)} editable={editable} display={i === 0 ? head(pics.show(p.pic)) : pics.show(p.pic)} initial={pics.show(p.pic)} options={used} onCommit={(raw) => onEdit(p, positionPatch('pic', pics.code(raw)))} />;
+      return <EditCell sheet key="pic" className={cls} style={stick(i)} editable={editable} display={i === 0 ? head(pics.show(p.pic)) : pics.show(p.pic)} initial={pics.show(p.pic)} options={used} onCommit={(raw) => onEdit(p, positionPatch('pic', pics.code(raw)))} />;
     }
     if (c.key !== 'ap') {
       const key = c.key, now = p[key] ?? '';
       const used = () => (isDropKey(key) ? dropOptions(key, source, p.dept) : [...new Set(source.map((x) => (x[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')));
-      return <EditCell key={key} className={cls} style={stick(i)} editable={editable} display={i === 0 ? head(now) : now} initial={now} options={used} onCommit={(raw) => onEdit(p, positionPatch(key, raw))} />;
+      return <EditCell sheet key={key} className={cls} style={stick(i)} editable={editable} display={i === 0 ? head(now) : now} initial={now} options={used} onCommit={(raw) => onEdit(p, positionPatch(key, raw))} />;
     }
-    return <EditCell key={c.key} className={cls} style={stick(i)} editable={editable} display={dashZero(String(p.ap ?? 0))} initial={p.ap ? String(p.ap) : ''} onCommit={(raw) => onEdit(p, positionPatch('ap', raw.trim() ? raw : '0'))} />;
+    return <EditCell sheet key={c.key} className={cls} style={stick(i)} editable={editable} display={dashZero(String(p.ap ?? 0))} initial={p.ap ? String(p.ap) : ''} onCommit={(raw) => onEdit(p, positionPatch('ap', raw.trim() ? raw : '0'))} />;
   };
+
+  // Actual Begin từ tuần 2 là công thức (bằng Actual End tuần trước); tuần 1 và tuần của năm trước nhập tay.
+  const isCounted = (w: string, key: WeekKey) => auto && w !== PREV_YEAR_WEEK && (key === 'ob' || key === 'incoming');
+  const isInput = (w: string, c: (typeof WEEKS)[number]) => c.kind === 'input' && !isCounted(w, c.key) && !(c.key === 'actual_begin' && w !== weeks[0] && w !== '1');
 
   const weekCell = (p: FfmPosition, w: string, c: (typeof WEEKS)[number], first: boolean) => {
     const v = p.weeks[w] ?? {};
@@ -232,15 +244,13 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     }
     const commit = (raw: string) => onEdit(p, weekPatch(w, c.key as WeekEditField, raw));
     if (c.key === 'status') return <StatusCell key={k} className={`${cell} ${edge}`} value={textOf(v.status)} editable={editable} onCommit={commit} />;
-    if (c.key === 'remark') return <EditCell key={k} className={`${cell} ${edge}`} editable={editable} display={textOf(v.remark)} initial={textOf(v.remark)} onCommit={commit} />;
+    if (c.key === 'remark') return <EditCell sheet key={k} className={`${cell} ${edge}`} editable={editable} display={textOf(v.remark)} initial={textOf(v.remark)} onCommit={commit} />;
     const n = nv(v, c.key);
-    const counted = auto && w !== PREV_YEAR_WEEK && (c.key === 'ob' || c.key === 'incoming');
-    // Actual Begin từ tuần 2 là công thức (bằng Actual End tuần trước); tuần 1 và tuần của năm trước nhập tay.
-    const input = c.kind === 'input' && !counted && !(c.key === 'actual_begin' && w !== weeks[0] && w !== '1');
+    const counted = isCounted(w, c.key), input = isInput(w, c);
     const text = c.key === 'ffm_ap' || c.key === 'ffm_rq' ? pct(n) : numText(n);
     const cls = `${cell} ${edge} text-left tabular-nums ${c.key === 'ffm_ap' || c.key === 'ffm_rq' ? TONE[ffmTone(n)] : ''}`;
     return input
-      ? <EditCell key={k} className={cls} editable={editable} display={dashZero(text)} initial={text} onCommit={commit} />
+      ? <EditCell sheet key={k} className={cls} editable={editable} display={dashZero(text)} initial={text} onCommit={commit} />
       : <td key={k} className={cls} title={counted ? (c.key === 'ob' ? 'Tự đếm: hồ sơ Joined có ngày OB trong tuần' : 'Tự đếm: hồ sơ Accepted có ngày OB trong tuần') : undefined}>{dashZero(text)}</td>;
   };
 
@@ -265,6 +275,63 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
       <span>{label}</span>
     </label>
   );
+
+  // Cột thứ c của bảng: cột thông tin, hoặc một cột của một tuần.
+  const colAt = (c: number) => (c < leads.length ? null : { w: shownWeeks[Math.floor((c - leads.length) / cols.length)], col: cols[(c - leads.length) % cols.length] });
+  const cellText = (r: number, c: number): string => {
+    const l = lines[r], at = colAt(c);
+    if (!at) {
+      const key = leads[c].key;
+      if ('total' in l) return key === 'ap' ? String(sumAp(l.list)) : c === 0 ? l.total : '';
+      return key === 'pic' ? pics.show(l.p.pic) : key === 'ap' ? String(l.p.ap ?? 0) : l.p[key] ?? '';
+    }
+    if ('total' in l) return totalText(l.list, at.w, at.col.key);
+    const v = l.p.weeks[at.w] ?? {}, key = at.col.key;
+    if (key === 'transfer') return v.transfer_in || v.transfer_out ? signed(netMove(v)) : '';
+    if (key === 'status' || key === 'remark') return textOf(v[key]);
+    return key === 'ffm_ap' || key === 'ffm_rq' ? pct(nv(v, key)) : numText(nv(v, key));
+  };
+  /** Đổi chữ thành số cần lưu cho một ô. null: ô chỉ xem; chuỗi: chữ không hợp lệ. */
+  const cellPatch = (p: FfmPosition, c: number, raw: string): FfmPatch | string | null => {
+    const at = colAt(c);
+    if (!at) {
+      const key = leads[c].key;
+      return positionPatch(key, key === 'pic' ? pics.code(raw) : key === 'ap' && !raw.trim() ? '0' : raw);
+    }
+    if (!isInput(at.w, at.col)) return null;
+    if (at.col.key !== 'status' || !raw.trim()) return weekPatch(at.w, at.col.key as WeekEditField, raw);
+    const status = STATUS_OPTIONS.find((s) => s.toLowerCase() === raw.trim().toLowerCase());
+    return status ? weekPatch(at.w, 'status', status) : 'status';
+  };
+  const change = (cells: SheetChange[], clear = false) => {
+    const byRow = new Map<FfmPosition, FfmPatch[]>();
+    let done = 0, locked = 0, wrong = 0;
+    for (const { r, c, raw } of cells) {
+      const l = lines[r];
+      if (!('p' in l)) continue;
+      // Phím Delete không xóa tên kho, chức danh, Unit, Region: thiếu các cột này thì mất dấu dòng.
+      if (clear && !colAt(c) && ['region', 'dept', 'site', 'position'].includes(leads[c].key)) { locked += 1; continue; }
+      if (raw.trim() === cellText(r, c).trim()) continue;
+      const patch = cellPatch(l.p, c, raw);
+      if (patch === null) locked += 1;
+      else if (typeof patch === 'string') wrong += 1;
+      else { done += 1; byRow.set(l.p, [...(byRow.get(l.p) ?? []), patch]); }
+    }
+    if (byRow.size) onEditMany([...byRow].map(([p, edits]) => ({ p, edits })));
+    if (wrong) toast(`Đã điền ${done} ô. ${wrong} ô có giá trị không hợp lệ nên giữ số cũ.`, 'error');
+    else if (locked) toast(`Đã điền ${done} ô. ${locked} ô chỉ xem hoặc không xóa được nên giữ nguyên.`);
+    else if (done > 1) toast(`Đã điền ${done} ô.`);
+  };
+  const orderKey = useMemo(() => lines.map((l) => ('p' in l ? l.p.id ?? l.no : l.total)).join(','), [lines]);
+  const sheet = useSheetSelection({
+    box, rows: lines.length, cols: leads.length + shownWeeks.length * cols.length, isRow: (r) => 'p' in lines[r], text: cellText, editable, onChange: change, onUndo,
+    lead: leads.length, skipped: wr.from * cols.length,
+    left: (c) => (c < leads.length ? leads.slice(0, c).reduce((s, x) => s + x.w, 0)
+      : leadW + Math.floor((c - leads.length) / cols.length) * weekW + cols.slice(0, (c - leads.length) % cols.length).reduce((s, x) => s + x.w, 0)),
+    width: (c) => (c < leads.length ? leads[c].w : cols[(c - leads.length) % cols.length].w),
+    frozen: (c) => c < leads.length && offsets[c] !== null, frozenW, rowH: ROW_H, zoom,
+    resetKey: `${orderKey}|${leads.map((c) => c.key)}|${cols.map((c) => c.key)}|${shownWeeks}`,
+  });
   const titleKey = leads.some((c) => c.key === 'position') ? 'position' : leads[0]?.key;
   const colCount = leads.length + shownWeeks.length * cols.length;
   // Tiêu đề: phần cố định bên trái xanh đậm, phần các tuần bên phải xanh nhạt, chữ sáng.
@@ -282,6 +349,12 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
             <Plus className="w-3.5 h-3.5" /><span>Thêm dòng</span>
           </button>
         )}
+        {editable && (
+          <button type="button" className={`${BTN.outlineSm} inline-flex items-center gap-1`} disabled={!canUndo} onClick={onUndo} title="Hoàn tác lần sửa gần nhất (Ctrl+Z)">
+            <Undo2 className="w-3.5 h-3.5" /><span>Hoàn tác</span>
+          </button>
+        )}
+        {saving > 0 && <span role="status" className="text-xs text-slate-600">{`Đang lưu, còn ${saving} dòng…`}</span>}
         <button type="button" className={`${BTN.outlineSm} inline-flex items-center gap-1`} aria-expanded={panel} onClick={() => setPanel(!panel)}>
           <Columns3 className="w-3.5 h-3.5" /><span>Ẩn/hiện cột</span>
         </button>
@@ -327,7 +400,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
           ))}
         </div>
       )}
-      <div ref={box} className={`${CARD} overflow-auto`}>
+      <div ref={box} {...sheet} className={`${CARD} overflow-auto outline-none`}>
         <table data-sheet className="table-fixed border-separate border-spacing-0" style={{ width: leadW + shownWeeks.length * weekW, zoom }}>
           <colgroup>
             {leads.map((c) => <col key={c.key} style={{ width: c.w }} />)}
@@ -365,12 +438,12 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
           <tbody>
             {win.before > 0 && <tr style={{ height: win.before }}><td colSpan={colCount} /></tr>}
             {lines.slice(win.from, win.to).map((l, n) => drawn(win.from + n, () => ('p' in l ? (
-              <tr key={l.no} style={{ height: ROW_H }} className={newGroup(win.from + n) ? GROUP_LINE : undefined}>
+              <tr key={l.no} data-l={win.from + n} style={{ height: ROW_H }} className={newGroup(win.from + n) ? GROUP_LINE : undefined}>
                 {leads.map((c, i) => leadCell(l.p, c, i))}
                 {acrossWeeks((w) => cols.map((c, i) => weekCell(l.p, w, c, i === 0)), 'td')}
               </tr>
             ) : (
-              <tr key={`t-${l.total}`} style={{ height: ROW_H }}>
+              <tr key={`t-${l.total}`} data-l={win.from + n} style={{ height: ROW_H }}>
                 {leads.map((c, i) => (
                   <td key={c.key} style={stick(i)} title={l.total} className={`${cell} ${z(i, 'z-[1]')} !bg-tint !text-brand font-bold`}>
                     {c.key === 'position' || (i === 0 && !leads.some((x) => x.key === 'position')) ? `Tổng · ${l.total}` : c.key === 'ap' ? dashZero(String(sumAp(l.list))) : ''}
