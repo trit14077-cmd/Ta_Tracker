@@ -53,7 +53,7 @@ const RowDrawer: React.FC<{
         {site && v.urgent.length > 0 && <DrawerSection title="Vị trí đang tuyển"><PositionTable lines={v.urgent} week={week} er={er} showPic={showPic} onOpen={open} /></DrawerSection>}
         {site && have.length > 0 && <DrawerSection title="Vị trí hiện có"><PositionTable lines={have} total={row} week={week} er={er} showPic={showPic} onOpen={open} /></DrawerSection>}
         <DrawerSection title="Số từng tuần">
-          <div className="overflow-x-auto rounded-lg border border-line"><table className="w-full border-separate border-spacing-0">
+          <div className="overflow-x-auto rounded-lg border border-line"><table className="head-light w-full border-separate border-spacing-0">
             <thead><tr><th className={`${TH} text-left`}>Tuần</th>{['Request', 'Actual', 'OB', 'Churn', 'GAP', 'FFM/AP', 'FFM/RQ'].map((h) => <th key={h} className={`${TH} text-right`} data-no-i18n>{h}</th>)}<th className={`${TH} text-right`}>so với tuần trước</th></tr></thead>
             <tbody>{[...span].reverse().map((w) => { const x = row.byWeek[w], before = weeks[weeks.indexOf(w) - 1]; return (
               <tr key={w} className={w === week ? 'bg-tint' : 'bg-white'}><td className={`${TD} font-semibold`} data-no-i18n>{weekTitle(year, w)}</td>

@@ -45,7 +45,7 @@ export const TrendBars: React.FC<{ items: { key: string; label: React.ReactNode;
 /** Các dòng cấp dưới của khối hoặc vùng; bấm để xem tiếp. */
 export const KidTable: React.FC<{ items: { id: string; name: string; request: number | null; actual: number | null; ffmRq: number | null }[]; onOpen: (id: string) => void }> = ({ items, onOpen }) => (
   <div className="overflow-x-auto rounded-lg border border-line">
-    <table className="w-full border-separate border-spacing-0">
+    <table className="head-light w-full border-separate border-spacing-0">
       <thead><tr><th className={`${TH} text-left`} data-no-i18n>Dept / Region / DC</th>{['Request', 'Actual', 'GAP', 'FFM/RQ'].map((h) => <th key={h} className={`${TH} text-right`} data-no-i18n>{h}</th>)}</tr></thead>
       <tbody>{items.map((x) => (
         <tr key={x.id} {...rowAction(() => onOpen(x.id))} className="cursor-pointer bg-white hover:bg-ice">
@@ -60,7 +60,7 @@ export const KidTable: React.FC<{ items: { id: string; name: string; request: nu
 const POS_HEADS = ['AP', 'Request', 'Actual', 'OB', 'ER', 'Churn', 'GAP', 'FFM/AP', 'FFM/RQ', 'Needs', 'Incoming'];
 export const PositionTable: React.FC<{ lines: PositionLine[]; total?: BoardRow; week: string; er: Er; showPic: (code: string) => string; onOpen?: (x: PositionLine) => void }> = ({ lines, total, week, er, showPic, onOpen }) => (
   <div className="overflow-x-auto rounded-lg border border-line">
-    <table className="w-full border-separate border-spacing-0">
+    <table className="head-light w-full border-separate border-spacing-0">
       <thead><tr><th className={`${TH} text-left`}>Vị trí</th>{POS_HEADS.map((h) => <th key={h} className={`${TH} text-right`} data-no-i18n>{h}</th>)}<th className={`${TH} text-left`} data-no-i18n>Status</th><th className={`${TH} text-left`} data-no-i18n>TA</th></tr></thead>
       <tbody>
         {lines.map((x, i) => (
