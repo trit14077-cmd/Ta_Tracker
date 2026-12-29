@@ -27,7 +27,6 @@ import { ffmQuery, NO_FFM_FILTER, parseFfmQuery, type FfmSub } from '../../../sh
 import { useFillHeight } from '../lib/useFillHeight.ts';
 import { readFfmView } from '../lib/ffmSheetView.ts';
 import { useRouteState } from '../lib/useRouteState.ts';
-import { userAdminService } from '../services/userAdminService.ts';
 import { picChoices, picNames, type PicNames } from '../../../shared/ffmPic.ts';
 import { confirmDialog, toast } from './overlay.tsx';
 import { EditCell, nv, numText, pctText, RowHead, StatusCell, tdBase, textOf } from './FfmCells.tsx';
@@ -105,11 +104,11 @@ function allWeeksOf(positions: FfmPosition[]): string[] {
 
 export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../services/candidateService').DropdownDataResponse; onOpenList?: (f: { site: string; position: string }) => void }> = ({ user, dropdowns, onOpenList }) => {
   const isAdmin = user.role === 'admin';
-  // Cột PIC hiện tên đăng nhập. Máy chủ chỉ cho admin đọc tài khoản của người khác; TA thấy tên của mình, người khác vẫn là mã. Lỗi tải thì hiện mã.
+  // Cột PIC hiện tên đăng nhập. Admin và TA thấy tên mọi PIC (migration 0125); Intern chỉ thấy tên mình. Lỗi tải thì hiện mã.
   const [pics, setPics] = useState<PicNames>(() => picNames([]));
   useEffect(() => {
     let live = true;
-    userAdminService.listUsers().then((list) => { if (live) setPics(picNames(list)); }, () => undefined);
+    ffmService.listPicAccounts().then((list) => { if (live) setPics(picNames(list)); }, () => undefined);
     return () => { live = false; };
   }, []);
   const [years, setYears] = useState<number[]>([]);
