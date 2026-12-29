@@ -196,6 +196,26 @@
   }
 }
 
+/* Vùng đang chọn trên bảng FFM 2027 (lib/useSheetSelection.ts): nền, viền quanh vùng, ô vuông ở góc để kéo xuống. */
+td[data-sel] {
+  --t: 0px; --b: 0px; --l: 0px; --r: 0px;
+  background-color: var(--color-blue-100) !important;
+  box-shadow: inset 0 var(--t) var(--color-brand), inset 0 var(--b) var(--color-brand), inset var(--l) 0 var(--color-brand), inset var(--r) 0 var(--color-brand);
+}
+td[data-sel='fill'] { background-color: var(--color-tint) !important; }
+td[data-at] { background-color: var(--color-white, white) !important; }
+td[data-edge*='t'] { --t: 2px; }
+td[data-edge*='b'] { --b: -2px; }
+td[data-edge*='l'] { --l: 2px; }
+td[data-edge*='r'] { --r: -2px; }
+td[data-corner] {
+  background-image: linear-gradient(var(--color-brand), var(--color-brand));
+  background-position: right bottom;
+  background-repeat: no-repeat;
+  background-size: 9px 9px;
+}
+[data-handle] td, [data-handle] select { cursor: crosshair !important; }
+
 /* Mật độ dòng "Gọn" / "Rộng" (menu tài khoản): đổi chiều cao dòng ở mọi bảng, trừ bảng nhập kiểu Sheet. */
 .app-ui[data-density='compact'] .app-main table:not([data-sheet]) tbody td {
   padding-top: 0.1875rem;

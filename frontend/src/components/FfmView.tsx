@@ -19,6 +19,7 @@ import {
   applyPositionPatch, positionPatch, recalcPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
 } from '../../../shared/ffmEdit.ts';
 
+import { applyEdits, undoPatch } from '../../../shared/ffmClipboard.ts';
 import { applyAutoCounts, type FfmAutoCount } from '../../../shared/ffmAuto.ts';
 import { applyTransfers, applyTransfersMonthly, applyTransfersToSummary, type FfmTransfer } from '../../../shared/ffmTransfer.ts';
 import { FfmAttrition } from './FfmAttrition.tsx';
@@ -149,6 +150,66 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   const [loadError, setLoadError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  // Bảng 2027 (admin): số đổi trên màn ngay, lưu lần lượt phía sau; dòng nào lưu lỗi thì trả về số cũ. live là bản mới nhất, không chờ React vẽ xong.
+  type RowSave = { id: number; patch: FfmPatch; undo: FfmPatch };
+  const live = useRef(stored);
+  useLayoutEffect(() => { live.current = stored; }, [stored]);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const undoList = useRef<RowSave[][]>([]);
+  const [canUndo, setCanUndo] = useState(false);
+  const [saving, setSaving] = useState(0);
+  useEffect(() => { undoList.current = []; setCanUndo(false); }, [year, reloadKey]);
+  useEffect(() => {
+    if (!saving) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [saving > 0]);
+  const patchRows = (patches: Map<number, FfmPatch>) => {
+    const apply = (list: FfmPosition[]) => list.map((x) => { const patch = x.id === undefined ? undefined : patches.get(x.id); return patch ? applyPositionPatch(x, patch) : x; });
+    live.current = apply(live.current);
+    setPositions(apply);
+  };
+  const saveRows = (jobs: RowSave[]) => {
+    patchRows(new Map(jobs.map((j) => [j.id, j.patch])));
+    setError(null);
+    setSaving((n) => n + jobs.length);
+    queue.current = queue.current.then(async () => {
+      const todo = [...jobs], failed: RowSave[] = [];
+      let reason = '';
+      // Bốn dòng một lúc: đủ nhanh cho vài trăm dòng mà không dồn máy chủ.
+      await Promise.all([1, 2, 3, 4].map(async () => {
+        for (let j = todo.shift(); j; j = todo.shift()) {
+          try { await ffmService.savePosition(j.id, j.patch); } catch (e) { failed.push(j); reason = (e as Error).message; }
+          setSaving((n) => n - 1);
+        }
+      }));
+      if (!failed.length) return;
+      patchRows(new Map(failed.map((j) => [j.id, j.undo])));
+      undoList.current = undoList.current.map((step) => step.filter((j) => !failed.some((f) => f === j))).filter((step) => step.length);
+      setCanUndo(undoList.current.length > 0);
+      setError(jobs.length === 1 ? reason : `${failed.length}/${jobs.length} dòng chưa lưu được, đã trả về số cũ. ${reason}`);
+    });
+  };
+  const editRows = (list: { p: FfmPosition; edits: FfmPatch[] }[]) => {
+    const byId = new Map(live.current.map((x) => [x.id, x]));
+    const jobs = list.flatMap(({ p, edits }): RowSave[] => {
+      const raw = p.id === undefined ? undefined : byId.get(p.id);
+      if (!raw || p.id === undefined) return [];
+      const { patch } = applyEdits(raw, edits);
+      return [{ id: p.id, patch, undo: undoPatch(raw, patch) }];
+    });
+    if (!jobs.length) return;
+    undoList.current = [...undoList.current.slice(-19), jobs];
+    setCanUndo(true);
+    saveRows(jobs);
+  };
+  const undoEdit = () => {
+    const last = undoList.current.pop();
+    setCanUndo(undoList.current.length > 0);
+    if (last) saveRows(last.map((j) => ({ id: j.id, patch: j.undo, undo: j.patch })));
+  };
 
   /** Sửa một vị trí (admin). Kết quả là patch hoặc thông báo lỗi nhập liệu. */
   const editPosition = async (p: FfmPosition, result: FfmPatch | string) => {
@@ -361,7 +422,8 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
       ) : sub === 'ffm' ? (
         <>
           {hasUnit
-            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} auto={auto !== null} onEdit={editPosition} onDelete={deletePosition} onAdd={addPosition} addedId={addedId} source={positions} pics={pics} filter={shown} bar={bar} />
+            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} auto={auto !== null}
+              onEdit={(p, result) => (typeof result === 'string' ? setError(result) : editRows([{ p, edits: [result] }]))} onEditMany={editRows} onUndo={undoEdit} canUndo={canUndo} saving={saving} onDelete={deletePosition} onAdd={addPosition} addedId={addedId} source={positions} pics={pics} filter={shown} bar={bar} />
             : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} onDelete={deletePosition} pics={pics} bar={bar} />}
         </>
       ) : sub === 'summary' ? (

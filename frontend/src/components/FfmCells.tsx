@@ -20,7 +20,9 @@ export const textOf = (x: unknown) => (typeof x === 'string' ? x : '');
 
 /* ---------- FFM: chi tiết theo vị trí, có dòng tổng cho từng dept × region ---------- */
 /* Ô sửa được (admin): bấm để nhập, Enter/rời ô để lưu, Esc để hủy. Ô không sửa được hiển thị như thường. */
-export function EditCell({ display, initial, editable, onCommit, className, style, options }: {
+export function EditCell({ display, initial, editable, onCommit, className, style, options, sheet }: {
+  /** Bảng có chọn vùng (2027): bấm là chọn ô, bấm đúp mới sửa. Màn cảm ứng vẫn chạm là sửa. */
+  sheet?: boolean;
   /** Danh sách xổ xuống để chọn; vẫn gõ được giá trị mới. */
   options?: () => string[];
   display: React.ReactNode; initial: string; editable: boolean; onCommit: (raw: string) => void; className: string; style?: React.CSSProperties;
@@ -28,10 +30,12 @@ export function EditCell({ display, initial, editable, onCommit, className, styl
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(initial);
   if (!editable) return <td className={className} style={style}>{display}</td>;
+  const open = () => { setDraft(initial); setEditing(true); };
   if (!editing) {
     return (
-      <td className={`${className} cursor-pointer hover:bg-tint`} style={style} title="Bấm để sửa"
-        onClick={() => { setDraft(initial); setEditing(true); }}>{display}</td>
+      <td className={`${className} ${sheet ? 'cursor-cell' : 'cursor-pointer'} hover:bg-tint`} style={style} title={sheet ? undefined : 'Bấm để sửa'}
+        onDoubleClick={sheet ? open : undefined}
+        onClick={() => { if (!sheet || window.matchMedia('(hover: none)').matches) open(); }}>{display}</td>
     );
   }
   const finish = (save: boolean) => {
@@ -48,7 +52,7 @@ export function EditCell({ display, initial, editable, onCommit, className, styl
   return (
     <td className={className} style={style}>
       <input autoFocus className={`${FIELD_SM} w-full min-w-[56px]`}
-        value={draft} onChange={(e) => setDraft(e.target.value)}
+        value={draft} onChange={(e) => setDraft(e.target.value)} onFocus={sheet ? (e) => e.currentTarget.select() : undefined}
         onBlur={() => finish(true)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
@@ -129,7 +133,7 @@ export function RowHead({ text, name, onDelete }: { text: string; name: string; 
   if (!onDelete) return <>{text}</>;
   return (
     <span className="flex items-center gap-1">
-      <button type="button" title="Xóa dòng này" aria-label={`Xóa dòng ${name}`} onClick={(e) => { e.stopPropagation(); onDelete(); }}
+      <button type="button" title="Xóa dòng này" aria-label={`Xóa dòng ${name}`} onDoubleClick={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDelete(); }}
         className="shrink-0 rounded-sm p-0.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-bad focus-visible:text-bad"><Trash2 className="h-3.5 w-3.5" /></button>
       <span className="truncate">{text}</span>
     </span>
