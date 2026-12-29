@@ -58,7 +58,7 @@ const RowDrawer: React.FC<{
           </DrawerSection>
         )}
         <DrawerSection title="Số từng tháng">
-          <div className="overflow-x-auto rounded-lg border border-line"><table className="w-full border-separate border-spacing-0">
+          <div className="overflow-x-auto rounded-lg border border-line"><table className="head-light w-full border-separate border-spacing-0">
             <thead><tr><th className={`${TH} text-left`}>Tháng</th>{[...COLS, 'GAP', 'FFM/RQ'].map((h) => <th key={h} className={`${TH} text-right`} data-no-i18n>{h}</th>)}<th className={`${TH} text-right`}>so tháng trước</th></tr></thead>
             <tbody>{[...all].reverse().map((m) => { const x = cellOf(row, m); return (
               <tr key={m} className={m === NOW ? 'bg-tint' : 'bg-white'}><td className={`${TD} font-semibold`}>{when(m)}</td>

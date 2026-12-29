@@ -265,6 +265,16 @@ td[data-corner] {
   background-color: var(--color-brand-hover);
 }
 
+/* Bảng nhiều kỳ của FFM Week, FFM Month: tiêu đề nền sáng để tên tuần, tháng và kỳ đang chọn đọc rõ. Thêm class head-light vào table. */
+.app-main .head-light thead th {
+  background-color: #fff;
+  color: var(--color-muted);
+  border-color: var(--color-line-strong);
+}
+.app-main .head-light thead th :where(:not(input, select, textarea, option)) {
+  color: inherit;
+}
+
 /* Ô lọc "nhãn nằm trên viền": thêm class fl vào khung bọc <label> + ô nhập. */
 .app-main .fl {
   position: relative;

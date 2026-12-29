@@ -36,7 +36,7 @@ export function FfmTreeTable<T extends { kind: TreeKind }>({ nodes, folds, nameO
   const corner = <th rowSpan={groups ? 2 : 1} className={`${TH} ${NAME_W} sticky left-0 z-[1] border-r text-left align-bottom`} data-no-i18n>Dept / Region / DC</th>;
   return (
     <div ref={box} className={`min-w-0 overflow-auto rounded-xl border border-line bg-white ${full ? 'max-h-[calc(100dvh-9rem)]' : 'max-h-[75dvh]'}`}>
-      <table className="w-full border-separate border-spacing-0">
+      <table className="head-light w-full border-separate border-spacing-0">
         <thead className="sticky top-0 z-[3]">
           {groups && <tr>{corner}{groups}</tr>}
           <tr>{!groups && corner}{heads}</tr>
@@ -45,7 +45,7 @@ export function FfmTreeTable<T extends { kind: TreeKind }>({ nodes, folds, nameO
           {visibleNodes(nodes, folds.isOpen).map((n) => {
             const kind = n.row.kind, name = nameOf(n.row), open = folds.isOpen(n);
             return (
-              <tr key={n.id} className={ROW_BG[kind]}>
+              <tr key={n.id} className={`group/row ${ROW_BG[kind]}`}>
                 <td className={`${TD} ${NAME_W} ${PAD[kind]} sticky left-0 z-[1] border-r border-r-line-strong bg-inherit !py-0`}>
                   <div className="flex items-center gap-1">
                     {kind !== 'grand' && n.kids.length > 0 ? (
@@ -55,7 +55,7 @@ export function FfmTreeTable<T extends { kind: TreeKind }>({ nodes, folds, nameO
                     ) : kind === 'region' || kind === 'dept' ? <span className="w-7 shrink-0" /> : null}
                     <button type="button" className="group/name min-h-9 min-w-0 flex-1 whitespace-normal text-left" onClick={() => onOpen(n.id)}>
                       <span className="underline-offset-2 group-hover/name:underline" data-no-i18n>{name}</span>
-                      <span className="ml-1.5 hidden whitespace-nowrap text-xs font-semibold text-brand sm:inline">Chi tiết</span>
+                      <span className="ml-1.5 whitespace-nowrap text-xs font-semibold text-brand opacity-0 group-hover/row:opacity-100 group-focus-visible/name:opacity-100">Chi tiết</span>
                     </button>
                   </div>
                 </td>
