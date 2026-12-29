@@ -250,7 +250,16 @@ export function hydrateCandidate(raw: Record<string, unknown>): CandidateRecord 
   return out;
 }
 
-type DupRow = { id: number; candidate_code: string; full_name: string; pic: string; position?: string };
+/** Một hồ sơ trùng. mine: người đang đăng nhập quản lý hồ sơ; ta_off: TA phụ trách không còn tài khoản hoạt động (0118). */
+export type DupRow = { id: number; candidate_code: string; full_name: string; pic: string; position?: string; mine?: boolean; ta_off?: boolean };
+/** Căn cứ để mở hồ sơ trùng của TA khác: đúng SĐT / email, hoặc hồ sơ của mình đang trùng với nó. */
+export interface DupKey { phone?: string; email?: string; via?: number }
+export interface DupProfile {
+  candidate: CandidateRecord;
+  taOff: boolean;
+  history: { id: number; at: string; actor_username: string; from_box: string; to_box: string }[];
+  comments: { id: number; author: string; body: string; at: string }[];
+}
 
 /** Lỗi từ Edge Function ({error:{code,message,fields,details}}) -> ApiError mà các màn hình cũ hiểu.
  *  VERSION_CONFLICT đổi thành ROW_CONFLICT + currentRow như API cũ (ConflictResolutionModal). */
@@ -559,6 +568,23 @@ export const candidateService = {
     const { data, error } = await supabase.rpc('check_phone', { p_phone: norm.normalized || phone, p_exclude_id: excludeId });
     const dups = !error && data ? ((data as { duplicates?: DupRow[] }).duplicates || []) : [];
     return { normalized: norm.normalized, wasNormalized: norm.wasNormalized, notice: norm.notice, duplicates: dups, checkFailed: !!error };
+  },
+
+  /** Hồ sơ trùng SĐT / email / CCCD với một hồ sơ mình xem được (0118). */
+  async listDuplicatesOf(recordId: number): Promise<DupRow[]> {
+    const { data, error } = await supabase.rpc('dup_of_record', { p_record_id: recordId });
+    if (error) throw new ApiError('Không tải được danh sách hồ sơ trùng.', 500, error.code || 'DUP_FAILED');
+    return (data as { duplicates?: DupRow[] } | null)?.duplicates || [];
+  },
+
+  /** Mở hồ sơ trùng, chỉ xem, kể cả của TA khác (0118). Server tự ghi lượt xem. */
+  async openDuplicate(id: number, key: DupKey): Promise<DupProfile> {
+    const { data, error } = await supabase.rpc('dup_open', {
+      p_id: id, p_phone: key.phone ?? null, p_email: key.email ?? null, p_via: key.via ?? null,
+    });
+    if (error || !data) throw new ApiError('Không mở được hồ sơ trùng. Hồ sơ có thể đã đổi thông tin hoặc bị xóa.', 404, error?.code || 'NOT_FOUND');
+    const d = data as { record: Record<string, unknown>; ta_off: boolean; history: { id: number; at: string; actor_username: string; from_box: string; to_box: string }[]; comments: DupProfile['comments'] };
+    return { candidate: hydrateCandidate(d.record), taOff: d.ta_off, history: d.history, comments: d.comments };
   },
 
   async checkEmailDuplicate(email: string, excludeId?: number | null): Promise<{ duplicates: DupRow[]; checkFailed: boolean }> {

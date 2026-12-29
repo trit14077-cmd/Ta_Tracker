@@ -449,6 +449,14 @@ export const NEW_EN: Record<string, string> = {
   'Không mở được sheet sao lưu. Hãy chia sẻ sheet (quyền chỉnh sửa) cho tài khoản Google của hệ thống.': 'Could not open the backup sheet. Share the sheet (edit access) with the system Google account.',
   'Google từ chối yêu cầu. Kiểm tra quyền Sheets của token OAuth.': 'Google rejected the request. Check the Sheets permission of the OAuth token.',
   'Lỗi không xác định.': 'Unknown error.',
+  // ---- hồ sơ trùng của TA khác (DupProfiles, 0118)
+  'Không mở được hồ sơ trùng.': 'Could not open the duplicate profile.',
+  'Lịch sử chuyển vòng': 'Stage history',
+  'Bình luận': 'Comments',
+  '· TA đã nghỉ': '· TA has left',
+  '(TA đã nghỉ)': '(TA has left)',
+  'Xem hồ sơ trùng': 'View duplicate profiles',
+  'Không mở được hồ sơ trùng. Hồ sơ có thể đã đổi thông tin hoặc bị xóa.': 'Could not open the duplicate profile. It may have changed or been deleted.',
   // ---- kiểm trùng SĐT / email (CandidateFormView)
   'Không kiểm tra được trùng số điện thoại — vui lòng kiểm tra thủ công trước khi lưu.': 'Could not check for a duplicate phone number — please check manually before saving.',
   'Không kiểm tra được trùng email — vui lòng kiểm tra thủ công trước khi lưu.': 'Could not check for a duplicate email — please check manually before saving.',

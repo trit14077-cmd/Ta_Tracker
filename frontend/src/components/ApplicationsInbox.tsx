@@ -9,6 +9,7 @@ import { applicationPrefill } from '../../../shared/applicationPrefill.ts';
 
 import { BTN, FIELD_SM, FIELD_BASE, LINK_BTN, subTab, Banner } from './ui.tsx';
 import { Modal } from './overlay.tsx';
+import { DupByPhone } from './DupProfiles.tsx';
 // Chép nguyên từ OLD/src/components/ApplicationsInbox.tsx (M7-3). Dữ liệu qua applicationsService (RPC 0024, Edge files).
 /**
  * "Ứng tuyển online" on the candidate page: the link to send to candidates (public form, no login) and the
@@ -286,9 +287,10 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                   </p>
                 )}
                 {a.dup && (
-                  <p className="mt-2 text-xs font-semibold text-red-700">
+                  <div className="mt-2 text-xs font-semibold text-red-700">
                     Trùng SĐT với {a.dup.count} hồ sơ đã có{a.dup.codes.length ? `: ${a.dup.codes.join(', ')}` : ' (của TA khác)'}.
-                  </p>
+                    <DupByPhone phone={a.phone} user={user} />
+                  </div>
                 )}
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   {a.cv_name && (
