@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeFilters, countActive, EMPTY_FILTERS, type FilterValues } from '../../frontend/src/services/savedFiltersLogic.ts';
+import { activeFilters, compactFilters, countActive, EMPTY_FILTERS, expandFilters, joinValues, obMonthValues, splitValues, type FilterValues } from '../../frontend/src/services/savedFiltersLogic.ts';
 
 const FULL: FilterValues = {
   pic: 'TA1', position: 'Nhân viên Kho', site: 'Kho A', source: 'Facebook', r1_status: 'Passed', r2_status: 'Failed', ob_status: 'Joined', emp_status: 'Active', tenor: '<7D',
@@ -26,5 +26,30 @@ describe('thẻ bộ lọc đang bật', () => {
   it('khoảng ngày thiếu một đầu', () => {
     expect(activeFilters({ date_from_display: '01/10/2026' })[0].value).toBe('≥ 01/10/2026');
     expect(activeFilters({ date_to_display: '31/10/2026' })[0].value).toBe('≤ 31/10/2026');
+  });
+});
+
+describe('ô lọc nhiều giá trị', () => {
+  it('một giá trị giữ nguyên chuỗi, bộ lọc đã lưu trước đây vẫn dùng được', () => {
+    expect(joinValues(['Kho A, B'])).toBe('Kho A, B');
+    expect(expandFilters({ site: 'Kho A, B' }).site).toBe('Kho A, B');
+    expect(joinValues(undefined)).toBe('');
+  });
+  it('thứ tự tick không làm khác bộ lọc, bỏ trùng', () => {
+    expect(joinValues(['b', 'a', 'b'])).toBe(joinValues(['a', 'b']));
+    expect(splitValues(joinValues(['b', 'a']))).toEqual(['a', 'b']);
+  });
+  it('lưu nhiều giá trị dài không bị cắt', () => {
+    const many = Array.from({ length: 30 }, (_, i) => `Vị trí tuyển dụng số ${String(i).padStart(2, '0')}`);
+    expect(splitValues(compactFilters({ position: joinValues(many) }).position)).toEqual(many);
+  });
+  it('nhiều giá trị vẫn là một thẻ, gỡ là sạch ô đó', () => {
+    const [chip, ...rest] = activeFilters({ ...EMPTY_FILTERS, loss: joinValues(['contact', 'company']) });
+    expect(rest).toHaveLength(0);
+    expect(chip.value).toBe('Công ty không chọn, Mất liên lạc');
+    expect(chip.clear).toEqual({ loss: '' });
+  });
+  it('Tháng OB gõ nhiều tháng cách nhau bằng dấu phẩy', () => {
+    expect(splitValues(obMonthValues(" Nov'26, Dec'26 ,"))).toEqual(["Dec'26", "Nov'26"]);
   });
 });

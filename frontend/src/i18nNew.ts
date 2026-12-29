@@ -2868,6 +2868,8 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^Bạn chưa được cấp quyền chia (.+)\. Nhờ Admin vào Target → Phân quyền chia và tick miền này\.$/, (_, r) => `You have not been granted split permission for ${r}. Ask an Admin to open Target → Split permissions and tick this region.`],
   // Task 22: màn hình trống
   [/^Chưa có số FFM năm (\d{4})\.$/, (_, y) => `No FFM figures for ${y} yet.`],
+  // nhiều nhóm lý do mất ứng viên trên một thẻ lọc
+  [/^(?:(?:Công ty không chọn|Ứng viên từ chối|Mất liên lạc|Khác \/ chưa ghi lý do)(?:, |$)){2,}$/, (s) => s.split(', ').map(translateAll).join(', ')],
   [/^Đang bật (\d+) ô lọc( và ô tìm kiếm)?\.$/, (_, n, q) => `${n} filter${n === '1' ? '' : 's'}${q ? ' and the search box' : ''} on.`],
 ];
 

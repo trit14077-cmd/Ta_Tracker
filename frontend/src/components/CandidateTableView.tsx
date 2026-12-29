@@ -55,11 +55,11 @@ import { CommentsPanel } from './CommentsPanel.tsx';
 import { requiredDocuments } from '../../../shared/documentRules.ts';
 import { DateRangeField } from './DateRangeField.tsx';
 import { MATCHED_BY_LABEL, rehireService } from '../services/rehireService.ts';
+import { HeaderFilter } from './HeaderFilter.tsx';
 import { SavedFiltersBar } from './SavedFiltersBar.tsx';
 import { EMPTY_FILTERS, type FilterValues } from '../services/savedFiltersService.ts';
-import { REASON_GROUP_LABEL } from '../../../shared/reasonRules.ts';
 import { WD_STEP_GROUP_MATCH, WD_STEP_GROUP_OTHER, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
-import { activeFilters } from '../services/savedFiltersLogic.ts';
+import { activeFilters, joinValues, LOSS_LABEL, obMonthValues, splitValues } from '../services/savedFiltersLogic.ts';
 import { Modal, confirmDialog } from './overlay.tsx';
 
 const DATE_FILTERS = [
@@ -109,6 +109,7 @@ const fmtTimestamp = (v: string): string => {
   const [day, time] = d.toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).split(' ');
   return `${day.split('-').reverse().join('/')} ${time.slice(0, 5)}`;
 };
+const MULTI_CLS = '!h-9 w-full !text-[13px]';
 const TENOR_BUCKETS =['<1D', '<3D', '<7D', '<15D', '<30D', '>30D'];
 
 /** Ô lọc Pending ai: gõ xong 300ms mới lọc, để không gọi máy chủ theo từng phím. */
@@ -233,6 +234,21 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
     const groups: [string, string[]][] = [[WD_STEP_GROUP_MATCH, all.filter((v) => own.includes(v))], [WD_STEP_GROUP_OTHER, all.filter((v) => !own.includes(v))]];
     return groups.filter(([, list]) => list.length > 0);
   }, [dropdowns, filters.wd_process]);
+  /** Ô lọc tick được nhiều giá trị, khớp một trong các giá trị đã tick. */
+  const multiFilter = (key: 'pic' | 'position' | 'site' | 'source' | 'r1_status' | 'r2_status' | 'ob_status' | 'emp_status' | 'tenor', label: string, all: string, options: () => string[]) => (
+    <HeaderFilter
+      label={label}
+      all={all}
+      keepAll
+      className={MULTI_CLS}
+      options={options}
+      value={filters[key] ? splitValues(filters[key]) : undefined}
+      onChange={(vs) => {
+        setFilters((f) => ({ ...f, [key]: joinValues(vs) }));
+        setPage(1);
+      }}
+    />
+  );
   const chips = activeFilters(filters);
   const activeFilterCount = chips.length;
   const isFiltered = activeFilterCount > 0 || debouncedSearch.trim() !== '';
@@ -273,7 +289,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       r2_date_to: parseDisplayDateToIso(filters.r2_to_display).iso,
       ob_date_from: parseDisplayDateToIso(filters.ob_from_display).iso,
       ob_date_to: parseDisplayDateToIso(filters.ob_to_display).iso,
-      ob_month: filters.ob_month.trim(),
+      ob_month: obMonthValues(filters.ob_month),
       wd_process: filters.wd_process,
       wd_step: filters.wd_step,
       pending_at: filters.pending_at.trim(),
@@ -846,189 +862,63 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
               <label className={LABEL}>
                 PIC phụ trách
               </label>
-              <select
-                value={filters.pic}
-                onChange={(e) => {
-                  setFilters((f) => ({ ...f, pic: e.target.value }));
-                  setPage(1);
-                }}
-                className={`${FIELD_SM} w-full`}
-              >
-                <option value="">Tất cả PIC</option>
-                {(dropdowns.lists.pic || []).filter((o) => o.active).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.value}
-                  </option>
-                ))}
-              </select>
+              {multiFilter('pic', 'PIC', 'Tất cả PIC', () => (dropdowns.lists.pic || []).filter((o) => o.active).map((o) => o.value))}
             </div>
 
             <div className="fl">
               <label className={LABEL}>
                 Vị trí (Position)
               </label>
-              <select
-                value={filters.position}
-                onChange={(e) => {
-                  setFilters((f) => ({ ...f, position: e.target.value }));
-                  setPage(1);
-                }}
-                className={`${FIELD_SM} w-full`}
-              >
-                <option value="">Tất cả vị trí</option>
-                {(dropdowns.lists.position || []).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.value}
-                  </option>
-                ))}
-              </select>
+              {multiFilter('position', 'Vị trí', 'Tất cả vị trí', () => (dropdowns.lists.position || []).map((o) => o.value))}
             </div>
 
             <div className="fl">
               <label className={LABEL}>
                 Điểm làm việc (Site)
               </label>
-              <select
-                value={filters.site}
-                onChange={(e) => {
-                  setFilters((f) => ({ ...f, site: e.target.value }));
-                  setPage(1);
-                }}
-                className={`${FIELD_SM} w-full`}
-              >
-                <option value="">Tất cả Site</option>
-                {(dropdowns.lists.site || []).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.value}
-                  </option>
-                ))}
-              </select>
+              {multiFilter('site', 'Site', 'Tất cả Site', () => (dropdowns.lists.site || []).map((o) => o.value))}
             </div>
 
             <div className="fl">
               <label className={LABEL}>
                 Nguồn chính (Source)
               </label>
-              <select
-                value={filters.source}
-                onChange={(e) => {
-                  setFilters((f) => ({ ...f, source: e.target.value }));
-                  setPage(1);
-                }}
-                className={`${FIELD_SM} w-full`}
-              >
-                <option value="">Tất cả Nguồn</option>
-                {distinctSources.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
+              {multiFilter('source', 'Nguồn', 'Tất cả Nguồn', () => distinctSources)}
             </div>
 
             <div className="fl">
               <label className={LABEL}>
                 Kết quả V1 (R1_STT)
               </label>
-              <select
-                value={filters.r1_status}
-                onChange={(e) => {
-                  setFilters((f) => ({ ...f, r1_status: e.target.value }));
-                  setPage(1);
-                }}
-                className={`${FIELD_SM} w-full`}
-              >
-                <option value="">Tất cả R1_STT</option>
-                {(dropdowns.lists.r1_status || []).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.value}
-                  </option>
-                ))}
-              </select>
+              {multiFilter('r1_status', 'R1_STT', 'Tất cả R1_STT', () => (dropdowns.lists.r1_status || []).map((o) => o.value))}
             </div>
 
             <div className="fl">
               <label className={LABEL}>
                 Kết quả V2 (R2_STT)
               </label>
-              <select
-                value={filters.r2_status}
-                onChange={(e) => {
-                  setFilters((f) => ({ ...f, r2_status: e.target.value }));
-                  setPage(1);
-                }}
-                className={`${FIELD_SM} w-full`}
-              >
-                <option value="">Tất cả R2_STT</option>
-                {(dropdowns.lists.r2_status || []).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.value}
-                  </option>
-                ))}
-              </select>
+              {multiFilter('r2_status', 'R2_STT', 'Tất cả R2_STT', () => (dropdowns.lists.r2_status || []).map((o) => o.value))}
             </div>
 
             <div className="fl">
               <label className={LABEL}>
                 Trạng thái OB (OB Status)
               </label>
-              <select
-                value={filters.ob_status}
-                onChange={(e) => {
-                  setFilters((f) => ({ ...f, ob_status: e.target.value }));
-                  setPage(1);
-                }}
-                className={`${FIELD_SM} w-full`}
-              >
-                <option value="">Tất cả OB Status</option>
-                {(dropdowns.lists.ob_status || []).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.value}
-                  </option>
-                ))}
-              </select>
+              {multiFilter('ob_status', 'OB Status', 'Tất cả OB Status', () => (dropdowns.lists.ob_status || []).map((o) => o.value))}
             </div>
 
             <div className="fl">
               <label className={LABEL}>
                 Làm việc (Emp_STT)
               </label>
-              <select
-                value={filters.emp_status}
-                onChange={(e) => {
-                  setFilters((f) => ({ ...f, emp_status: e.target.value }));
-                  setPage(1);
-                }}
-                className={`${FIELD_SM} w-full`}
-              >
-                <option value="">Tất cả Emp_STT</option>
-                {(dropdowns.lists.emp_status || []).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.value}
-                  </option>
-                ))}
-              </select>
+              {multiFilter('emp_status', 'Emp_STT', 'Tất cả Emp_STT', () => (dropdowns.lists.emp_status || []).map((o) => o.value))}
             </div>
 
             <div className="fl">
               <label className={LABEL}>
                 Thâm niên (Tenor)
               </label>
-              <select
-                value={filters.tenor}
-                onChange={(e) => {
-                  setFilters((f) => ({ ...f, tenor: e.target.value }));
-                  setPage(1);
-                }}
-                className={`${FIELD_SM} w-full`}
-              >
-                <option value="">Tất cả Tenor</option>
-                {TENOR_BUCKETS.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
+              {multiFilter('tenor', 'Tenor', 'Tất cả Tenor', () => TENOR_BUCKETS)}
             </div>
 
             <div className="fl">
@@ -1097,30 +987,27 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   setFilters((f) => ({ ...f, ob_month: e.target.value }));
                   setPage(1);
                 }}
-                placeholder="VD: Nov'26"
+                placeholder="Nov'26, Dec'26"
                 className={`${FIELD_SM} w-full font-mono-tabular`}
               />
             </div>
 
             <div className="fl">
-              <label className={LABEL}>
+              <label className={LABEL} title="Hồ sơ có ít nhất 1 bước bị loại / không đi tiếp thuộc nhóm lý do này">
                 Lý do mất ứng viên
               </label>
-              <select
-                value={filters.loss}
-                onChange={(e) => {
-                  setFilters((f) => ({ ...f, loss: e.target.value }));
+              <HeaderFilter
+                label="Lý do mất ứng viên"
+                all="Tất cả"
+                keepAll
+                className={MULTI_CLS}
+                options={() => Object.values(LOSS_LABEL)}
+                value={filters.loss ? splitValues(filters.loss).map((v) => LOSS_LABEL[v] ?? v) : undefined}
+                onChange={(vs) => {
+                  setFilters((f) => ({ ...f, loss: joinValues(Object.keys(LOSS_LABEL).filter((v) => vs?.includes(LOSS_LABEL[v]))) }));
                   setPage(1);
                 }}
-                title="Hồ sơ có ít nhất 1 bước bị loại / không đi tiếp thuộc nhóm lý do này"
-                className={`${FIELD_SM} w-full`}
-              >
-                <option value="">Tất cả</option>
-                <option value="company">{REASON_GROUP_LABEL.company}</option>
-                <option value="candidate">{REASON_GROUP_LABEL.candidate}</option>
-                <option value="contact">{REASON_GROUP_LABEL.contact}</option>
-                <option value="other">Khác / chưa ghi lý do</option>
-              </select>
+              />
             </div>
 
             <div className="fl">

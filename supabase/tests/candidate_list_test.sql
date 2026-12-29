@@ -133,6 +133,25 @@ begin
   res := public.list_candidates(p_search => 'CLIST', p_filters => '{"r2_date_from":"2026-11-01"}');
   assert (res ->> 'total')::int = 0, 'lọc ngày R2, chưa ai có: ' || (res ->> 'total'); c := c + 1;
 
+  -- 0121: một ô lọc nhận nhiều giá trị (mảng), chuỗi đơn vẫn chạy như cũ
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"r1_status":["Passed","Failed"]}');
+  assert (res ->> 'total')::int = 1, 'TA1 lọc 2 trạng thái R1 vẫn chỉ thấy hồ sơ của mình: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"r1_status":["Failed",""]}');
+  assert (res ->> 'total')::int = 3, 'nhiều giá trị, có cả trống: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"r1_status":"Failed","pic":[]}');
+  assert (res ->> 'total')::int = 1, 'chuỗi đơn + mảng rỗng = bỏ qua: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"tenor":["<3D","<7D"]}');
+  assert (res ->> 'total')::int = 1 and res -> 'items' -> 0 ->> 'candidate_code' = 'CLIST04', 'nhiều tenor: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"loss":["company","candidate","contact","other"]}');
+  assert (res ->> 'total')::int = 1 and res -> 'items' -> 0 ->> 'candidate_code' = 'CLIST03', 'nhiều nhóm lý do: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"loss":"other"}');
+  assert (res ->> 'total')::int = 1, 'một nhóm lý do dạng chuỗi: ' || (res ->> 'total'); c := c + 1;
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"pic":["TEST-P1","TEST-P2"]}');
+  assert (res ->> 'total')::int = 4, 'Admin lọc 2 PIC: ' || (res ->> 'total'); c := c + 1;
+  assert (select sum((v ->> 'total')::int) from jsonb_each(public.board_counts('TEST-P1' || chr(31) || 'TEST-P2') -> 'counts') e(k, v)) = 4, 'KPI đếm 2 PIC'; c := c + 1;
+  perform set_config('request.jwt.claim.sub', t1::text, true);
+
   res := public.list_candidates(1, 25, 'id', 'desc', '%');
   assert (res ->> 'total')::int = 0, 'Tìm "%" không khớp mọi hồ sơ'; c := c + 1;
   -- 7.4 sắp xếp tăng dần theo mã + phân trang
