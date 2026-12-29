@@ -6,6 +6,15 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  // Chia thủ công theo người (29/12)
+  'Kho, vị trí phụ trách': 'Assigned sites and positions',
+  'Chọn người trước.': 'Select a person first.',
+  'Mỗi dòng cần có kho, vị trí và số target từ 0 trở lên.': 'Each row needs a site, a position and a target of 0 or more.',
+  'Một kho, vị trí đang xuất hiện ở hai dòng.': 'The same site and position appears in two rows.',
+  'Giữ lại': 'Keep',
+  'Người khác': 'Others',
+  'Thêm kho': 'Add site',
+  'Tổng target của người này': "This person's total target",
   // Follow WD dạng bảng gọn (29/12)
   'Không hoàn tác được thay đổi.': 'Could not undo the change.',
   'Mở checklist WD': 'Open WD checklist',

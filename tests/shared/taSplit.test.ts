@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionStatus, DEFAULT_SETTINGS, needsOfWeek, splitWeek, withActuals, type SplitNeed, type SplitSettings } from '../../shared/taSplit.ts';
+import { actionStatus, DEFAULT_SETTINGS, needsOfWeek, splitForPerson, splitWeek, withActuals, type SplitNeed, type SplitSettings } from '../../shared/taSplit.ts';
 
 const cfg: SplitSettings = {
   ...DEFAULT_SETTINGS,
@@ -75,4 +75,35 @@ describe('actionStatus', () => {
     [[70, 45, 28, 2, 11, 3], '🔻 Xem lại SU'],
   ])('%j → %s', (actual, want) => expect(actionStatus(plan, actual)).toBe(want));
   it('target 0', () => expect(actionStatus([0, 0, 0, 0, 0, 0], [3, 0, 0, 0, 0, 0])).toBe('➕ Hỗ trợ ngoài target'));
+});
+
+describe('splitForPerson: giao một kho cho một người, giữ phần người khác', () => {
+  const unit = { site: 'DC A', position: 'Nhân viên Kho' };
+  const give = (needs: SplitNeed[], manual: { pic: string; value: number }[], pic: string, value: number | null, c = cfg) => {
+    const r = splitForPerson(needs, manual.map((m) => ({ ...unit, ...m })), c, { ...unit, pic }, value);
+    return { list: r.list.map((x) => `${x.pic}:${x.value}`), others: r.others.map((x) => `${x.pic}:${x.value}`), needs: r.needs };
+  };
+  it('đang chia tự động: trừ vào TA trước, tổng vẫn bằng Needs', () => {
+    expect(give([need(9)], [], 'TA2', 4)).toEqual({ list: ['TA1:1', 'Intern1:2', 'Intern2:2', 'TA2:4'], others: ['TA1:1', 'Intern1:2', 'Intern2:2'], needs: 9 });
+  });
+  it('giao hết Needs thì người đó phụ trách cả kho', () => {
+    expect(give([need(9)], [], 'TA2', 9).list).toEqual(['TA2:9']);
+  });
+  it('người hỗ trợ bị trừ hết vẫn ghi 0 để cấu hình không cộng lại', () => {
+    const c = { ...cfg, internShare: {}, support: [{ ...unit, pic: 'TA9', pct: 0.2 }] };
+    const r = give([need(10)], [], 'TA2', 10, c);
+    expect(r).toEqual({ list: ['TA9:0', 'TA2:10'], others: [], needs: 10 });
+    expect(short(splitWeek([need(10)], [{ ...unit, pic: 'TA9', value: 0 }, { ...unit, pic: 'TA2', value: 10 }], c))).toEqual(['TA2:10']);
+  });
+  it('đang giao tay: người khác giữ nguyên, người này đổi số hoặc được bỏ ra', () => {
+    const manual = [{ pic: 'TA1', value: 5 }, { pic: 'TA2', value: 4 }];
+    expect(give([need(9)], manual, 'TA2', 3).list).toEqual(['TA1:5', 'TA2:3']);
+    expect(give([need(9)], manual, 'TA2', null).list).toEqual(['TA1:5']);
+  });
+  it('bỏ người giao tay duy nhất thì về chia tự động', () => {
+    expect(give([need(9)], [{ pic: 'TA2', value: 9 }], 'TA2', null)).toEqual({ list: [], others: ['TA1:5', 'Intern1:2', 'Intern2:2'], needs: 9 });
+  });
+  it('vị trí không có Needs vẫn giao được', () => {
+    expect(give([], [], 'TA2', 2)).toEqual({ list: ['TA2:2'], others: [], needs: 0 });
+  });
 });

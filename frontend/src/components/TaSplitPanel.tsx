@@ -12,6 +12,7 @@ import { isoWeekKey } from '../../../shared/opsRules.ts';
 import { weekNumberOf } from '../../../shared/targetSplit.ts';
 import { actionStatus, needsOfWeek, splitWeek, withActuals, STAGES, type SplitRow, type SplitSettings } from '../../../shared/taSplit.ts';
 import { Modal } from './overlay.tsx';
+import { GiveByPerson } from './GiveByPerson.tsx';
 
 const card = CARD;
 
@@ -25,7 +26,7 @@ function weekRange(year: number, week: number): [string, string] {
 const dm = (iso: string) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
-type Editing = { site: string; position: string; needs: number; isNew: boolean; hasManual: boolean; rows: { pic: string; value: string }[] };
+type Editing = { site: string; position: string; needs: number; hasManual: boolean; rows: { pic: string; value: string }[] };
 
 export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownDataResponse }> = ({ user, dropdowns }) => {
   const [key, setKey] = useState(() => isoWeekKey(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)));
@@ -36,6 +37,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
   const [site, setSite] = useState<string[]>();
   const [status, setStatus] = useState<string[]>();
   const [edit, setEdit] = useState<Editing | null>(null);
+  const [giving, setGiving] = useState(false);
   const [cfg, setCfg] = useState<SplitSettings | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -75,7 +77,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
     const same = rows.filter((x) => x.site === r.site && x.position === r.position);
     const hasManual = same.some((x) => x.manual);
     const base = hasManual ? same.filter((x) => x.manual) : same;
-    setEdit({ site: r.site, position: r.position, needs: r.needs, isNew: false, hasManual, rows: base.map((x) => ({ pic: x.pic, value: String(x.target) })) });
+    setEdit({ site: r.site, position: r.position, needs: r.needs, hasManual, rows: base.map((x) => ({ pic: x.pic, value: String(x.target) })) });
   };
 
   const run = async (job: () => Promise<void>, done: () => void) => {
@@ -95,14 +97,13 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
   const saveEdit = () => {
     if (!edit) return;
     const list = edit.rows.filter((x) => x.pic).map((x) => ({ pic: x.pic, value: Math.round(Number(x.value)) }));
-    if (!edit.site || !edit.position) { setError('Chọn kho và vị trí trước.'); return; }
     if (!list.length || list.some((x) => !Number.isFinite(x.value) || x.value < 0)) { setError('Mỗi dòng cần có người và số target từ 0 trở lên.'); return; }
     if (new Set(list.map((x) => x.pic)).size !== list.length) { setError('Một người đang xuất hiện ở hai dòng.'); return; }
     void run(() => setManual(edit, list), () => setEdit(null));
   };
 
   /** Bị từ chối quyền thì nói rõ kho thuộc miền nào để biết cần Admin cấp gì. */
-  const setManual = async (e: Editing, list: { pic: string; value: number }[]) => {
+  const setManual = async (e: { site: string; position: string }, list: { pic: string; value: number }[]) => {
     try {
       await taSplitService.setManual(year, week, e.site, e.position, list);
     } catch (err) {
@@ -128,7 +129,6 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
 
   const sites = [...new Set((data?.positions ?? []).map((p) => p.site).filter(Boolean))].sort();
   const splittableSites = sites.filter((s) => (data?.positions ?? []).some((p) => p.site === s && canSplit(p.region)));
-  const positionsOfSite = [...new Set((data?.positions ?? []).filter((p) => !edit?.site || p.site === edit.site).map((p) => p.position))].sort();
   const editTotal = edit ? sum(edit.rows.map((x) => Number(x.value) || 0)) : 0;
 
   return (
@@ -142,7 +142,7 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
         <HeaderFilter label="Status" all="Tất cả Status" options={() => [...new Set(rows.map((r) => r.status).filter(Boolean))].sort()} value={status} onChange={setStatus} />
         <div className="ml-auto flex gap-2">
           {canWrite && (
-            <button type="button" className={BTN.outline} onClick={() => setEdit({ site: '', position: '', needs: 0, isNew: true, hasManual: false, rows: [{ pic: '', value: '' }] })}>
+            <button type="button" className={BTN.outline} onClick={() => { setError(''); setGiving(true); }}>
               <Plus className="w-4 h-4" /> Giao thêm kho, vị trí
             </button>
           )}
@@ -210,20 +210,12 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
       </div>
       <p className="text-2xs text-slate-500">Mỗi ô phễu là thực tế / kế hoạch. Leads theo ngày tạo hồ sơ, R1 là số Passed, LU là số hẹn R2, SU là số đã phỏng vấn R2, R2 là số Passed R2, OB là số Joined.</p>
 
+      {giving && data && (
+        <GiveByPerson week={key} people={editablePics} data={data} needs={needs} sites={splittableSites} canSplit={canSplit}
+          fresh={() => taSplitService.load(year, week, from, to)} save={setManual} onSaved={load} onClose={() => setGiving(false)} />
+      )}
       {edit && (
-        <Modal onClose={() => setEdit(null)} title="Chia thủ công" subtitle={edit.isNew ? undefined : <span data-no-i18n>{edit.site} · {edit.position} · {key}</span>} dismissable={false} bodyClassName="space-y-3 p-5">
-{edit.isNew && (
-              <div className="grid grid-cols-2 gap-2">
-                <select className={FIELD_BASE} value={edit.site} onChange={(e) => setEdit({ ...edit, site: e.target.value, position: '' })}>
-                  <option value="">Chọn kho</option>
-                  {splittableSites.map((s) => <option key={s} value={s} data-no-i18n>{s}</option>)}
-                </select>
-                <select className={FIELD_BASE} value={edit.position} onChange={(e) => setEdit({ ...edit, position: e.target.value, needs: needs.find((n) => n.site === edit.site && n.position === e.target.value)?.needs ?? 0 })}>
-                  <option value="">Chọn vị trí</option>
-                  {positionsOfSite.map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
-              </div>
-            )}
+        <Modal onClose={() => setEdit(null)} title="Chia thủ công" subtitle={<span data-no-i18n>{edit.site} · {edit.position} · {key}</span>} dismissable={false} bodyClassName="space-y-3 p-5">
             {edit.rows.map((row, i) => (
               <div key={i} className="flex items-center gap-2">
                 <select className={`${FIELD_BASE} flex-1 min-w-0`} value={row.pic} onChange={(e) => setEdit({ ...edit, rows: edit.rows.map((x, j) => (j === i ? { ...x, pic: e.target.value } : x)) })}>
