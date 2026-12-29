@@ -1,4 +1,4 @@
-// Tên người giới thiệu của hồ sơ nguồn Referrals (migration 0127). Lưu chung chỗ với Bonus Referral nên admin không phải nhập lại.
+// Tên người giới thiệu của hồ sơ nguồn Referrals (migration 0128). Lưu chung chỗ với Bonus Referral nên admin không phải nhập lại.
 import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
 

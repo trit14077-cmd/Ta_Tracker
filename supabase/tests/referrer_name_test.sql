@@ -1,4 +1,4 @@
--- Tên người giới thiệu từ form (0127): TA chỉ hồ sơ của mình, giữ dữ liệu thưởng của admin, khóa khi đã chốt, không chặn xóa hồ sơ.
+-- Tên người giới thiệu từ form (0128): TA chỉ hồ sơ của mình, giữ dữ liệu thưởng của admin, khóa khi đã chốt, không chặn xóa hồ sơ.
 -- Chạy:  psql -v ON_ERROR_STOP=1 -f supabase/tests/referrer_name_test.sql   (1 giao dịch, ROLLBACK ở cuối)
 begin;
 do $$

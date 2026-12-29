@@ -150,7 +150,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     catch (e) { return e instanceof Error ? e.message : 'lỗi không rõ'; }
   };
 
-  // Tên người giới thiệu (Sub_Source = Referrals): ghi vào Bonus Referral sau khi lưu hồ sơ (migration 0127).
+  // Tên người giới thiệu (Sub_Source = Referrals): ghi vào Bonus Referral sau khi lưu hồ sơ (migration 0128).
   const [refName, setRefName] = useState('');
   /** Tên đang lưu trên server; null = chưa tải được, khóa ô để không ghi đè nhầm. */
   const [refSaved, setRefSaved] = useState<string | null>(editingId ? null : '');

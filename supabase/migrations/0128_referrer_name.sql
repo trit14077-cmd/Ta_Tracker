@@ -1,9 +1,9 @@
--- 0127_referrer_name: TA ghi tên người giới thiệu ngay trong form hồ sơ (Sub_Source = Referrals).
+-- 0128_referrer_name: TA ghi tên người giới thiệu ngay trong form hồ sơ (Sub_Source = Referrals).
 -- Lưu vào bonus_referrals.referrer_name (0045) nên màn Bonus Referral có sẵn tên. Bảng này vẫn chỉ admin đọc trực tiếp
 -- (có cờ thưởng, ghi chú); hai hàm dưới chỉ trả / đổi đúng cột tên, cho admin và TA quản lý hồ sơ (gồm TA làm thay).
 --  - Phần người giới thiệu đã chốt kỳ thưởng: không đổi tên (BONUS_PART_LOCKED), cùng quy tắc 0045.
 --  - record_delete (0110): dòng chỉ có tên người giới thiệu không còn chặn xóa hồ sơ.
--- Quay lại: supabase/rollback/0127_referrer_name_rollback.sql
+-- Quay lại: supabase/rollback/0128_referrer_name_rollback.sql
 
 create or replace function public.referrer_name_get(p_record_id bigint) returns text
 language sql stable security definer set search_path = ''
@@ -69,6 +69,6 @@ declare
   d text := pg_get_functiondef('public.record_delete(bigint,text)'::regprocedure);
   a text := 'from public.bonus_referrals where record_id = p_id)';
 begin
-  if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception '0127: record_delete khac ban mong doi'; end if;
+  if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception '0128: record_delete khac ban mong doi'; end if;
   execute replace(d, a, 'from public.bonus_referrals b where b.record_id = p_id and (b.referrer_name = '''' or app.referral_has_bonus(b)))');
 end $mig$;
