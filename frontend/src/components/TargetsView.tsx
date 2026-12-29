@@ -48,7 +48,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   const [form, setForm] = useState({ pic: '', position: '', dept: '', value: '' });
   const [msg, setMsg] = useState('');
   const isAdmin = user.role === 'admin';
-  const managed = user.managed_pics ?? [];
+  const managed = user.group_pics ?? [];
   const canWrite = isAdmin || managed.length > 0;
   const canEditPic = (pic: string) => isAdmin || managed.includes(pic);
   // Target tự tính từ FFM (chưa lưu): hiện sẵn cho những người chưa có target tuần riêng.

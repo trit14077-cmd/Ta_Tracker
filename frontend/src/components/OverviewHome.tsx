@@ -137,7 +137,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
     const needs = needsOfWeek(positions, data.week);
     return { needs, settings, rows: withActuals(splitWeek(needs, manual, settings), actuals) };
   }, [data]);
-  const members = useMemo(() => (kind === 'manager' ? [own, ...[...(user.managed_pics ?? [])].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }))] : [own]), [kind, own, user.managed_pics]);
+  const members = useMemo(() => (kind === 'manager' ? [own, ...[...(user.group_pics ?? [])].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }))] : [own]), [kind, own, user.group_pics]);
 
   /** null = mọi PIC (Admin xem cả nước). */
   const scope = useMemo<ReadonlySet<string> | null>(() => {
