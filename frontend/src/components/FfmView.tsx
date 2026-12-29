@@ -1,7 +1,7 @@
 // Tab FFM (migration 0060): 3 màn con — FFM (chi tiết theo tuần), FFM Summary (tổng theo dept/region + so tuần trước),
 // RPV2 (so theo tháng). Dữ liệu lấy từ sheet; admin dán lại mỗi năm qua "Nhập từ Sheets".
 import { totalNeeds } from '../../../shared/targetSplit.ts';
-import { TrendingUp } from 'lucide-react';
+import { Maximize2, Minimize2, TrendingUp } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { EmptyState } from './EmptyState.tsx';
 import { Banner, LINK_BTN, FIELD, FilterCard, FilterField, subTab, Loading, BTN, CARD } from './ui.tsx';
@@ -19,6 +19,7 @@ import {
   applyPositionPatch, positionPatch, recalcPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
 } from '../../../shared/ffmEdit.ts';
 
+import { applyAutoCounts, type FfmAutoCount } from '../../../shared/ffmAuto.ts';
 import { applyTransfers, applyTransfersMonthly, applyTransfersToSummary, type FfmTransfer } from '../../../shared/ffmTransfer.ts';
 import { FfmAttrition } from './FfmAttrition.tsx';
 import { ffmPositionLines, type FfmLine } from '../../../shared/controlCenter.ts';
@@ -31,7 +32,6 @@ import { EditCell, nv, numText, pctText, RowHead, StatusCell, tdBase, textOf } f
 import { FfmSheetGrid } from './FfmSheetGrid.tsx';
 import { FfmDrawer } from './ControlParts.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
-import { SearchableSelect } from './SearchableSelect.tsx';
 import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
 
 const thisYear = new Date().getFullYear();
@@ -107,11 +107,30 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   const [route, put] = useRouteState('#/ffm', parseFfmQuery, ffmQuery);
   const { sub } = route;
   const [bar, setBar] = useState<HTMLDivElement | null>(null);
+  /** Toàn màn hình: bảng phủ kín cửa sổ, ẩn menu, đầu trang và hàng bộ lọc. Esc để thoát. */
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      // Esc trong ô đang sửa, ô chọn hoặc bộ lọc cột chỉ đóng phần đó.
+      const el = e.target as HTMLElement;
+      if (e.key !== 'Escape' || el.closest?.('input, select, textarea') || document.querySelector('[role="dialog"]')) return;
+      setFull(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey, true); document.body.style.overflow = before; };
+  }, [full]);
   const year = route.year ?? (years.length && !years.includes(thisYear) ? years[0] : thisYear);
   // stored: số đã lưu. positions: đã cộng/trừ thuyên chuyển, dùng để hiển thị.
   const [stored, setPositions] = useState<FfmPosition[]>([]);
   const [transfers, setTransfers] = useState<FfmTransfer[]>([]);
-  const positions = useMemo(() => applyTransfers(stored, transfers), [stored, transfers]);
+  /** OB, Incoming tự đếm từ hồ sơ; null = năm cũ hoặc máy chủ chưa có, giữ số đã lưu. */
+  const [auto, setAuto] = useState<FfmAutoCount[] | null>(null);
+  const counted = useMemo(() => applyAutoCounts(stored, auto), [stored, auto]);
+  const [showMissed, setShowMissed] = useState(false);
+  const positions = useMemo(() => applyTransfers(counted.positions, transfers), [counted, transfers]);
   const [monthly, setMonthly] = useState<FfmMonthly[]>([]);
   const [monthlyDc, setMonthlyDc] = useState<FfmMonthlyDc[]>([]);
   const [weeklyDc, setWeeklyDc] = useState<FfmWeeklyDc[]>([]);
@@ -185,9 +204,10 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
     setLoading(true);
     setError(null);
     setLoadError('');
-    ffmService.load(year).then(({ positions: p, monthly: m, monthlyDc: d, weeklyDc: x, transfers: tr }) => {
+    ffmService.load(year).then(({ positions: p, monthly: m, monthlyDc: d, weeklyDc: x, transfers: tr, auto: au }) => {
       if (!alive) return;
       setTransfers(tr);
+      setAuto(au);
       setMonthlyDc(d);
       setWeeklyDc(x);
       setPositions(p);
@@ -213,10 +233,10 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   const shown = useMemo(() => {
     const out: FfmFilter = {};
     for (const k of filterKeys) {
-      const v = route[k];
-      if (!v) continue;
-      const known = k === 'dept' && monthDepts ? monthDepts.includes(v) : k === 'status' || source.some((p) => filterValue(p, k, week) === v);
-      if (known) out[k] = v;
+      if (!route[k].length) continue;
+      const has = k === 'status' ? null : new Set(k === 'dept' && monthDepts ? monthDepts : source.map((p) => filterValue(p, k, week)));
+      const known = has ? route[k].filter((v) => has.has(v)) : route[k];
+      if (known.length) out[k] = known;
     }
     return out;
   }, [filterKeys, route, monthDepts, source, week]);
@@ -233,12 +253,12 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
     if (viewApplied.current || !hasUnit || sub !== 'ffm') return;
     viewApplied.current = true;
     const saved = readFfmView().filter;
-    if (Object.keys(saved).length && !SUB_FILTERS.ffm.some((k) => route[k])) put(saved);
+    if (Object.keys(saved).length && !SUB_FILTERS.ffm.some((k) => route[k].length)) put(saved);
   }, [hasUnit, sub]);
 
   return (
-    <div className="space-y-3">
-      <div data-tour="ffm-filters">
+    <div data-fill-frame={full ? '' : undefined} className={full ? 'fixed inset-0 z-[45] space-y-1 overflow-auto bg-ice px-2 pb-2' : 'space-y-3'}>
+      <div data-tour="ffm-filters" className={full ? 'hidden' : undefined}>
       <FilterCard>
         <FilterField label="Năm" className="w-24">
           <select className={FIELD} value={year} onChange={(e) => put({ year: Number(e.target.value) })}>
@@ -256,7 +276,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
           const label = k === 'dept' ? (hasUnit ? 'Unit' : 'Dept') : FILTER_LABELS[k];
           return (
             <FilterField key={k} label={k === 'status' && week ? `${label} W${week}` : label} className={hasUnit ? 'min-w-26 flex-1' : k === 'position' ? 'w-60' : 'w-44'}>
-              <SearchableSelect value={shown[k] ?? ''} options={options(k)} placeholder="Tất cả" onChange={(v) => put({ [k]: v })} />
+              <HeaderFilter label={label} all="Tất cả" className="h-9 w-full !rounded-lg !text-sm" options={() => options(k)} value={shown[k]} onChange={(v) => put({ [k]: v ?? [] })} />
             </FilterField>
           );
         })}
@@ -274,10 +294,30 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
           {sub === 'ffm' && isAdmin && <span className="order-first hidden text-slate-500 min-[1800px]:inline">Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.</span>}
           {filterCount > 0 && sub === 'ffm' && <span>{`${filtered.length}/${source.length} vị trí`}</span>}
           {filterCount > 0 && <button type="button" className={LINK_BTN} onClick={() => put(NO_FFM_FILTER)}>Bỏ lọc</button>}
+          {sub === 'ffm' && counted.missed.length > 0 && (
+            <button type="button" className={`${LINK_BTN} !text-warn`} aria-expanded={showMissed} onClick={() => setShowMissed(!showMissed)}>
+              <span>Chưa khớp dòng nào:</span> {counted.missed.reduce((s, m) => s + m.ob + m.incoming, 0)}
+            </button>
+          )}
+          <button type="button" className={`${BTN.outlineSm} inline-flex items-center gap-1`} aria-pressed={full} onClick={() => setFull(!full)}
+            title={full ? 'Thoát toàn màn hình (Esc)' : 'Phóng bảng ra toàn màn hình'}>
+            {full ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            <span>{full ? 'Thu nhỏ' : 'Toàn màn hình'}</span>
+          </button>
         </div>
       </div>
 
       {error && <Banner tone="error">{error}</Banner>}
+      {sub === 'ffm' && showMissed && counted.missed.length > 0 && (
+        <div className={`${CARD} max-h-48 overflow-auto p-3 text-xs text-slate-700`}>
+          <div className="mb-1.5 text-slate-600">Hồ sơ Joined hoặc Accepted chưa được tính vào OB, Incoming vì vùng, kho, vị trí không có trên bảng FFM. Sửa lại hồ sơ hoặc tên trên bảng cho khớp.</div>
+          <ul className="space-y-0.5" data-no-i18n>
+            {counted.missed.map((m) => (
+              <li key={[m.week, m.region, m.site, m.position, m.rank].join('|')}>{`W${m.week} · ${m.region || '(Trống)'} · ${m.site || '(Trống)'} · ${m.position || '(Trống)'}: OB ${m.ob}, Incoming ${m.incoming}`}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {sub === 'attrition' ? (
         <FfmAttrition year={year} isAdmin={isAdmin} />
       ) : loadError ? (
@@ -296,7 +336,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
       ) : sub === 'ffm' ? (
         <>
           {hasUnit
-            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} onDelete={deletePosition} filter={shown} bar={bar} />
+            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} auto={auto !== null} onEdit={editPosition} onDelete={deletePosition} filter={shown} bar={bar} />
             : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} onDelete={deletePosition} bar={bar} />}
         </>
       ) : sub === 'summary' ? (

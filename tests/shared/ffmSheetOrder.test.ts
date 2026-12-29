@@ -23,7 +23,7 @@ describe('thứ tự và vùng như Sheet', () => {
   });
   it('lọc "Miền Bắc" vẫn ra số theo tháng ghi "North"', () => {
     const m: FfmMonthly = { month: 1, dept: 'Ambient FMCG', region: 'North', ap: 10, request: 8, actual: 6, ffm_rq: 0.75 };
-    expect(buildMonthly([m], { region: 'Miền Bắc' }).rows).toHaveLength(3);
-    expect(buildMonthly([m], { region: 'Miền Nam' }).rows).toHaveLength(0);
+    expect(buildMonthly([m], { region: ['Miền Bắc'] }).rows).toHaveLength(3);
+    expect(buildMonthly([m], { region: ['Miền Nam'] }).rows).toHaveLength(0);
   });
 });

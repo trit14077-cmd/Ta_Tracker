@@ -32,15 +32,17 @@ describe('sheet FFM_2027', () => {
 
 describe('ô lọc FFM', () => {
   it('lọc Status theo tuần đang xem, kể cả ô trống', () => {
-    expect(filterPositions(list, { status: 'Urgent' }, '1')).toEqual([list[1]]);
-    expect(filterPositions(list, { status: 'Urgent' }, '2')).toEqual([list[0]]);
-    expect(filterPositions(list, { status: FFM_BLANK }, '1')).toEqual([list[2]]);
+    expect(filterPositions(list, { status: ['Urgent'] }, '1')).toEqual([list[1]]);
+    expect(filterPositions(list, { status: ['Urgent'] }, '2')).toEqual([list[0]]);
+    expect(filterPositions(list, { status: [FFM_BLANK] }, '1')).toEqual([list[2]]);
   });
 
   it('kết hợp nhiều ô; lựa chọn chỉ còn giá trị có dòng', () => {
-    expect(filterPositions(list, { site: 'HO-HCM', rank: '5B' })).toEqual([list[2]]);
-    expect(filterOptions(list, { site: 'HO-HCM' }, 'pic')).toEqual(['TA7', FFM_BLANK]);
-    expect(filterOptions(list, { site: 'HO-HCM' }, 'site')).toEqual(['FMCG Hưng Yên', 'HO-HCM']);
+    expect(filterPositions(list, { site: ['HO-HCM'], rank: ['5B'] })).toEqual([list[2]]);
+    expect(filterOptions(list, { site: ['HO-HCM'] }, 'pic')).toEqual(['TA7', FFM_BLANK]);
+    expect(filterPositions(list, { site: ['HO-HCM', 'FMCG Hưng Yên'] })).toEqual(list);
+    expect(filterPositions(list, { site: [] })).toEqual(list);
+    expect(filterOptions(list, { site: ['HO-HCM'] }, 'site')).toEqual(['FMCG Hưng Yên', 'HO-HCM']);
   });
 });
 

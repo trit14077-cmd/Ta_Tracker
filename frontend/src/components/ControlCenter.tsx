@@ -15,7 +15,7 @@ import { adminService } from '../services/adminService.ts';
 import { rehireService } from '../services/rehireService.ts';
 import { dcHubService } from '../services/dcHubService.ts';
 import { BLANK_GROUP, drillService } from '../services/drillService.ts';
-import { applyTransfers } from '../../../shared/ffmTransfer.ts';
+import { liveFfm } from '../../../shared/ffmAuto.ts';
 import { needsOfWeek, splitWeek, withActuals } from '../../../shared/taSplit.ts';
 import { isoWeekKey } from '../../../shared/opsRules.ts';
 import { weekNumberOf } from '../../../shared/targetSplit.ts';
@@ -94,11 +94,11 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
     const wk = weekNumberOf(isoWeekKey(refDay)), mon = mondayOf(refDay);
     const year = wk?.year ?? Number(refDay.slice(0, 4)), week = wk?.week ?? 1;
     const s = await taSplitService.load(year, week, mon, dayToIso(isoToDay(mon) + 6));
-    let positions = applyTransfers(s.positions, s.transfers);
+    let positions = liveFfm(s);
     if (!positions.length) {
       // Đầu năm, sheet FFM của năm mới chưa nhập: hiện số của năm gần nhất (như Tổng quan cũ).
       const [last] = await ffmService.years();
-      if (last) { const x = await ffmService.load(last); positions = applyTransfers(x.positions, x.transfers); }
+      if (last) { const x = await ffmService.load(last); positions = liveFfm(x); }
     }
     return { positions, funnel: s.settings.funnel, splitters: s.settings.splitters, rows: withActuals(splitWeek(needsOfWeek(s.positions, week), s.manual, s.settings), s.actuals), year };
   });

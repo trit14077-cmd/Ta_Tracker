@@ -16,7 +16,8 @@ export function readFfmView(): FfmSheetView {
     return {
       hidden: texts(v.hidden), groupTotals: v.groupTotals === true,
       columns: Object.fromEntries(entries(v.columns).filter(([, x]) => Array.isArray(x)).map(([k, x]) => [k, texts(x)])),
-      filter: Object.fromEntries(entries(v.filter).filter(([, x]) => typeof x === 'string')) as FfmFilter,
+      // Bản trước lưu mỗi ô lọc một giá trị (chữ).
+      filter: Object.fromEntries(entries(v.filter).map(([k, x]) => [k, typeof x === 'string' ? texts([x]) : texts(x)]).filter(([, x]) => x.length)) as FfmFilter,
     };
   } catch { return { hidden: [], groupTotals: false, columns: {}, filter: {} }; }
 }

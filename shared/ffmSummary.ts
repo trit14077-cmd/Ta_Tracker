@@ -57,7 +57,7 @@ export function isoWeekRange(year: number, week: number): { from: string; to: st
 }
 
 const sameFilter = (m: { dept: string; region: string }, f: FfmFilter) =>
-  (!f.dept || m.dept === f.dept) && (!f.region || regionEn(m.region) === regionEn(f.region));
+  (!f.dept?.length || f.dept.includes(m.dept)) && (!f.region?.length || f.region.some((r) => regionEn(m.region) === regionEn(r)));
 
 /** Giữ thứ tự xuất hiện đầu tiên của từng giá trị. */
 function groupBy<T>(items: T[], key: (t: T) => string): Map<string, T[]> {
