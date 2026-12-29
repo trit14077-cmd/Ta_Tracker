@@ -422,7 +422,7 @@
         {
           "target": "wd-list",
           "title": "Sửa ngay trong bảng",
-          "body": "Chỉ người đã Joined mới có trong danh sách. Ô nào sửa cũng tự lưu khi chọn hoặc rời ô; ô Deadline đỏ nhạt là đã quá hạn mà chưa xong. Bấm “Checklist WD” để đánh dấu từng bước Workday: khi hồ sơ đã có bước, các ô WD Status, Quy trình, Bước, Pending Ai? tự tính từ checklist.",
+          "body": "Chỉ người đã Joined mới có trong danh sách. Bấm tiêu đề cột để lọc hoặc sắp xếp. Ô nào sửa cũng tự lưu khi chọn hoặc rời ô, bấm “Hoàn tác” nếu lỡ tay; Deadline chữ đỏ là đã quá hạn mà chưa xong. Bấm số ở cột Checklist để đánh dấu từng bước Workday: khi hồ sơ đã có bước, các ô WD Status, Quy trình, Bước, Pending Ai? tự tính từ checklist.",
           "needs": "Bấm chế độ “Danh sách”.",
           "place": "top"
         },

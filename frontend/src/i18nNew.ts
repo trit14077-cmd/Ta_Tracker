@@ -6,6 +6,20 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  // Follow WD dạng bảng gọn (29/12)
+  'Không hoàn tác được thay đổi.': 'Could not undo the change.',
+  'Mở checklist WD': 'Open WD checklist',
+  'Lọc WD Status': 'Filter by WD Status',
+  'Tăng dần': 'Ascending',
+  'Giảm dần': 'Descending',
+  'Gõ để tìm': 'Type to search',
+  'Xóa ô này': 'Clear this cell',
+  'quá hạn': 'overdue',
+  'dòng': 'rows',
+  'Đã lưu': 'Saved',
+  'Xóa lọc': 'Clear filters',
+  'Chưa cập nhật': 'Not updated',
+  'Bấm tiêu đề cột để lọc, sắp xếp. Sửa ngay trên ô, tự lưu; Enter để xuống dòng dưới.': 'Click a column header to filter or sort. Edit cells directly, saved automatically; press Enter to move down.',
   // Khung điều hướng, cửa sổ và bảng dùng chung (thiết kế lại 25/12)
   'Hồ sơ ứng viên': 'Candidate profile',
   'Ứng tuyển online': 'Online applications',

@@ -159,7 +159,7 @@ Không tính vào tổng số màn. Phase 5 phải rà hết danh sách này.
 
 ## 6. Phase 4A: những chỗ cố ý khác bảng dùng chung
 - **Hiring Operation, Tổng quát và Chi tiết:** là thẻ và danh sách kèm chi tiết, không phải bảng; chỉ đổi thông báo trống.
-- **Theo dõi WD, Danh sách:** dùng bảng chung ở chế độ `sheet`, giữ kiểu Google Sheet và sửa trực tiếp trong ô. Chỉ sắp xếp theo cột không sửa được, để dòng không nhảy chỗ khi đang nhập.
+- **Theo dõi WD, Danh sách:** dùng bảng chung ở chế độ `sheet`, dòng thấp (`dense`) kiểu Google Sheet, sửa trực tiếp trong ô, lọc và sắp xếp mọi cột trên tiêu đề (`WdGrid.tsx`). Dòng chỉ xếp lại khi đổi lọc, đổi sắp xếp hoặc tải lại, để không nhảy chỗ khi đang nhập.
 - **Mã ghế:** lưới nhập liệu (`SeatSheetGrid`) giữ nguyên để nhập và dán; bảng Tổng hợp dùng bảng chung.
 - **Yêu cầu tuyển, cửa sổ chi tiết:** hai danh sách nhỏ (hồ sơ đã gắn, tìm để gắn) giữ nguyên, làm cùng form ở Phase 4B.
 - **Bonus Onsite:** lưới chấm ngày giữ nguyên, chỉ thêm cột ngày đứng yên.
