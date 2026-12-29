@@ -10,10 +10,13 @@ export function useFillHeight(ref: RefObject<HTMLElement | null>, min = 320): vo
     const main = el?.closest('main');
     if (!el || !main) return undefined;
     const fit = () => {
-      const mainTop = main.getBoundingClientRect().top;
-      const visible = Math.floor(Math.min(main.clientHeight, window.innerHeight - mainTop - window.scrollY));
-      const top = el.getBoundingClientRect().top - mainTop + main.scrollTop;
-      const room = Math.floor(visible - top - parseFloat(getComputedStyle(main).paddingBottom));
+      // Đang mở toàn màn hình thì đo theo lớp phủ (cố định theo cửa sổ) thay cho <main>.
+      const cover = el.closest<HTMLElement>('[data-fill-frame]');
+      const frame = cover ?? main;
+      const frameTop = frame.getBoundingClientRect().top;
+      const visible = cover ? cover.clientHeight : Math.floor(Math.min(main.clientHeight, window.innerHeight - frameTop - window.scrollY));
+      const top = el.getBoundingClientRect().top - frameTop + frame.scrollTop;
+      const room = Math.floor(visible - top - parseFloat(getComputedStyle(frame).paddingBottom));
       el.style.maxHeight = `${room >= min ? room : Math.max(min, visible - 16)}px`;
     };
     fit();

@@ -1,7 +1,7 @@
 // Tab FFM (migration 0060): 3 màn con — FFM (chi tiết theo tuần), FFM Summary (tổng theo dept/region + so tuần trước),
 // RPV2 (so theo tháng). Dữ liệu lấy từ sheet; admin dán lại mỗi năm qua "Nhập từ Sheets".
 import { totalNeeds } from '../../../shared/targetSplit.ts';
-import { TrendingUp } from 'lucide-react';
+import { Maximize2, Minimize2, TrendingUp } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { EmptyState } from './EmptyState.tsx';
 import { Banner, LINK_BTN, FIELD, FilterCard, FilterField, subTab, Loading, BTN, CARD } from './ui.tsx';
@@ -106,6 +106,21 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   const [route, put] = useRouteState('#/ffm', parseFfmQuery, ffmQuery);
   const { sub } = route;
   const [bar, setBar] = useState<HTMLDivElement | null>(null);
+  /** Toàn màn hình: bảng phủ kín cửa sổ, ẩn menu, đầu trang và hàng bộ lọc. Esc để thoát. */
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      // Esc trong ô đang sửa, ô chọn hoặc bộ lọc cột chỉ đóng phần đó.
+      const el = e.target as HTMLElement;
+      if (e.key !== 'Escape' || el.closest?.('input, select, textarea') || document.querySelector('[role="dialog"]')) return;
+      setFull(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey, true); document.body.style.overflow = before; };
+  }, [full]);
   const year = route.year ?? (years.length && !years.includes(thisYear) ? years[0] : thisYear);
   // stored: số đã lưu. positions: đã cộng/trừ thuyên chuyển, dùng để hiển thị.
   const [stored, setPositions] = useState<FfmPosition[]>([]);
@@ -218,8 +233,8 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   }, [hasUnit, sub]);
 
   return (
-    <div className="space-y-3">
-      <div data-tour="ffm-filters">
+    <div data-fill-frame={full ? '' : undefined} className={full ? 'fixed inset-0 z-[60] space-y-1 overflow-auto bg-ice px-2 pb-2' : 'space-y-3'}>
+      <div data-tour="ffm-filters" className={full ? 'hidden' : undefined}>
       <FilterCard>
         <FilterField label="Năm" className="w-24">
           <select className={FIELD} value={year} onChange={(e) => put({ year: Number(e.target.value) })}>
@@ -255,6 +270,11 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
           {sub === 'ffm' && isAdmin && <span className="order-first hidden text-slate-500 min-[1800px]:inline">Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.</span>}
           {filterCount > 0 && sub === 'ffm' && <span>{`${filtered.length}/${source.length} vị trí`}</span>}
           {filterCount > 0 && <button type="button" className={LINK_BTN} onClick={() => put(NO_FFM_FILTER)}>Bỏ lọc</button>}
+          <button type="button" className={`${BTN.outlineSm} inline-flex items-center gap-1`} aria-pressed={full} onClick={() => setFull(!full)}
+            title={full ? 'Thoát toàn màn hình (Esc)' : 'Phóng bảng ra toàn màn hình'}>
+            {full ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            <span>{full ? 'Thu nhỏ' : 'Toàn màn hình'}</span>
+          </button>
         </div>
       </div>
 
