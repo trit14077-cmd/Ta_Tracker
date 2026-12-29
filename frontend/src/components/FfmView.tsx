@@ -13,7 +13,7 @@ import {
   totalsForWeek, type FfmFilter, type FfmFilterKey, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmTotals,
   type FfmWeekField, weekLabel, weeklyDcAsPositions, withoutMovedWeek, isMovedWeek, MOVED_WEEK, summaryPositions, type FfmWeeklyDc,
 } from '../../../shared/ffm.ts';
-import { buildMonthly, buildMonthlyDc, buildSummary, byDeptRegion, isoWeekRange, regionEn, type MonthCell, type SummaryRow } from '../../../shared/ffmSummary.ts';
+import { buildMonthly, buildMonthlyDc, buildSummary, byDeptRegion, groupedSheetOrder, isoWeekRange, regionEn, type MonthCell, type SummaryRow } from '../../../shared/ffmSummary.ts';
 import { FfmSheetTable, toneClass, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
 import {
   applyPositionPatch, positionPatch, recalcPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
@@ -341,7 +341,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
             : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} onDelete={deletePosition} bar={bar} />}
         </>
       ) : sub === 'summary' ? (
-        <FfmSummary positions={filtered} year={year} week={week} onOpenList={onOpenList}
+        <FfmSummary positions={filtered} sheetOrder={hasUnit} year={year} week={week} onOpenList={onOpenList}
           extraWeeks={new Set(extra.flatMap((p) => Object.keys(p.weeks)))} />
       ) : (
         <>
@@ -579,8 +579,10 @@ function TotalRow({ label, list, weeks }: { label: string; list: FfmPosition[]; 
 
 interface Open { title: string; week: string; total: { request: number; actual: number }; rows: FfmLine[] }
 /* ---------- FFM Week: giống tab FFM_summary (các bảng Dept × vùng và theo DC, mỗi tuần một cụm cột) ---------- */
-function FfmSummary({ positions, year, week, extraWeeks, onOpenList }: {
+function FfmSummary({ positions, sheetOrder, year, week, extraWeeks, onOpenList }: {
   positions: FfmPosition[]; year: number; week: string | null; onOpenList?: (f: { site: string; position: string }) => void;
+  /** Bảng từ 2027: theo thứ tự file Excel, Head Office cuối. */
+  sheetOrder: boolean;
   /** Các tuần đã có số Coolchain / Head Office. */
   extraWeeks: Set<string>;
 }) {
@@ -589,7 +591,7 @@ function FfmSummary({ positions, year, week, extraWeeks, onOpenList }: {
   // Như Sheet: các tuần xếp cạnh nhau, tới tuần đang chọn.
   const weeks = allWeeksOf(positions).filter((w) => Number(w) <= Number(week));
   // Coolchain / Head Office (position trống) giữ thứ tự dòng của Sheet, còn lại xếp theo tên DC.
-  const sorted = [...positions].sort((a, b) => byDeptRegion(a, b) || (a.position && b.position ? a.site.localeCompare(b.site, 'vi') : 0));
+  const sorted = sheetOrder ? groupedSheetOrder(positions) : [...positions].sort((a, b) => byDeptRegion(a, b) || (a.position && b.position ? a.site.localeCompare(b.site, 'vi') : 0));
   const missing = extraWeeks.size ? weeks.filter((w) => !extraWeeks.has(w)) : [];
   return (
     <div className="space-y-3">

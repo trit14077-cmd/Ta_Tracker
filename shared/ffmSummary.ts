@@ -45,6 +45,24 @@ export const byDeptRegion = (a: DeptRegion, b: DeptRegion) =>
 /** Như trên nhưng giá trị lạ giữ nguyên thứ tự đưa vào (dùng cho bảng đã tự gom nhóm). */
 const bySheetRank = (a: DeptRegion, b: DeptRegion) => deptRank(a, b) || regionRank(a, b);
 
+/** Dòng Head Office: sheet 2027 ghi site HO-HCM, HO-HN; FFM Week gom thành khối "Head Office". */
+export const isHeadOffice = (p: { dept: string; site: string }): boolean => p.dept === 'Head Office' || /^(head office|HO-)/i.test(p.site);
+
+/** Thứ tự bảng 2027: giữ thứ tự dòng của file Excel, riêng Head Office dồn xuống cuối. */
+export const headOfficeLast = <T extends { dept: string; site: string }>(list: readonly T[]): T[] =>
+  [...list.filter((p) => !isHeadOffice(p)), ...list.filter(isHeadOffice)];
+
+/** Như headOfficeLast nhưng gom các dòng cùng khối, cùng vùng đứng cạnh nhau (khối và vùng nào có trước trong Excel thì đứng trước). */
+export function groupedSheetOrder<T extends { dept: string; region: string; site: string }>(list: readonly T[]): T[] {
+  const out: T[] = [];
+  for (const part of [list.filter((p) => !isHeadOffice(p)), list.filter(isHeadOffice)]) {
+    for (const unit of groupBy(part, (p) => p.dept).values()) {
+      for (const rows of groupBy(unit, (p) => p.region).values()) out.push(...rows);
+    }
+  }
+  return out;
+}
+
 /** Ngày thứ Hai và Chủ nhật (dd/mm) của tuần ISO, như ô "From ... To ..." trên Sheet. */
 export function isoWeekRange(year: number, week: number): { from: string; to: string } {
   const jan4 = Date.UTC(year, 0, 4); // 04/01 luôn thuộc tuần 1
