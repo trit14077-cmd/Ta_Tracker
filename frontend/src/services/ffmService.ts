@@ -7,6 +7,8 @@ import type { FfmPatch } from '../../../shared/ffmEdit.ts';
 import type { FfmChurnRow } from '../../../shared/ffmChurn.ts';
 import { FFM_AUTO_FROM, liveFfm, type FfmAutoCount } from '../../../shared/ffmAuto.ts';
 import type { FfmPosKey, FfmTransfer } from '../../../shared/ffmTransfer.ts';
+import type { PicAccount } from '../../../shared/ffmPic.ts';
+import { userAdminService } from './userAdminService.ts';
 
 type TransferRow = Omit<FfmTransfer, 'from' | 'to'> & {
   from_dept: string | null; from_region: string; from_site: string; from_position: string;
@@ -133,6 +135,12 @@ export const ffmService = {
     if ((['region', 'location', 'dept', 'sub_dept'] as const).some((k) => patch[k] !== undefined && row?.[k] !== patch[k])) {
       throw new ApiError('Máy chủ chưa cho sửa Region, Location, Unit, Dept (cần áp migration 0123).', 501, 'NOT_READY');
     }
+  },
+
+  /** Mã PIC kèm tên đăng nhập, để cột PIC hiện tên (migration 0125). Máy chủ chưa có hàm thì đọc các tài khoản mình được thấy. */
+  async listPicAccounts(): Promise<PicAccount[]> {
+    const { data, error } = await supabase.rpc('ffm_pic_names');
+    return error ? userAdminService.listUsers() : ((data ?? []) as PicAccount[]);
   },
 
   /** Thêm một dòng vị trí (admin, migration 0124). Trả về dòng đã lưu, có sẵn các tuần. */
