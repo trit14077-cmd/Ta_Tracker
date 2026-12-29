@@ -277,6 +277,26 @@ export function defaultWeekOfYear(positions: FfmPosition[], year: number, today:
   return (year > isoYear ? w[0] : w[w.length - 1]) ?? null;
 }
 
+/**
+ * Tuần cuối của năm trước đặt trước tuần 1 trên bảng (W53/2026 trên bảng 2027). Lưu với khóa "0" để đứng trước tuần 1;
+ * số của tuần này tách riêng, không nối công thức sang tuần 1. Chỉ hiện ở tab FFM.
+ */
+export const PREV_YEAR_WEEK = '0';
+
+/** Số tuần để hiện trên màn hình: khóa "0" của bảng 2027 là tuần 53. */
+export const weekLabel = (year: number, week: string | null): string =>
+  (week === PREV_YEAR_WEEK ? String(isoWeek(new Date(year - 1, 11, 28))) : week ?? '');
+
+/** Bỏ tuần của năm trước, cho các màn chỉ tính số trong năm. */
+export function withoutPrevYearWeek(positions: FfmPosition[]): FfmPosition[] {
+  return positions.map((p) => {
+    if (!(PREV_YEAR_WEEK in p.weeks)) return p;
+    const weeks = { ...p.weeks };
+    delete weeks[PREV_YEAR_WEEK];
+    return { ...p, weeks };
+  });
+}
+
 /** Chênh lệch tuần này so với tuần trước (cho mũi tên ▲▼ trên thẻ KPI). */
 export function weekDelta(cur: number | null, prev: number | null): number | null {
   if (cur === null || prev === null) return null;

@@ -3,7 +3,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Columns3, Save } from 'lucide-react';
-import { ffmTone, totalsForWeek, type FfmFilter, type FfmPosition, type FfmWeekField, type FfmWeekValues } from '../../../shared/ffm.ts';
+import { ffmTone, PREV_YEAR_WEEK, totalsForWeek, weekLabel, type FfmFilter, type FfmPosition, type FfmWeekField, type FfmWeekValues } from '../../../shared/ffm.ts';
 import { byDeptRegion, isoWeekRange } from '../../../shared/ffmSummary.ts';
 import { positionPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField } from '../../../shared/ffmEdit.ts';
 import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
@@ -55,6 +55,7 @@ const netMove = (v: FfmWeekValues) => Number(v.transfer_in ?? 0) - Number(v.tran
 /** Số của dòng Tổng, đúng công thức dòng 2 trên Sheet (không có AP / Request thì 0%). */
 function totalText(list: FfmPosition[], w: string, key: WeekKey): string {
   if (key === 'status' || key === 'remark') return '';
+  if (key === 'ffm_ap' && w === PREV_YEAR_WEEK) return ''; // AP trên dòng là của năm nay
   if (key === 'ffm_ap' || key === 'ffm_rq') {
     const t = totalsForWeek(list, w);
     return pct((key === 'ffm_ap' ? t.ffmAp : t.ffmRq) ?? 0);
@@ -213,9 +214,9 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     if (c.key === 'status') return <StatusCell key={k} className={`${cell} ${edge}`} value={textOf(v.status)} editable={editable} onCommit={commit} />;
     if (c.key === 'remark') return <EditCell key={k} className={`${cell} ${edge}`} editable={editable} display={textOf(v.remark)} initial={textOf(v.remark)} onCommit={commit} />;
     const n = nv(v, c.key);
-    const counted = auto && (c.key === 'ob' || c.key === 'incoming');
-    // Actual Begin từ tuần thứ hai là công thức (bằng Actual End tuần trước).
-    const input = c.kind === 'input' && !counted && !(c.key === 'actual_begin' && w !== weeks[0]);
+    const counted = auto && w !== PREV_YEAR_WEEK && (c.key === 'ob' || c.key === 'incoming');
+    // Actual Begin từ tuần 2 là công thức (bằng Actual End tuần trước); tuần 1 và tuần của năm trước nhập tay.
+    const input = c.kind === 'input' && !counted && !(c.key === 'actual_begin' && w !== weeks[0] && w !== '1');
     const text = c.key === 'ffm_ap' || c.key === 'ffm_rq' ? pct(n) : numText(n);
     const cls = `${cell} ${edge} text-left tabular-nums ${c.key === 'ffm_ap' || c.key === 'ffm_rq' ? TONE[ffmTone(n)] : ''}`;
     return input
@@ -253,7 +254,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
       <>
         <div className="flex items-center gap-1.5">
           <button type="button" className={BTN.outlineSm} disabled={at <= 0} onClick={() => onWeek(weeks[at - 1])} aria-label="Xem tuần trước">‹ Tuần trước</button>
-          <span className="text-xs font-semibold text-slate-700 tabular-nums">Tuần {week}</span>
+          <span className="text-xs font-semibold text-slate-700 tabular-nums">Tuần {weekLabel(year, week)}</span>
           <button type="button" className={BTN.outlineSm} disabled={at < 0 || at >= weeks.length - 1} onClick={() => onWeek(weeks[at + 1])} aria-label="Xem tuần sau">Tuần sau ›</button>
         </div>
         <button type="button" className={`${BTN.outlineSm} inline-flex items-center gap-1`} aria-expanded={panel} onClick={() => setPanel(!panel)}>
@@ -287,7 +288,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
           {([
             ['Cột thông tin', LEADS.map((c) => [c.key, c.label])],
             ['Cột theo tuần', WEEKS.map((c) => [`w:${c.key}`, c.label])],
-            ['Tuần', weeks.map((w) => [`t:${w}`, `W${w}`])],
+            ['Tuần', weeks.map((w) => [`t:${w}`, `W${weekLabel(year, w)}`])],
           ] as [string, [string, string][]][]).map(([title, items]) => (
             <div key={title}>
               <div className="flex items-center gap-3 mb-1.5">
@@ -317,7 +318,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
                 const range = isoWeekRange(year, Number(w));
                 return (
                   <th key={w} colSpan={cols.length} className={`!bg-steel text-white text-xs font-medium px-1.5 !text-left whitespace-nowrap overflow-clip ${HEAD_EDGE}`}>
-                    <span className="sticky" style={{ left: frozenW + 6 }}>Week {w} · From {range.from} To {range.to}</span>
+                    <span className="sticky" style={{ left: frozenW + 6 }}>Week {weekLabel(year, w)} · From {range.from} To {range.to}</span>
                   </th>
                 );
               }, 'th')}
@@ -330,7 +331,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
               {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${head} !bg-brand-dark font-bold ${z(i, 'z-30')}`}>{headFilter(c.key, c.key === 'ap' ? `AP${year}` : c.label)}</th>)}
               {acrossWeeks((w) => cols.map((c, i) => (
                 <th key={`${w}-${c.key}`} className={`${head} !bg-steel font-medium ${i === 0 ? HEAD_EDGE : ''}`}>
-                  {c.key === 'transfer' ? <span className="leading-tight">{`${c.label} W${w}`}</span> : headFilter(`${w}|${c.key}`, `${c.label} W${w}`)}
+                  {c.key === 'transfer' ? <span className="leading-tight">{`${c.label} W${weekLabel(year, w)}`}</span> : headFilter(`${w}|${c.key}`, `${c.label} W${weekLabel(year, w)}`)}
                 </th>
               )), 'th')}
             </tr>

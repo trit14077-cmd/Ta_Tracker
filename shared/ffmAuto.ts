@@ -5,7 +5,7 @@ import { renameSite } from './siteNames.ts';
 import { normalizePosition } from './positionCatalog.ts';
 import { regionEn } from './ffmSummary.ts';
 import { applyTransfers, ratios, type FfmTransfer } from './ffmTransfer.ts';
-import type { FfmPosition, FfmWeekValues } from './ffm.ts';
+import { PREV_YEAR_WEEK, type FfmPosition, type FfmWeekValues } from './ffm.ts';
 
 /** Năm đầu tiên tự đếm; các năm trước giữ số đã chép từ Sheet. */
 export const FFM_AUTO_FROM = 2027;
@@ -39,7 +39,7 @@ function pick(lines: number[], positions: FfmPosition[], rank: string): number {
  */
 export function applyAutoCounts(positions: FfmPosition[], counts: FfmAutoCount[] | null): { positions: FfmPosition[]; missed: FfmAutoCount[] } {
   if (!counts || !positions.length) return { positions, missed: [] };
-  const weeks = [...new Set(positions.flatMap((p) => Object.keys(p.weeks)))].sort((a, b) => Number(a) - Number(b));
+  const weeks = [...new Set(positions.flatMap((p) => Object.keys(p.weeks)))].filter((w) => w !== PREV_YEAR_WEEK).sort((a, b) => Number(a) - Number(b));
   const lines = new Map<string, number[]>();
   positions.forEach((p, i) => { const k = keyOf(p); lines.set(k, [...(lines.get(k) ?? []), i]); });
 

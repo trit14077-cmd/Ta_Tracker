@@ -2,7 +2,7 @@
 // Nhập từ sheet qua RPC ffm_import (chỉ admin).
 import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
-import type { FfmMonthly, FfmMonthlyDc, FfmPosition, FfmWeeklyDc } from '../../../shared/ffm.ts';
+import { withoutPrevYearWeek, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmWeeklyDc } from '../../../shared/ffm.ts';
 import type { FfmPatch } from '../../../shared/ffmEdit.ts';
 import type { FfmChurnRow } from '../../../shared/ffmChurn.ts';
 import { FFM_AUTO_FROM, type FfmAutoCount } from '../../../shared/ffmAuto.ts';
@@ -29,7 +29,8 @@ export const ffmService = {
     return [...new Set((data || []).map((r: { year: number }) => r.year))].sort((a, b) => b - a);
   },
 
-  async load(year: number): Promise<{ positions: FfmPosition[]; monthly: FfmMonthly[]; monthlyDc: FfmMonthlyDc[]; weeklyDc: FfmWeeklyDc[]; transfers: FfmTransfer[]; auto: FfmAutoCount[] | null }> {
+  /** prevWeek: lấy cả tuần cuối của năm trước (chỉ tab FFM hiện tuần này). */
+  async load(year: number, prevWeek = false): Promise<{ positions: FfmPosition[]; monthly: FfmMonthly[]; monthlyDc: FfmMonthlyDc[]; weeklyDc: FfmWeeklyDc[]; transfers: FfmTransfer[]; auto: FfmAutoCount[] | null }> {
     // Vị trí lấy mọi cột: máy chủ chưa áp migration 0115 (location, sub_dept, line) vẫn đọc được.
     const [pos, mon, dc, wk, tr, au] = await Promise.all([
       supabase.from('ffm_positions').select('*').eq('year', year).order('id').limit(5000),
@@ -43,6 +44,7 @@ export const ffmService = {
     if (pos.error) throw dbError(pos.error, 'Không tải được dữ liệu FFM.');
     if (mon.error) throw dbError(mon.error, 'Không tải được dữ liệu FFM theo tháng.');
     // Bảng theo DC (migration 0076, 0077) có thể chưa có trên máy chủ cũ: lỗi thì coi như chưa có số.
+    const rows = (pos.data || []) as unknown as FfmPosition[];
     return {
       // OB, Incoming tự đếm (migration 0117). Chưa áp thì null: giữ số đã lưu và cho sửa tay như cũ.
       auto: au && !au.error ? ((au.data ?? []) as FfmAutoCount[]) : null,
@@ -54,7 +56,7 @@ export const ffmService = {
       })),
       weeklyDc: wk.error ? [] : ((wk.data || []) as unknown as FfmWeeklyDc[]),
       monthlyDc: dc.error ? [] : ((dc.data || []) as unknown as FfmMonthlyDc[]),
-      positions: (pos.data || []) as unknown as FfmPosition[],
+      positions: prevWeek ? rows : withoutPrevYearWeek(rows),
       // Bản nhập cũ đọc lẫn dòng kho của rpv2 vào bảng này (Dept là North/South/Central): bỏ.
       monthly: ((mon.data || []) as unknown as FfmMonthly[]).filter((m) => !['North', 'South', 'Central'].includes(m.dept)),
     };

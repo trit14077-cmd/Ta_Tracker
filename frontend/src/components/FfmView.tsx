@@ -11,7 +11,7 @@ import { ffmService } from '../services/ffmService.ts';
 import {
   defaultWeekOfYear, ffmTone, filterOptions, filterPositions, filterValue,
   totalsForWeek, type FfmFilter, type FfmFilterKey, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmTotals,
-  type FfmWeekField, weeklyDcAsPositions, summaryPositions, type FfmWeeklyDc,
+  type FfmWeekField, weekLabel, weeklyDcAsPositions, withoutPrevYearWeek, summaryPositions, type FfmWeeklyDc,
 } from '../../../shared/ffm.ts';
 import { buildMonthly, buildMonthlyDc, buildSummary, byDeptRegion, isoWeekRange, regionEn, type MonthCell, type SummaryRow } from '../../../shared/ffmSummary.ts';
 import { FfmSheetTable, toneClass, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
@@ -130,7 +130,9 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   const [auto, setAuto] = useState<FfmAutoCount[] | null>(null);
   const counted = useMemo(() => applyAutoCounts(stored, auto), [stored, auto]);
   const [showMissed, setShowMissed] = useState(false);
-  const positions = useMemo(() => applyTransfers(counted.positions, transfers), [counted, transfers]);
+  // Tuần cuối của năm trước (W53 trên bảng 2027) chỉ hiện ở tab FFM, không tính vào các bảng tổng hợp.
+  const inYear = useMemo(() => (sub === 'ffm' ? counted.positions : withoutPrevYearWeek(counted.positions)), [counted, sub]);
+  const positions = useMemo(() => applyTransfers(inYear, transfers), [inYear, transfers]);
   const [monthly, setMonthly] = useState<FfmMonthly[]>([]);
   const [monthlyDc, setMonthlyDc] = useState<FfmMonthlyDc[]>([]);
   const [weeklyDc, setWeeklyDc] = useState<FfmWeeklyDc[]>([]);
@@ -162,7 +164,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
     const people = week ? nv(p.weeks[week] ?? {}, 'actual_end') : null;
     const what = `${p.site} · ${p.position}${p.rank ? ` (${p.rank})` : ''}`;
     if (!await confirmDialog(people
-      ? `Xóa dòng "${what}" khỏi FFM năm ${year}? Dòng này đang có ${people} người ở tuần ${week}. Số của mọi tuần trên dòng sẽ mất theo.`
+      ? `Xóa dòng "${what}" khỏi FFM năm ${year}? Dòng này đang có ${people} người ở tuần ${weekLabel(year, week)}. Số của mọi tuần trên dòng sẽ mất theo.`
       : `Xóa dòng "${what}" khỏi FFM năm ${year}? Số của mọi tuần trên dòng sẽ mất theo.`)) return;
     try {
       await ffmService.deletePosition(p);
@@ -204,7 +206,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
     setLoading(true);
     setError(null);
     setLoadError('');
-    ffmService.load(year).then(({ positions: p, monthly: m, monthlyDc: d, weeklyDc: x, transfers: tr, auto: au }) => {
+    ffmService.load(year, true).then(({ positions: p, monthly: m, monthlyDc: d, weeklyDc: x, transfers: tr, auto: au }) => {
       if (!alive) return;
       setTransfers(tr);
       setAuto(au);
@@ -217,7 +219,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   }, [year, reloadKey]);
 
   const weeks = useMemo(() => allWeeksOf(positions), [positions]);
-  const week = useMemo(() => (route.week && weeks.includes(route.week) ? route.week : defaultWeekOfYear(stored, year) ?? weeks[weeks.length - 1] ?? null), [route.week, weeks, stored, year]);
+  const week = useMemo(() => (route.week && weeks.includes(route.week) ? route.week : defaultWeekOfYear(sub === 'ffm' ? stored : withoutPrevYearWeek(stored), year) ?? weeks[weeks.length - 1] ?? null), [route.week, weeks, stored, year, sub]);
   // FFM Week cộng thêm Coolchain và Head Office (từ tab FFM_summary); tab FFM (Tổng quan) chỉ có số tab FFM.
   const extra = useMemo(() => applyTransfersToSummary(weeklyDcAsPositions(weeklyDc), transfers), [weeklyDc, transfers]);
   const weekPositions = useMemo(() => summaryPositions(positions, extra), [positions, extra]);
@@ -275,7 +277,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
         {filterKeys.map((k) => {
           const label = k === 'dept' ? (hasUnit ? 'Unit' : 'Dept') : FILTER_LABELS[k];
           return (
-            <FilterField key={k} label={k === 'status' && week ? `${label} W${week}` : label} className={hasUnit ? 'min-w-26 flex-1' : k === 'position' ? 'w-60' : 'w-44'}>
+            <FilterField key={k} label={k === 'status' && week ? `${label} W${weekLabel(year, week)}` : label} className={hasUnit ? 'min-w-26 flex-1' : k === 'position' ? 'w-60' : 'w-44'}>
               <HeaderFilter label={label} all="Tất cả" className="h-9 w-full !rounded-lg !text-sm" options={() => options(k)} value={shown[k]} onChange={(v) => put({ [k]: v ?? [] })} />
             </FilterField>
           );
