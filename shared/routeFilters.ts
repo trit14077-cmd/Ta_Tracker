@@ -5,13 +5,13 @@ import type { FfmFilterKey } from './ffm.ts';
 export type FfmSub = 'ffm' | 'summary' | 'rpv2' | 'attrition';
 const FFM_SUBS: readonly FfmSub[] = ['ffm', 'summary', 'rpv2', 'attrition'];
 /** year, week null = để màn hình tự chọn (năm nay, tuần gần nhất có số). */
-export interface FfmRoute extends Record<FfmFilterKey, string> { sub: FfmSub; year: number | null; week: string | null }
+export interface FfmRoute extends Record<FfmFilterKey, string[]> { sub: FfmSub; year: number | null; week: string | null }
 const FFM_KEYS: Record<FfmFilterKey, string> = {
   dept: 'phong', region: 'mien', pic: 'ta', location: 'tinh', sub_dept: 'bophan', site: 'kho', position: 'vitri', rank: 'rank', status: 'status',
 };
 const FFM_FILTERS = Object.entries(FFM_KEYS) as [FfmFilterKey, string][];
 /** Bỏ hết ô lọc, giữ năm, tuần và tab con. */
-export const NO_FFM_FILTER = Object.fromEntries(FFM_FILTERS.map(([k]) => [k, ''])) as Record<FfmFilterKey, string>;
+export const NO_FFM_FILTER = Object.fromEntries(FFM_FILTERS.map(([k]) => [k, []])) as unknown as Record<FfmFilterKey, string[]>;
 
 export function parseFfmQuery(query: string): FfmRoute {
   const q = new URLSearchParams(query);
@@ -21,7 +21,7 @@ export function parseFfmQuery(query: string): FfmRoute {
     sub: FFM_SUBS.find((s) => s === q.get('tab')) ?? 'ffm',
     year: Number.isInteger(year) && year >= 2000 && year <= 2100 ? year : null,
     week: /^\d{1,2}$/.test(week) ? week : null,
-    ...(Object.fromEntries(FFM_FILTERS.map(([k, name]) => [k, q.get(name) ?? ''])) as Record<FfmFilterKey, string>),
+    ...(Object.fromEntries(FFM_FILTERS.map(([k, name]) => [k, q.getAll(name).filter(Boolean)])) as unknown as Record<FfmFilterKey, string[]>),
   };
 }
 export function ffmQuery(f: FfmRoute): string {
@@ -29,7 +29,7 @@ export function ffmQuery(f: FfmRoute): string {
   if (f.sub !== 'ffm') q.set('tab', f.sub);
   if (f.year) q.set('nam', String(f.year));
   if (f.week) q.set('tuan', f.week);
-  for (const [k, name] of FFM_FILTERS) if (f[k]) q.set(name, f[k]);
+  for (const [k, name] of FFM_FILTERS) for (const v of f[k]) q.append(name, v);
   return q.toString();
 }
 

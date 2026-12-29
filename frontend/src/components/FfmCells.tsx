@@ -1,5 +1,6 @@
 // Ô bảng FFM dùng chung cho bảng 2026 (FfmView) và bảng theo sheet 2027 (FfmSheetGrid).
 import React, { useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import { FIELD_SM } from './ui.tsx';
 import { STATUS_OPTIONS } from '../../../shared/ffmEdit.ts';
 import type { FfmWeekField, FfmWeekValues } from '../../../shared/ffm.ts';
@@ -43,6 +44,18 @@ export function EditCell({ display, initial, editable, onCommit, className, styl
           if (e.key === 'Escape') { setDraft(initial); finish(false); }
         }} />
     </td>
+  );
+}
+
+/** Chữ của ô đầu dòng kèm nút xóa dòng (admin). */
+export function RowHead({ text, name, onDelete }: { text: string; name: string; onDelete?: () => void }) {
+  if (!onDelete) return <>{text}</>;
+  return (
+    <span className="flex items-center gap-1">
+      <button type="button" title="Xóa dòng này" aria-label={`Xóa dòng ${name}`} onClick={(e) => { e.stopPropagation(); onDelete(); }}
+        className="shrink-0 rounded-sm p-0.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-bad focus-visible:text-bad"><Trash2 className="h-3.5 w-3.5" /></button>
+      <span className="truncate">{text}</span>
+    </span>
   );
 }
 

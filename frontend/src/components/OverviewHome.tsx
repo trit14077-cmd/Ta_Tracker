@@ -15,7 +15,7 @@ import { wdService } from '../services/wdService.ts';
 import { rehireService } from '../services/rehireService.ts';
 import { dcHubService } from '../services/dcHubService.ts';
 import { stuckService, type StuckSummary } from '../services/stuckService.ts';
-import { applyTransfers } from '../../../shared/ffmTransfer.ts';
+import { liveFfm } from '../../../shared/ffmAuto.ts';
 import { FFM_REGIONS } from '../../../shared/ffmSites.ts';
 import { isoWeekKey } from '../../../shared/opsRules.ts';
 import { weekNumberOf } from '../../../shared/targetSplit.ts';
@@ -103,12 +103,12 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       isAdmin ? dcHubService.loadRequests() : Promise.resolve(null),
     ]);
     const sp = settled(split, null);
-    let positions = sp ? applyTransfers(sp.positions, sp.transfers) : [];
+    let positions = sp ? liveFfm(sp) : [];
     if (sp && !positions.length) {
       // Đầu năm, sheet FFM của năm mới chưa nhập: hiện số của năm gần nhất.
       try {
         const [last] = await ffmService.years();
-        if (last) { const f = await ffmService.load(last); positions = applyTransfers(f.positions, f.transfers); }
+        if (last) { const f = await ffmService.load(last); positions = liveFfm(f); }
       } catch { /* không có số FFM thì khối kho hiện trống */ }
     }
     const why = (...list: PromiseSettledResult<unknown>[]) => {

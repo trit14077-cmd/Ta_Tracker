@@ -60,7 +60,7 @@ describe('buildMonthly (RPV2)', () => {
     const fm = buildMonthly(data).rows.find((r) => r.kind === 'dept' && r.dept === 'FMCG')!;
     expect(fm.byMonth[2]).toEqual({ request: null, actual: null, ffmRq: null });
   });
-  it('lọc theo dept', () => expect(buildMonthly(data, { dept: 'FMCG' }).rows.map((r) => r.kind)).toEqual(['row', 'dept', 'grand']));
+  it('lọc theo dept', () => expect(buildMonthly(data, { dept: ['FMCG'] }).rows.map((r) => r.kind)).toEqual(['row', 'dept', 'grand']));
 });
 
 describe('buildMonthlyDc', () => {
