@@ -6,6 +6,7 @@ const FULL: FilterValues = {
   date_from_display: '01/10/2026', date_to_display: '31/10/2026',
   r1_from_display: '01/10/2026', r1_to_display: '05/10/2026', r2_from_display: '06/10/2026', r2_to_display: '10/10/2026', ob_from_display: '11/10/2026', ob_to_display: '20/10/2026',
   ob_month: "Nov'26", region: 'Miền Bắc', location: 'Hưng Yên', archived: false, dup: true, stuck: 'treo', loss: 'other', rehire: true,
+  wd_process: 'Thuê tuyển', wd_step: 'Chỉ định lịch trình làm việc', pending_at: 'Lan',
 };
 
 describe('thẻ bộ lọc đang bật', () => {

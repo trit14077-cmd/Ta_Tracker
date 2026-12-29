@@ -58,6 +58,7 @@ import { MATCHED_BY_LABEL, rehireService } from '../services/rehireService.ts';
 import { SavedFiltersBar } from './SavedFiltersBar.tsx';
 import { EMPTY_FILTERS, type FilterValues } from '../services/savedFiltersService.ts';
 import { REASON_GROUP_LABEL } from '../../../shared/reasonRules.ts';
+import { WD_STEP_GROUP_MATCH, WD_STEP_GROUP_OTHER, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { activeFilters } from '../services/savedFiltersLogic.ts';
 import { Modal, confirmDialog } from './overlay.tsx';
 
@@ -109,6 +110,25 @@ const fmtTimestamp = (v: string): string => {
   return `${day.split('-').reverse().join('/')} ${time.slice(0, 5)}`;
 };
 const TENOR_BUCKETS =['<1D', '<3D', '<7D', '<15D', '<30D', '>30D'];
+
+/** Ô lọc Pending ai: gõ xong 300ms mới lọc, để không gọi máy chủ theo từng phím. */
+const PendingInput: React.FC<{ value: string; suggestions: string[]; onChange: (v: string) => void }> = ({ value, suggestions, onChange }) => {
+  const [text, setText] = useState(value);
+  const apply = useRef(onChange);
+  useEffect(() => { apply.current = onChange; });
+  useEffect(() => setText(value), [value]);
+  useEffect(() => {
+    if (text === value) return;
+    const t = window.setTimeout(() => apply.current(text), 300);
+    return () => window.clearTimeout(t);
+  }, [text, value]);
+  return (
+    <>
+      <input type="text" value={text} onChange={(e) => setText(e.target.value)} list="filter-pending-at" placeholder="Gõ tên người" maxLength={200} className={`${FIELD_SM} w-full`} />
+      <datalist id="filter-pending-at">{suggestions.map((v) => <option key={v} value={v} />)}</datalist>
+    </>
+  );
+};
 
 export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   user,
@@ -205,6 +225,14 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
 
   // Search waits until the user pauses typing: one list request per pause, not one per keystroke.
   const [debouncedSearch, setDebouncedSearch] = useState<string>(localSearch);
+  // Đã chọn quy trình thì các bước của quy trình đó đứng thành một khối ở trên.
+  const wdStepGroups = useMemo((): [string, string[]][] => {
+    const all = (dropdowns.lists.wd_step || []).map((o) => o.value);
+    const own = WD_STEPS_BY_PROCESS[filters.wd_process];
+    if (!own) return [['', all]];
+    const groups: [string, string[]][] = [[WD_STEP_GROUP_MATCH, all.filter((v) => own.includes(v))], [WD_STEP_GROUP_OTHER, all.filter((v) => !own.includes(v))]];
+    return groups.filter(([, list]) => list.length > 0);
+  }, [dropdowns, filters.wd_process]);
   const chips = activeFilters(filters);
   const activeFilterCount = chips.length;
   const isFiltered = activeFilterCount > 0 || debouncedSearch.trim() !== '';
@@ -246,6 +274,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       ob_date_from: parseDisplayDateToIso(filters.ob_from_display).iso,
       ob_date_to: parseDisplayDateToIso(filters.ob_to_display).iso,
       ob_month: filters.ob_month.trim(),
+      wd_process: filters.wd_process,
+      wd_step: filters.wd_step,
+      pending_at: filters.pending_at.trim(),
       region: filters.region,
       location: filters.location,
       archived: false,
@@ -998,6 +1029,61 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="fl">
+              <label className={LABEL}>
+                Quy trình (WD)
+              </label>
+              <select
+                value={filters.wd_process}
+                onChange={(e) => {
+                  setFilters((f) => ({ ...f, wd_process: e.target.value }));
+                  setPage(1);
+                }}
+                className={`${FIELD_SM} w-full`}
+              >
+                <option value="">Tất cả quy trình</option>
+                {(dropdowns.lists.wd_process || []).map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.value}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="fl">
+              <label className={LABEL}>
+                Bước (WD)
+              </label>
+              <select
+                value={filters.wd_step}
+                onChange={(e) => {
+                  setFilters((f) => ({ ...f, wd_step: e.target.value }));
+                  setPage(1);
+                }}
+                className={`${FIELD_SM} w-full`}
+              >
+                <option value="">Tất cả bước</option>
+                {wdStepGroups.map(([group, steps]) => {
+                  const opts = steps.map((v) => <option key={v} value={v}>{v}</option>);
+                  return group ? <optgroup key={group} label={group}>{opts}</optgroup> : opts;
+                })}
+              </select>
+            </div>
+
+            <div className="fl">
+              <label className={LABEL}>
+                Pending ai
+              </label>
+              <PendingInput
+                value={filters.pending_at}
+                suggestions={(dropdowns.lists.pending_at || []).filter((o) => o.active).map((o) => o.value)}
+                onChange={(v) => {
+                  setFilters((f) => ({ ...f, pending_at: v }));
+                  setPage(1);
+                }}
+              />
             </div>
 
             <div className="fl">
