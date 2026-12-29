@@ -3,7 +3,7 @@
  *
  * Quy tắc (đã chốt 27/11/2026):
  *  - Danh sách: hồ sơ sub_source = 'Referrals', OB 'Joined'. Thông tin người giới thiệu do admin nhập ở màn Bonus
- *    (bảng bonus_referrals), không có trong form hồ sơ.
+ *    (bảng bonus_referrals); riêng tên thì TA ghi được trong form hồ sơ (0128).
  *  - Eligible nhập tay (Yes / No), hai cờ như Excel: ứng viên (cột L) và người giới thiệu (cột U).
  *  - Ứng viên: Eligible = Yes → 500.000, khác → 0.
  *  - Người giới thiệu: chỉ được khi ứng viên Yes VÀ người giới thiệu Yes; mức theo DC của ứng viên
