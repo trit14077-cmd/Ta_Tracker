@@ -24,8 +24,8 @@ export const FoldSwitch: React.FC<{ folds: Folds }> = ({ folds }) => (
   </div>
 );
 
-const PAD: Record<TreeKind, string> = { dept: 'pl-1', region: 'pl-4', site: 'pl-12', grand: 'pl-3' };
-const NAME_W = 'w-44 min-w-44 sm:w-56 sm:min-w-56';
+const PAD: Record<TreeKind, string> = { dept: '!pl-1', region: '!pl-3', site: '!pl-10', grand: '!pl-2' };
+const NAME_W = 'w-40 min-w-40 sm:w-48 sm:min-w-48';
 interface Props<T> {
   nodes: TreeNode<T>[]; folds: Folds; nameOf: (r: T) => string; onOpen: (id: string) => void;
   /** Các ô tiêu đề sau cột tên; groups là hàng trên khi có nhiều kỳ. */
@@ -35,7 +35,7 @@ interface Props<T> {
 export function FfmTreeTable<T extends { kind: TreeKind }>({ nodes, folds, nameOf, onOpen, heads, groups, cells, full, box }: Props<T>) {
   const corner = <th rowSpan={groups ? 2 : 1} className={`${TH} ${NAME_W} sticky left-0 z-[1] border-r text-left align-bottom`} data-no-i18n>Dept / Region / DC</th>;
   return (
-    <div ref={box} className={`min-w-0 overflow-auto rounded-xl border border-line bg-white ${full ? 'max-h-[calc(100dvh-9rem)]' : 'max-h-[75dvh]'}`}>
+    <div ref={box} className={`min-w-0 overflow-auto rounded-xl border border-line bg-white ${full ? 'max-h-[calc(100dvh-8.5rem)]' : 'max-h-[85dvh]'}`}>
       <table className="head-light w-full border-separate border-spacing-0">
         <thead className="sticky top-0 z-[3]">
           {groups && <tr>{corner}{groups}</tr>}
@@ -49,13 +49,13 @@ export function FfmTreeTable<T extends { kind: TreeKind }>({ nodes, folds, nameO
                 <td className={`${TD} ${NAME_W} ${PAD[kind]} sticky left-0 z-[1] border-r border-r-line-strong bg-inherit !py-0`}>
                   <div className="flex items-center gap-1">
                     {kind !== 'grand' && n.kids.length > 0 ? (
-                      <button type="button" aria-expanded={open} aria-label={open ? 'Thu gọn' : 'Mở'} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-brand hover:bg-brand/10" onClick={() => folds.toggle(n.id)}>
+                      <button type="button" aria-expanded={open} aria-label={open ? 'Thu gọn' : 'Mở'} className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-brand hover:bg-brand/10" onClick={() => folds.toggle(n.id)}>
                         {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       </button>
-                    ) : kind === 'region' || kind === 'dept' ? <span className="w-7 shrink-0" /> : null}
-                    <button type="button" className="group/name min-h-9 min-w-0 flex-1 whitespace-normal text-left" onClick={() => onOpen(n.id)}>
+                    ) : kind === 'region' || kind === 'dept' ? <span className="w-6 shrink-0" /> : null}
+                    <button type="button" className="group/name relative min-h-[26px] min-w-0 flex-1 whitespace-normal text-left leading-4" onClick={() => onOpen(n.id)}>
                       <span className="underline-offset-2 group-hover/name:underline" data-no-i18n>{name}</span>
-                      <span className="ml-1.5 whitespace-nowrap text-xs font-semibold text-brand opacity-0 group-hover/row:opacity-100 group-focus-visible/name:opacity-100">Chi tiết</span>
+                      <span className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-white px-1 text-xs font-semibold text-brand opacity-0 group-hover/row:opacity-100 group-focus-visible/name:opacity-100">Chi tiết</span>
                     </button>
                   </div>
                 </td>

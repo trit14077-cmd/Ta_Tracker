@@ -2726,6 +2726,8 @@ export const NOUN_EN: Record<string, string> = {
   'Tải xuống giấy tờ': 'Downloading a document', 'Xóa giấy tờ': 'Deleting a document', 'Đính kèm file': 'Attaching a file',
   'Xóa đính kèm': 'Deleting an attachment',
   // FFM Week / FFM Month theo Dashboard Apps Script
+  '4 tuần đang xem': '4 weeks in view',
+  'Tất cả tuần': 'All weeks',
   'Ẩn nhận xét': 'Hide commentary',
   'Hiện nhận xét': 'Show commentary',
   'Nhận xét cho': 'Commentary for',

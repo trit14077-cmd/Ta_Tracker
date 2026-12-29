@@ -111,22 +111,22 @@ export const FfmMonthBoard: React.FC<Props> = ({ monthly, monthlyDc, positions, 
   return (
     <div className="space-y-3">
       {!full && sum && (
-        <div className="flex flex-wrap items-center gap-x-12 gap-y-4 rounded-xl border border-line bg-white px-5 py-4">
-          <div>
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-1 rounded-xl border border-line bg-white px-3 py-1.5">
+          <div className="flex flex-wrap items-baseline gap-x-2">
             <div className="text-xs text-muted"><span>FFM/RQ toàn quốc</span> · {last === NOW ? <span>Hiện tại</span> : no(tag(year, last))}</div>
-            <div className="flex items-baseline gap-2"><b className={`text-4xl ${BAND_TEXT[bandOf(sum.ffmRq)]}`} data-no-i18n>{fmtP(sum.ffmRq)}</b><span className="text-xs text-muted"><Delta d={sum.diff} />{sum.diff ? <> <span>so tháng trước</span></> : null}</span></div>
+            <div className="flex items-baseline gap-2"><b className={`text-xl ${BAND_TEXT[bandOf(sum.ffmRq)]}`} data-no-i18n>{fmtP(sum.ffmRq)}</b><span className="text-xs text-muted"><Delta d={sum.diff} />{sum.diff ? <> <span>so tháng trước</span></> : null}</span></div>
           </div>
-          <div>
+          <div className="flex flex-wrap items-baseline gap-x-2">
             <div className="text-xs text-muted" data-no-i18n>GAP</div>
-            <div className={`text-2xl font-bold ${gap && gap > 0 ? 'text-bad' : ''}`} data-no-i18n>{fmtN(gap)}</div>
+            <div className={`text-xl font-bold ${gap && gap > 0 ? 'text-bad' : ''}`} data-no-i18n>{fmtN(gap)}</div>
             <div className="text-xs text-muted" data-no-i18n>{fmtN(sum.actual)} Actual / {fmtN(sum.request)} Request</div>
           </div>
           {lows.length > 0 && (
-            <div className="min-w-64 max-w-md flex-1 lg:ml-auto">
-              <div className="px-2 text-xs text-muted">DC có FFM thấp nhất</div>
+            <div className="flex flex-wrap items-center gap-x-1 lg:ml-auto">
+              <div className="text-xs text-muted">DC có FFM thấp nhất</div>
               {lows.map(({ n, v, gap: g }) => (
-                <button key={n.id} type="button" className="flex min-h-8 w-full items-center justify-between gap-4 rounded-md px-2 text-left text-sm hover:bg-tint" onClick={() => setOpenId(n.id)}>
-                  <span className="font-semibold" data-no-i18n>{n.row.dc}</span><span className="whitespace-nowrap text-xs text-muted" data-no-i18n>GAP {fmtN(g)} <b className={`ml-2 text-sm ${BAND_TEXT[bandOf(v)]}`}>{fmtP(v)}</b></span>
+                <button key={n.id} type="button" className="flex min-h-7 items-center gap-2 rounded-md px-2 text-left text-xs hover:bg-tint" onClick={() => setOpenId(n.id)}>
+                  <span className="font-semibold" data-no-i18n>{n.row.dc}</span><span className="whitespace-nowrap text-xs text-muted" data-no-i18n>GAP {fmtN(g)} <b className={`ml-1 ${BAND_TEXT[bandOf(v)]}`}>{fmtP(v)}</b></span>
                 </button>
               ))}
             </div>
@@ -153,7 +153,7 @@ export const FfmMonthBoard: React.FC<Props> = ({ monthly, monthlyDc, positions, 
             return (
               <React.Fragment key={m}>
                 <NumTd v={c?.request} className={`${SPLIT} ${bg}`} /><NumTd v={c?.actual} className={bg} /><NumTd v={c?.flow?.ob} className={bg} /><NumTd v={c?.flow?.churn} className={bg} />
-                <td className={`${TD} text-right ${bg}`}><Pct v={c?.ffmRq ?? null} /><span className="ml-1.5 inline-block min-w-9 text-xs"><Delta d={c?.diff ?? null} /></span></td>
+                <td className={`${TD} text-right ${bg}`}><Pct v={c?.ffmRq ?? null} /><span className="ml-1 inline-block min-w-8 text-2xs"><Delta d={c?.diff ?? null} /></span></td>
               </React.Fragment>
             );
           })}

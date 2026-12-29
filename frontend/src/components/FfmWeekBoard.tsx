@@ -75,6 +75,8 @@ export const FfmWeekBoard: React.FC<{
   full: boolean;
 }> = ({ positions, year, week, weeks, current, er, showPic, onWeek, onOpenList, full }) => {
   const [multi, setMulti] = useState(false);
+  // Mặc định chỉ hiện cụm 4 tuần đang xem để vừa một màn hình; bấm Tất cả tuần thì trải hết và kéo ngang.
+  const [wide, setWide] = useState(false);
   const [note, setNote] = useState(!full);
   useEffect(() => setNote(!full), [full]);
   const [about, setAbout] = useState('');
@@ -90,23 +92,24 @@ export const FfmWeekBoard: React.FC<{
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current;
-    if (!multi || !el) return;
+    if (!multi || !wide || !el) return;
     const th = el.querySelector<HTMLElement>(`[data-week="${win.weeks[0]}"]`), name = el.querySelector<HTMLElement>('th');
     if (th) el.scrollLeft = th.offsetLeft - (name?.offsetWidth ?? 0);
-  }, [multi, win]);
+  }, [multi, wide, win]);
 
   if (!board.nation) return <div className="text-xs text-slate-500">Không có dòng nào khớp bộ lọc.</div>;
   const back = weeks.slice(Math.max(0, at - 2), at).reverse();
   const section = board.sections.find((s) => s.dept === about);
+  const cols = wide ? weeks : win.weeks;
   const table = multi ? (
     <FfmTreeTable key="multi" box={box} nodes={nodes} folds={folds} nameOf={nameOf} onOpen={setOpenId} full={full}
-      groups={weeks.map((w) => (
+      groups={cols.map((w) => (
         <th key={w} data-week={w} colSpan={MULTI.length} className={`${TH} ${SPLIT} text-left !text-brand-dark ${w === week ? '!bg-tint' : ''}`}>
           <span data-no-i18n>{weekTitle(year, w)}</span>{w === current ? <span> · hiện tại</span> : w === week ? <span> · đang chọn</span> : w === next ? <span> · kế tiếp</span> : null}
         </th>
       ))}
-      heads={weeks.map((w) => MULTI.map((h, i) => <th key={w + h} className={`${TH} text-right ${i ? '' : SPLIT} ${w === week ? '!bg-tint' : ''}`} data-no-i18n>{h}</th>))}
-      cells={(r) => weeks.map((w) => <WeekCells key={w} r={r} w={w} on={w === week} />)} />
+      heads={cols.map((w) => MULTI.map((h, i) => <th key={w + h} className={`${TH} text-right ${i ? '' : SPLIT} ${w === week ? '!bg-tint' : ''}`} data-no-i18n>{h}</th>))}
+      cells={(r) => cols.map((w) => <WeekCells key={w} r={r} w={w} on={w === week} />)} />
   ) : (
     <FfmTreeTable key="one" nodes={nodes} folds={folds} nameOf={nameOf} onOpen={setOpenId} full={full}
       heads={<>
@@ -125,6 +128,12 @@ export const FfmWeekBoard: React.FC<{
           <button type="button" aria-pressed={!multi} className={segBtn(!multi)} onClick={() => setMulti(false)}>Từng tuần</button>
           <button type="button" aria-pressed={multi} className={segBtn(multi)} onClick={() => setMulti(true)}>Nhiều tuần cạnh nhau</button>
         </div>
+        {multi && (
+          <div className={SEG}>
+            <button type="button" aria-pressed={!wide} className={segBtn(!wide)} onClick={() => setWide(false)}>4 tuần đang xem</button>
+            <button type="button" aria-pressed={wide} className={segBtn(wide)} onClick={() => setWide(true)}>Tất cả tuần</button>
+          </div>
+        )}
         <button type="button" className={BTN.outline} disabled={at <= 0} onClick={() => onWeek(weeks[at - 1])}>Tuần trước</button>
         <b className="text-sm text-brand-dark" data-no-i18n>{weekTitle(year, week)}</b>
         <button type="button" className={BTN.outline} disabled={at >= weeks.length - 1} onClick={() => onWeek(weeks[at + 1])}>Tuần sau</button>
@@ -134,7 +143,7 @@ export const FfmWeekBoard: React.FC<{
           <button type="button" className={BTN.outline} aria-pressed={note} onClick={() => setNote(!note)}>{note ? 'Ẩn nhận xét' : 'Hiện nhận xét'}</button>
         </span>
       </div>
-      <div className={`grid gap-3 ${note ? 'xl:grid-cols-[minmax(0,1fr)_340px]' : 'grid-cols-[minmax(0,1fr)]'}`}>
+      <div className={`grid gap-3 ${note ? 'xl:grid-cols-[minmax(0,1fr)_300px]' : 'grid-cols-[minmax(0,1fr)]'}`}>
         {table}
         {note && (
           <aside className="relative xl:min-h-96">
@@ -154,7 +163,7 @@ export const FfmWeekBoard: React.FC<{
         )}
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1"><Legend /><span className="text-xs text-muted">Bấm tên Dept, Region hoặc DC để xem chi tiết.</span>
-        {multi && <span className="text-xs text-muted">Kéo ngang bảng để xem các tuần khác.</span>}</div>
+        {multi && wide && <span className="text-xs text-muted">Kéo ngang bảng để xem các tuần khác.</span>}</div>
       {open && <RowDrawer key={open.id} node={open} year={year} week={week} weeks={weeks} prev={prev} win={multi ? win : null} er={er} showPic={showPic} onOpenList={onOpenList} onKid={setOpenId} onClose={() => setOpenId(null)} />}
     </div>
   );
