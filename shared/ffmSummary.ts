@@ -48,11 +48,24 @@ const bySheetRank = (a: DeptRegion, b: DeptRegion) => deptRank(a, b) || regionRa
 /** Dòng Head Office: sheet 2027 ghi site HO-HCM, HO-HN; FFM Week gom thành khối "Head Office". */
 export const isHeadOffice = (p: { dept: string; site: string }): boolean => p.dept === 'Head Office' || /^(head office|HO-)/i.test(p.site);
 
-/** Thứ tự bảng 2027: giữ thứ tự dòng của file Excel, riêng Head Office dồn xuống cuối. */
-export const headOfficeLast = <T extends { dept: string; site: string }>(list: readonly T[]): T[] =>
-  [...list.filter((p) => !isHeadOffice(p)), ...list.filter(isHeadOffice)];
+type SheetLine = Pick<FfmPosition, 'dept' | 'region' | 'site' | 'sub_dept' | 'weeks'>;
+/** Dòng có người ở ít nhất một tuần. */
+const hasPeople = (p: SheetLine): boolean => Object.values(p.weeks).some((v) => Number(v.actual_begin ?? 0) !== 0 || Number(v.actual_end ?? 0) !== 0);
 
-/** Như headOfficeLast nhưng gom các dòng cùng khối, cùng vùng đứng cạnh nhau (khối và vùng nào có trước trong Excel thì đứng trước). */
+/**
+ * Thứ tự bảng 2027, mỗi nhóm một cụm liền nhau: các dòng cùng kho đứng cạnh nhau (kho theo thứ tự file Excel),
+ * rồi Head Office gom theo Unit và Dept, cuối cùng là các dòng Head Office chưa có người. Trong cụm giữ thứ tự Excel.
+ */
+export function clusterOrder<T extends SheetLine>(list: readonly T[]): T[] {
+  const office = list.filter(isHeadOffice);
+  const byUnit = (rows: T[]) => [...groupBy(rows, (p) => p.dept).values()].flatMap((unit) => [...groupBy(unit, (p) => p.sub_dept ?? '').values()].flat());
+  return [
+    ...[...groupBy(list.filter((p) => !isHeadOffice(p)), (p) => p.site).values()].flat(),
+    ...byUnit(office.filter(hasPeople)), ...byUnit(office.filter((p) => !hasPeople(p))),
+  ];
+}
+
+/** Head Office cuối cùng, gom các dòng cùng khối, cùng vùng đứng cạnh nhau (khối và vùng nào có trước trong Excel thì đứng trước). */
 export function groupedSheetOrder<T extends { dept: string; region: string; site: string }>(list: readonly T[]): T[] {
   const out: T[] = [];
   for (const part of [list.filter((p) => !isHeadOffice(p)), list.filter(isHeadOffice)]) {

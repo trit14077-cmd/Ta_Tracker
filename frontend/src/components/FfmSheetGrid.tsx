@@ -1,10 +1,10 @@
-// Bảng FFM từ năm 2027, giống sheet FFM_2027: đủ mọi tuần cạnh nhau, đúng thứ tự cột và dòng, dòng "Tổng" ở trên, Head Office ở cuối.
+// Bảng FFM từ năm 2027, giống sheet FFM_2027: đủ mọi tuần cạnh nhau, đúng thứ tự cột, các dòng cùng kho gom một cụm, dòng "Tổng" ở trên, Head Office ở cuối.
 // Màu giống bảng 2026: nền trắng, tuần lẻ nền xanh nhạt, % FFM tô theo mức. Người dùng ẩn/hiện cột, tuần rồi bấm "Lưu view" để giữ.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Columns3, Save } from 'lucide-react';
 import { ffmTone, PREV_YEAR_WEEK, totalsForWeek, weekLabel, type FfmFilter, type FfmPosition, type FfmWeekField, type FfmWeekValues } from '../../../shared/ffm.ts';
-import { groupedSheetOrder, headOfficeLast, isHeadOffice, isoWeekRange } from '../../../shared/ffmSummary.ts';
+import { clusterOrder, groupedSheetOrder, isHeadOffice, isoWeekRange } from '../../../shared/ffmSummary.ts';
 import { positionPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField } from '../../../shared/ffmEdit.ts';
 import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
 import { frozenOffsets, visibleColumns, weekRange, windowRange } from '../../../shared/ffmGrid.ts';
@@ -150,7 +150,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
   const active = activeFilters(filters, weeks);
   const rows = useMemo(() => {
     const kept = applyColumnFilters(all, activeFilters(filters, weeks));
-    return groupTotals ? groupedSheetOrder(kept) : headOfficeLast(kept);
+    return groupTotals ? groupedSheetOrder(clusterOrder(kept)) : clusterOrder(kept);
   }, [all, filters, weeks, groupTotals]);
   const lines = useMemo(() => {
     const no = new Map(all.map((p, i) => [p, i]));
