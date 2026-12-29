@@ -24,7 +24,7 @@ import {
   behind, centerQuery, centerRange, ffmBlock, ffmWeekAt, funnelSteps, lastChurn, parseCenterQuery, periodKind, reasonCounts, NO_REASON,
   type CenterFilters, type DrillMetric, type DrillRow, type FfmLine,
 } from '../../../shared/controlCenter.ts';
-import { ffmTone } from '../../../shared/ffm.ts';
+import { ffmTone, weekLabel, withoutMovedWeek } from '../../../shared/ffm.ts';
 import { canSeeTab } from '../lib/navTabs.ts';
 import { useRouteState } from '../lib/useRouteState.ts';
 import { countDropdownPending, countSeatOpen, mondayOf } from './overviewCalc.ts';
@@ -94,13 +94,16 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
     const wk = weekNumberOf(isoWeekKey(refDay)), mon = mondayOf(refDay);
     const year = wk?.year ?? Number(refDay.slice(0, 4)), week = wk?.week ?? 1;
     const s = await taSplitService.load(year, week, mon, dayToIso(isoToDay(mon) + 6));
-    let positions = liveFfm(s);
+    // Tuần 53/2026: số FFM hiện theo bảng 2027 (kỳ trước vẫn so với bảng 2026); Needs để chia target giữ nguồn cũ.
+    const moved = await ffmService.loadMoved(year, week).catch(() => null);
+    const older = moved ? withoutMovedWeek(liveFfm(s)) : null;
+    let positions = moved ?? liveFfm(s);
     if (!positions.length) {
       // Đầu năm, sheet FFM của năm mới chưa nhập: hiện số của năm gần nhất (như Tổng quan cũ).
       const [last] = await ffmService.years();
       if (last) { const x = await ffmService.load(last); positions = liveFfm(x); }
     }
-    return { positions, funnel: s.settings.funnel, splitters: s.settings.splitters, rows: withActuals(splitWeek(needsOfWeek(s.positions, week), s.manual, s.settings), s.actuals), year };
+    return { positions, older, funnel: s.settings.funnel, splitters: s.settings.splitters, rows: withActuals(splitWeek(needsOfWeek(s.positions, week), s.manual, s.settings), s.actuals), year };
   });
   const monthTarget = useBlock(per === 'month' ? `m${from}${refresh}` : '', () => opsService.getTargets('month', monthOf(from)));
   const team = useBlock(`o${refresh}`, () => overviewService.team());
@@ -123,14 +126,14 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
   /* ---------- FFM và target: cùng phạm vi miền / người với Tổng quan cũ ---------- */
   const ffm = useMemo(() => {
     if (!split.data || !from) return null;
-    const { positions, rows, splitters } = split.data;
+    const { positions, older, rows, splitters } = split.data;
     const mine = splitters.filter((s) => s.username.trim().toLowerCase() === user.username.toLowerCase()).map((s) => s.region.trim());
     const regions = isAdmin ? null : mine.length ? mine : [...new Set(rows.filter((r) => members.includes(r.pic)).map((r) => r.region).filter(Boolean))];
     const scope = { ...filters, regions };
     const week = ffmWeekAt(positions, to, today);
     // Kỳ trước khác năm thì không có trong bộ số đang tải.
-    const prevWeek = pt.slice(0, 4) === String(split.data.year) ? ffmWeekAt(positions, pt, today) : null;
-    return { now: ffmBlock(positions, scope, week), prev: prevWeek && prevWeek !== week ? ffmBlock(positions, scope, prevWeek) : null };
+    const prevWeek = pt.slice(0, 4) === String(split.data.year) ? ffmWeekAt(older ?? positions, pt, today) : null;
+    return { now: ffmBlock(positions, scope, week), prev: prevWeek && prevWeek !== week ? ffmBlock(older ?? positions, scope, prevWeek) : null };
   }, [split.data, from, to, pt, today, filters, isAdmin, members, user.username]);
 
   const target = useMemo(() => {
@@ -248,7 +251,7 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
 
       {/* ---------- FFM + phễu ---------- */}
       <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title="FFM theo kho" hint={ffm?.now && <><span>Số đang có / số cần, tuần</span> <span data-no-i18n>W{ffm.now.week}</span>. <span>Vạch đen là mốc 95%.</span></>}>
+        <Panel title="FFM theo kho" hint={ffm?.now && <><span>Số đang có / số cần, tuần</span> <span data-no-i18n>W{weekLabel(ffm.now.week)}</span>. <span>Vạch đen là mốc 95%.</span></>}>
           <BlockBody block={split} empty={!ffm?.now?.sites.length} emptyText="Chưa có số FFM cho bộ lọc này.">
             <FfmBars rows={ffm?.now?.sites ?? []} onOpen={(r) => openFfm(r.site)} />
           </BlockBody>

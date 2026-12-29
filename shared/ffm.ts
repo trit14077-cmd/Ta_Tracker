@@ -233,7 +233,7 @@ export function totalsForWeek(positions: FfmPosition[], week: string): FfmTotals
   return {
     ap, request, actual, ob, attrition,
     gap: request - actual,
-    ffmAp: ap > 0 ? actual / ap : null,
+    ffmAp: ap > 0 && week !== PREV_YEAR_WEEK ? actual / ap : null,
     ffmRq: request > 0 ? actual / request : null,
   };
 }
@@ -262,37 +262,49 @@ export function isoWeek(d: Date): number {
  * Tuần mặc định khi mở tab: tuần thực tế mới nhất không vượt quá tuần ISO hiện tại.
  * Sheet có sẵn các tuần sau (W50–W53 là bản sao của W49 với OB = 0), nên không lấy tuần lớn nhất.
  */
-export function defaultWeek(positions: FfmPosition[], today: Date = new Date()): string | null {
-  const cur = isoWeek(today);
-  const w = weeksWithActuals(positions).filter((x) => Number(x) <= cur);
-  return w.length ? w[w.length - 1] : null;
-}
-
-/** Tuần mặc định khi xem số của một năm cụ thể: năm chưa tới thì tuần đầu, năm đã qua thì tuần cuối có số. */
-export function defaultWeekOfYear(positions: FfmPosition[], year: number, today: Date = new Date()): string | null {
-  const thursday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 4 - (today.getDay() || 7));
-  const isoYear = thursday.getFullYear();
-  if (year === isoYear) return defaultWeek(positions, today);
-  const w = weeksWithActuals(positions);
-  return (year > isoYear ? w[0] : w[w.length - 1]) ?? null;
+export function defaultWeek(positions: FfmPosition[], today: Date = new Date(), year?: number): string | null {
+  return pastWeeks(positions, today, year).pop() ?? null;
 }
 
 /**
- * Tuần cuối của năm trước đặt trước tuần 1 trên bảng (W53/2026 trên bảng 2027). Lưu với khóa "0" để đứng trước tuần 1;
- * số của tuần này tách riêng, không nối công thức sang tuần 1. Chỉ hiện ở tab FFM.
+ * Các tuần có số tính tới hôm nay, tăng dần. Bảng 2027 xem khi còn trong tuần 53/2026 thì chỉ có tuần 53, không lấy các tuần chưa tới.
+ * year: năm của bộ số; bỏ trống thì nhận ra bảng 2027 nhờ có tuần 53 ở đầu.
+ */
+export function pastWeeks(positions: FfmPosition[], today: Date = new Date(), year?: number): string[] {
+  const weeks = weeksWithActuals(positions);
+  const of = year ?? (weeks.includes(PREV_YEAR_WEEK) ? MOVED_WEEK.toYear : null);
+  if (of !== null && of > isoYear(today)) return weeks.filter((w) => w === PREV_YEAR_WEEK);
+  const cur = isoWeek(today);
+  return weeks.filter((w) => Number(w) <= cur);
+}
+
+const isoYear = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 4 - (d.getDay() || 7)).getFullYear();
+
+/** Tuần mặc định khi xem số của một năm cụ thể: năm chưa tới thì tuần đầu, năm đã qua thì tuần cuối có số. */
+export function defaultWeekOfYear(positions: FfmPosition[], year: number, today: Date = new Date()): string | null {
+  const now = isoYear(today);
+  if (year === now) return defaultWeek(positions, today);
+  const w = weeksWithActuals(positions);
+  return (year > now ? w[0] : w[w.length - 1]) ?? null;
+}
+
+/**
+ * Tuần 53/2026 (28/12–03/01) chuyển sang bảng 2027, đứng trước tuần 1. Trên bảng 2027 lưu với khóa "0" để đứng đầu;
+ * số của tuần này tách riêng, không nối công thức sang tuần 1. Bảng 2026 không hiện tuần 53 nữa (số cũ vẫn lưu, phần chia target còn dùng).
  */
 export const PREV_YEAR_WEEK = '0';
+export const MOVED_WEEK = { year: 2026, week: 53, toYear: 2027 } as const;
+export const isMovedWeek = (year: number, week: number): boolean => year === MOVED_WEEK.year && week === MOVED_WEEK.week;
 
 /** Số tuần để hiện trên màn hình: khóa "0" của bảng 2027 là tuần 53. */
-export const weekLabel = (year: number, week: string | null): string =>
-  (week === PREV_YEAR_WEEK ? String(isoWeek(new Date(year - 1, 11, 28))) : week ?? '');
+export const weekLabel = (week: string | null): string => (week === PREV_YEAR_WEEK ? String(MOVED_WEEK.week) : week ?? '');
 
-/** Bỏ tuần của năm trước, cho các màn chỉ tính số trong năm. */
-export function withoutPrevYearWeek(positions: FfmPosition[]): FfmPosition[] {
+/** Bỏ tuần 53 khỏi số của bảng 2026. */
+export function withoutMovedWeek(positions: FfmPosition[]): FfmPosition[] {
   return positions.map((p) => {
-    if (!(PREV_YEAR_WEEK in p.weeks)) return p;
+    if (!(MOVED_WEEK.week in p.weeks)) return p;
     const weeks = { ...p.weeks };
-    delete weeks[PREV_YEAR_WEEK];
+    delete weeks[String(MOVED_WEEK.week)];
     return { ...p, weeks };
   });
 }
