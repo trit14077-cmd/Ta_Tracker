@@ -12,6 +12,13 @@ export function overviewKind(u: { role: string; group_pics?: string[] }): Overvi
   return u.role === 'admin' ? 'admin' : (u.group_pics ?? []).length ? 'manager' : 'staff';
 }
 
+/** Miền được xem ở số FFM: Admin mọi miền (null); người chia target thì miền của mình; còn lại là miền của kho mình có target. */
+export function myRegions(u: { isAdmin: boolean; username: string; members: readonly string[] }, splitters: readonly { username: string; region: string }[], rows: readonly SplitRow[]): string[] | null {
+  if (u.isAdmin) return null;
+  const mine = splitters.filter((s) => s.username.trim().toLowerCase() === u.username.toLowerCase()).map((s) => s.region.trim());
+  return mine.length ? mine : [...new Set(rows.filter((r) => u.members.includes(r.pic)).map((r) => r.region).filter(Boolean))];
+}
+
 /** "TA10-T.Chung" → "T.Chung": tên ngắn cho nút và danh sách. */
 export const shortPic = (pic: string) => pic.replace(/^[^-]*-/, '') || pic;
 

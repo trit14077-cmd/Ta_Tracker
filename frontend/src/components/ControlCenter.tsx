@@ -9,7 +9,9 @@ import { reportService } from '../services/reportService.ts';
 import { ffmService } from '../services/ffmService.ts';
 import { opsService } from '../services/opsService.ts';
 import { overviewService, type TeamTask } from '../services/overviewService.ts';
-import { taSplitService } from '../services/taSplitService.ts';
+import { nowLoader } from '../services/controlNowService.ts';
+import { ControlNow } from './ControlNow.tsx';
+import { focusTarget } from '../lib/targetFocus.ts';
 import { seatService } from '../services/seatService.ts';
 import { adminService } from '../services/adminService.ts';
 import { rehireService } from '../services/rehireService.ts';
@@ -22,13 +24,13 @@ import { weekNumberOf } from '../../../shared/targetSplit.ts';
 import { MIN_SAMPLE, PRESET_LABELS, THRESH, blank, dayToIso, isoToDay, monthBounds, monthLabel, monthOf, prevRange, rates, type Preset, type Totals } from '../../../shared/dashboardCalc.ts';
 import {
   behind, centerQuery, centerRange, ffmBlock, ffmWeekAt, funnelSteps, lastChurn, parseCenterQuery, periodKind, reasonCounts, NO_REASON,
-  type CenterFilters, type DrillMetric, type DrillRow, type FfmLine,
+  type CenterFilters, type DrillMetric, type DrillRow, type FfmBlock, type FfmLine,
 } from '../../../shared/controlCenter.ts';
 import { ffmTone, weekLabel, withoutMovedWeek } from '../../../shared/ffm.ts';
 import { canSeeTab } from '../lib/navTabs.ts';
 import { useRouteState } from '../lib/useRouteState.ts';
 import { countDropdownPending, countSeatOpen, mondayOf } from './overviewCalc.ts';
-import { funnelOf, overviewKind } from './overviewRoles.ts';
+import { funnelOf, myRegions, overviewKind } from './overviewRoles.ts';
 import { DateRangeField } from './DateRangeField.tsx';
 import { SearchableSelect } from './SearchableSelect.tsx';
 import { parseDisplayDateToIso } from '../../../shared/validation.ts';
@@ -49,7 +51,7 @@ interface Props {
 }
 type Open =
   | { kind: 'records'; title: string; note: string; metric: DrillMetric; load: () => Promise<DrillRow[]> }
-  | { kind: 'ffm'; title: string; site: string }
+  | { kind: 'ffm'; title: string; site: string; block: FfmBlock }
   | { kind: 'tasks'; title: string; tasks: TeamTask[] };
 const dmy = (iso: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 const relative = (cur: number, prev: number) => (prev ? ((cur - prev) / prev) * 100 : null);
@@ -73,6 +75,7 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
   const [pf, pt] = useMemo<[string, string]>(() => (from ? prevRange(from, to) : ['', '']), [from, to]);
   const filters = useMemo(() => ({ site: f.site, dept: f.dept, pic: f.pic }), [f.site, f.dept, f.pic]);
   const key = from ? JSON.stringify([from, to, filters, today, refresh]) : '';
+  const loads = useMemo(() => nowLoader(), [refresh]);
   const per = periodKind(from, to);
   const refDay = to && to < today ? to : today;
 
@@ -93,9 +96,9 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
   const split = useBlock(refDay && `w${refDay}${refresh}`, async () => {
     const wk = weekNumberOf(isoWeekKey(refDay)), mon = mondayOf(refDay);
     const year = wk?.year ?? Number(refDay.slice(0, 4)), week = wk?.week ?? 1;
-    const s = await taSplitService.load(year, week, mon, dayToIso(isoToDay(mon) + 6));
+    const s = await loads.split(year, week, mon, dayToIso(isoToDay(mon) + 6));
     // Tuần 53/2026: số FFM hiện theo bảng 2027 (kỳ trước vẫn so với bảng 2026); Needs để chia target giữ nguồn cũ.
-    const moved = await ffmService.loadMoved(year, week).catch(() => null);
+    const moved = await loads.moved(year, week).catch(() => null);
     const older = moved ? withoutMovedWeek(liveFfm(s)) : null;
     let positions = moved ?? liveFfm(s);
     if (!positions.length) {
@@ -127,8 +130,7 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
   const ffm = useMemo(() => {
     if (!split.data || !from) return null;
     const { positions, older, rows, splitters } = split.data;
-    const mine = splitters.filter((s) => s.username.trim().toLowerCase() === user.username.toLowerCase()).map((s) => s.region.trim());
-    const regions = isAdmin ? null : mine.length ? mine : [...new Set(rows.filter((r) => members.includes(r.pic)).map((r) => r.region).filter(Boolean))];
+    const regions = myRegions({ isAdmin, username: user.username, members }, splitters, rows);
     const scope = { ...filters, regions };
     const week = ffmWeekAt(positions, to, today);
     // Kỳ trước khác năm thì không có trong bộ số đang tải.
@@ -159,7 +161,8 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
     const w = { ...filters, ...more };
     setOpen({ kind: 'records', title, metric, note: [`${dmy(a)} – ${dmy(b)}`, scopeText(w)].filter(Boolean).join(' · '), load: () => drillService.rows(metric, a, b, w, today) });
   };
-  const openFfm = (site = '') => setOpen({ kind: 'ffm', title: site ? `FFM ${site}` : 'FFM theo kho và vị trí', site });
+  const openFfm = (site = '', block = ffm?.now) => { if (block) setOpen({ kind: 'ffm', title: site ? `FFM ${site}` : 'FFM theo kho và vị trí', site, block }); };
+  const openTargets = (pic: string) => { focusTarget(pic === BLANK_GROUP ? '' : pic); onNavigate('targets'); };
   const listOf = (r: FfmLine, position = true) => { setOpen(null); onOpenList({ site: r.site, ...(position ? { position: r.position } : {}) }); };
 
   /* ---------- dải chỉ số ---------- */
@@ -227,6 +230,13 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
       </div>
       {meta.error && <BlockError block={meta} />}
 
+      {today && (
+        <ControlNow username={user.username} isAdmin={isAdmin} members={members} today={today} filters={filters} loads={loads} refresh={refresh}
+          onDrill={drill} onFfm={(block, site) => openFfm(site, block)} onTargets={openTargets}
+          onRecords={(title, metric, [a, b], rows) => setOpen({ kind: 'records', title, metric, note: [`${dmy(a)} – ${dmy(b)}`, scopeText(filters)].filter(Boolean).join(' · '), load: async () => rows })} />
+      )}
+
+      <h2 className={H.section}>Theo kỳ đang chọn</h2>
       <KpiStrip cells={cells} />
 
       {/* ---------- cần chú ý ---------- */}
@@ -296,10 +306,10 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
 
       {open?.kind === 'records' && <RecordsDrawer title={open.title} note={open.note} metric={open.metric} load={open.load} onOpen={onOpenCandidate} onClose={() => setOpen(null)} />}
       {open?.kind === 'tasks' && <TasksDrawer title={open.title} tasks={open.tasks} onOpen={onOpenCandidate} onClose={() => setOpen(null)} />}
-      {open?.kind === 'ffm' && ffm?.now && (() => {
-        const rows = ffm.now.positions.filter((r) => !open.site || r.site === open.site);
-        const s = open.site ? ffm.now.sites.find((x) => x.site === open.site)?.t : ffm.now;
-        return <FfmDrawer title={open.title} week={ffm.now.week} total={s ?? { request: 0, actual: 0 }} rows={rows} onCandidates={(r) => listOf(r)} onFfm={canSeeTab(user, 'ffm') ? () => { setOpen(null); onNavigate('ffm'); } : undefined} onClose={() => setOpen(null)} />;
+      {open?.kind === 'ffm' && (() => {
+        const rows = open.block.positions.filter((r) => !open.site || r.site === open.site);
+        const s = open.site ? open.block.sites.find((x) => x.site === open.site)?.t : open.block;
+        return <FfmDrawer title={open.title} week={open.block.week} total={s ?? { request: 0, actual: 0 }} rows={rows} onCandidates={(r) => listOf(r)} onFfm={canSeeTab(user, 'ffm') ? () => { setOpen(null); onNavigate('ffm'); } : undefined} onClose={() => setOpen(null)} />;
       })()}
     </div>
   );
