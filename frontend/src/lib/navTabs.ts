@@ -23,6 +23,9 @@ export const SELECTABLE_TABS: { id: string; label: string }[] = [
   { id: 'audit', label: 'Nhật ký' },
 ];
 
+/** Quyền xem riêng, không phải tab trên menu. Dữ liệu cá nhân nên phải tick mới thấy; máy chủ cũng chặn (app.can_view_attrition, 0130). */
+export const EXTRA_RIGHTS: { id: string; label: string }[] = [{ id: 'attrition_raw', label: 'Attrition: Data raw' }];
+
 /** Mã PIC của Intern, ví dụ "Intern23-NM.Linh" (giống INTERN_PIC_RE ở Edge admin-users). */
 const INTERN_PIC_RE = /^Intern\d+-/;
 
@@ -41,5 +44,6 @@ export const defaultTabs = (u: Pick<TabUser, 'role' | 'pic_code'>): string[] =>
 /** Tab có được hiện cho tài khoản này không. Admin thấy hết; Hướng dẫn và Góp ý luôn hiện. */
 export function canSeeTab(u: TabUser, id: string): boolean {
   if (u.role === 'admin' || id === 'guide' || id === 'help') return true;
+  if (EXTRA_RIGHTS.some((r) => r.id === id)) return u.allowed_tabs?.includes(id) ?? false;
   return (u.allowed_tabs ?? defaultTabs(u)).includes(id);
 }
