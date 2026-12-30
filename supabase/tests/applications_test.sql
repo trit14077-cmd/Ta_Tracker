@@ -82,6 +82,7 @@ begin
   execute 'set local role authenticated';
   perform set_config('request.jwt.claim.sub', t1::text, true);
   j := public.applications_list('new', '', false);
+  assert exists (select 1 from jsonb_array_elements(j -> 'items') x where x ->> 'position' = 'Kế toán'), 'hộp thư trả về vị trí ứng tuyển (0135)'; c := c + 1;
   assert jsonb_array_length(j -> 'items') = 1 and j -> 'items' -> 0 ->> 'id' = id1::text and j -> 'counts' ->> 'all' = '1', 'TA chỉ thấy hồ sơ của mình'; c := c + 1;
   assert j -> 'items' -> 0 ->> 'cv_name' = 'cv.pdf' and j ? 'page_url' and j -> 'page_url' = 'null'::jsonb, 'cv_name; TA không thấy page_url'; c := c + 1;
   perform set_config('request.jwt.claim.sub', t2::text, true);
