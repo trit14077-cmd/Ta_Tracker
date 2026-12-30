@@ -548,7 +548,7 @@ export const NEW_EN: Record<string, string> = {
   'Chọn nhiều file': 'Choose files',
   'Đọc được PDF và Word (.docx). CV ảnh, scan và .doc cũ vẫn nhận nhưng phải điền tay.': 'Reads PDF and Word (.docx). Image, scanned and old .doc CVs are accepted but must be filled in by hand.',
   'Dùng chung cho cả lô': 'Applies to the whole batch',
-  'Dòng nào khác vị trí, kho hoặc nguồn thì sửa ngay trên dòng đó.': 'If a row has a different position, site or source, change it on that row.',
+  'Dòng nào khác thì sửa ngay trên dòng đó.': 'If a row is different, change it on that row.',
   'Nguồn Freelancer hoặc Referrals: sau khi lưu, mở từng hồ sơ để chọn CTV hoặc điền tên người giới thiệu.': 'Freelancer or Referrals source: after saving, open each profile to choose the freelancer or enter the referrer\'s name.',
   'Ô màu vàng: hệ thống chưa chắc, hãy kiểm lại. Ô màu đỏ: còn thiếu hoặc sai. Dòng trùng SĐT được bỏ tick sẵn.': 'Yellow: not certain, please check. Red: missing or invalid. Rows with a duplicate phone are unticked.',
   'Nguồn chi tiết': 'Sub-source',
