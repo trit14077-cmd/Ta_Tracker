@@ -431,7 +431,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
               }, 'th')}
             </tr>
             <tr style={{ height: ROW_H }}>
-              {leadRuns.map((r) => <th key={r.at} colSpan={r.span} style={stick(r.at)} className={`${head} ${r.at + r.span < leads.length ? '!border-r-brand' : ''} !border-b-brand !bg-brand !text-center font-bold ${z(r.at, 'z-30')}`}>{r.at === titleAt ? 'Tổng' : ''}</th>)}
+              {leadRuns.map((r) => <th key={r.at} colSpan={r.span} style={stick(r.at)} className={`${head} ${r.at + r.span < leads.length ? '!border-r-white' : ''} !bg-white !text-brand !text-center font-bold ${z(r.at, 'z-30')}`}>{r.at === titleAt ? 'Tổng' : ''}</th>)}
               {headTotals}
             </tr>
             <tr>
