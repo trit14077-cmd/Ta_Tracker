@@ -44,6 +44,10 @@ Nguồn: bảng FFM theo tuần, `shared/ffm.ts`. Tuần mặc định là tuầ
 | Việc quá hạn | Công việc chưa xong có hạn trước hôm nay |
 | Hồ sơ kẹt | Hồ sơ ở một bước lâu hơn giới hạn của bước đó, chưa tới mức "treo" (0065, 0103) |
 | Sắp nhận việc | Lịch nhận việc trong 7 ngày tới |
+| Workday đang xử lý | Joined và WD Status = In-Progress, theo kỳ lương của ngày OB (26 → 25). Hạn = Deadline WD (`components/dueAlertsCalc.ts`) |
+| Hồ sơ nhân sự chưa hoàn thành | Joined, OB từ 01/12/2026, chưa nghỉ, còn thiếu trường bắt buộc. Hạn = ngày OB + 7 |
+| Ứng viên thiếu kết quả hoặc thông tin | Vòng gần nhất (R1, R2, OB) đã qua ngày trong 90 ngày mà kết quả trống hoặc Pending; hoặc hồ sơ tạo trong 30 ngày thiếu CV hoặc nguồn. Mỗi người tính một lần |
+| Sắp đến hạn (ba khối trên) | Hạn từ hôm nay đến 3 ngày tới |
 
 ### Nơi khác
 
