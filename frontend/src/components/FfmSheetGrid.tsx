@@ -414,10 +414,10 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
             {leads.map((c) => <col key={c.key} style={{ width: c.w }} />)}
             {shownWeeks.map((w) => cols.map((c) => <col key={`${w}-${c.key}`} style={{ width: c.w }} />))}
           </colgroup>
-          <thead className="sticky top-0 z-20 [&_th]:!border-line-strong">
+          <thead className="sticky top-0 z-20 [&_th:not([data-lead])]:!border-line-strong">
             <tr style={{ height: ROW_H }}>
               {leadRuns.map((r) => (
-                <th key={r.at} rowSpan={2} colSpan={r.span} style={stick(r.at)} className={`${z(r.at, 'z-30')} !bg-brand text-white text-sm font-bold px-1.5 border-b border-r !text-center whitespace-nowrap overflow-hidden`}>
+                <th key={r.at} data-lead rowSpan={2} colSpan={r.span} style={stick(r.at)} className={`${z(r.at, 'z-30')} !bg-brand text-white text-sm font-bold px-1.5 border-b border-r ${leads[r.at + r.span] && leads[r.at + r.span].key !== 'ap' ? '!border-r-brand' : ''} !text-center whitespace-nowrap overflow-hidden`}>
                   {leads[r.at].key === 'ap' ? dashZero(String(sumAp(rows))) : r.at === titleAt ? 'FULFILLMENT UPDATE' : ''}
                 </th>
               ))}
@@ -434,7 +434,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
               {headTotals}
             </tr>
             <tr>
-              {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${head} !bg-brand font-bold ${z(i, 'z-30')}`}>{headFilter(c.key, c.key === 'ap' ? `AP${year}` : c.label, true)}</th>)}
+              {leads.map((c, i) => <th key={c.key} data-lead style={stick(i)} className={`${head} !bg-brand font-bold ${z(i, 'z-30')}`}>{headFilter(c.key, c.key === 'ap' ? `AP${year}` : c.label, true)}</th>)}
               {acrossWeeks((w) => cols.map((c, i) => (
                 <th key={`${w}-${c.key}`} className={`${head} !bg-steel-dark font-medium ${i === 0 ? HEAD_EDGE : ''}`}>
                   {c.key === 'transfer' ? <span className="leading-tight">{`${c.label} W${weekLabel(w)}`}</span> : headFilter(`${w}|${c.key}`, `${c.label} W${weekLabel(w)}`)}
