@@ -5,12 +5,14 @@ import { attritionService } from '../services/attritionService.ts';
 import { leaverTable, torData, type LeaverCount } from '../../../shared/attrition.ts';
 import { AttritionLeavers } from './AttritionLeavers.tsx';
 import { AttritionTor } from './AttritionTor.tsx';
+import { TorExport, TorReport } from './TorReport.tsx';
+import type { TorView } from '../../../shared/torReport.ts';
 import { AttritionRaw } from './AttritionRaw.tsx';
 import { churnMonths, churnOf, parseChurnTable, type FfmChurnRow } from '../../../shared/ffmChurn.ts';
 import { parseFfmTsv } from '../../../shared/ffm.ts';
 import { regionEn } from '../../../shared/ffmSummary.ts';
 import { FfmSheetTable, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
-import { Banner, BTN, AREA, LINK_BTN, Loading, CARD, H, subTab } from './ui.tsx';
+import { Banner, BTN, AREA, LINK_BTN, Loading, CARD, H, SEG, segBtn, subTab } from './ui.tsx';
 import { confirmDialog } from './overlay.tsx';
 import { TrendingDown } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
@@ -135,16 +137,19 @@ export function FfmAttrition({ year, isAdmin, canRaw, onYear }: { year: number; 
           ))}
         </div>
       )}
-      {tab === 'raw' && canRaw ? <AttritionRaw isAdmin={isAdmin} /> : <AttritionChart year={year} isAdmin={isAdmin} onYear={onYear} />}
+      {tab === 'raw' && canRaw ? <AttritionRaw isAdmin={isAdmin} /> : <AttritionChart year={year} isAdmin={isAdmin} canRaw={canRaw} onYear={onYear} />}
     </div>
   );
 }
 
-function AttritionChart({ year, isAdmin, onYear }: { year: number; isAdmin: boolean; onYear: (y: number) => void }) {
+const VIEWS: readonly (readonly [TorView | 'all', string])[] = [['quarter', 'TOR theo quý'], ['quarter_avg', 'TOR theo quý (TB tháng)'], ['month', 'TOR theo tháng'], ['all', 'Tổng quan']];
+
+function AttritionChart({ year, isAdmin, canRaw, onYear }: { year: number; isAdmin: boolean; canRaw: boolean; onYear: (y: number) => void }) {
   const [counts, setCounts] = useState<LeaverCount[] | null>(null);
   const [rows, setRows] = useState<FfmChurnRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'quarter' | 'month'>('quarter');
+  const [view, setView] = useState<TorView | 'all'>('quarter');
   const [importOpen, setImportOpen] = useState(false);
 
   const load = useCallback(() => {
@@ -160,6 +165,7 @@ function AttritionChart({ year, isAdmin, onYear }: { year: number; isAdmin: bool
 
   if (rows === null) return <Loading>Đang tải Attrition…</Loading>;
 
+  const report = !error && tor && tor.months.length > 0 ? tor : null;
   const periods = periodsOf(rows, mode, year);
   const shown = periods.map((p) => ({ key: p.key, band: p.label }));
   const row = (key: string, kind: 'data' | 'region' | 'dept' | 'grand', list: FfmChurnRow[], lead: SheetLead[]): SheetRow => ({
@@ -189,6 +195,13 @@ function AttritionChart({ year, isAdmin, onYear }: { year: number; isAdmin: bool
             {importOpen ? 'Đóng nhập liệu' : 'Dán từ Sheets'}
           </button>
         )}
+        {report && (
+          <>
+            <span className={SEG}>{VIEWS.map(([k, label]) => <button key={k} type="button" aria-pressed={view === k} className={segBtn(view === k)} onClick={() => setView(k)}>{label}</button>)}</span>
+            <span className="grow" />
+            <TorExport data={report} year={year} canRaw={canRaw} />
+          </>
+        )}
       </div>
       {importOpen && isAdmin && <ImportBox onDone={() => { setImportOpen(false); load(); }} />}
       {error ? (
@@ -198,6 +211,8 @@ function AttritionChart({ year, isAdmin, onYear }: { year: number; isAdmin: bool
       ) : !rows.length ? (
         <div className={CARD}><EmptyState icon={TrendingDown} title={`Chưa có số Attrition năm ${year}.`} hint={isAdmin ? 'Bấm "Dán từ Sheets" để nạp số.' : 'Liên hệ admin để nạp dữ liệu.'} />
           <div className="pb-4 text-center"><button type="button" className={BTN.outline} onClick={() => onYear(year - 1)}>{`Xem năm ${year - 1}`}</button></div></div>
+      ) : report && view !== 'all' ? (
+        <TorReport key={year} data={report} year={year} view={view} />
       ) : (
         <>
           {tor && tor.months.length > 0 && <AttritionTor data={tor} />}

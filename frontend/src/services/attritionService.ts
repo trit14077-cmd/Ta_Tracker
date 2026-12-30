@@ -1,6 +1,9 @@
 // Tab Attrition: danh sách người nghỉ việc (migration 0130) và số đếm theo tháng cho %TOR.
 import { supabase } from '../lib/supabase.ts';
-import { ATTRITION_FIELDS, type AttritionField, type LeaverCount, type MergePlan, type SavedCase } from '../../../shared/attrition.ts';
+import { ATTRITION_FIELDS, type AttritionField, type LeaverCount, type MergePlan, type SavedCase, type TorData } from '../../../shared/attrition.ts';
+import { fillTorWorkbook } from '../../../shared/torWorkbook.ts';
+import { addXlsxCharts } from '../../../shared/xlsxCharts.ts';
+import { saveBlob } from './xlsxDownload.ts';
 
 const PAGE = 1000;
 
@@ -39,6 +42,17 @@ export const attritionService = {
     const { data, error } = await supabase.rpc('attrition_merge', { p_inserts: plan.inserts, p_fills: plan.fills });
     if (error) throw new Error(error.message);
     return data as { added: number; filled: number };
+  },
+
+  /** Xuất báo cáo TOR ra Excel. names: kèm danh sách người nghỉ của năm (chỉ người có quyền Data raw đọc được). */
+  async exportTor(data: TorData, year: number, names: boolean): Promise<void> {
+    const [{ default: ExcelJS }, { default: JSZip }, all] = await Promise.all([import('exceljs'), import('jszip'), names ? attritionService.list() : null]);
+    const day = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+    const wb = new ExcelJS.Workbook();
+    const charts = fillTorWorkbook(wb, { data, year, asof: day.split('-').reverse().join('/'), leavers: all?.filter((c) => c.leave_date.startsWith(`${year}-`)) ?? null });
+    const zip = await JSZip.loadAsync(await wb.xlsx.writeBuffer());
+    await addXlsxCharts(zip, charts);
+    saveBlob(`TOR_TSC_${year}_${day.replace(/-/g, '')}.xlsx`, await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' }));
   },
 
   async setField(id: number, field: AttritionField, value: string): Promise<void> {

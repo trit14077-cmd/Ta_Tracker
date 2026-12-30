@@ -12,6 +12,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
     "exceljs": "^4.4.0",
+    "jszip": "^3.10.2",
     "lucide-react": "^0.546.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.0.1",
