@@ -11,6 +11,7 @@ import { boardPosition, BOARD_SUBS, cardStatus } from '../../../shared/pipelineR
 import {
   Filter,
   Plus,
+  FolderOpen,
   Edit3,
   Eye,
   MessageSquare,
@@ -51,6 +52,7 @@ import { SearchableSelect } from './SearchableSelect.tsx';
 import { CandidateQuickSearch } from './CandidateQuickSearch.tsx';
 import { ConflictResolutionModal } from './ConflictResolutionModal.tsx';
 import { CandidateFormView } from './CandidateFormView.tsx';
+import { CvBulkImport } from './CvBulkImport.tsx';
 import { CandidateDetailModal } from './CandidateDetailModal.tsx';
 import { CommentsPanel } from './CommentsPanel.tsx';
 import { requiredDocuments } from '../../../shared/documentRules.ts';
@@ -147,6 +149,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   // Popups: the entry form (new / edit) and the read-only detail opened by double-clicking a row.
   const [formModal, setFormModal] = useState<{ candidate: CandidateRecord | null } | null>(null);
   const [formDirty, setFormDirty] = useState(false);
+  const [cvImport, setCvImport] = useState(false);
   const [detailRow, setDetailRow] = useState<CandidateRecord | null>(null);
   const [detailError, setDetailError] = useState('');
   const onCreateNew = () => setFormModal({ candidate: null });
@@ -834,6 +837,10 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                   <ChevronDown className="w-3.5 h-3.5" />
                 </MenuButton>
               </span>
+              <button type="button" onClick={() => setCvImport(true)} title="Chọn folder CV, hệ thống tự điền thông tin cá nhân" className={BTN.outline}>
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span>Nhập từ CV</span>
+              </button>
               <button
                 type="button"
                 data-tour="cand-new"
@@ -1329,6 +1336,15 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
         <Modal onClose={() => setCommentRow(null)} title="Bình luận nội bộ" subtitle={<span data-no-i18n>{String(commentRow.full_name || '—')} ({String(commentRow.candidate_code || '')})</span>} bodyClassName="">
 <CommentsPanel candidateId={Number(commentRow.id)} user={user} />
 </Modal>
+      )}
+
+      {cvImport && (
+        <CvBulkImport
+          user={user}
+          dropdowns={dropdowns}
+          onClose={() => setCvImport(false)}
+          onCreated={() => { fetchCandidates(); setKpiKey((k) => k + 1); }}
+        />
       )}
 
       {formModal && (
