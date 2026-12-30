@@ -6,6 +6,9 @@ import { translateText } from '../../shared/i18n.ts';
 import { POSITION_EN } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  // Xóa target từng dòng (30/12)
+  'Xóa target': 'Delete target',
+  'Kho, vị trí này còn phần chưa có người phụ trách. Bấm Chia thủ công để gán người trước rồi mới xóa.': 'Part of this site and position has no owner. Use Manual split to assign someone first, then delete.',
   // Chia thủ công theo người (29/12)
   'Kho, vị trí phụ trách': 'Assigned sites and positions',
   'Chọn người trước.': 'Select a person first.',

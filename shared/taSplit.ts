@@ -217,6 +217,24 @@ export function splitForPerson(needs: SplitNeed[], manual: ManualAssign[], cfg: 
   return { list: [...kept, ...mine], others: named(kept), needs: total };
 }
 
+/**
+ * Xóa target của MỘT người ở một kho · vị trí: người đó về 0, người khác giữ nguyên số đang có, không ai nhận phần vừa xóa.
+ * Ghi số 0 chứ không bỏ dòng: danh sách rỗng nghĩa là về chia tự động và target sẽ hiện lại.
+ * null: kho có phần chưa gắn người phụ trách, không giữ lại được khi chuyển sang giao tay.
+ */
+export function removeFromSplit(needs: SplitNeed[], manual: ManualAssign[], cfg: SplitSettings, unit: { site: string; position: string; pic: string }): { pic: string; value: number }[] | null {
+  const k = keyOf(unit.site, unit.position);
+  const given = manual.filter((m) => t(m.pic) && keyOf(m.site, m.position) === k);
+  const now = given.length
+    ? given.map((m) => ({ pic: t(m.pic), value: m.value }))
+    : splitWeek(needs, manual, cfg).filter((r) => keyOf(r.site, r.position) === k).map((r) => ({ pic: t(r.pic), value: r.target }));
+  if (now.some((x) => !x.pic && x.value > 0)) return null;
+  const by = new Map<string, number>();
+  for (const x of now) if (x.pic) by.set(x.pic, (by.get(x.pic) ?? 0) + x.value);
+  by.set(t(unit.pic), 0);
+  return [...by].map(([pic, value]) => ({ pic, value }));
+}
+
 /** Cột "Trạng thái hành động" của tab TA_Target. plan, actual theo STAGES. */
 export function actionStatus(plan: number[], actual: number[]): string {
   const po = plan[5] ?? 0, ao = actual[5] ?? 0;
