@@ -46,7 +46,7 @@ const snap = (n: number) => Math.max(0, Math.floor(n / SCROLL_STEP) * SCROLL_STE
 
 const cell = 'px-1.5 text-xs text-slate-800 border-b border-r border-slate-200 whitespace-nowrap overflow-hidden text-ellipsis';
 const EDGE = 'border-l-[3px] border-l-brand';
-const HEAD_EDGE = 'border-l-[3px] !border-l-white';
+const HEAD_EDGE = 'border-l-[3px]';
 const weekBg = (w: string) => (Number(w) % 2 ? 'bg-tint/50' : 'bg-white');
 const GROUP_LINE = '[&>td]:border-t-2 [&>td]:border-t-polo';
 const pct = (v: number | null) => (v === null ? '' : `${Math.round(v * 100)}%`);
@@ -215,7 +215,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
   );
   const stick = (i: number): React.CSSProperties | undefined => (offsets[i] === null ? undefined : { position: 'sticky', left: offsets[i]! });
   const z = (i: number, level: string) => (offsets[i] === null ? '' : level);
-  // Các cột thông tin liền nhau gộp thành một ô ở hai dòng đầu (trừ AP có số tổng riêng); cột cố định và cột cuộn phải tách riêng để cuộn ngang không lệch.
+  // Các cột thông tin liền nhau gộp thành một ô cao hai dòng đầu (trừ AP có số tổng riêng); cột cố định và cột cuộn phải tách riêng để cuộn ngang không lệch.
   const leadRuns: { at: number; span: number }[] = [];
   leads.forEach((_, i) => {
     const last = leadRuns[leadRuns.length - 1];
@@ -414,24 +414,23 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
             {leads.map((c) => <col key={c.key} style={{ width: c.w }} />)}
             {shownWeeks.map((w) => cols.map((c) => <col key={`${w}-${c.key}`} style={{ width: c.w }} />))}
           </colgroup>
-          <thead className="sticky top-0 z-20">
+          <thead className="sticky top-0 z-20 [&_th]:!border-line-strong">
             <tr style={{ height: ROW_H }}>
               {leadRuns.map((r) => (
-                <th key={r.at} colSpan={r.span} style={stick(r.at)} className={`${z(r.at, 'z-30')} !bg-brand text-white text-sm font-bold px-1.5 !text-center whitespace-nowrap overflow-hidden`}>
+                <th key={r.at} rowSpan={2} colSpan={r.span} style={stick(r.at)} className={`${z(r.at, 'z-30')} !bg-brand text-white text-sm font-bold px-1.5 border-b border-r !text-center whitespace-nowrap overflow-hidden`}>
                   {leads[r.at].key === 'ap' ? dashZero(String(sumAp(rows))) : r.at === titleAt ? 'FULFILLMENT UPDATE' : ''}
                 </th>
               ))}
               {acrossWeeks((w) => {
                 const range = isoWeekRange(year, Number(w));
                 return (
-                  <th key={w} colSpan={cols.length} className={`!bg-steel-dark text-white text-xs font-medium px-1.5 !text-left whitespace-nowrap overflow-clip ${HEAD_EDGE}`}>
+                  <th key={w} colSpan={cols.length} className={`!bg-steel-dark text-white text-xs font-medium px-1.5 !text-left whitespace-nowrap overflow-clip border-b border-r ${HEAD_EDGE}`}>
                     <span className="sticky" style={{ left: frozenW + 6 }}>Week {weekLabel(w)} · From {range.from} To {range.to}</span>
                   </th>
                 );
               }, 'th')}
             </tr>
             <tr style={{ height: ROW_H }}>
-              {leadRuns.map((r) => <th key={r.at} colSpan={r.span} style={stick(r.at)} className={`${head} ${r.at + r.span < leads.length ? '!border-r-white' : ''} !bg-white !text-brand !text-center font-bold ${z(r.at, 'z-30')}`}>{r.at === titleAt ? 'Tổng' : ''}</th>)}
               {headTotals}
             </tr>
             <tr>
