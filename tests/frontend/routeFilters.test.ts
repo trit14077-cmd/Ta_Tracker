@@ -14,6 +14,9 @@ describe('bộ lọc FFM trên địa chỉ', () => {
     } satisfies FfmRoute;
     expect(parseFfmQuery(ffmQuery(f))).toEqual(f);
   });
+  it('mở lại đúng Report Week, Report Month', () => {
+    for (const sub of ['report_week', 'report_month'] as const) expect(parseFfmQuery(ffmQuery({ ...parseFfmQuery(''), sub })).sub).toBe(sub);
+  });
   it('giá trị lạ thì về mặc định', () => {
     expect(parseFfmQuery('tab=xyz&nam=12&tuan=abc')).toEqual(parseFfmQuery(''));
   });

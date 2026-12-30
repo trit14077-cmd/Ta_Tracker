@@ -2,8 +2,8 @@
 import { PRESET_LABELS, type Preset } from './dashboardCalc.ts';
 import type { FfmFilterKey } from './ffm.ts';
 
-export type FfmSub = 'ffm' | 'summary' | 'rpv2' | 'attrition';
-const FFM_SUBS: readonly FfmSub[] = ['ffm', 'summary', 'rpv2', 'attrition'];
+export type FfmSub = 'ffm' | 'summary' | 'rpv2' | 'attrition' | 'report_week' | 'report_month';
+const FFM_SUBS: readonly FfmSub[] = ['ffm', 'summary', 'rpv2', 'attrition', 'report_week', 'report_month'];
 /** year, week null = để màn hình tự chọn (năm nay, tuần gần nhất có số). */
 export interface FfmRoute extends Record<FfmFilterKey, string[]> { sub: FfmSub; year: number | null; week: string | null }
 const FFM_KEYS: Record<FfmFilterKey, string> = {

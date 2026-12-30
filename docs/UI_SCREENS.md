@@ -2,7 +2,7 @@
 
 Lập 25/12/2026 từ code trên `main` (10651cc). Mỗi khi thêm, bỏ hoặc làm xong một màn thì sửa file này.
 
-**Tổng: 75 màn** = 49 trên máy tính + 12 trang ngoài và DC Hub + 14 trên điện thoại. Kèm 32 nhóm hộp thoại.
+**Tổng: 77 màn** = 51 trên máy tính + 12 trang ngoài và DC Hub + 14 trên điện thoại. Kèm 32 nhóm hộp thoại.
 Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi tab trong trang là một màn; chế độ xem ngày/tuần/tháng của Lịch và các bộ lọc nhanh không tính riêng.
 
 **Quyền:** TA thấy tab theo phần Admin tick (`allowed_tabs`). Mặc định TA thấy hết các tab không dành riêng cho Admin; Intern chỉ thấy Tổng quan, Ứng viên, Công việc, Lịch, Interview Flow. Dữ liệu bên trong vẫn do RLS quyết.
@@ -12,7 +12,7 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 | Phase | Số màn | Tiến độ |
 |---|---|---|
 | 2 | 1 | chưa làm 1 |
-| 3 | 9 | xong, chờ nghiệm thu 9 |
+| 3 | 11 | xong, chờ nghiệm thu 11 |
 | 4A | 28 | chưa làm 11, xong chờ nghiệm thu 17 |
 | 4B | 4 | chưa làm 4 |
 | 5 | 7 | chưa làm 7 |
@@ -65,6 +65,8 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 | 40 | FFM | FFM Week | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmWeekBoard.tsx`, `components/FfmTreeTable.tsx`, `components/FfmReview.tsx` |
 | 41 | FFM | FFM Month | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmMonthBoard.tsx`, `components/FfmTreeTable.tsx` |
 | 42 | FFM | Attrition | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu. Có 2 tab con: Chart (%TOR + % Churn), Data raw (Admin; TA phải được tick quyền) | `components/FfmAttrition.tsx`, `AttritionTor.tsx`, `AttritionRaw.tsx` |
+| 42a | FFM | Report Week | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu. Theo sheet report-ver2; cần migration 0131 | `components/FfmReport.tsx` |
+| 42b | FFM | Report Month | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu. Theo sheet report_bymonth; cần migration 0131 | `components/FfmReport.tsx` |
 | 43 | Cài đặt | Nhập Excel | `#/import_excel` | Admin | 4B | Chưa làm | `components/ImportExcelView.tsx` |
 | 44 | Cài đặt | Drop-list | `#/droplist` | Admin | 4A | Chưa làm | `components/DropdownAdminView.tsx` |
 | 45 | Cài đặt | Không tuyển lại | `#/rehire` | Admin | 5 | Chưa làm | `components/RehireAdminView.tsx` |
