@@ -109,7 +109,9 @@ export const PublicApplyForm: React.FC<{ code: string; jd?: JdContent }> = ({ co
     );
   }, [code, jd]);
 
-  const [form, setForm] = useState<ApplicationForm>({ full_name: '', phone: '', email: '', area: '', position: jd?.position ?? '', note: '', consent: false, website: '' });
+  // JD đã ghi địa điểm: không hỏi lại khu vực, đơn ghi luôn địa điểm của JD (cột area tối đa 100 ký tự).
+  const jdPlace = jd?.place.trim().slice(0, 100) ?? '';
+  const [form, setForm] = useState<ApplicationForm>({ full_name: '', phone: '', email: '', area: jdPlace, position: jd?.position ?? '', note: '', consent: false, website: '' });
   const [file, setFile] = useState<File | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
@@ -238,7 +240,7 @@ export const PublicApplyForm: React.FC<{ code: string; jd?: JdContent }> = ({ co
             <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 {jd && form.position === jd.position && jd.position ? (
-                  <p className="text-[15px] font-semibold text-slate-900"><span className={label}>Vị trí ứng tuyển</span>{jd.position}</p>
+                  <p className="text-[15px] font-semibold text-slate-900"><span className={label}>Vị trí ứng tuyển</span>{jd.position}{jdPlace && <span className="block text-sm font-normal text-slate-600">{jdPlace}</span>}</p>
                 ) : (<>
                 <label htmlFor="ap-position" className={label}>Vị trí ứng tuyển <span className="text-red-600">*</span></label>
                 <ComboField id="ap-position" value={form.position} options={positions} onChange={(v: string) => set('position', v)} className={`${input} ${border('position')}`} invalid={Boolean(errors.position)} placeholder="Gõ hoặc chọn vị trí..." listLabel="Mở danh sách vị trí" />
@@ -255,16 +257,16 @@ export const PublicApplyForm: React.FC<{ code: string; jd?: JdContent }> = ({ co
                 <input id="ap-phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="0912 345 678" className={`${input} ${border('phone')}`} maxLength={20} aria-invalid={Boolean(errors.phone)} />
                 {err('phone')}
               </div>
-              <div>
+              <div className={jdPlace ? 'sm:col-span-2' : undefined}>
                 <label htmlFor="ap-email" className={label}>Email</label>
                 <input id="ap-email" type="email" autoComplete="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="ten@gmail.com" className={`${input} ${border('email')}`} maxLength={120} aria-invalid={Boolean(errors.email)} />
                 {err('email')}
               </div>
-              <div>
+              {!jdPlace && <div>
                 <label htmlFor="ap-area" className={label}>Khu vực mong muốn làm việc</label>
                 <ComboField id="ap-area" value={form.area} options={[...new Set(allLocations)]} onChange={(v: string) => set('area', v)} className={`${input} ${border('area')}`} placeholder="Gõ hoặc chọn tỉnh / thành" allowFree maxLength={100} listLabel="Mở danh sách tỉnh thành" />
                 {err('area')}
-              </div>
+              </div>}
             </div>
 
             {needsCv(form.position) && (
