@@ -8,12 +8,15 @@ import { controlNowService, type NowFilters, type NowLoader } from '../services/
 import { MIN_SAMPLE, THRESH, blank, monthLabel, monthOf, rates, type Totals } from '../../../shared/dashboardCalc.ts';
 import { behind, funnelSteps, type DrillMetric, type DrillRow, type FfmBlock, type FunnelStep } from '../../../shared/controlCenter.ts';
 import {
-  activeJobs, dropRounds, fulfilRows, hcPeriod, lossesIn, mainDrop, monthTargets, nowSpans, pctOf, regionTargets, weekRef, weeksOfMonth, yearsOf,
+  activeJobs, dropRounds, fulfilRows, hcPeriod, lossesIn, mainDrop, monthTargets, nowSpans, pctOf, regionTargets, personTargets, weekCount, weekRef, weeksOfMonth, yearsOf,
   type DropRound, type Fulfil, type FulfilRow, type HcPeriod, type Job, type Loss, type Span, type WeekRef,
 } from '../../../shared/controlNow.ts';
 import { ffmTone } from '../../../shared/ffm.ts';
 import type { ReasonRound } from '../../../shared/reasonRules.ts';
-import { needsOfWeek, splitWeek, withActuals } from '../../../shared/taSplit.ts';
+import { needsOfWeek, splitWeek, withActuals, type ActualCount, type SplitRow } from '../../../shared/taSplit.ts';
+import { groupName, picsOf } from '../../../shared/taTargetReport.ts';
+import { overviewService } from '../services/overviewService.ts';
+import { taSplitService } from '../services/taSplitService.ts';
 import { addDays } from './overviewCalc.ts';
 import { myRegions, statusOf, weakest } from './overviewRoles.ts';
 import { Bar, BlockBody, More, Num, Panel, ffmText, fmt, pct1, useBlock, type Block } from './ControlParts.tsx';
@@ -55,7 +58,7 @@ export const ControlNow: React.FC<NowProps> = ({ username, isAdmin, members, tod
   /* ---------- tải ---------- */
   const split = useBlock(`split${today}${refresh}`, async () => {
     const s = await loads.split(cur.year, cur.week, ...spans.week);
-    return { rows: withActuals(splitWeek(needsOfWeek(s.positions, cur.week), s.manual, s.settings), s.actuals), positions: s.positions, funnel: s.settings.funnel, splitters: s.settings.splitters };
+    return { rows: withActuals(splitWeek(needsOfWeek(s.positions, cur.week), s.manual, s.settings), s.actuals), positions: s.positions, funnel: s.settings.funnel, splitters: s.settings.splitters, settings: s.settings, actuals: s.actuals };
   });
   const tables = useBlock(`ffm${today}${refresh}`, async () => {
     const years = yearsOf([...weeks.prev, ...weeks.month, ...weeks.back, cur]);
@@ -68,6 +71,13 @@ export const ControlNow: React.FC<NowProps> = ({ username, isAdmin, members, tod
   });
   const events = useBlock(`ev${key}`, () => controlNowService.events(span, spans.prevMonth[0], filters));
   const byPic = useBlock(`pic${key}`, () => reportService.getGroupTotals(...spans.week, filters, 'pic', today));
+  // Người chung target (hai Khanh) mà hồ sơ không nằm trong số đang xem: chỉ lấy số đếm.
+  const partners = useMemo(() => {
+    const seen = filters.pic ? [filters.pic] : members;
+    return seen.flatMap((p) => picsOf(groupName(p))).filter((p) => !seen.includes(p));
+  }, [filters.pic, members]);
+  const partnerMonth = useBlock(`pm${today}${refresh}${partners.join()}`, () => (partners.length ? taSplitService.actualsOf(...spans.month) : Promise.resolve([])));
+  const staff = useBlock(`staff${refresh}`, async () => (await overviewService.team()).members.map((m) => m.pic));
   const goals = useBlock(`goal${monthOf(today)}${refresh}`, () => opsService.getTargets('month', monthOf(today)));
 
   /* ---------- FFM ---------- */
@@ -85,18 +95,34 @@ export const ControlNow: React.FC<NowProps> = ({ username, isAdmin, members, tod
   const ffmBlock = join(tables, split);
 
   /* ---------- target, job, lý do rớt ---------- */
-  const rows = useMemo(() => {
-    if (!split.data) return [];
+  const inScope = useMemo(() => {
+    if (!split.data) return () => false;
     const inDept = filters.dept ? new Set(split.data.positions.filter((p) => p.dept === filters.dept).map((p) => `${p.site}|${p.position}`)) : null;
-    return split.data.rows.filter((r) => (isAdmin || members.includes(r.pic)) && (!filters.pic || r.pic === filters.pic) && (!filters.site || r.site === filters.site) && (!inDept || inDept.has(`${r.site}|${r.position}`)));
-  }, [split.data, filters, isAdmin, members]);
+    return (r: Pick<SplitRow, 'pic' | 'site' | 'position'>) => (isAdmin || members.includes(r.pic) || partners.includes(r.pic)) && (!filters.pic || r.pic === filters.pic || partners.includes(r.pic)) && (!filters.site || r.site === filters.site) && (!inDept || inDept.has(`${r.site}|${r.position}`));
+  }, [split.data, filters, isAdmin, members, partners]);
+  const shared = useMemo(() => (split.data?.rows ?? []).filter(inScope), [split.data, inScope]);
+  const rows = useMemo(() => shared.filter((r) => !partners.includes(r.pic)), [shared, partners]);
+  const partnerWeek = useMemo(() => (split.data?.actuals ?? []).filter((a) => partners.includes(a.pic) && inScope(a)), [split.data, partners, inScope]);
   const lost = useMemo(() => ({ week: lossesIn(events.data?.losses ?? [], spans.week), month: lossesIn(events.data?.losses ?? [], spans.month) }), [events.data, spans]);
   const jobs = useMemo(() => activeJobs(rows, split.data?.funnel ?? [], lost.week), [rows, split.data, lost.week]);
-  // Chỉ tiêu tháng không chia theo kho: đang lọc kho thì không có target tháng.
-  const monthGoal = useMemo(() => monthTargets(filters.site ? [] : goals.data?.targets ?? [], filters.dept, filters.pic), [goals.data, filters]);
+  // Mức 5 (TA), 2 (Intern) là của cả người, không chia theo kho hay phòng ban: đang lọc thì tuần lấy phần chia theo kho, tháng để trống.
+  const base = useMemo(() => {
+    if (!staff.data || filters.site || filters.dept) return undefined;
+    return personTargets(filters.pic ? staff.data.filter((p) => groupName(p) === groupName(filters.pic)) : staff.data);
+  }, [staff.data, filters]);
+  // TA chỉ thấy hồ sơ của mình nên không so với target chung cả team.
+  const monthGoal = useMemo(() => {
+    const own = (goals.data?.targets ?? []).filter((x) => isAdmin || members.includes(x.pic) || partners.includes(x.pic));
+    return monthTargets(filters.site ? [] : own, filters.dept, filters.pic, base, weekCount(monthOf(today)));
+  }, [goals.data, filters, isAdmin, members, partners, base, today]);
   // Needs là của cả kho: người chỉ thấy hồ sơ của mình, hoặc đang lọc một TA, thì không so với target khu vực.
   const areas = useMemo(() => (isAdmin && !filters.pic && tables.data ? regionTargets(tables.data, weeks.month, filters) : undefined), [isAdmin, filters, tables.data, weeks.month]);
-  const fulfil = useMemo(() => fulfilRows(events.data?.obs ?? [], rows, monthGoal, spans, areas), [events.data, rows, monthGoal, spans, areas]);
+  const extra = useMemo(() => {
+    const regionOf = new Map((split.data?.positions ?? []).map((p) => [p.site, p.region]));
+    const of = (a: ActualCount, k: 'week' | 'month') => ({ pic: a.pic, site: a.site, region: regionOf.get(a.site) ?? '', week: 0, month: 0, [k]: a.counts[5] ?? 0 });
+    return [...partnerWeek.map((a) => of(a, 'week')), ...(partnerMonth.data ?? []).filter((a) => partners.includes(a.pic) && inScope(a)).map((a) => of(a, 'month'))];
+  }, [split.data, partnerWeek, partnerMonth.data, partners, inScope]);
+  const fulfil = useMemo(() => fulfilRows(events.data?.obs ?? [], shared, monthGoal, spans, { areas, extra, base }), [events.data, shared, monthGoal, spans, areas, extra, base]);
 
   const people = (s: Span) => {
     const [a, b] = s;
@@ -112,7 +138,7 @@ export const ControlNow: React.FC<NowProps> = ({ username, isAdmin, members, tod
         onStage={(k, label) => onDrill(k, label, {}, ...s)} onRows={(title, metric, list) => onRecords(title, metric, s, list)} />
     );
   };
-  const flowBlock = join(totals, events), goalBlock = join(join(split, tables), join(events, goals));
+  const flowBlock = join(totals, events), goalBlock = join(join(split, join(tables, join(partnerMonth, staff))), join(events, goals));
   const T = totals.data;
 
   return (
@@ -128,7 +154,7 @@ export const ControlNow: React.FC<NowProps> = ({ username, isAdmin, members, tod
           <Panel title="Recruitment tháng" hint="Dưới mỗi vòng là số người rớt và lý do nhiều nhất. Bấm số để xem hồ sơ.">
             <BlockBody block={flowBlock} empty={false} emptyText="">{flow(T?.month, T?.prevMonth, spans.month, spans.prevMonth, lost.month, T ? [T.er30, T.er60] : undefined)}</BlockBody>
           </Panel>
-          <Panel title="% thực đạt tháng" hint="OB / target ở tab Chỉ tiêu.">
+          <Panel title="% thực đạt tháng" hint="OB / target. Mỗi tuần TA 5, Intern 2, nhân số tuần của tháng. Có số đặt riêng ở tab Chỉ tiêu thì lấy số đó.">
             <BlockBody block={goalBlock} empty={false} emptyText=""><FulfilBig f={fulfil[0].month} onTargets={() => onTargets('')} groups={fulfil.filter((r) => r.kind === 'group')} /></BlockBody>
           </Panel>
         </div>
@@ -152,16 +178,16 @@ export const ControlNow: React.FC<NowProps> = ({ username, isAdmin, members, tod
               <JobTable jobs={jobs} onRows={(title, round, list) => onRecords(title, round, spans.week, list)} />
             </BlockBody>
           </Panel>
-          <Panel title="% thực đạt tuần, tháng" hint="OB / target. Tuần: phần chia target. Tháng: tab Chỉ tiêu.">
-            <BlockBody block={goalBlock} empty={false} emptyText=""><FulfilTable rows={fulfil} onTargets={onTargets} /></BlockBody>
+          <Panel title="% thực đạt tuần, tháng" hint="OB / target. Mỗi tuần TA 5, Intern 2; tháng nhân số tuần. Khu vực: theo Needs của kho.">
+            <BlockBody block={goalBlock} empty={false} emptyText=""><FulfilTable rows={fulfil} teamLabel={!isAdmin && members.length === 1 ? (partners.length ? 'Nhóm chung target' : 'Của tôi') : 'Cả team'} onTargets={onTargets} /></BlockBody>
           </Panel>
           <Panel title="Recruitment tuần" hint="So với cả tuần trước. Dưới mỗi vòng là số người rớt và lý do nhiều nhất.">
             <BlockBody block={flowBlock} empty={false} emptyText="">{flow(T?.week, T?.prevWeek, spans.week, spans.prevWeek, lost.week)}</BlockBody>
           </Panel>
         </div>
         <Panel title="Performance TA tuần" hint="Bấm mũi tên để xem đóng góp theo Site và Sub source. Số nhỏ là tỷ lệ từ bước trước, đỏ khi dưới ngưỡng.">
-          <BlockBody block={join(byPic, join(split, events))} empty={!byPic.data?.length && !rows.length} emptyText="Chưa có hồ sơ nào trong kỳ này.">
-            <TaTable groups={byPic.data ?? []} rows={rows} funnel={split.data?.funnel ?? []} waiting={people(spans.week).waiting} span={spans.week} filters={filters} today={today}
+          <BlockBody block={join(byPic, join(join(split, staff), events))} empty={!byPic.data?.length && !rows.length} emptyText="Chưa có hồ sơ nào trong kỳ này.">
+            <TaTable groups={byPic.data ?? []} rows={rows} shared={shared} base={base} staff={(staff.data ?? []).filter((p) => !filters.pic || p === filters.pic)} partnerActuals={partnerWeek} funnel={split.data?.funnel ?? []} waiting={people(spans.week).waiting} span={spans.week} filters={filters} today={today}
               onDrill={onDrill} onRows={(title, list) => onRecords(title, 'ob', spans.week, list)} onTargets={onTargets} />
           </BlockBody>
         </Panel>
@@ -379,7 +405,7 @@ const FulfilBig: React.FC<{ f: Fulfil; groups: FulfilRow[]; onTargets: () => voi
     </>
   );
 };
-const FulfilTable: React.FC<{ rows: FulfilRow[]; onTargets: (pic: string) => void }> = ({ rows, onTargets }) => {
+const FulfilTable: React.FC<{ rows: FulfilRow[]; teamLabel: string; onTargets: (pic: string) => void }> = ({ rows, teamLabel, onTargets }) => {
   const [all, setAll] = useState(false);
   const cell = (f: Fulfil) => { const v = pctOf(f); return <td className={TD} data-no-i18n><b className={TONE_TEXT[doneTone(v)]}>{pct0(v)}</b><span className="block text-xs text-muted">{fmt(f.ob)}/{fmt(f.target)}</span></td>; };
   const head = rows.filter((r) => r.kind !== 'pic'), pics = rows.filter((r) => r.kind === 'pic');
@@ -390,7 +416,7 @@ const FulfilTable: React.FC<{ rows: FulfilRow[]; onTargets: (pic: string) => voi
         <tbody>
           {[...head, ...(all ? pics : pics.slice(0, 8))].map((r) => (
             <tr key={r.name} className={`border-t border-line ${r.kind === 'team' ? 'bg-ice font-bold' : ''}`}>
-              <td className="px-1.5 py-1.5">{r.kind === 'pic' ? <button type="button" onClick={() => onTargets(r.name)} className="text-left hover:underline" data-no-i18n>{r.name}</button> : <span className="font-semibold">{r.name}</span>}</td>
+              <td className="px-1.5 py-1.5">{r.kind === 'pic' ? <button type="button" onClick={() => onTargets(r.name)} className="text-left hover:underline" data-no-i18n>{r.name}</button> : <span className="font-semibold">{r.kind === 'team' ? teamLabel : r.name}</span>}</td>
               {cell(r.week)}{cell(r.month)}
             </tr>
           ))}
@@ -407,17 +433,31 @@ const PERF: { k: 'leads' | 'r1' | 'lu' | 'su' | 'r2' | 'ob'; label: string; rate
   { k: 'su', label: 'SU', rate: 'sup', den: 'lu' }, { k: 'r2', label: 'R2', rate: 'r2p', den: 'su' }, { k: 'ob', label: 'OB', rate: 'obp', den: 'r2' },
 ];
 const TaTable: React.FC<{
-  groups: [string, Totals][]; rows: { pic: string; target: number }[]; funnel: readonly number[]; waiting: DrillRow[]; span: Span; filters: NowFilters; today: string;
+  groups: [string, Totals][]; rows: { pic: string; target: number }[];
+  /** Phần chia gồm cả người chung target. */
+  shared: { pic: string; target: number }[];
+  /** Mức tuần theo người; không có khi đang lọc kho, phòng ban. */
+  base?: ReadonlyMap<string, number>; staff: string[]; partnerActuals: ActualCount[]; funnel: readonly number[]; waiting: DrillRow[]; span: Span; filters: NowFilters; today: string;
   onDrill: NowProps['onDrill']; onRows: (title: string, rows: DrillRow[]) => void; onTargets: (pic: string) => void;
-}> = ({ groups, rows, funnel, waiting, span, filters, today, onDrill, onRows, onTargets }) => {
+}> = ({ groups, rows, shared, base, staff, partnerActuals, funnel, waiting, span, filters, today, onDrill, onRows, onTargets }) => {
   const [open, setOpen] = useState('');
   const list = useMemo(() => {
     const target = new Map<string, number>();
     for (const r of rows) if (r.pic) target.set(r.pic, (target.get(r.pic) ?? 0) + r.target);
+    if (base) for (const p of staff) if (!target.has(p)) target.set(p, base.get(groupName(p)) ?? 0);
     const seen = new Set(groups.map(([n]) => n));
     return [...groups.map(([name, t]) => ({ name, t, target: target.get(name) ?? 0 })), ...[...target].filter(([n, v]) => v > 0 && !seen.has(n)).map(([name, v]) => ({ name, t: blank(), target: v }))]
       .sort((a, b) => Number(/^intern/i.test(a.name)) - Number(/^intern/i.test(b.name)) || a.name.localeCompare(b.name, 'vi', { numeric: true }));
-  }, [groups, rows]);
+  }, [groups, rows, base, staff]);
+  /** Người chung target: target và số đạt là của cả nhóm; các cột còn lại vẫn của từng người. */
+  const jointOf = (name: string) => {
+    const pics = picsOf(groupName(name));
+    if (pics.length < 2) return null;
+    return {
+      target: shared.filter((r) => pics.includes(r.pic)).reduce((s, r) => s + r.target, 0),
+      actual: PERF.map((p, i) => list.filter((x) => pics.includes(x.name)).reduce((s, x) => s + x.t[p.k], 0) + partnerActuals.filter((a) => pics.includes(a.pic)).reduce((s, a) => s + (a.counts[i] ?? 0), 0)),
+    };
+  };
   return (
     <div className="-mx-4 overflow-x-auto">
       <table className="tbl w-full min-w-[980px] text-sm">
@@ -427,15 +467,16 @@ const TaTable: React.FC<{
           <th className={TH}>Chờ OB</th><th className={TH} data-no-i18n>ER</th><th className={TH} title="Nhận việc trong tuần và đã nghỉ.">Đã nghỉ</th><th className={TH}>OB / Leads</th><th className="px-3 py-2 text-left text-xs">Cảnh báo</th><th />
         </tr></thead>
         <tbody>
-          {list.map(({ name, t, target }) => {
+          {list.map(({ name, t, target: own }) => {
+            const joint = jointOf(name), target = base ? base.get(groupName(name)) ?? 0 : joint?.target ?? own;
             const R = rates(t), on = open === name, wait = waiting.filter((r) => (r.pic || '(Trống)') === name);
-            const line = { target, plan: funnel.map((x) => x * target), actual: PERF.map((p) => t[p.k]) };
-            const st = statusOf(line), weak = st.tone === 'warn' || st.tone === 'bad' ? weakest(line) : null, done = pctOf({ ob: t.ob, target });
+            const line = { target, plan: funnel.map((x) => x * target), actual: joint?.actual ?? PERF.map((p) => t[p.k]) };
+            const st = statusOf(line), weak = st.tone === 'warn' || st.tone === 'bad' ? weakest(line) : null, done = pctOf({ ob: line.actual[5], target });
             return (
               <React.Fragment key={name}>
                 <tr className="border-t border-line align-top hover:bg-ice">
                   <td className="whitespace-nowrap px-3 py-2"><button type="button" aria-expanded={on} onClick={() => setOpen(on ? '' : name)} className="flex items-center gap-1 font-semibold" data-no-i18n>{on ? <ChevronDown className="h-4 w-4" aria-hidden /> : <ChevronRight className="h-4 w-4" aria-hidden />}{name}</button></td>
-                  <td className={TD} data-no-i18n>{target ? fmt(target) : '–'}</td>
+                  <td className={TD}><span data-no-i18n>{target ? fmt(target) : '–'}</span>{joint && <span className="block text-xs text-muted" title={groupName(name)}>chung</span>}</td>
                   <td className={`${TD} font-bold ${TONE_TEXT[doneTone(done)]}`} data-no-i18n>{pct0(done)}</td>
                   {PERF.map((p) => {
                     const v = p.rate ? R[p.rate] : null, low = v !== null && p.den && t[p.den] >= MIN_SAMPLE && v < THRESH[p.rate!];
@@ -446,7 +487,7 @@ const TaTable: React.FC<{
                   <td className={TD}><Num v={t.att} label={`ATT ${name}`} onOpen={() => onDrill('att', `ATT · ${name}`, { pic: name }, ...span)} /></td>
                   <td className={`${TD} ${t.leads >= MIN_SAMPLE && (R.cr ?? 0) < THRESH.cr ? 'font-semibold text-bad' : ''}`} data-no-i18n>{pct1(R.cr)}</td>
                   <td className="px-3 py-2 text-xs"><b className={TONE_TEXT[st.tone]}>{st.label}</b>{weak && <span className="block text-muted"><span>Thiếu</span> <span data-no-i18n>{fmt(weak.missing)} {weak.stage}</span></span>}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-right"><button type="button" className={`text-xs ${LINK_BTN}`} onClick={() => onTargets(name)}>Chi tiết</button></td>
+                  <td className="whitespace-nowrap px-3 py-2 text-right"><button type="button" className={`text-xs ${LINK_BTN}`} onClick={() => onTargets(groupName(name))}>Chi tiết</button></td>
                 </tr>
                 {on && <tr className="bg-ice"><td colSpan={15} className="px-4 py-3"><Contribution pic={name} t={t} span={span} filters={filters} today={today} /></td></tr>}
               </React.Fragment>

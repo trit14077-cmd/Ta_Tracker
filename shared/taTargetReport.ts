@@ -19,6 +19,10 @@ export interface TaReport { total: ReportLine & { positions: number }; groups: R
 
 // Sheet gộp hai TA này thành một nhóm.
 const MERGED: Record<string, string> = { 'TA4-V.Khanh': 'M.Khanh+V.Khanh', 'TA5-M.Khanh': 'M.Khanh+V.Khanh' };
+/** Tên nhóm chung target của một PIC; không thuộc nhóm nào thì là chính PIC đó. */
+export const groupName = (pic: string): string => MERGED[pic] ?? pic;
+/** Các PIC trong nhóm: ngược của groupName. */
+export const picsOf = (name: string): string[] => { const l = Object.keys(MERGED).filter((p) => MERGED[p] === name); return l.length ? l : [name]; };
 const REGIONS = ['Miền Bắc', 'Miền Trung', 'Miền Nam'];
 const rank = (region: string) => (REGIONS.indexOf(region) + 1 || REGIONS.length + 1);
 const t = (s: string | null | undefined) => (s || '').normalize('NFC').trim();
@@ -59,7 +63,7 @@ export function buildTaReport(rows: readonly Row[], funnel: readonly number[], e
   }
   const groups = new Map<string, ReportRow[]>();
   for (const r of rows) {
-    const name = MERGED[r.pic] ?? r.pic;
+    const name = groupName(r.pic);
     const row: ReportRow = {
       pic: r.pic, region: r.region, site: r.site, position: r.position, status: r.status,
       target: r.target, gap: Math.max(0, r.target - (r.actual[5] ?? 0)),

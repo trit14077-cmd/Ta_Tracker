@@ -7,7 +7,8 @@ import { isHeadOffice, regionEn } from './ffmSummary.ts';
 import { isoWeekKey } from './opsRules.ts';
 import { MISSING_REASON, NO_CONTACT_REASON, type ReasonRound } from './reasonRules.ts';
 import { needsOfWeek, STAGES, type SplitRow } from './taSplit.ts';
-import { weekNumberOf } from './targetSplit.ts';
+import { groupName } from './taTargetReport.ts';
+import { isInternPic, weekNumberOf } from './targetSplit.ts';
 
 /* ---------- kỳ ---------- */
 export interface WeekRef { year: number; week: number }
@@ -152,10 +153,23 @@ export const pctOf = (f: Fulfil): number | null => (f.target ? f.ob / f.target :
 export interface FulfilRow { name: string; kind: 'team' | 'group' | 'pic'; week: Fulfil; month: Fulfil }
 export interface MonthTargets { team: number | null; byPic: ReadonlyMap<string, number> }
 
-/** Target tháng ở tab Chỉ tiêu: ưu tiên dòng chung; chưa có dòng chung thì cộng các dòng riêng từng TA. */
-export function monthTargets(list: readonly { pic: string; position: string; dept: string; value: number }[], dept = '', pic = ''): MonthTargets {
-  const rows = list.filter((x) => !x.position && x.dept === dept);
-  const byPic = new Map(rows.filter((x) => x.pic && (!pic || x.pic === pic)).map((x) => [x.pic, x.value]));
+/** Mức OB mỗi tuần của một TA, một Intern (user chốt 30/12/2026). Hai người chung target (groupName) cùng gánh một mức. */
+export const WEEK_OB = { ta: 5, intern: 2 } as const;
+/** Target tuần theo người, khóa là tên nhóm (groupName). */
+export const personTargets = (pics: readonly string[]): Map<string, number> => new Map(pics.filter(Boolean).map((p) => [groupName(p), isInternPic(p) ? WEEK_OB.intern : WEEK_OB.ta]));
+/** Số tuần của cả tháng, gồm tuần chưa tới. */
+export const weekCount = (ym: string): number => weeksOfMonth(ym, monthBounds(ym)[1]).length;
+
+/**
+ * Target tháng: số đặt riêng ở tab Chỉ tiêu trước, chưa đặt thì lấy mức tuần (base) nhân số tuần của tháng.
+ * Cả team: dòng chung trước, không có thì cộng theo người. Người chung target gộp một dòng.
+ */
+export function monthTargets(list: readonly { pic: string; position: string; dept: string; value: number }[], dept = '', pic = '', base: ReadonlyMap<string, number> = new Map(), weeks = 0): MonthTargets {
+  const rows = list.filter((x) => !x.position && x.dept === dept), only = pic && groupName(pic);
+  const byPic = new Map([...base].filter(([k]) => !only || k === only).map(([k, n]) => [k, n * weeks]));
+  const typed = new Map<string, number>();
+  for (const x of rows) { const k = groupName(x.pic); if (x.pic && (!only || k === only)) typed.set(k, (typed.get(k) ?? 0) + x.value); }
+  for (const [k, v] of typed) byPic.set(k, v);
   const common = pic ? undefined : rows.find((x) => !x.pic)?.value;
   const sum = [...byPic.values()].reduce((s, n) => s + n, 0);
   return { team: common || sum || null, byPic };
@@ -186,21 +200,25 @@ export function regionTargets(tables: FfmTables, weeks: readonly WeekRef[], filt
   return out;
 }
 
-/** obs: hồ sơ Joined có ngày OB trong tuần hoặc trong tháng. areas: target tháng theo khu vực (regionTargets); không có thì để trống. */
-export function fulfilRows(obs: readonly EventRow[], split: readonly SplitRow[], month: MonthTargets, spans: Pick<NowSpans, 'week' | 'month'>, areas?: ReadonlyMap<TeamGroup, number>): FulfilRow[] {
+/** OB của người chung target mà người xem không mở được hồ sơ: chỉ có số đếm. */
+export interface ExtraOb { pic: string; site: string; region: string; week: number; month: number }
+/** obs: hồ sơ Joined có ngày OB trong tuần hoặc trong tháng. areas: target tháng theo khu vực (regionTargets); không có thì để trống. base: mức tuần theo người (personTargets); không có thì lấy phần chia theo kho. */
+export function fulfilRows(obs: readonly EventRow[], split: readonly SplitRow[], month: MonthTargets, spans: Pick<NowSpans, 'week' | 'month'>, { areas, extra = [], base }: { areas?: ReadonlyMap<TeamGroup, number>; extra?: readonly ExtraOb[]; base?: ReadonlyMap<string, number> } = {}): FulfilRow[] {
+  const nameOf = (p: string | null) => groupName(p ?? '');
+  const more = (hit: (r: ExtraOb) => boolean, k: 'week' | 'month') => extra.filter(hit).reduce((s, r) => s + r[k], 0);
   const joined = obs.filter((r) => r.ob_status === 'Joined' && r.ob_date);
   const within = (r: EventRow, [a, b]: Span) => r.ob_date! >= a && r.ob_date! <= b;
-  const line = (name: string, kind: FulfilRow['kind'], hit: (r: EventRow) => boolean, mine: (r: SplitRow) => boolean, monthTarget: number | null): FulfilRow => ({
+  const line = (name: string, kind: FulfilRow['kind'], hit: (r: EventRow | ExtraOb) => boolean, mine: (r: SplitRow) => boolean, monthTarget: number | null, weekTarget?: number): FulfilRow => ({
     name, kind,
-    week: { ob: joined.filter((r) => hit(r) && within(r, spans.week)).length, target: split.filter(mine).reduce((s, r) => s + r.target, 0) || null },
-    month: { ob: joined.filter((r) => hit(r) && within(r, spans.month)).length, target: monthTarget },
+    week: { ob: joined.filter((r) => hit(r) && within(r, spans.week)).length + more(hit, 'week'), target: (weekTarget ?? split.filter(mine).reduce((s, r) => s + r.target, 0)) || null },
+    month: { ob: joined.filter((r) => hit(r) && within(r, spans.month)).length + more(hit, 'month'), target: monthTarget },
   });
   const some = (r: FulfilRow) => r.week.ob > 0 || r.month.ob > 0 || Boolean(r.week.target) || Boolean(r.month.target);
-  const pics = [...new Set([...split.map((r) => r.pic), ...joined.map((r) => r.pic ?? ''), ...month.byPic.keys()].filter(Boolean))];
+  const pics = [...new Set([...split.map((r) => nameOf(r.pic)), ...joined.map((r) => nameOf(r.pic)), ...month.byPic.keys(), ...(base?.keys() ?? [])].filter(Boolean))];
   return [
-    line('Cả team', 'team', () => true, () => true, month.team),
+    line('Cả team', 'team', () => true, () => true, month.team, base && [...base.values()].reduce((s, n) => s + n, 0)),
     ...TEAM_GROUPS.map((g) => line(g, 'group', (r) => groupOf(r) === g, (r) => groupOf(r) === g, areas?.get(g) ?? null)).filter(some),
-    ...pics.map((p) => line(p, 'pic', (r) => r.pic === p, (r) => r.pic === p, month.byPic.get(p) ?? null)).filter(some)
+    ...pics.map((p) => line(p, 'pic', (r) => nameOf(r.pic) === p, (r) => nameOf(r.pic) === p, month.byPic.get(p) ?? null, base && (base.get(p) ?? 0))).filter(some)
       .sort((a, b) => Number(/^intern/i.test(a.name)) - Number(/^intern/i.test(b.name)) || a.name.localeCompare(b.name, 'vi', { numeric: true })),
   ];
 }

@@ -24,6 +24,8 @@ export interface TaSplitData {
 
 type ActualRow = { pic: string; site: string; position: string; leads: number; r1: number; lu: number; su: number; r2: number; ob: number };
 
+const countsOf = (data: unknown): ActualCount[] => ((data ?? []) as ActualRow[]).map((r) => ({ pic: r.pic, site: r.site, position: r.position, counts: [r.leads, r.r1, r.lu, r.su, r.r2, r.ob] }));
+
 export const taSplitService = {
   async load(year: number, week: number, from: string, to: string): Promise<TaSplitData> {
     const [ffm, set, man, act] = await Promise.all([
@@ -41,10 +43,16 @@ export const taSplitService = {
       auto: ffm.auto,
       settings: { ...DEFAULT_SETTINGS, ...((set.data?.data ?? {}) as Partial<SplitSettings>) },
       manual: (man.data ?? []) as ManualAssign[],
-      actuals: ((act.data ?? []) as ActualRow[]).map((r) => ({ pic: r.pic, site: r.site, position: r.position, counts: [r.leads, r.r1, r.lu, r.su, r.r2, r.ob] })),
+      actuals: countsOf(act.data),
     };
   },
 
+  /** Số thực tế theo người, kho, vị trí trong khoảng ngày (đếm trên mọi hồ sơ, không theo quyền xem hồ sơ). */
+  async actualsOf(from: string, to: string): Promise<ActualCount[]> {
+    const { data, error } = await supabase.rpc('ta_split_actuals', { p_from: from, p_to: to });
+    if (error) fail(error, 'Không tải được số thực tế của tuần.');
+    return countsOf(data);
+  },
   /** INC / ER / ATT của báo cáo TA: hồ sơ có ngày OB trong khoảng, chỉ những hồ sơ người gọi xem được (RLS). */
   async obExtras(from: string, to: string): Promise<ObExtra[]> {
     const out: ObExtra[] = [];
