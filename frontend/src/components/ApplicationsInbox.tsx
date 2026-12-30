@@ -286,7 +286,8 @@ export const ApplicationsInbox: React.FC<Props> = ({ user, dropdowns, onClose, o
                     Ứng viên có trong danh sách không nên tuyển lại: {a.rehire}. Kiểm tra trước khi tạo hồ sơ.
                   </p>
                 )}
-                {a.dup && (
+                {/* Đã tạo hồ sơ thì SĐT luôn khớp chính hồ sơ đó, không báo trùng nữa. */}
+                {a.dup && a.status !== 'done' && (
                   <div className="mt-2 text-xs font-semibold text-red-700">
                     Trùng SĐT với {a.dup.count} hồ sơ đã có{a.dup.codes.length ? `: ${a.dup.codes.join(', ')}` : ' (của TA khác)'}.
                     <DupByPhone phone={a.phone} user={user} />
