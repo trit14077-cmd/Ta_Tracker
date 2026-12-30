@@ -255,8 +255,8 @@ const FunnelCard: React.FC<{
   const cohort = (label: string, n: number, d: number) => <Stat label={label} title="Người có mốc đủ ngày rơi vào tháng này: số còn làm / tổng số." value={d ? pct1(n / d) : '–'} sub={d ? `${fmt(n)}/${fmt(d)}` : ''} bad={d >= MIN_SAMPLE && n / d < THRESH.er30} />;
   return (
     <>
-      <div className="overflow-x-auto">
-        <ol className="grid min-w-[640px] grid-cols-6 gap-2">
+      <div className="@container">
+        <ol className="grid grid-cols-2 gap-2 @md:grid-cols-3 @3xl:grid-cols-6">
           {steps.map((s) => {
             const round = DROP_AT[s.key], drop = round && drops.find((d) => d.round === round);
             return (
@@ -268,7 +268,7 @@ const FunnelCard: React.FC<{
                     <span className="text-xs" data-no-i18n><Diff v={s.n - before[s.key]} good /></span>
                   </div>
                   <Bar part={s.n / max} />
-                  <div className="mt-1 h-4 text-xs text-muted" data-no-i18n>{s.rate !== null && <><b className={s.low ? 'text-bad' : 'text-ink'}>{pct1(s.rate)}</b>{s.threshold !== null && ` / ${Math.round(s.threshold * 100)}%`}</>}</div>
+                  <div className="mt-1 h-4 whitespace-nowrap text-xs text-muted tabular-nums" data-no-i18n>{s.rate !== null && <><b className={s.low ? 'text-bad' : 'text-ink'}>{pct1(s.rate)}</b>{s.threshold !== null && ` / ${Math.round(s.threshold * 100)}%`}</>}</div>
                 </div>
                 {drop && <DropList drop={drop} limit={2} onOpen={(reason) => onRows(`${ROUND_LABEL[drop.round]} · ${reason ?? 'Rớt'}`, drop.round, losses.filter((l) => l.round === drop.round && (!reason || l.reason === reason)).map((l) => l.row))} />}
               </li>
@@ -276,7 +276,8 @@ const FunnelCard: React.FC<{
           })}
         </ol>
       </div>
-      <dl className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(84px,1fr))] gap-x-3 gap-y-3 border-t border-line pt-3">
+      <div className="@container mt-4 border-t border-line pt-3">
+      <dl className={`grid grid-cols-2 gap-3 ${er ? '@sm:grid-cols-4 @3xl:grid-cols-7' : '@sm:grid-cols-3 @lg:grid-cols-5'}`}>
         <Stat label="OB / Leads" value={pct1(R.cr)} bad={now.leads >= MIN_SAMPLE && R.cr !== null && R.cr < THRESH.cr} />
         <Stat label="Chờ OB" title="Đã accept, ngày OB trong kỳ, chưa nhận việc." value={fmt(waiting.length)} onOpen={waiting.length ? () => onRows('Chờ OB', 'ob', waiting) : undefined} />
         <Stat label="ER" title="Người nhận việc trong kỳ và hiện còn làm." value={fmt(now.er)} sub={pct1(R.erp)} onOpen={now.er ? () => onStage('er', 'ER') : undefined} />
@@ -284,6 +285,7 @@ const FunnelCard: React.FC<{
         <Stat label="Nghỉ việc" title="Đếm theo ngày nghỉ trong kỳ, gồm cả người nhận việc từ trước." value={fmt(left.length)} diff={left.length - leftBefore} onOpen={left.length ? () => onRows('Nghỉ việc', 'left', left) : undefined} />
         <Stat label="Net" title="OB trừ số người nghỉ trong kỳ." value={signed(net)} bad={net < 0} diff={net - (before.ob - leftBefore)} good />
       </dl>
+      </div>
     </>
   );
 };
