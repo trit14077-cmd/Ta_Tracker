@@ -201,7 +201,8 @@ const AppCard: React.FC<{ a: ApplicationItem; busy: boolean; onTake: () => void;
           <span>{`Có trong danh sách không nên tuyển lại: ${a.rehire}. Kiểm tra trước khi tạo hồ sơ.`}</span>
         </p>
       )}
-      {a.dup && (
+      {/* Đã tạo hồ sơ thì SĐT luôn khớp chính hồ sơ đó, không báo trùng nữa. */}
+      {a.dup && a.status !== 'done' && (
         <p className="mt-2 flex gap-1.5 rounded-lg bg-orange-50 p-2 text-xs text-orange-900">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>{a.dup.codes.length ? `Trùng SĐT với ${a.dup.count} hồ sơ đã có: ${a.dup.codes.join(', ')}` : `Trùng SĐT với ${a.dup.count} hồ sơ đã có (của TA khác)`}</span>
