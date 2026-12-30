@@ -8,7 +8,7 @@ import { regionEn } from '../../../shared/ffmSummary.ts';
 import { BandPill, BAND_TEXT, Delta, fmtN, fmtP, Pct, signed, StatusPill, weekTitle } from './FfmBoardParts.tsx';
 
 const N: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => <span data-no-i18n className={className}>{children}</span>;
-const Line: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => <div className={`mt-0.5 text-xs leading-5 ${className}`}>{children}</div>;
+const Line: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => <div className={`mt-0.5 text-sm leading-5 ${className}`}>{children}</div>;
 const Head: React.FC<{ title: React.ReactNode; sub: React.ReactNode }> = ({ title, sub }) => (
   <div className="sticky top-0 z-10 border-b border-line bg-white px-3 py-2"><div className="text-sm font-bold text-brand">{title}</div><div className="text-xs text-muted">{sub}</div></div>
 );
