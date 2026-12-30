@@ -1615,6 +1615,8 @@ export const NEW_EN: Record<string, string> = {
   // ---- Tab Attrition: %TOR và Data raw (migration 0130)
   'Chưa có headcount của năm này nên chưa tính được %TOR.': 'No headcount for this year yet, so %TOR cannot be calculated.',
   'Để có %TOR: mở tab Rpv2(1) trên Google Sheet, chép cả tab, bấm "Dán từ Sheets" rồi dán vào.': 'To get %TOR: open the Rpv2(1) tab in Google Sheets, copy the whole tab, click "Dán từ Sheets" and paste it.',
+  'Headcount tự lấy từ bảng FFM của năm: số cuối tháng từng kho, tháng chưa chốt thì lấy tuần cuối. OB đếm từ hồ sơ ứng viên.': 'Headcount comes from the FFM table of the year: month-end headcount per site, or the last week for months not closed yet. OB is counted from candidate records.',
+  '% Churn theo bảng FFM': '% Churn from the FFM table',
   'Kèm danh sách người nghỉ': 'Include the leaver list',
   'Đang xuất…': 'Exporting…',
   'Không xuất được file Excel.': 'Could not export the Excel file.',

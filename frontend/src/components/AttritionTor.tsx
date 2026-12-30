@@ -136,7 +136,7 @@ export function AttritionTor({ data }: { data: TorData }) {
 
   const checks: string[] = [];
   if (data.noTitle.length) checks.push(`${data.noTitle.reduce((t, x) => t + x.n, 0)} ca nghỉ trống Chức danh, chưa được tính: ${data.noTitle.map((x) => `${x.site} T${x.month} (${x.n})`).join(' · ')}`);
-  if (data.unmapped.length) checks.push(`Cột Nhóm không khớp kho nào trong Rpv2(1), chưa được tính: ${data.unmapped.map((x) => `${x.site} (${x.n})`).join(' · ')}`);
+  if (data.unmapped.length) checks.push(`Cột Nhóm không khớp kho nào trong bảng headcount, chưa được tính: ${data.unmapped.map((x) => `${x.site} (${x.n})`).join(' · ')}`);
   if (data.offMonths.length) checks.push(`Số người nghỉ khác cột Churn của Rpv2(1): ${data.offMonths.map((x) => `T${x.month} Data raw ${x.raw}, Rpv2 ${x.sheet}`).join(' · ')}`);
 
   return (
