@@ -15,7 +15,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
-import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
+import { isRankLocked, lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
 import { positionSearchText } from '../../../shared/positionCatalog.ts';
 import { keepLinked, linkedValues, roleOptions, siteCodeWarehouse } from '../../../shared/siteCodes.ts';
 import { autoContractDate, contractDateOnOpen, autoProbationPeriod, dropLockedAutofill, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
@@ -660,7 +660,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     const info = lookupPositionInfo(values.site, values.position);
     if (info?.dept) s.add('dept');
     if (info?.unit) s.add('unit');
-    if (info && info.ranks.length === 1) s.add('rank');
+    if (isRankLocked(values.site, values.position)) s.add('rank');
     return s;
   }, [values.site, values.position, dropdowns.locationToSites]);
 
