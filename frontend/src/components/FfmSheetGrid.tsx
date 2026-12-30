@@ -201,9 +201,9 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
   /** Hàng ô của các tuần đang vẽ, kèm một ô trống mỗi bên thay cho các tuần không vẽ. */
   const acrossWeeks = (draw: (w: string) => React.ReactNode, Tag: 'th' | 'td') => (
     <>
-      {wr.from > 0 && <Tag key="before" aria-hidden className={Tag === 'th' ? '!bg-steel' : undefined} colSpan={wr.from * cols.length} />}
+      {wr.from > 0 && <Tag key="before" aria-hidden className={Tag === 'th' ? '!bg-steel-dark' : undefined} colSpan={wr.from * cols.length} />}
       {drawnWeeks.map(draw)}
-      {wr.to < shownWeeks.length && <Tag key="after" aria-hidden className={Tag === 'th' ? '!bg-steel' : undefined} colSpan={(shownWeeks.length - wr.to) * cols.length} />}
+      {wr.to < shownWeeks.length && <Tag key="after" aria-hidden className={Tag === 'th' ? '!bg-steel-dark' : undefined} colSpan={(shownWeeks.length - wr.to) * cols.length} />}
     </>
   );
 
@@ -342,7 +342,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     resetKey: `${orderKey}|${leads.map((c) => c.key)}|${cols.map((c) => c.key)}|${shownWeeks}`,
   });
   const colCount = leads.length + shownWeeks.length * cols.length;
-  // Tiêu đề: phần cố định bên trái xanh đậm, phần các tuần bên phải xanh nhạt, chữ sáng.
+  // Tiêu đề: phần cố định bên trái xanh đậm, phần các tuần bên phải xanh nhạt hơn một bậc, chữ sáng.
   const head = 'px-1.5 py-1 text-left text-xs text-white border-b border-r border-slate-200';
 
   const tools = (
@@ -424,7 +424,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
               {acrossWeeks((w) => {
                 const range = isoWeekRange(year, Number(w));
                 return (
-                  <th key={w} colSpan={cols.length} className={`!bg-steel text-white text-xs font-medium px-1.5 !text-left whitespace-nowrap overflow-clip ${HEAD_EDGE}`}>
+                  <th key={w} colSpan={cols.length} className={`!bg-steel-dark text-white text-xs font-medium px-1.5 !text-left whitespace-nowrap overflow-clip ${HEAD_EDGE}`}>
                     <span className="sticky" style={{ left: frozenW + 6 }}>Week {weekLabel(w)} · From {range.from} To {range.to}</span>
                   </th>
                 );
@@ -437,7 +437,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
             <tr>
               {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${head} !bg-brand font-bold ${z(i, 'z-30')}`}>{headFilter(c.key, c.key === 'ap' ? `AP${year}` : c.label, true)}</th>)}
               {acrossWeeks((w) => cols.map((c, i) => (
-                <th key={`${w}-${c.key}`} className={`${head} !bg-steel font-medium ${i === 0 ? HEAD_EDGE : ''}`}>
+                <th key={`${w}-${c.key}`} className={`${head} !bg-steel-dark font-medium ${i === 0 ? HEAD_EDGE : ''}`}>
                   {c.key === 'transfer' ? <span className="leading-tight">{`${c.label} W${weekLabel(w)}`}</span> : headFilter(`${w}|${c.key}`, `${c.label} W${weekLabel(w)}`)}
                 </th>
               )), 'th')}
