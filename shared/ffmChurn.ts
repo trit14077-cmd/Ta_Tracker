@@ -31,7 +31,7 @@ const num = (s: string): number | null => {
 
 /**
  * Đọc các khối AMBIENT FMCG / AMBIENT RETAIL / COOLCHAIN / HEAD OFFICE của tab "Rpv2(1)". Mỗi khối: dòng tên khối
- * có nhãn tháng ("Jan'26"), dòng tiêu đề (Region, DC, ..., "Actual Begin", "Actual End", OB, Churn), rồi các dòng DC.
+ * có nhãn tháng ("Jan'26"; tab "TOR_bymonth" của file TOR_TSC cùng bố cục, cột tên "Begin"), dòng tiêu đề (Region, DC, ..., "Actual Begin", "Actual End", OB, Churn), rồi các dòng DC.
  * Dòng "Total ..." và bảng tổng theo vùng ở đầu tab bỏ qua: app tự cộng từ số DC.
  */
 export function parseChurnTable(rows: string[][]): { year: number; rows: FfmChurnRow[] } {
@@ -58,7 +58,7 @@ export function parseChurnTable(rows: string[][]): { year: number; rows: FfmChur
     if (!dept) continue;
     if (!months.length) {
       row.forEach((c, col) => {
-        if ((c ?? '').trim() !== 'Actual Begin') return;
+        if (!/^(Actual )?Begin$/.test((c ?? '').trim())) return;
         const m = MONTH_LABEL.exec(cell(title, col));
         const month = m ? MONTHS.indexOf(m[1].toLowerCase()) + 1 : 0;
         if (!m || !month) return;

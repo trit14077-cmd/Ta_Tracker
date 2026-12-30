@@ -4,11 +4,11 @@ import { sumSites, torPeriod, torQuarters, type TorData, type TorMode, type TorP
 import { regionEn } from '../../../shared/ffmSummary.ts';
 import { BTN, CARD, H, SEG, segBtn, TH, TH_R } from './ui.tsx';
 
-const DEPTS = [
+export const DEPTS = [
   { name: 'Ambient FMCG', color: 'var(--color-steel)' }, { name: 'Ambient Retail', color: 'var(--color-chart-orange)' },
   { name: 'Coolchain', color: 'var(--color-polo)' }, { name: 'Head Office', color: 'var(--color-chart-teal)' },
 ];
-const ALL = { name: 'Toàn công ty', color: 'var(--color-brand)' };
+export const ALL = { name: 'Toàn công ty', color: 'var(--color-brand)' };
 const REGIONS = [['North', 'Miền Bắc'], ['South', 'Miền Nam'], ['Central', 'Miền Trung']] as const;
 /** %TOR trên mức này tô đỏ, như Dashboard. */
 const HIGH = 0.05;
@@ -23,7 +23,7 @@ function Seg<K extends string | number>({ items, on, pick }: { items: readonly (
 
 interface Series { name: string; color: string; p: TorPeriod[] }
 
-function TorChart({ series, labels, bars, selected, onPick }: { series: Series[]; labels: string[]; bars: boolean; selected: number; onPick: (i: number) => void }) {
+export function TorChart({ series, labels, bars, selected, onPick }: { series: Series[]; labels: string[]; bars: boolean; selected: number; onPick?: (i: number) => void }) {
   const [hover, setHover] = useState<number | null>(null);
   const W = 1000, H0 = 280, L = 44, B = 26, T = 18;
   const max = Math.max(0.01, ...series.flatMap((s) => s.p.map((p) => p.tor ?? 0)));
@@ -63,7 +63,7 @@ function TorChart({ series, labels, bars, selected, onPick }: { series: Series[]
         {labels.map((l, i) => (
           <g key={l}>
             <text x={x(i)} y={H0 - 8} textAnchor="middle" fontSize="12" fontWeight={i === selected ? 700 : 400} fill={i === selected ? 'var(--color-brand)' : 'var(--color-muted)'}>{l}</text>
-            <rect x={L + gw * i} y={0} width={gw} height={H0} fill="transparent" className="cursor-pointer" onMouseEnter={() => setHover(i)} onClick={() => onPick(i)} />
+            <rect x={L + gw * i} y={0} width={gw} height={H0} fill="transparent" className={onPick ? 'cursor-pointer' : undefined} onMouseEnter={() => setHover(i)} onClick={() => onPick?.(i)} />
           </g>
         ))}
       </svg>

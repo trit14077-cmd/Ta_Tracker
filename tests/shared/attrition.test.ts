@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATTRITION_FIELDS, parseAttrition, parseDay, planMerge, sumSites, tenureOf, torData, torPeriod, torQuarters, type AttritionCase, type SavedCase } from '../../shared/attrition.ts';
+import { leaverTable, ATTRITION_FIELDS, parseAttrition, parseDay, planMerge, sumSites, tenureOf, torData, torPeriod, torQuarters, type AttritionCase, type SavedCase } from '../../shared/attrition.ts';
 import type { FfmChurnRow } from '../../shared/ffmChurn.ts';
 
 const one = (o: Partial<AttritionCase>): AttritionCase => ({ ...(Object.fromEntries(ATTRITION_FIELDS.map((f) => [f.key, ''])) as AttritionCase), emp_code: 'T001', leave_date: '2026-04-08', ...o });
@@ -75,4 +75,9 @@ describe('%TOR', () => {
   });
   it('quý và YTD theo tháng có số', () => { expect(torQuarters([1, 2, 4])).toEqual([{ key: 'Q1', idx: [0, 1] }, { key: 'Q2', idx: [2] }, { key: 'YTD', idx: [0, 1, 2] }]); });
   it('thâm niên', () => { expect(tenureOf({ join_date: '2026-03-09', leave_date: '2026-04-08' })).toBe('1-3M'); });
+  it('chưa có headcount: vẫn đếm người nghỉ theo tháng và kho, gộp tên kho cũ với tên mới', () => {
+    const t = leaverTable([cnt(2, 'Sản Xuất', 1, 1), cnt(1, 'DC Hưng Yên', 10, 6), cnt(2, 'Retail Hưng Yên', 8, 8), { ...cnt(5, 'Retail Hưng Yên', 0, 0), no_title: 2 }]);
+    expect(t).toEqual({ months: [1, 2], noTitle: 2, sites: [{ name: 'Retail Hưng Yên', m: [[10, 6], [8, 8]] }, { name: 'Sản Xuất', m: [[0, 0], [1, 1]] }] });
+    expect(leaverTable([]).months).toEqual([]);
+  });
 });

@@ -194,6 +194,24 @@ export function torData(rows: readonly FfmChurnRow[], counts: readonly LeaverCou
   return { months, cur: running ? months.indexOf(running) : -1, sites: list, hasRaw, unmapped: [...unmapped].map(([site, n]) => ({ site, n })), noTitle, offMonths };
 }
 
+export interface LeaverSite { name: string; m: [leavers: number, voluntary: number][] }
+
+/** Người nghỉ theo tháng và kho, chỉ từ Data raw: dùng khi năm đó chưa có headcount để tính %TOR. */
+export function leaverTable(counts: readonly LeaverCount[]): { months: number[]; sites: LeaverSite[]; noTitle: number } {
+  const months = [...new Set(counts.filter((c) => c.leavers > 0).map((c) => c.month))].sort((a, b) => a - b);
+  const sites = new Map<string, LeaverSite>();
+  for (const c of counts) {
+    if (!c.leavers) continue;
+    const s = sites.get(siteKey(c.site)) ?? { name: renameSite(clean(c.site)), m: months.map((): [number, number] => [0, 0]) };
+    sites.set(siteKey(c.site), s);
+    const v = s.m[months.indexOf(c.month)];
+    v[0] += c.leavers;
+    v[1] += c.voluntary;
+  }
+  const all = (s: LeaverSite) => s.m.reduce((t, v) => t + v[0], 0);
+  return { months, sites: [...sites.values()].sort((a, b) => all(b) - all(a) || a.name.localeCompare(b.name, 'vi')), noTitle: counts.reduce((t, c) => t + c.no_title, 0) };
+}
+
 export function sumSites(sites: readonly TorSite[], months: number): TorMonth[] {
   return Array.from({ length: months }, (_, i) => sites.reduce<TorMonth>((t, s) => t.map((v, k) => v + s.m[i][k]) as TorMonth, [0, 0, 0, 0, 0]));
 }

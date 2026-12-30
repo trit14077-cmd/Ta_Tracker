@@ -12,7 +12,7 @@
     "allowImportingTsExtensions": true,
     "forceConsistentCasingInFileNames": true,
     "types": ["vite/client"],
-    "paths": { "exceljs": ["./node_modules/exceljs/index.d.ts"] }
+    "paths": { "exceljs": ["./node_modules/exceljs/index.d.ts"], "jszip": ["./node_modules/jszip/index.d.ts"] }
   },
   "include": ["src"]
 }
