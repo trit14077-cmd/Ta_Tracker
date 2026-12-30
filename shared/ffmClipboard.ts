@@ -22,6 +22,14 @@ export function parseClip(text: string): string[][] {
 export const clipText = (rows: readonly (readonly string[])[]): string =>
   rows.map((r) => r.map((v) => (/[\t\n"]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)).join('\t')).join('\n');
 
+/** Số có số 0 ở đầu (SĐT, CCCD), số dài và chữ bắt đầu bằng = + @ -: Excel tự đổi thành số hoặc công thức nếu không ghi rõ là chữ. */
+const asText = (v: string): boolean => /^0[\d ]+$|^\d{12,}$|^[=+@-]./.test(v);
+/** Bản HTML đi kèm chữ thường khi copy, để Excel giữ nguyên số 0 ở đầu. */
+export const clipHtml = (rows: readonly (readonly string[])[]): string => {
+  const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br style="mso-data-placement:same-cell">');
+  return `<meta charset="utf-8"><table>${rows.map((r) => `<tr>${r.map((v) => `<td${asText(v) ? ` style="mso-number-format:'\\@'"` : ''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+};
+
 /** Vùng dán: vùng đang chọn chia hết cho phần đã copy thì lặp lại cho đầy, không thì dán đúng cỡ đã copy. */
 export function pasteSize(clip: readonly (readonly string[])[], rows: number, cols: number): { rows: number; cols: number } {
   const h = clip.length, w = Math.max(...clip.map((r) => r.length));

@@ -474,7 +474,8 @@ export const NEW_EN: Record<string, string> = {
   '-- Chọn ô đích --': '-- Choose target stage --',
   'Đạt R1 (chưa hẹn R2)': 'Passed R1 (R2 not scheduled)',
   'LU (đã hẹn R2)': 'LU (R2 scheduled)',
-  'Kéo thả vào thẻ R1 / Đạt R1 / LU / OB ở trên để chuyển bước. Nhấp đúp để xem toàn bộ thông tin': 'Drag onto the R1 / Passed R1 / LU / OB card above to move the step. Double-click to see all details',
+  'Nắm vào đây, kéo vào thẻ R1 / Đạt R1 / LU / OB ở trên để chuyển bước': 'Grab here and drag onto the R1 / Passed R1 / LU / OB card above to move the step',
+  'Kéo chuột qua các ô rồi Ctrl+C để copy. Nhấp đúp để xem toàn bộ thông tin': 'Drag across cells, then Ctrl+C to copy. Double-click to see all details',
   'Chuyển': 'Move',
   'Đang chuyển...': 'Moving...',
   // ---- Brief ứng viên gửi Hiring Manager (CandidateBriefModal, task #13)

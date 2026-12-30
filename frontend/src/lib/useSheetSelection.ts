@@ -1,8 +1,8 @@
-// Chọn ô, copy, dán, kéo xuống trên bảng lớn (bảng FFM 2027), theo thói quen Google Sheets.
+// Chọn ô, copy, dán, kéo xuống trên bảng lớn (bảng FFM 2027; bảng Ứng viên chỉ chọn và copy), theo thói quen Google Sheets.
 // Vùng chọn không nằm trong state: chọn và kéo chỉ đổi thuộc tính data-* của các ô đang vẽ, không vẽ lại bảng.
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { clipText, fillArea, parseClip, pasteSize, rectOf, tile, type Rect } from '../../../shared/ffmClipboard.ts';
+import { clipHtml, clipText, fillArea, parseClip, pasteSize, rectOf, tile, type Rect } from '../../../shared/ffmClipboard.ts';
 
 export interface SheetChange { r: number; c: number; raw: string }
 interface Options {
@@ -26,6 +26,12 @@ interface Options {
   frozenW: number;
   rowH: number;
   zoom: number;
+  /** Số ô đầu dòng không thuộc vùng chọn (ô tick, Thao tác). */
+  first?: number;
+  /** Mọi dòng đều đang được vẽ, cao thấp khác nhau: cuộn theo vị trí thật của ô thay vì tính từ rowH. */
+  measured?: boolean;
+  /** Copy kèm bản HTML để Excel giữ số 0 ở đầu SĐT, CCCD. */
+  html?: boolean;
   /** Đổi (lọc, sắp lại, ẩn cột) thì bỏ vùng chọn, vì số thứ tự dòng, cột đã chỉ sang ô khác. */
   resetKey: string;
 }
@@ -44,13 +50,14 @@ export function useSheetSelection(options: Options) {
   const cellOf = (el: Element | null): Cell | null => {
     const td = el?.closest('td'), tr = td?.closest<HTMLElement>('tr[data-l]');
     if (!td || !tr || !o.current.box.current?.contains(tr) || td.hasAttribute('aria-hidden')) return null;
-    const { lead, skipped } = o.current, i = td.cellIndex;
+    const { lead, skipped, first = 0 } = o.current, i = td.cellIndex - first;
+    if (i < 0) return null;
     return { r: Number(tr.dataset.l), c: i < lead ? i : i - (skipped ? 1 : 0) + skipped };
   };
   const tdOf = ({ r, c }: Cell): HTMLElement | null => {
-    const { lead, skipped, box } = o.current;
+    const { lead, skipped, box, first = 0 } = o.current;
     if (c >= lead && c < lead + skipped) return null;
-    const td = box.current?.querySelector<HTMLTableRowElement>(`tr[data-l="${r}"]`)?.cells[c < lead ? c : c - skipped + (skipped ? 1 : 0)];
+    const td = box.current?.querySelector<HTMLTableRowElement>(`tr[data-l="${r}"]`)?.cells[first + (c < lead ? c : c - skipped + (skipped ? 1 : 0))];
     return td && !td.hasAttribute('aria-hidden') ? td : null;
   };
 
@@ -94,6 +101,15 @@ export function useSheetSelection(options: Options) {
     const { box, rowH, zoom, left, width, frozen, frozenW } = o.current, el = box.current;
     if (!el) return;
     const head = el.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+    if (o.current.measured) {
+      const td = tdOf({ r, c })?.getBoundingClientRect(), b = el.getBoundingClientRect();
+      if (!td) return;
+      const t = b.top + head, bot = b.top + el.clientHeight, lft = b.left + frozenW, rgt = b.left + el.clientWidth;
+      if (td.top < t) el.scrollTop -= t - td.top; else if (td.bottom > bot) el.scrollTop += td.bottom - bot;
+      if (frozen(c)) return;
+      if (td.left < lft) el.scrollLeft -= lft - td.left; else if (td.right > rgt) el.scrollLeft += td.right - rgt;
+      return;
+    }
     const top = r * rowH * zoom, bottom = top + rowH * zoom, viewH = el.clientHeight - head;
     if (top < el.scrollTop) el.scrollTop = top; else if (bottom > el.scrollTop + viewH) el.scrollTop = bottom - viewH;
     if (frozen(c)) return;
@@ -150,6 +166,7 @@ export function useSheetSelection(options: Options) {
       const list = rowsIn(a.r0, a.r1), out: string[][] = [];
       for (const r of list.length ? list : [a.r0]) { const line: string[] = []; for (let c = a.c0; c <= a.c1; c += 1) line.push(o.current.text(r, c)); out.push(line); }
       e.clipboardData.setData('text/plain', clipText(out));
+      if (o.current.html) e.clipboardData.setData('text/html', clipHtml(out));
       e.preventDefault();
     };
     const paste = (e: ClipboardEvent) => {
@@ -257,6 +274,7 @@ export function useSheetSelection(options: Options) {
     const el = e.currentTarget, t = e.target as HTMLElement, ctrl = e.ctrlKey || e.metaKey;
     if (!sel.current || !(t === el || (el.contains(t) && t.closest('td')))) return;
     if (t instanceof HTMLButtonElement) return;
+    if (t !== el && !cellOf(t)) return; // ô tick đầu dòng: giữ phím mặc định
     const go = (dr: number, dc: number) => { e.preventDefault(); el.focus({ preventScroll: true }); move(dr, dc); };
     if (t !== el && !ctrl) {
       // Đang gõ trong ô hoặc đang ở danh sách Status: chỉ nhận phím kết thúc.
