@@ -94,6 +94,17 @@ describe('sửa hồ sơ', () => {
     const ok = validatePatch(ta, existing, { r1_note: 'Gọi lại sau' }, cfg);
     expect(ok.ok).toBe(true);
   });
+  it('đã có file giấy tờ: vẫn đánh rớt và sửa bước trước được, bước sau vẫn khóa', () => {
+    const docs = { id_card: 'drv1|cccd.pdf', health_check: 'drv2|gksk.pdf', edu_certificate: 'drv3|bang.pdf', resume: 'drv4|cv.pdf', forklift_cert: 'drv5|xn.pdf' };
+    const open = { ...existing, ...docs, r1_status: 'Pending', r1_sub_status: '' };
+    const fail = validatePatch(ta, open, { ...open, r1_status: 'Failed', r1_sub_status: 'Độ tuổi không phù hợp' }, cfg);
+    expect(fail.ok && fail.values.id_card).toBe('drv1|cccd.pdf');
+    const r2 = validatePatch(ta, { ...open, r1_status: 'Passed' }, { r2_status: 'Canceled', r2_date: '18/11/2026', r2_sub_status: cfg.lists.r2_sub_status?.[0]?.value ?? '' }, cfg);
+    expect(!r2.ok && r2.error.code).not.toBe('STEP_LOCKED');
+    expect(validatePatch(ta, { ...existing, ...docs }, { r1_note: 'Gọi lại sau' }, cfg).ok).toBe(true);
+    const locked = validatePatch(ta, { ...existing, ...docs }, { ob_note: 'x' }, cfg);
+    expect(!locked.ok && Object.keys(locked.error.fields ?? {})).toEqual(['ob_note']);
+  });
   it('mở lại vòng rớt (đổi R1 Failed -> Passed) rồi mới sửa bước sau', () => {
     const v = validatePatch(ta, existing, { r1_status: 'Passed', r1_sub_status: '', r2_status: 'Pending', r2_date: '20/11/2026' }, cfg);
     expect(v.ok).toBe(true);
