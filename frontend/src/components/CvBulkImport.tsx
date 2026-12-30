@@ -16,7 +16,7 @@ import { FIELD_CATALOG } from '../../../shared/fieldCatalog.ts';
 import { valueLabel } from '../../../shared/formRules.ts';
 
 const CV_FILE_MAX = 10 * 1024 * 1024;
-const BATCH_KEYS = ['position', 'site', 'sub_source'] as const;
+const BATCH_KEYS = ['pic', 'position', 'site', 'sub_source'] as const;
 type BatchKey = (typeof BATCH_KEYS)[number];
 type RowKey = CvField | BatchKey;
 
@@ -44,7 +44,7 @@ interface Row {
 }
 
 const EMPTY: Record<RowKey, string> = {
-  full_name: '', phone: '', email: '', gender: '', birth: '', education_level: '', address: '', position: '', site: '', sub_source: '',
+  full_name: '', phone: '', email: '', gender: '', birth: '', education_level: '', address: '', pic: '', position: '', site: '', sub_source: '',
 };
 const labelOf = (key: string) => FIELD_CATALOG.find((f) => f.key === key)?.label ?? key;
 const done = (r: Row) => r.recordId !== null && r.cvDone;
@@ -76,8 +76,9 @@ export const CvBulkImport: React.FC<{
   onCreated: () => void;
 }> = ({ user, dropdowns, onClose, onCreated }) => {
   const [rows, setRows] = useState<Row[]>([]);
-  const [batch, setBatch] = useState<Record<BatchKey, string>>({ position: '', site: '', sub_source: '' });
-  const [pic, setPic] = useState(user.pic_code || '');
+  const [batch, setBatch] = useState<Record<BatchKey, string>>({ pic: user.pic_code || '', position: '', site: '', sub_source: '' });
+  // Chỉ Admin chọn PIC; TA thì hồ sơ luôn thuộc PIC của mình.
+  const batchKeys = BATCH_KEYS.filter((k) => k !== 'pic' || user.role === 'admin');
   const [pickNote, setPickNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null);
@@ -104,8 +105,8 @@ export const CvBulkImport: React.FC<{
 
   const payloadOf = useCallback((r: Row): Record<string, string> => ({
     ...Object.fromEntries(FIELD_CATALOG.map((f) => [f.key, ''])),
-    ...r.values, ...placeOf(r.values.site, r.values.position, dropdowns), pic,
-  }), [dropdowns, pic]);
+    ...r.values, ...placeOf(r.values.site, r.values.position, dropdowns),
+  }), [dropdowns]);
 
   // Cùng bộ luật với form ứng viên. Nhớ kết quả theo dòng để gõ một ô không phải kiểm lại cả lô.
   const checked = useMemo(() => {
@@ -343,20 +344,14 @@ export const CvBulkImport: React.FC<{
         <fieldset disabled={saving} className="rounded-xl border border-line bg-ice/60 p-3">
           <legend className="px-1 text-xs font-semibold text-ink-soft">Dùng chung cho cả lô</legend>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {BATCH_KEYS.map((k) => (
+            {batchKeys.map((k) => (
               <div key={k}>
                 <span className={LABEL}>{labelOf(k)}</span>
                 {select(k, batch[k], (v) => editBatch(k, v), { disabled: saving })}
               </div>
             ))}
-            {user.role === 'admin' && (
-              <div>
-                <span className={LABEL}>PIC</span>
-                <SearchableSelect value={pic} options={options.pic} onChange={setPic} placeholder="Chọn PIC..." disabled={saving} />
-              </div>
-            )}
           </div>
-          <p className="mt-2 text-xs text-muted">Dòng nào khác vị trí, kho hoặc nguồn thì sửa ngay trên dòng đó.</p>
+          <p className="mt-2 text-xs text-muted">Dòng nào khác thì sửa ngay trên dòng đó.</p>
         </fieldset>
         {needsExtra && <Banner>Nguồn Freelancer hoặc Referrals: sau khi lưu, mở từng hồ sơ để chọn CTV hoặc điền tên người giới thiệu.</Banner>}
 
@@ -364,7 +359,7 @@ export const CvBulkImport: React.FC<{
           <>
             <p className="text-xs text-muted">Ô màu vàng: hệ thống chưa chắc, hãy kiểm lại. Ô màu đỏ: còn thiếu hoặc sai. Dòng trùng SĐT được bỏ tick sẵn.</p>
             <div className="overflow-x-auto rounded-xl border border-line">
-              <table className="w-full min-w-[1660px] text-xs">
+              <table className={`w-full text-xs ${user.role === 'admin' ? 'min-w-[1830px]' : 'min-w-[1660px]'}`}>
                 <thead className="bg-ice">
                   <tr>
                     <th className={TH}>Lưu</th>
@@ -376,6 +371,7 @@ export const CvBulkImport: React.FC<{
                     <th className={TH}>Ngày/Năm sinh</th>
                     <th className={TH}>Bằng cấp</th>
                     <th className={TH}>Địa chỉ</th>
+                    {user.role === 'admin' && <th className={TH}>PIC</th>}
                     <th className={TH}>Vị trí</th>
                     <th className={TH}>Kho</th>
                     <th className={TH}>Nguồn chi tiết</th>
@@ -404,7 +400,7 @@ export const CvBulkImport: React.FC<{
                         {cell(r, 'birth', errors, 'w-24')}
                         {cell(r, 'education_level', errors, 'w-28', options.education_level)}
                         {cell(r, 'address', errors, 'w-48')}
-                        {BATCH_KEYS.map((k) => (
+                        {batchKeys.map((k) => (
                           <td key={k} className="w-40 min-w-40 px-1 py-1.5">
                             {select(k, r.values[k], (v) => edit(r.id, k, v), { compact: true, disabled: locked, error: Boolean(errors[k]) })}
                           </td>
