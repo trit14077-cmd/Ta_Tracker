@@ -215,6 +215,13 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
   );
   const stick = (i: number): React.CSSProperties | undefined => (offsets[i] === null ? undefined : { position: 'sticky', left: offsets[i]! });
   const z = (i: number, level: string) => (offsets[i] === null ? '' : level);
+  // Các cột thông tin liền nhau gộp thành một ô ở dòng Tổng; cột cố định và cột cuộn phải tách riêng để cuộn ngang không lệch.
+  const leadRuns: { at: number; span: number }[] = [];
+  leads.forEach((_, i) => {
+    const last = leadRuns[leadRuns.length - 1];
+    if (last && (offsets[i] === null) === (offsets[i - 1] === null)) last.span += 1;
+    else leadRuns.push({ at: i, span: 1 });
+  });
 
   const leadCell = (p: FfmPosition, c: Lead, i: number) => {
     const head = (text: string) => <RowHead text={text} name={`${p.site} · ${p.position}`} onDelete={editable ? () => onDelete(p) : undefined} />;
@@ -409,7 +416,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
           <thead className="sticky top-0 z-20">
             <tr style={{ height: ROW_H }}>
               {leads.map((c, i) => (
-                <th key={c.key} style={stick(i)} className={`${z(i, 'z-30')} !bg-brand-dark text-white text-sm font-bold px-1.5 text-left whitespace-nowrap overflow-hidden`}>
+                <th key={c.key} style={stick(i)} className={`${z(i, 'z-30')} !bg-brand text-white text-sm font-bold px-1.5 text-left whitespace-nowrap overflow-hidden`}>
                   {c.key === 'ap' ? dashZero(String(sumAp(rows))) : c.key === titleKey ? 'FULFILLMENT UPDATE' : ''}
                 </th>
               ))}
@@ -423,11 +430,11 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
               }, 'th')}
             </tr>
             <tr style={{ height: ROW_H }}>
-              {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${cell} ${z(i, 'z-30')} !bg-white !text-brand font-bold text-left`}>{i === 0 ? 'Tổng' : ''}</th>)}
+              {leadRuns.map((r) => <th key={r.at} colSpan={r.span} style={stick(r.at)} className={`${head} ${r.at + r.span < leads.length ? '!border-r-brand' : ''} !bg-brand font-bold ${z(r.at, 'z-30')}`}>{r.at === 0 ? 'Tổng' : ''}</th>)}
               {headTotals}
             </tr>
             <tr>
-              {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${head} !bg-brand-dark font-bold ${z(i, 'z-30')}`}>{headFilter(c.key, c.key === 'ap' ? `AP${year}` : c.label)}</th>)}
+              {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${head} !bg-brand font-bold ${z(i, 'z-30')}`}>{headFilter(c.key, c.key === 'ap' ? `AP${year}` : c.label)}</th>)}
               {acrossWeeks((w) => cols.map((c, i) => (
                 <th key={`${w}-${c.key}`} className={`${head} !bg-steel font-medium ${i === 0 ? HEAD_EDGE : ''}`}>
                   {c.key === 'transfer' ? <span className="leading-tight">{`${c.label} W${weekLabel(w)}`}</span> : headFilter(`${w}|${c.key}`, `${c.label} W${weekLabel(w)}`)}
