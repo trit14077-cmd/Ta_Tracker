@@ -38,6 +38,10 @@ jobs:
           for f in supabase/migrations/*.sql; do
             echo "== $f"; psql -v ON_ERROR_STOP=1 -q -f "$f"
           done
+      - name: Trang tuyển dụng theo JD (0134) – quyền jd_pages, Admin gỡ (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/jd_pages_test.sql 2>&1 | tee jdpages.log
+          grep -q "JD_PAGES_TEST_PASSED" jdpages.log
       - name: Test RLS (tự rollback)
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql 2>&1 | tee rls.log

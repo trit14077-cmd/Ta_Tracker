@@ -3,6 +3,7 @@
 import { supabase } from '../lib/supabase.ts';
 import { assertDownloadAllowed } from '../lib/downloadGuard.ts';
 import { ApiError, fnError } from './candidateService.ts';
+import { JD_CODE_RE, type JdContent } from '../../../shared/jdPage.ts';
 
 /** What a candidate sends through the public application form. */
 export interface ApplicationForm {
@@ -79,6 +80,17 @@ export const applicationsService = {
     if (error) throw await applyError(error, 'Link ứng tuyển không đúng.');
     const r = data as { regions?: { region: string; locations: string[] }[]; positions?: string[] };
     return { regions: r.regions || [], positions: r.positions || [] };
+  },
+  /** Mã trang JD trên link (?jd=...), '' = form ứng tuyển chung. */
+  launchJdCode(): string {
+    const v = new URLSearchParams(window.location.search).get('jd') || '';
+    return JD_CODE_RE.test(v) ? v : '';
+  },
+  /** Nội dung trang JD đang đăng; ApiError 404 khi link sai hoặc tin đã đóng. */
+  async jdPage(code: string, jd: string): Promise<JdContent> {
+    const { data, error } = await supabase.functions.invoke('apply', { body: { op: 'jd', code, jd } });
+    if (error) throw await applyError(error, 'Chưa mở được tin tuyển dụng.');
+    return (data as { page: JdContent }).page;
   },
   async submitApplication(code: string, form: ApplicationForm): Promise<{ received: boolean }> {
     const fd = new FormData();

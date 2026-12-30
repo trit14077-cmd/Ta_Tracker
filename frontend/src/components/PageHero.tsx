@@ -106,6 +106,7 @@ export const PAGE_DESCRIPTIONS: Record<string, string> = {
   bonus: 'Bonus hàng tháng: Referral, Sign-on, TA.',
   interview_flow: 'Quy trình tuyển dụng và ma trận phỏng vấn.',
   hiring_operation: 'JD và điều kiện từng vị trí theo site.',
+  jd_pages: 'Trang cho ứng viên đọc JD và nộp hồ sơ ngay.',
   hiring_requests: 'Yêu cầu tuyển khối văn phòng / quản lý theo phòng ban: phễu tự đếm từ hồ sơ được gắn, On time rate, Time to fill, Accept offer rate.',
   ctv: 'Danh sách, hồ sơ, hiệu quả và trả tiền cho cộng tác viên.',
   ffm: 'Tỷ lệ lấp vị trí theo tuần, tổng hợp và so theo tháng.',

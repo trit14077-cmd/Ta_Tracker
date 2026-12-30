@@ -384,6 +384,47 @@
    ]
   },
   {
+   "id": "jd_pages",
+   "group": 1,
+   "who": "all",
+   "whoText": "Người được cấp quyền",
+   "purpose": "Tạo trang cho ứng viên đọc JD và nộp hồ sơ ngay.",
+   "jobs": [
+    {
+     "title": "Tạo và đăng trang",
+     "desc": "Upload JD, hệ thống điền sẵn các mục.",
+     "steps": [
+      "Bấm “Tạo trang”, rồi “Upload JD (Word, PDF)”.",
+      "Kiểm lại nội dung, chọn vị trí trong Drop-list, đổi ảnh nếu cần.",
+      "Bấm “Đăng”, rồi “Sao chép link” để gửi ứng viên."
+     ],
+     "warn": "Ai có link đều xem được. Xem kỹ mức lương và thông tin nội bộ trước khi đăng."
+    },
+    {
+     "title": "Gỡ trang (Admin)",
+     "desc": "Admin gỡ thì TA không tự đăng lại được.",
+     "steps": [
+      "Tìm trang trong danh sách, bấm “Gỡ”.",
+      "Muốn cho hiện lại, Admin bấm “Mở lại”."
+     ]
+    },
+    {
+     "title": "Cấp quyền (Admin)",
+     "desc": "Mặc định không TA nào thấy tab này.",
+     "steps": [
+      "Mở tab Tài khoản, sửa tab được xem của TA.",
+      "Bỏ tick mặc định, tick “Trang tuyển dụng (JD)”, rồi lưu."
+     ]
+    }
+   ],
+   "flow": [
+    "TA upload JD",
+    "Hệ thống đọc, TA kiểm lại",
+    "Trang tuyển dụng có form",
+    "Đơn vào Ứng tuyển online"
+   ]
+  },
+  {
    "id": "seat_codes",
    "group": 1,
    "who": "all",

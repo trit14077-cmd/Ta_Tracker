@@ -23,8 +23,11 @@ export const SELECTABLE_TABS: { id: string; label: string }[] = [
   { id: 'audit', label: 'Nhật ký' },
 ];
 
-/** Quyền xem riêng, không phải tab trên menu. Dữ liệu cá nhân nên phải tick mới thấy; máy chủ cũng chặn (app.can_view_attrition, 0130). */
-export const EXTRA_RIGHTS: { id: string; label: string }[] = [{ id: 'attrition_raw', label: 'Attrition: Data raw' }];
+/** Quyền riêng, mặc định không ai có: phải tick mới thấy, kể cả khi tài khoản dùng tab mặc định. Máy chủ cũng chặn (0130, 0134). */
+export const EXTRA_RIGHTS: { id: string; label: string }[] = [
+  { id: 'attrition_raw', label: 'Attrition: Data raw' },
+  { id: 'jd_pages', label: 'Trang tuyển dụng (JD)' }, // tab riêng trên menu
+];
 
 /** Mã PIC của Intern, ví dụ "Intern23-NM.Linh" (giống INTERN_PIC_RE ở Edge admin-users). */
 const INTERN_PIC_RE = /^Intern\d+-/;
