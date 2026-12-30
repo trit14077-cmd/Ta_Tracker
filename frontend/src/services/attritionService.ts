@@ -45,11 +45,11 @@ export const attritionService = {
   },
 
   /** Xuất báo cáo TOR ra Excel. names: kèm danh sách người nghỉ của năm (chỉ người có quyền Data raw đọc được). */
-  async exportTor(data: TorData, year: number, names: boolean): Promise<void> {
+  async exportTor(data: TorData, year: number, names: boolean, source?: string): Promise<void> {
     const [{ default: ExcelJS }, { default: JSZip }, all] = await Promise.all([import('exceljs'), import('jszip'), names ? attritionService.list() : null]);
     const day = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
     const wb = new ExcelJS.Workbook();
-    const charts = fillTorWorkbook(wb, { data, year, asof: day.split('-').reverse().join('/'), leavers: all?.filter((c) => c.leave_date.startsWith(`${year}-`)) ?? null });
+    const charts = fillTorWorkbook(wb, { data, year, source, asof: day.split('-').reverse().join('/'), leavers: all?.filter((c) => c.leave_date.startsWith(`${year}-`)) ?? null });
     const zip = await JSZip.loadAsync(await wb.xlsx.writeBuffer());
     await addXlsxCharts(zip, charts);
     saveBlob(`TOR_TSC_${year}_${day.replace(/-/g, '')}.xlsx`, await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' }));

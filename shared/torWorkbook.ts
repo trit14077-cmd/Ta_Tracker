@@ -5,7 +5,7 @@ import { ATTRITION_FIELDS, sumSites, tenureOf, torPeriod, type SavedCase, type T
 import { monthLabel, TOR_ALL, TOR_COLS, TOR_DEPTS, TOR_HIGH, torBlocks, torColumns, torViewMode, type TorCol, type TorRow, type TorView } from './torReport.ts';
 import type { XlsxChart } from './xlsxCharts.ts';
 
-export interface TorWorkbookData { data: TorData; year: number; asof: string; leavers: SavedCase[] | null }
+export interface TorWorkbookData { data: TorData; year: number; asof: string; leavers: SavedCase[] | null; /** Nguồn headcount, ghi vào Notes. */ source?: string }
 
 const SHEET: Record<TorView, string> = { quarter: 'TOR_byquarter', quarter_avg: 'TOR_byquarter_TB', month: 'TOR_bymonth' };
 const COLORS: Record<string, string> = { 'Ambient FMCG': '1F77B4', 'Ambient Retail': 'E69138', Coolchain: '34A853', 'Head Office': '8E44AD', [TOR_ALL]: 'CC0000' };
@@ -235,6 +235,7 @@ export function fillTorWorkbook(wb: Workbook, d: TorWorkbookData): XlsxChart[] {
     ...(d.leavers ? [['Attrition list', `Danh sách nhân viên nghỉ việc ${year}, gồm cả thực tập sinh. Có thông tin cá nhân.`]] : []), [],
     ['ĐỊNH NGHĨA CHỈ SỐ'],
     ['Begin / End', 'Số nhân sự tại ngày đầu kỳ / ngày cuối kỳ.'], ['OB', 'Số nhân sự mới vào làm trong kỳ.'],
+    ...(d.source ? [['Nguồn headcount', d.source]] : []),
     ['Churn', hasRaw ? 'Số nhân sự nghỉ việc trong kỳ, không gồm thực tập sinh.' : 'Số nhân sự nghỉ việc trong kỳ, theo bảng headcount (chưa có Data raw nên chưa tách VOL / InVOL).'],
     ['InVOL', 'Phân loại là "công ty cho nghỉ", "bắt buộc thôi việc"; hoặc lý do là vi phạm quy định, sa thải, không đạt HĐ, xử lý kỷ luật.'],
     ['VOL', 'Các trường hợp nghỉ còn lại. VOL + InVOL = Churn.'],

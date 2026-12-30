@@ -64,7 +64,7 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 | 39 | FFM | FFM (Tổng quan) | `#/ffm` | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmView.tsx` |
 | 40 | FFM | FFM Week | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmWeekBoard.tsx`, `components/FfmTreeTable.tsx`, `components/FfmReview.tsx` |
 | 41 | FFM | FFM Month | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmMonthBoard.tsx`, `components/FfmTreeTable.tsx` |
-| 42 | FFM | Attrition | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu. Có 2 tab con: Chart (TOR theo quý, quý TB tháng, tháng, tổng quan; xuất Excel), Data raw (Admin; TA phải được tick quyền) | `components/FfmAttrition.tsx`, `TorReport.tsx`, `AttritionTor.tsx`, `AttritionLeavers.tsx`, `AttritionRaw.tsx` |
+| 42 | FFM | Attrition | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu. Có 2 tab con: Chart (TOR theo quý, quý TB tháng, tháng, tổng quan; xuất Excel; headcount tự lấy từ bảng FFM), Data raw (Admin; TA phải được tick quyền) | `components/FfmAttrition.tsx`, `TorReport.tsx`, `AttritionTor.tsx`, `AttritionLeavers.tsx`, `AttritionRaw.tsx` |
 | 42a | FFM | Report Week | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu. Theo sheet report-ver2; cần migration 0131 | `components/FfmReport.tsx` |
 | 42b | FFM | Report Month | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu. Theo sheet report_bymonth; cần migration 0131 | `components/FfmReport.tsx` |
 | 43 | Cài đặt | Nhập Excel | `#/import_excel` | Admin | 4B | Chưa làm | `components/ImportExcelView.tsx` |
