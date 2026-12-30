@@ -30,6 +30,7 @@ import {
 } from './overviewCalc.ts';
 import { funnelOf, overviewKind, ownersBySite, peopleOf, regionCards, shortPic, underSplit } from './overviewRoles.ts';
 import { AgendaRows, Card, FunnelBars, MissingRows, MyPositions, ObRows, PeopleTable, RegionCards, SitesTable, StuckRows, TaskRows, TwoWeeks, vnPct } from './OverviewParts.tsx';
+import { DueAlerts } from './DueAlerts.tsx';
 import { LossReasonsChart } from './LossReasonsChart.tsx';
 import { OnsiteRegisterPanel } from './OnsiteRegisterPanel.tsx';
 import { greetingByHour } from './LoginScreen.tsx';
@@ -37,7 +38,7 @@ import buildingUrl from '../assets/supra-building.jpg';
 import { alertDialog } from './overlay.tsx';
 import { LINK_BTN, BTN, Banner } from './ui.tsx';
 
-export type OverviewTarget = 'tasks' | 'calendar' | 'ffm' | 'seat_codes' | 'droplist' | 'follow_wd' | 'targets' | 'rehire' | 'dc_hub';
+export type OverviewTarget = 'tasks' | 'calendar' | 'ffm' | 'seat_codes' | 'droplist' | 'follow_wd' | 'hr_profiles' | 'targets' | 'rehire' | 'dc_hub';
 
 interface Props {
   user: UserProfile;
@@ -388,6 +389,7 @@ export const OverviewHome: React.FC<Props> = ({ user, onNavigate, onOpenCandidat
       </section>
 
       <div className="grid gap-5 xl:grid-cols-12">
+        {data && <DueAlerts today={data.today} scope={scope} reloadKey={reloadKey} onOpen={onOpenCandidate} wdLink={link('follow_wd', 'Mở Follow WD')} hrLink={link('hr_profiles', 'Mở Hồ sơ nhân sự')} />}
         {isAdmin && (
           <>
             <Card className="xl:col-span-12" title="Ba miền" sub="Bấm một miền để lọc cả trang.">{guard('split', <RegionCards cards={cards} active={region} onPick={setRegion} />)}</Card>
