@@ -11,6 +11,7 @@ import type { UserProfile } from '../services/authService.ts';
 import { CV_BATCH_MAX, CV_EXT, parseCv, pickCvFiles, repeatedPhones, type CvField } from '../../../shared/cvParse.ts';
 import { validateAndComputeCandidate } from '../../../shared/validation.ts';
 import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
+import { positionChoices } from '../../../shared/sitePositions.ts';
 import { positionSearchText } from '../../../shared/positionCatalog.ts';
 import { FIELD_CATALOG } from '../../../shared/fieldCatalog.ts';
 import { valueLabel } from '../../../shared/formRules.ts';
@@ -241,18 +242,19 @@ export const CvBulkImport: React.FC<{
 
   const needsExtra = rows.some((r) => r.values.sub_source === 'Freelancer' || r.values.sub_source === 'Referrals');
 
-  const select = (key: BatchKey, value: string, onChange: (v: string) => void, opts: { compact?: boolean; disabled?: boolean; error?: boolean } = {}) => (
-    <SearchableSelect
+  const select = (key: BatchKey, value: string, onChange: (v: string) => void, opts: { compact?: boolean; disabled?: boolean; error?: boolean } = {}, site = '') => {
+    const pos = key === 'position' ? positionChoices(site, options[key]) : undefined;
+    return <SearchableSelect
       value={value}
-      options={options[key]}
+      options={pos?.options ?? options[key]}
       onChange={onChange}
       labelOf={(o) => valueLabel(key, o)}
-      groupOf={key === 'position' ? positionGroupLabel : undefined}
+      groupOf={pos ? pos.groupOf ?? positionGroupLabel : undefined}
       searchTextOf={key === 'position' ? positionSearchText : undefined}
       placeholder="Chọn..."
       {...opts}
-    />
-  );
+    />;
+  };
 
   const cell = (r: Row, key: CvField, errors: Record<string, string>, width: string, list?: string[]) => {
     const locked = r.reading || r.saving || saving || r.recordId !== null;
@@ -347,7 +349,7 @@ export const CvBulkImport: React.FC<{
             {batchKeys.map((k) => (
               <div key={k}>
                 <span className={LABEL}>{labelOf(k)}</span>
-                {select(k, batch[k], (v) => editBatch(k, v), { disabled: saving })}
+                {select(k, batch[k], (v) => editBatch(k, v), { disabled: saving }, batch.site)}
               </div>
             ))}
           </div>
@@ -402,7 +404,7 @@ export const CvBulkImport: React.FC<{
                         {cell(r, 'address', errors, 'w-48')}
                         {batchKeys.map((k) => (
                           <td key={k} className="w-40 min-w-40 px-1 py-1.5">
-                            {select(k, r.values[k], (v) => edit(r.id, k, v), { compact: true, disabled: locked, error: Boolean(errors[k]) })}
+                            {select(k, r.values[k], (v) => edit(r.id, k, v), { compact: true, disabled: locked, error: Boolean(errors[k]) }, r.values.site)}
                           </td>
                         ))}
                         <td className="min-w-[210px] px-1.5 py-2">{status(r, errors)}</td>

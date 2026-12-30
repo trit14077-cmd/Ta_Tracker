@@ -7,6 +7,7 @@
 
 import { normalizePosition } from './positionCatalog.ts';
 import { renameSite } from './siteNames.ts';
+import { ffmPositionInfo, sitePositionInfo } from './sitePositions.ts';
 
 export type PositionInfo = { dept: string; unit: string; ranks: string[] };
 
@@ -16,7 +17,7 @@ export const POSITION_ROWS: [string, string, string, string, string[]][] = [["Re
   ["Retail Hưng Yên","Giám sát kho vận","Ambient Retail","Chuỗi Cung ứng",["4B"]],
   ["Retail Hưng Yên","Giám sát kế hoạch kho vận","Ambient Retail","Chuỗi Cung ứng",["4B"]],
   ["Retail Hưng Yên","Trưởng nhóm Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["4C"]],
-  ["Retail Hưng Yên","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Ambient Retail","Chuỗi Cung ứng",["5B"]],
+  ["Retail Hưng Yên","Chuyên viên Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["5B"]],
   ["Retail Hưng Yên","Nhân viên Kho Pick/Pack","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Hưng Yên","Nhân viên Kho Fix","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Hưng Yên","Nhân viên lái xe nâng Reachtruck","Ambient Retail","Chuỗi Cung ứng",["6A"]],
@@ -24,7 +25,7 @@ export const POSITION_ROWS: [string, string, string, string, string[]][] = [["Re
   ["Retail Hưng Yên","Chuyên viên An Ninh","Security & Safety","Chuỗi Cung ứng",["5B"]],
   ["Retail Hải Phòng","Trưởng kho","Ambient Retail","Chuỗi Cung ứng",["4A"]],
   ["Retail Hải Phòng","Trưởng nhóm Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["4C"]],
-  ["Retail Hải Phòng","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Ambient Retail","Chuỗi Cung ứng",["5B"]],
+  ["Retail Hải Phòng","Chuyên viên Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["5B"]],
   ["Retail Hải Phòng","Nhân viên Kho Pick/Pack","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Hải Phòng","Nhân viên Kho Fix","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Hải Phòng","Nhân viên lái xe nâng Readtruck","Ambient Retail","Chuỗi Cung ứng",["6A"]],
@@ -32,48 +33,48 @@ export const POSITION_ROWS: [string, string, string, string, string[]][] = [["Re
   ["Retail Hải Phòng","Chuyên viên hỗ trợ vận hành","Ambient Retail","Chuỗi Cung ứng",["5A"]],
   ["Retail Bắc Ninh","Trưởng kho","Ambient Retail","Chuỗi Cung ứng",["4A"]],
   ["Retail Bắc Ninh","Trưởng nhóm Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["4C"]],
-  ["Retail Bắc Ninh","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Ambient Retail","Chuỗi Cung ứng",["5B"]],
+  ["Retail Bắc Ninh","Chuyên viên Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["5B"]],
   ["Retail Bắc Ninh","Nhân viên Kho Pick/Pack","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Bắc Ninh","Nhân viên Kho Fix","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Bắc Ninh","Nhân viên Lái xe nâng","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Bắc Ninh","Chuyên viên hỗ trợ vận hành","Ambient Retail","Chuỗi Cung ứng",["5A"]],
   ["Retail Phú Thọ","Trưởng kho","Ambient Retail","Chuỗi Cung ứng",["4A"]],
   ["Retail Phú Thọ","Trưởng nhóm Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["4C"]],
-  ["Retail Phú Thọ","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Ambient Retail","Chuỗi Cung ứng",["5B"]],
+  ["Retail Phú Thọ","Chuyên viên Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["5B"]],
   ["Retail Phú Thọ","Nhân viên Kho Pick/Pack","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Phú Thọ","Nhân viên Kho Fix","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Phú Thọ","Nhân viên Lái xe nâng","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Bình Dương 1","Trưởng kho","Ambient Retail","Chuỗi Cung ứng",["4A"]],
   ["Retail Bình Dương 1","Trưởng nhóm Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["4C"]],
   ["Retail Bình Dương 1","Trưởng nhóm Điều phối Giao vận","Ambient Retail","Chuỗi Cung ứng",["4C"]],
-  ["Retail Bình Dương 1","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Ambient Retail","Chuỗi Cung ứng",["5B"]],
+  ["Retail Bình Dương 1","Chuyên viên Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["5B"]],
   ["Retail Bình Dương 1","Nhân viên Kho","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Bình Dương 1","Nhân viên Lái xe nâng","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Bình Dương 1","Chuyên viên An Ninh","Security & Safety","Chuỗi Cung ứng",["5B"]],
   ["Retail Bình Dương 3","Trưởng nhóm Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["4C"]],
-  ["Retail Bình Dương 3","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Ambient Retail","Chuỗi Cung ứng",["5B"]],
+  ["Retail Bình Dương 3","Chuyên viên Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["5B"]],
   ["Retail Bình Dương 3","Nhân viên Kho","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Bình Dương 3","Nhân viên Lái xe nâng","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Bình Dương PL","Trưởng nhóm Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["4C"]],
-  ["Retail Bình Dương PL","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Ambient Retail","Chuỗi Cung ứng",["5B"]],
+  ["Retail Bình Dương PL","Chuyên viên Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["5B"]],
   ["Retail Bình Dương PL","Nhân viên Kho","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Bình Dương PL","Nhân viên Lái xe nâng","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Cần Thơ","Trưởng kho","Ambient Retail","Chuỗi Cung ứng",["4A"]],
   ["Retail Cần Thơ","Trưởng nhóm Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["4C"]],
-  ["Retail Cần Thơ","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Ambient Retail","Chuỗi Cung ứng",["5B"]],
+  ["Retail Cần Thơ","Chuyên viên Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["5B"]],
   ["Retail Cần Thơ","Nhân viên Kho","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Cần Thơ","Nhân viên Lái xe nâng","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Nghệ An","Trưởng kho","Ambient Retail","Chuỗi Cung ứng",["4A"]],
   ["Retail Nghệ An","Trưởng nhóm Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["4C"]],
-  ["Retail Nghệ An","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Ambient Retail","Chuỗi Cung ứng",["5B"]],
+  ["Retail Nghệ An","Chuyên viên Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["5B"]],
   ["Retail Nghệ An","Nhân viên Kho","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Nghệ An","Nhân viên Lái xe nâng","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Đà Nẵng","Trưởng kho","Ambient Retail","Chuỗi Cung ứng",["4A"]],
   ["Retail Đà Nẵng","Trưởng nhóm Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["4C"]],
-  ["Retail Đà Nẵng","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Ambient Retail","Chuỗi Cung ứng",["5B"]],
+  ["Retail Đà Nẵng","Chuyên viên Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["5B"]],
   ["Retail Khánh Hòa","Trưởng kho","Ambient Retail","Chuỗi Cung ứng",["4A"]],
   ["Retail Khánh Hòa","Trưởng nhóm Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["4C"]],
-  ["Retail Khánh Hòa","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Ambient Retail","Chuỗi Cung ứng",["5B"]],
+  ["Retail Khánh Hòa","Chuyên viên Điều phối Kho vận","Ambient Retail","Chuỗi Cung ứng",["5B"]],
   ["Retail Khánh Hòa","Nhân viên Kho","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Khánh Hòa","Nhân viên Lái xe nâng","Ambient Retail","Chuỗi Cung ứng",["6A"]],
   ["Retail Khánh Hòa","Chuyên viên hỗ trợ vận hành","Ambient Retail","Chuỗi Cung ứng",["5A"]],
@@ -118,7 +119,7 @@ export const POSITION_ROWS: [string, string, string, string, string[]][] = [["Re
   ["FMCG Sóng Thần (Kerry)","Giám Sát Kiểm soát Số liệu Kho vận","Ambient FMCG","Chuỗi Cung ứng",["4C"]],
   ["FMCG Sóng Thần (Kerry)","Chuyên viên Kiểm soát Số liệu Kho vận","Ambient FMCG","Chuỗi Cung ứng",["5C"]],
   ["FMCG Sóng Thần (Kerry)","Chuyên viên Quản lý Kho","Ambient FMCG","Chuỗi Cung ứng",["5C"]],
-  ["FMCG Sóng Thần (Kerry)","SHE","Ambient FMCG","Chuỗi Cung ứng",["5B"]],
+  ["FMCG Sóng Thần (Kerry)","Giám Sát An Toàn, Sức Khỏe Và Môi Trường","Ambient FMCG","Chuỗi Cung ứng",["5B"]],
   ["FMCG Sóng Thần (Kerry)","Thủ Kho","Ambient FMCG","Chuỗi Cung ứng",["6A"]],
   ["FMCG Sóng Thần (Kerry)","Nhân viên Kiểm soát Số liệu Kho vận","Ambient FMCG","Chuỗi Cung ứng",["6A"]],
   ["FMCG Sóng Thần (Kerry)","Nhân viên Lái xe nâng","Ambient FMCG","Chuỗi Cung ứng",["6B"]],
@@ -176,43 +177,42 @@ export const POSITION_ROWS: [string, string, string, string, string[]][] = [["Re
   ["FMCG Quang Hanh","Chuyên viên Kiểm soát Số liệu Kho vận","Ambient FMCG","Chuỗi Cung ứng",["5C"]],
   ["FMCG Quang Hanh","Thủ Kho","Ambient FMCG","Chuỗi Cung ứng",["6A"]],
   ["Coolchain Hà Nam","Nhân viên Quản lý Kho","Coolchain","Chuỗi Cung ứng",["5C"]],
-  ["Coolchain Hà Nam","Chuyên viên Điều phối Kho vận/Giao vận/Claim","Coolchain","Chuỗi Cung ứng",["5A"]],
+  ["Coolchain Hà Nam","Chuyên viên Điều phối Kho vận","Coolchain","Chuỗi Cung ứng",["5A"]],
   ["Coolchain Hà Nam","Phó Trưởng Bộ Phận Kho","Coolchain","Chuỗi Cung ứng",["4A"]],
   ["Coolchain 3FF","Công nhân Kho","Coolchain","Chuỗi Cung ứng",["6B"]],
   ["Coolchain 3FF","Nhân viên Quản lý Kho","Coolchain","Chuỗi Cung ứng",["5C"]],
-  ["Coolchain HCM","Nhân viên Điều phối Kho vận","Coolchain","Chuỗi Cung ứng",["5C"]],
-  ["Head Office - HN","Opex Analyst","Transformation","Khối Văn phòng",["4C"]],
-  ["Head Office - HN","Opex Specialist","Transformation","Khối Văn phòng",["4C"]],
+  ["Coolchain HCM","Chuyên viên Điều phối Giao vận","Coolchain","Chuỗi Cung ứng",["5C"]],
+  ["Head Office - HN","Chuyên Viên Tối Ưu Vận Hành","Transformation","Khối Văn phòng",["4C"]],
   ["Head Office - HN","Trưởng phòng Tối ưu Vận hành","Transformation","Khối Văn phòng",["3A"]],
   ["Head Office - HN","Trưởng phòng Phát triển Sản phẩm","Transformation","Khối Văn phòng",["3A"]],
-  ["Head Office - HN","Product Operation Lead","Transformation","Khối Văn phòng",["4A"]],
+  ["Head Office - HN","Giám Sát Phát Triển Sản Phẩm","Transformation","Khối Văn phòng",["4A"]],
   ["Head Office - HN","Phó Phòng Phân tích Hiệu suất Kho vận","Transformation","Khối Văn phòng",["4A"]],
-  ["Head Office","HSE Manager","Transformation","Khối Văn phòng",["3B"]],
-  ["Head Office","Category Procurement","MPO","Khối Văn phòng",["4B"]],
-  ["Head Office","Transportation Category Procurement","MPO","Khối Văn phòng",["5A"]],
+  ["Head Office","Trưởng phòng An toàn Sức khỏe và Môi trường","Transformation","Khối Văn phòng",["3B"]],
+  ["Head Office","Giám sát mua hàng","MPO","Khối Văn phòng",["4B"]],
+  ["Head Office","Chuyên viên Mua hàng Cấp cao","MPO","Khối Văn phòng",["5A"]],
   ["Head Office","Thực tập sinh mua hàng","MPO","Khối Văn phòng",["6C"]],
-  ["Head Office","Admin Executive","Administration","Khối Văn phòng",["5A","5B"]],
+  ["Head Office","Chuyên viên hành chính","Administration","Khối Văn phòng",["5A","5B"]],
   ["Head Office","Giám Sát Hoạch định Nguồn lực Thuê Ngoài","HR","Khối Văn phòng",["4B"]],
   ["Head Office","Giám Sát Phân tích Dữ liệu Nhân sự","HR","Khối Văn phòng",["4B","4A"]],
   ["Head Office","Chuyên viên Tiền lương & Phúc lợi","HR","Khối Văn phòng",["5A"]],
-  ["Head Office","C&B Supervisor","HR","Khối Văn phòng",["4C"]],
-  ["Head Office","C&B Manager","HR","Khối Văn phòng",["4A"]],
-  ["Head Office","HRBP Specialist","HR","Khối Văn phòng",["4A"]],
+  ["Head Office","Giám sát Tiền lương & Phúc lợi","HR","Khối Văn phòng",["4C"]],
+  ["Head Office","Phó phòng Tiền lương & Phúc lợi","HR","Khối Văn phòng",["4A"]],
+  ["Head Office","Chuyên Viên Đối tác Nhân sự","HR","Khối Văn phòng",["4A"]],
   ["Head Office","Chuyên viên Tuyển dụng","HR","Khối Văn phòng",["5A"]],
-  ["Head Office","Operation Training Specialist","HR","Khối Văn phòng",["5A","4C"]],
-  ["Head Office","Employee Engagement Specialist","HR","Khối Văn phòng",["4B","4C"]],
-  ["Head Office","L&D Manager","HR","Khối Văn phòng",["3C"]],
+  ["Head Office","Chuyên Viên Đào tạo","HR","Khối Văn phòng",["5A","4C"]],
+  ["Head Office","Chuyên viên Truyền thông Nội bộ","HR","Khối Văn phòng",["4B","4C"]],
+  ["Head Office","Trưởng Phòng Đào tạo và Phát triển Tổ chức","HR","Khối Văn phòng",["3C"]],
   ["Head Office","Giám sát Tài chính","Finance","Khối Văn phòng",["4C","4B"]],
   ["Head Office","Chuyên Viên Kiểm soát thanh quyết toán","Finance","Khối Văn phòng",["5A"]],
   ["Head Office","Trưởng phòng Tài chính","Finance","Khối Văn phòng",["4A","3C"]],
   ["Head Office","Chuyên viên Phân tích Hiệu suất Vận tải","Transportation","Khối Văn phòng",["4B","5A"]],
-  ["Head Office","Transport Planner","Transportation","Khối Văn phòng",["5B"]],
+  ["Head Office","Chuyên viên Điều phối Giao vận","Transportation","Khối Văn phòng",["5B"]],
   ["Head Office","Trưởng phòng Pháp chế","Legal","Khối Văn phòng",["3C"]],
   ["Head Office","Chuyên viên Pháp chế","Legal","Khối Văn phòng",["5A","4C"]],
   ["Head Office","Giám Sát An Toàn Sức Khỏe Và Môi Trường","Transformation","Khối Văn phòng",["4B"]],
   ["Head Office","Thực tập sinh vận hành","Ambient FMCG","Khối Văn phòng",["6C"]],
   ["Head Office","Business Intelligence & Performance Manager","HR","Khối Văn phòng",["3C"]],
-  ["Head Office","DRP-Logistics and Transportation Planning Manager","Ambient FMCG","Khối Văn phòng",["3C"]],
+  ["Head Office","Trưởng phòng Kế Hoạch Kho Vận","Ambient FMCG","Khối Văn phòng",["3C"]],
   ["Head Office","Giám Sát Phân tích Hiệu suất Kho vận","Ambient FMCG","Khối Văn phòng",["4C"]],
   ["Head Office","Chuyên viên Kế toán","Finance","Khối Văn phòng",["5A"]],
   ["Head Office","Cộng tác viên nhân sự","HR","Khối Văn phòng",["5C"]],
@@ -282,12 +282,13 @@ function siteByName(site: string): { unit: string; dept: string } | undefined {
   return undefined;
 }
 
-export type PositionLookup = PositionInfo & { exact: boolean };
+export type PositionLookup = PositionInfo & { exact: boolean; /** Lấy từ bảng FFM, không có trong Hiring Operation. */ fromFfm?: boolean };
 
 /**
  * Fills Unit, Dept and Rank from a Site and/or Position.
  * 1) The (Site, Position) pair is in Hiring Operation: use it as is (exact = true).
- * 2) Otherwise derive it: Site gives Unit and Dept, Position gives Rank (and Dept for Head Office) (exact = false).
+ * 2) The pair has a row on the FFM board (registered by the web): use its Unit and Rank (exact = true, fromFfm = true).
+ * 3) Otherwise derive it: Site gives Unit and Dept, Position gives Rank (and Dept for Head Office) (exact = false).
  * Returns null when neither the Site nor the Position is known.
  */
 export function lookupPositionInfo(site: string, position: string): PositionLookup | null {
@@ -296,6 +297,8 @@ export function lookupPositionInfo(site: string, position: string): PositionLook
   if (exact) return { ...exact, exact: true };
   const s = site ? SITE.get(normSite(site)) ?? siteByName(site) : undefined;
   const p = normPos ? POS.get(norm(normPos)) : undefined;
+  const f = site && normPos ? sitePositionInfo(site, normPos) : undefined;
+  if (f) return { dept: f.dept || s?.dept || p?.dept || '', unit: s?.unit || '', ranks: f.ranks.length ? f.ranks : p?.ranks || [], exact: true, fromFfm: true };
   if (!s && !p) return null;
   return { dept: s?.dept || p?.dept || '', unit: s?.unit || '', ranks: p?.ranks || [], exact: false };
 }
@@ -306,7 +309,7 @@ export function lookupPositionInfo(site: string, position: string): PositionLook
  */
 export function isRankLocked(site: string, position: string): boolean {
   const info = lookupPositionInfo(site, position);
-  if (!info || info.ranks.length !== 1) return false;
+  if (!info || info.fromFfm || info.ranks.length !== 1) return false;
   const unit = info.unit || positionGroupLabel(position);
   return unit !== 'Khối Văn phòng';
 }
@@ -318,6 +321,7 @@ export const RANK_LOW_TO_HIGH = ['6C', '6B', '6A', '5C', '5B', '5A', '4C', '4B',
 function positionGroup(position: string): number {
   const p = norm(normalizePosition(position));
   const units = new Set(POSITION_ROWS.filter((r) => norm(r[1]) === p).map((r) => r[3]));
+  if (!units.size) return ffmPositionInfo(position)?.warehouse ? 0 : 1;
   return units.has('Chuỗi Cung ứng') ? 0 : 1;
 }
 
@@ -328,12 +332,13 @@ export const positionGroupLabel = (position: string): string => POSITION_GROUP_L
 /** Positions ordered: Chuỗi Cung ứng, then Khối Văn phòng (including positions missing from Hiring Operation, which have no rank and come last); each from low rank to high rank, then A-Z. */
 export function sortPositions(list: string[]): string[] {
   const keyOf = (p: string) => {
-    const r = POS.get(norm(normalizePosition(p)))?.ranks[0];
+    const r = POS.get(norm(normalizePosition(p)))?.ranks[0] ?? ffmPositionInfo(p)?.ranks[0];
     const i = r ? RANK_LOW_TO_HIGH.indexOf(r) : -1;
     return [positionGroup(p), i < 0 ? 99 : i] as const;
   };
+  const keys = new Map(list.map((p) => [p, keyOf(p)]));
   return [...list].sort((a, b) => {
-    const ka = keyOf(a), kb = keyOf(b);
+    const ka = keys.get(a)!, kb = keys.get(b)!;
     return ka[0] - kb[0] || ka[1] - kb[1] || a.localeCompare(b, 'vi');
   });
 }

@@ -1,8 +1,7 @@
 // Tab FFM từ năm 2027: OB và Incoming tự đếm từ hồ sơ ứng viên (migration 0117), theo công thức COUNTIFS của sheet FFM.
 //  OB = ngày OB trong tuần và Joined; Incoming = ngày OB trong tuần và Accepted; ghép theo vùng, kho, vị trí.
 // Số đã lưu của vị trí giữ nguyên, số đếm chỉ thay vào khi hiển thị; Actual End và các tuần sau tính lại theo OB.
-import { renameSite } from './siteNames.ts';
-import { normalizePosition } from './positionCatalog.ts';
+import { plainName as plain, positionKey, siteKey } from './sitePositions.ts';
 import { regionEn } from './ffmSummary.ts';
 import { applyTransfers, ratios, type FfmTransfer } from './ffmTransfer.ts';
 import { PREV_YEAR_WEEK, type FfmPosition, type FfmWeekValues } from './ffm.ts';
@@ -12,14 +11,7 @@ export const FFM_AUTO_FROM = 2027;
 
 export interface FfmAutoCount { region: string; site: string; position: string; rank: string; week: number; ob: number; incoming: number }
 
-/** Bỏ khác biệt hoa thường, dấu câu, khoảng trắng: "Sóng Thần (New)" = "Sóng Thần-New". */
-const plain = (s: string) => s.normalize('NFC').toLowerCase().replace(/&/g, ' và ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-/** Tên kho ở hồ sơ khác tên trên sheet FFM_2027. */
-const SITE_ALIAS: Record<string, string> = {
-  'head office': 'ho hcm', 'head office hn': 'ho hn', 'fmcg đồng nai 1 vinacafe': 'fmcg đồng nai vncf',
-};
-const siteOf = (s: string) => { const k = plain(renameSite(s)); return SITE_ALIAS[k] ?? k; };
-const keyOf = (r: { region: string; site: string; position: string }) => [regionEn(r.region), siteOf(r.site), plain(normalizePosition(r.position))].join('|');
+const keyOf = (r: { region: string; site: string; position: string }) => [regionEn(r.region), siteKey(r.site), positionKey(r.position)].join('|');
 
 const num = (x: unknown): number => (typeof x === 'number' ? x : 0);
 const isNum = (x: unknown): x is number => typeof x === 'number';

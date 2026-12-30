@@ -15,7 +15,9 @@ import {
 import { adminService as dataService, type DropdownRequestItem } from '../services/adminService.ts';
 import type { DropdownDataResponse } from '../services/candidateService.ts';
 import { matchesKeywords } from '../../../shared/keywordSearch.ts';
-import { positionSearchText } from '../../../shared/positionCatalog.ts';
+import { englishTitle, positionSearchText } from '../../../shared/positionCatalog.ts';
+import { sitesOfPosition } from '../../../shared/sitePositions.ts';
+import { PositionSiteModal } from './PositionSiteModal.tsx';
 import { BTN, ICON_BTN, LABEL, FIELD, FIELD_BASE, FIELD_SM, CARD, H, SEG, segBtn } from './ui.tsx';
 
 interface DropdownAdminViewProps {
@@ -41,6 +43,9 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
     newValue: string;
   } | null>(null);
   const [statusMsg, setStatusMsg] = useState<string>('');
+  /** Chức danh đang mở cửa sổ Site; null là đóng. */
+  const [siteFor, setSiteFor] = useState<string | null>(null);
+  const isPosition = selectedListKey === 'position';
 
   // Sub_Source -> Source draft state
   const [subMapDraft, setSubMapDraft] = useState<Record<string, string>>(
@@ -79,6 +84,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
 
   const handleAddOption = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPosition) { setSiteFor(newOptionValue.trim()); return; }
     if (!newOptionValue.trim()) return;
     await dataService.addDropdownOption({
       listKey: selectedListKey,
@@ -142,6 +148,9 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
     await dataService.reviewDropdownRequest(id, status);
     await loadRequests();
     onRefresh();
+    // Chức danh vừa duyệt chưa có Site: mở luôn cửa sổ gắn Site.
+    const rq = requests.find((r) => r.id === id);
+    if (status === 'approved' && rq?.list_key === 'position') setSiteFor(rq.proposed_value);
     setStatusMsg(
       status === 'approved'
         ? 'Đã phê duyệt đề xuất và tự động thêm vào danh sách Drop-list.'
@@ -151,7 +160,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
 
   const currentOptions = dropdowns.lists[selectedListKey] || [];
   const foundOptions = currentOptions.filter((o) =>
-    matchesKeywords(selectedListKey === 'position' ? positionSearchText(o.value) : o.value, optionQuery)
+    matchesKeywords(isPosition ? `${positionSearchText(o.value)} | ${englishTitle(o.value) ?? ''}` : o.value, optionQuery)
   );
   const activeFound = foundOptions.filter((o) => o.active).length;
   const shownOptions = optionStatus === 'all' ? foundOptions : foundOptions.filter((o) => o.active === (optionStatus === 'active'));
@@ -343,7 +352,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                 className={BTN.primary}
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Thêm tùy chọn</span>
+                <span>{isPosition ? 'Thêm chức danh và Site' : 'Thêm tùy chọn'}</span>
               </button>
             </form>
 
@@ -380,6 +389,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                 <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
                   <tr>
                     <th className="py-2.5 px-3">Giá trị tùy chọn</th>
+                    {isPosition && <th className="py-2.5 px-3 w-40">Site (theo FFM)</th>}
                     <th className="py-2.5 px-3 w-36">Trạng thái</th>
                     <th className="py-2.5 px-3 w-48 text-right">Thao tác</th>
                   </tr>
@@ -387,7 +397,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                 <tbody className="divide-y divide-slate-200">
                   {shownOptions.length === 0 && (
                     <tr>
-                      <td colSpan={3} className="py-8 px-3 text-center text-muted">
+                      <td colSpan={isPosition ? 4 : 3} className="py-8 px-3 text-center text-muted">
                         <p>Không có giá trị nào khớp.</p>
                         {(optionQuery || optionStatus !== 'all') && (
                           <button type="button" onClick={clearOptionFilter} className={`${BTN.outlineSm} mt-2`}>
@@ -399,6 +409,8 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                   )}
                   {shownOptions.map((opt) => {
                     const isRenaming = renamingOption?.oldValue === opt.value;
+                    const sites = isPosition ? sitesOfPosition(opt.value) : [];
+                    const en = isPosition ? englishTitle(opt.value) : undefined;
                     return (
                       <tr key={opt.value} className="hover:bg-slate-50">
                         <td className="py-2 px-3 font-medium text-slate-900">
@@ -438,7 +450,15 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                               {opt.value}
                             </span>
                           )}
+                          {en && en !== opt.value && <span translate="no" className="block text-xs font-normal text-muted">{en}</span>}
                         </td>
+                        {isPosition && (
+                          <td className="py-2 px-3">
+                            <button type="button" onClick={() => setSiteFor(opt.value)} title={sites.join(', ')} className={BTN.outlineSm}>
+                              {sites.length ? `${sites.length} Site` : 'Gắn Site'}
+                            </button>
+                          </td>
+                        )}
                         <td className="py-2 px-3">
                           {opt.active ? (
                             <span className="text-emerald-700 font-semibold">Đang hoạt động</span>
@@ -473,6 +493,22 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {siteFor !== null && (
+        <PositionSiteModal
+          key={siteFor}
+          value={siteFor}
+          titles={(dropdowns.lists.position || []).map((o) => o.value)}
+          onClose={() => setSiteFor(null)}
+          onSaved={(message) => {
+            setSiteFor(null);
+            setNewOptionValue('');
+            clearOptionFilter();
+            setStatusMsg(message);
+            onRefresh();
+          }}
+        />
       )}
 
       {/* TAB 2: Sub_Source -> Source Mapping */}

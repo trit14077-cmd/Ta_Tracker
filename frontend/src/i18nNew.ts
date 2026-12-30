@@ -3,9 +3,32 @@
 // Test: tests/frontend/i18nNew.test.ts quét mọi câu tiếng Việt mới trong frontend/src + supabase/functions và kiểm có bản dịch.
 import { translateText } from '../../shared/i18n.ts';
 
-import { POSITION_EN } from '../../shared/positionCatalog.ts';
+import { englishTitle } from '../../shared/positionCatalog.ts';
 
 export const NEW_EN: Record<string, string> = {
+  // chức danh và Site (0132)
+  'Có ở Site này (theo FFM)': 'At this site (from FFM)',
+  'Chức danh khác': 'Other titles',
+  'Thêm chức danh và Site': 'Add title and sites',
+  'Thêm chức danh': 'Add title',
+  'Chức danh và Site': 'Title and sites',
+  'Site được chọn sẽ có một dòng của chức danh này trên bảng FFM, số bằng 0.': 'Each selected site gets a row for this title on the FFM board, with zero values.',
+  'Tên tiếng Việt': 'Vietnamese title',
+  'Tên tiếng Anh': 'English title',
+  'Site (theo bảng FFM)': 'Sites (from the FFM board)',
+  'Site (theo FFM)': 'Sites (from FFM)',
+  'Gắn Site': 'Link sites',
+  'Chưa có bảng FFM từ năm 2027 nên chưa gắn được Site.': 'There is no FFM board from 2027 yet, so sites cannot be linked.',
+  'Site đã gắn thì khóa ở đây. Muốn bỏ, xóa dòng đó trên bảng FFM.': 'Linked sites are locked here. To unlink one, delete its row on the FFM board.',
+  'Đã có trong Drop-list, sẽ dùng lại tên đang có.': 'Already in the drop-list. The existing title will be used.',
+  'Theo Site': 'From site',
+  'Để trống': 'Leave blank',
+  'Nhập tên tiếng Việt.': 'Enter the Vietnamese title.',
+  'Chọn ít nhất một Site.': 'Select at least one site.',
+  'Chọn ít nhất một Site cho chức danh mới.': 'Select at least one site for the new title.',
+  'Nhập tên chức danh (tối đa 200 ký tự).': 'Enter the title (200 characters at most).',
+  'Site văn phòng (HO) có nhiều Unit. Chọn Unit cho chức danh này.': 'Head office sites have several units. Select a unit for this title.',
+  'Không lưu được chức danh.': 'The title could not be saved.',
   // Xóa target từng dòng (30/12)
   'Xóa target': 'Delete target',
   'Kho, vị trí này còn phần chưa có người phụ trách. Bấm Chia thủ công để gán người trước rồi mới xóa.': 'Part of this site and position has no owner. Use Manual split to assign someone first, then delete.',
@@ -3092,6 +3115,10 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^Mã ứng viên "(.*)" đã tồn tại \(không ghi đè\)\.$/, (_, c) => `Candidate code "${c}" already exists (not overwritten).`],
   [/^Mã ứng viên "(.*)" đã tồn tại trên hệ thống\.$/, (_, c) => `Candidate code "${c}" already exists in the system.`],
   [/^Mã PIC "(.*)" không có trong danh mục PIC\.$/, (_, c) => `PIC code "${c}" is not in the PIC list.`],
+  [/^Đã lưu chức danh "(.+)" và gắn với (\d+) Site trên bảng FFM\.$/, (_, v, n) => `Saved "${v}" and linked it to ${n} site${n === '1' ? '' : 's'} on the FFM board.`],
+  [/^Đã lưu chức danh "(.+)"\.$/, (_, v) => `Saved "${v}".`],
+  [/^Site "(.+)" chưa có trên bảng FFM (\d{4})\.$/, (_, v, y) => `Site "${v}" is not on the ${y} FFM board.`],
+  [/^Chức danh "(.+)" đã có dòng riêng ở FFM, target hoặc yêu cầu tuyển\. Cần gộp số trước khi đổi tên\.$/, (_, v) => `Title "${v}" already has its own rows in FFM, targets or hiring requests. Merge the figures before renaming.`],
   [/^Giá trị "(.*)" đã có trong danh mục\.$/, (_, v) => `Value "${v}" is already in the list.`],
   [/^View "(.*)" đã tồn tại\.$/, (_, v) => `View "${v}" already exists.`],
   [/^Trường không hợp lệ: (.*)$/, (_, f) => `Invalid field: ${f}`],
@@ -3167,7 +3194,7 @@ export function translateNew(text: string): string {
   const direct = NEW_EN[core];
   if (direct !== undefined) return lead + direct + trail;
   // tên vị trí (danh mục 18.11) – giao diện English hiện tên tiếng Anh
-  const pos = POSITION_EN[core.normalize('NFC')];
+  const pos = englishTitle(core);
   if (pos !== undefined && pos !== core) return lead + pos + trail;
   for (const [re, build] of PATTERNS) {
     const m = re.exec(core);

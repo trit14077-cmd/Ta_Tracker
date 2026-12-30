@@ -13,6 +13,8 @@ import {
   type DropdownConfigBundle,
 } from '../../../shared/validation.ts';
 import { INITIAL_DROPDOWN_LISTS } from '../../../shared/seedData.ts';
+import { registerPositionEn } from '../../../shared/positionCatalog.ts';
+import { registerSitePositions } from '../../../shared/sitePositions.ts';
 import { buildConfig } from '../../../supabase/functions/records-save/logic.ts';
 import { downloadXlsx } from './xlsxDownload.ts';
 import { unexplainedError } from './fnErrorText.ts';
@@ -561,14 +563,20 @@ export const candidateService = {
   },
 
   async getDropdowns(): Promise<DropdownDataResponse> {
-    const [o, p, s, h] = await Promise.all([
+    const [o, p, s, h, en, ffm] = await Promise.all([
       supabase.from('dropdown_options').select('list_key, value, active').order('sort_order'),
       supabase.from('pics').select('code, active').order('sort_order').order('code'),
       supabase.from('sub_source_map').select('sub_source, source'),
       supabase.from('hierarchy').select('parent_type, parent_value, child_value'),
+      // Hai phần dưới chỉ để gợi ý: lỗi (máy chủ chưa có 0132, tài khoản không xem FFM) thì bỏ qua, form vẫn chạy như cũ.
+      supabase.from('dropdown_options').select('value, label_en').eq('list_key', 'position'),
+      supabase.from('ffm_positions').select('year, site, position, rank, dept').gte('year', 2027).order('year', { ascending: false }).order('id').limit(5000),
     ]);
     if (o.error || p.error || s.error || h.error) throw new ApiError('Không tải được danh mục Drop-list.', 500, 'DROPDOWNS_FAILED');
     const cfg = buildConfig(o.data!, p.data!, s.data!, h.data!);
+    registerPositionEn(en.error ? [] : en.data);
+    const board = ffm.error ? [] : ffm.data;
+    registerSitePositions(board.filter((r) => r.year === board[0].year), (cfg.lists.position || []).filter((x) => x.active).map((x) => x.value));
     // = hGetDropdowns_ của hệ cũ: mọi danh mục trong INITIAL_DROPDOWN_LISTS (có PIC – Admin quản lý ở trang Drop-list)
     const listMeta = INITIAL_DROPDOWN_LISTS.map((m) => ({ listKey: m.listKey, label: m.label }));
     return { ...cfg, pics: p.data!.filter((x) => x.active).map((x) => x.code), listMeta };
