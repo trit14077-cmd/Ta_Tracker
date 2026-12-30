@@ -187,7 +187,7 @@
         { "type": "p", "text": "Các ô đích: R1 (Screening), Đạt R1 (chưa hẹn R2), LU (đã hẹn R2), OB (Onboard)." },
         { "type": "note", "text": "Chỉ chuyển tiến lên, không chuyển lùi. Khung “Chuyển bước” không hiện nếu hồ sơ đã rớt một vòng, đã lưu trữ, hoặc không thuộc quyền của bạn." },
         { "type": "h2", "text": "Chuyển bằng Kanban" },
-        { "type": "p", "text": "Ở dạng xem Kanban của tab Ứng viên, kéo thẻ sang ô phía sau để chuyển vòng. Ở dạng Bảng, nắm ⠿ cạnh ô tick đầu dòng rồi kéo thả vào thẻ R1 / Đạt R1 / LU / OB ở đầu trang. Muốn copy nhiều ô: kéo chuột qua các ô (hoặc bấm ô đầu, giữ Shift bấm ô cuối), Ctrl+C rồi dán vào Excel." }
+        { "type": "p", "text": "Ở dạng xem Kanban của tab Ứng viên, kéo thẻ sang ô phía sau để chuyển vòng. Ở dạng Bảng, nắm ⠿ cạnh ô tick đầu dòng rồi kéo thả vào thẻ R1 / Đạt R1 / LU / OB ở đầu trang. Muốn copy nhiều ô (bảng nào cũng được): kéo chuột qua các ô (hoặc bấm ô đầu, giữ Shift bấm ô cuối), Ctrl+C rồi dán vào Excel." }
       ]
     },
     {
