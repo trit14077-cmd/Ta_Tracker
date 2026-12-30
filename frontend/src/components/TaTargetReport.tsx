@@ -6,6 +6,7 @@ import { weekNumberOf } from '../../../shared/targetSplit.ts';
 import { STAGES, needsOfWeek, splitWeek, withActuals } from '../../../shared/taSplit.ts';
 import { actionStatus, buildTaReport, type ObExtra, type ReportLine, type TaReport } from '../../../shared/taTargetReport.ts';
 import { useFitHeight } from './useFitHeight.ts';
+import { clearTargetFocus, peekTargetFocus } from '../lib/targetFocus.ts';
 import { taSplitService, type TaSplitData } from '../services/taSplitService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { HeaderFilter } from './HeaderFilter.tsx';
@@ -156,7 +157,8 @@ export const TaTargetReport: React.FC<{ user: UserProfile; lead?: React.ReactNod
   const [extras, setExtras] = useState<ObExtra[]>([]);
   const [error, setError] = useState('');
   const [region, setRegion] = useState<string[]>();
-  const [pic, setPic] = useState<string[]>();
+  const [pic, setPic] = useState<string[] | undefined>(() => (peekTargetFocus() ? [peekTargetFocus()] : undefined));
+  useEffect(clearTargetFocus, []);
   const [site, setSite] = useState<string[]>();
   const [status, setStatus] = useState<string[]>();
   // INC / ER / ATT đếm từ hồ sơ mà người xem được phép đọc, nên chỉ Admin mới ra đủ số của cả team.
