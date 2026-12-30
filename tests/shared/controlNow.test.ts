@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  activeJobs, dropRounds, fulfilRows, groupOf, hcPeriod, lossesIn, mainDrop, monthTargets, nowSpans, pctOf, regionTargets, weekRef, weeksOfMonth, yearsOf, type EventRow,
+  activeJobs, dropRounds, fulfilRows, groupOf, hcPeriod, lossesIn, mainDrop, monthTargets, nowSpans, pctOf, regionTargets, personTargets, weekCount, weekRef, weeksOfMonth, yearsOf, type EventRow,
 } from '../../shared/controlNow.ts';
 import type { FfmPosition } from '../../shared/ffm.ts';
 import type { SplitRow } from '../../shared/taSplit.ts';
@@ -100,6 +100,32 @@ describe('% thực đạt', () => {
     expect(monthTargets([t('', 50), t('TA1', 10)], '', 'TA1').team).toBe(10);
     expect(monthTargets([]).team).toBeNull();
   });
+  describe('mức 5 OB mỗi tuần cho TA, 2 cho Intern', () => {
+    const V = 'TA4-V.Khanh', M = 'TA5-M.Khanh', both = 'M.Khanh+V.Khanh';
+    const base = personTargets(['TA1', V, M, 'Intern8-K.Linh', '']);
+    it('hai Khanh chung một mức 5', () => {
+      expect(Object.fromEntries(base)).toEqual({ TA1: 5, [both]: 5, 'Intern8-K.Linh': 2 });
+    });
+    it('tháng nhân số tuần, gồm tuần chưa tới; số đặt riêng được ưu tiên', () => {
+      expect([weekCount('2026-12'), weekCount('2026-11')]).toEqual([5, 4]);
+      const t = monthTargets([], '', '', base, 5);
+      expect([t.team, t.byPic.get('TA1'), t.byPic.get(both), t.byPic.get('Intern8-K.Linh')]).toEqual([60, 25, 25, 10]);
+      const own = monthTargets([{ pic: 'TA1', position: '', dept: '', value: 9 }], '', '', base, 5);
+      expect([own.team, own.byPic.get('TA1')]).toEqual([44, 9]);
+      expect(monthTargets([], '', V, base, 5)).toEqual({ team: 25, byPic: new Map([[both, 25]]) });
+    });
+    it('gộp OB hai Khanh, kể cả khi hồ sơ người kia chỉ có số đếm; khu vực vẫn theo phần chia', () => {
+      const ob = (pic: string) => rec({ pic, ob_date: '2026-12-29', ob_status: 'Joined' });
+      const goal = monthTargets([], '', '', base, 5), list = [split({ pic: V, target: 3 })];
+      const get = (rows: ReturnType<typeof fulfilRows>, n: string) => rows.find((r) => r.name === n);
+      const all = fulfilRows([ob(V), ob(M)], list, goal, nowSpans(TODAY), { base });
+      expect(get(all, both)).toMatchObject({ week: { ob: 2, target: 5 }, month: { ob: 2, target: 25 } });
+      expect(get(all, 'Cả team')?.week).toEqual({ ob: 2, target: 12 });
+      expect(get(all, 'Miền Bắc')?.week.target).toBe(3);
+      const extra = [{ pic: M, site: 'A', region: 'Miền Bắc', week: 1, month: 4 }];
+      expect(get(fulfilRows([ob(V)], list, goal, nowSpans(TODAY), { base, extra }), both)).toMatchObject({ week: { ob: 2 }, month: { ob: 5 } });
+    });
+  });
   describe('target tháng theo khu vực', () => {
     const weeks = [49, 50, 51].map((week) => ({ year: 2026, week }));
     const p = (site: string, region: string, w: Record<string, [number, number, string?]>, position = 'NV') => ({
@@ -123,7 +149,7 @@ describe('% thực đạt', () => {
       expect(run(list, { site: 'B' })).toEqual({ 'Miền Nam': 4 });
     });
     it('vào đúng dòng khu vực', () => {
-      const rows = fulfilRows([], [], monthTargets([]), nowSpans(TODAY), new Map([['Miền Bắc', 12]]));
+      const rows = fulfilRows([], [], monthTargets([]), nowSpans(TODAY), { areas: new Map([['Miền Bắc', 12]]) });
       expect(rows.map((r) => [r.name, r.month.target])).toEqual([['Cả team', null], ['Miền Bắc', 12]]);
     });
   });

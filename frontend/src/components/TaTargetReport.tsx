@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { isoWeekKey } from '../../../shared/opsRules.ts';
 import { weekNumberOf } from '../../../shared/targetSplit.ts';
 import { STAGES, needsOfWeek, splitWeek, withActuals } from '../../../shared/taSplit.ts';
-import { actionStatus, buildTaReport, type ObExtra, type ReportLine, type TaReport } from '../../../shared/taTargetReport.ts';
+import { actionStatus, buildTaReport, picsOf, type ObExtra, type ReportLine, type TaReport } from '../../../shared/taTargetReport.ts';
 import { useFitHeight } from './useFitHeight.ts';
 import { clearTargetFocus, peekTargetFocus } from '../lib/targetFocus.ts';
 import { taSplitService, type TaSplitData } from '../services/taSplitService.ts';
@@ -157,7 +157,7 @@ export const TaTargetReport: React.FC<{ user: UserProfile; lead?: React.ReactNod
   const [extras, setExtras] = useState<ObExtra[]>([]);
   const [error, setError] = useState('');
   const [region, setRegion] = useState<string[]>();
-  const [pic, setPic] = useState<string[] | undefined>(() => (peekTargetFocus() ? [peekTargetFocus()] : undefined));
+  const [pic, setPic] = useState<string[] | undefined>(() => (peekTargetFocus() ? picsOf(peekTargetFocus()) : undefined));
   useEffect(clearTargetFocus, []);
   const [site, setSite] = useState<string[]>();
   const [status, setStatus] = useState<string[]>();
