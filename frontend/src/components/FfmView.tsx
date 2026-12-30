@@ -37,7 +37,8 @@ import type { FfmNewRow } from './FfmAddRow.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
 import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
 
-const thisYear = new Date().getFullYear();
+/** Năm mở mặc định: từ tuần 53/2026 số đang dùng nằm ở bảng 2027, nên không mở năm cũ hơn. */
+const thisYear = Math.max(new Date().getFullYear(), FFM_AUTO_FROM);
 
 /** Các ô lọc của từng màn, theo thứ tự cột trên Sheet. */
 const SUB_FILTERS: Record<FfmSub, FfmFilterKey[]> = {
