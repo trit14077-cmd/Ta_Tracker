@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { roleOptions } from '../../../shared/siteCodes.ts';
 import { missingEmpId, valueLabel } from '../../../shared/formRules.ts';
 import { useHeroTitleSlot } from './PageHero.tsx';
+import { englishTitle } from '../../../shared/positionCatalog.ts';
 import { DataTable, FilterChips, type DataColumn } from './DataTable.tsx';
 import { SORT_COLS } from '../services/adminCatalog.ts';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -580,6 +581,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
   const isEditing = (row: CandidateRecord, key: string) => editingCell?.rowId === row.id && editingCell?.fieldKey === key;
   const renderCell = (row: CandidateRecord, field: FieldDefinition) => {
     const rawVal = field.type === 'readonly_timestamp' ? fmtTimestamp(String(row[field.key] ?? '')) : String(row[field.key] ?? '');
+    const enTitle = field.key === 'position' && rawVal ? englishTitle(rawVal) : undefined;
     if (editingCell && isEditing(row, field.key)) {
       return (
         <div className="space-y-1 min-w-[150px]">
@@ -669,6 +671,9 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
           <span className={field.pinned ? '' : 'inline-block max-w-[240px] truncate align-bottom'} title={valueLabel(field.key, rawVal)}>{valueLabel(field.key, rawVal)}</span>
         ) : (
           <span className="text-slate-300">—</span>
+        )}
+        {field.key === 'position' && enTitle && enTitle !== rawVal && (
+          <span translate="no" data-no-i18n title={enTitle} className="block max-w-[240px] truncate text-xs text-muted">{enTitle}</span>
         )}
         {field.key === 'full_name' && (
           <div className="mt-0.5 flex flex-col items-start gap-1">
