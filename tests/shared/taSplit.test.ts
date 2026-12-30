@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionStatus, DEFAULT_SETTINGS, needsOfWeek, splitForPerson, splitWeek, withActuals, type SplitNeed, type SplitSettings } from '../../shared/taSplit.ts';
+import { actionStatus, DEFAULT_SETTINGS, needsOfWeek, removeFromSplit, splitForPerson, splitWeek, withActuals, type SplitNeed, type SplitSettings } from '../../shared/taSplit.ts';
 
 const cfg: SplitSettings = {
   ...DEFAULT_SETTINGS,
@@ -105,5 +105,31 @@ describe('splitForPerson: giao một kho cho một người, giữ phần ngư�
   });
   it('vị trí không có Needs vẫn giao được', () => {
     expect(give([], [], 'TA2', 2)).toEqual({ list: ['TA2:2'], others: [], needs: 0 });
+  });
+});
+
+describe('removeFromSplit: xóa target của một người', () => {
+  const unit = { site: 'DC A', position: 'Nhân viên Kho' };
+  const after = (needs: SplitNeed[], manual: { pic: string; value: number }[], pic: string, c = cfg) => {
+    const list = removeFromSplit(needs, manual.map((m) => ({ ...unit, ...m })), c, { ...unit, pic });
+    return list && short(splitWeek(needs, list.map((m) => ({ ...unit, ...m })), c));
+  };
+  it('dòng chia tự động: người khác giữ nguyên, không ai nhận phần vừa xóa', () => {
+    expect(after([need(9)], [], 'TA1')).toEqual(['Intern1:2', 'Intern2:2']);
+    expect(after([need(9)], [], 'Intern1')).toEqual(['Intern2:2', 'TA1:5']);
+  });
+  it('dòng giao tay: chỉ mất người bị xóa', () => {
+    expect(after([need(6)], [{ pic: 'TA1', value: 4 }, { pic: 'TA2', value: 2 }], 'TA2')).toEqual(['TA1:4']);
+  });
+  it('người duy nhất: dòng mất hẳn, không quay về chia tự động', () => {
+    expect(after([need(1, { rank: '5' })], [], 'TA1')).toEqual([]);
+    expect(after([need(6)], [{ pic: 'TA1', value: 4 }], 'TA1')).toEqual([]);
+  });
+  it('người hỗ trợ theo cấu hình: xóa rồi không tự hiện lại', () => {
+    const c = { ...cfg, support: [{ ...unit, pic: 'TA9', pct: 0.2 }] };
+    expect(after([need(10)], [], 'TA9', c)).toEqual(['Intern1:3', 'Intern2:2', 'TA1:3']);
+  });
+  it('phần chưa có người phụ trách: không xóa để khỏi mất số', () => {
+    expect(after([need(9, { ta: '' })], [], 'Intern1')).toBeNull();
   });
 });

@@ -3,15 +3,15 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Settings2, Trash2 } from 'lucide-react';
 import { EmptyRow } from './EmptyState.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
-import { BTN, FIELD_BASE, FIELD_SM, LINK_BTN, H, CARD } from './ui.tsx';
+import { BTN, FIELD_BASE, FIELD_SM, ICON_BTN_DANGER, LINK_BTN, H, CARD } from './ui.tsx';
 import type { DropdownDataResponse } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { ApiError } from '../services/candidateService.ts';
 import { taSplitService, type TaSplitData } from '../services/taSplitService.ts';
 import { isoWeekKey } from '../../../shared/opsRules.ts';
 import { weekNumberOf } from '../../../shared/targetSplit.ts';
-import { actionStatus, needsOfWeek, splitWeek, withActuals, STAGES, type SplitRow, type SplitSettings } from '../../../shared/taSplit.ts';
-import { Modal } from './overlay.tsx';
+import { actionStatus, needsOfWeek, removeFromSplit, splitWeek, withActuals, STAGES, type SplitRow, type SplitSettings } from '../../../shared/taSplit.ts';
+import { confirmDialog, Modal } from './overlay.tsx';
 import { GiveByPerson } from './GiveByPerson.tsx';
 
 const card = CARD;
@@ -114,6 +114,17 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
     }
   };
 
+  const removeRow = async (r: SplitRow) => {
+    if (!(await confirmDialog(`Xóa target ${r.target} của ${r.pic} ở ${r.site} · ${r.position}, tuần ${key}? Target của người khác giữ nguyên.`))) return;
+    void run(async () => {
+      // Đọc lại số mới nhất để không ghi đè phần người khác vừa chia.
+      const now = await taSplitService.load(year, week, from, to);
+      const list = removeFromSplit(needsOfWeek(now.positions, week), now.manual, now.settings, r);
+      if (!list) throw new Error('Kho, vị trí này còn phần chưa có người phụ trách. Bấm Chia thủ công để gán người trước rồi mới xóa.');
+      await setManual(r, list);
+    }, () => {});
+  };
+
   const total = {
     target: sum(shown.map((r) => r.target)),
     actual: STAGES.map((_, i) => sum(shown.map((r) => r.actual[i]))),
@@ -199,8 +210,11 @@ export const TaSplitPanel: React.FC<{ user: UserProfile; dropdowns: DropdownData
                 <td className="px-2 py-1.5 text-right tabular-nums" data-no-i18n>{Math.max(0, r.target - r.actual[5])}</td>
                 {funnelCells(r.target, r.actual)}
                 <td className="px-2 py-1.5 whitespace-nowrap">{actionStatus(planOf(r.target), r.actual)}</td>
-                <td className="px-2 py-1.5 text-right">
+                <td className="px-2 py-1.5 text-right whitespace-nowrap">
                   {canSplit(r.region) && <button type="button" className={LINK_BTN} onClick={() => openEdit(r)}>Chia thủ công</button>}
+                  {canSplit(r.region) && r.pic && r.target > 0 && (
+                    <button type="button" className={`${ICON_BTN_DANGER} -my-1.5 ml-1 align-middle`} disabled={busy} title="Xóa target" aria-label="Xóa target" onClick={() => void removeRow(r)}><Trash2 className="w-4 h-4" /></button>
+                  )}
                 </td>
               </tr>
             ))}
