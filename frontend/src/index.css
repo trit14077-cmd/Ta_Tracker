@@ -35,26 +35,6 @@
   /* Cam sáng cho số cần chú ý nằm trên ảnh nền xanh đậm. */
   --color-hero-warn: #ffb27a;
 
-  /* Report Week, Report Month của FFM: giữ đúng màu hai sheet report-ver2 và report_bymonth theo yêu cầu, chỉ dùng ở hai bảng này. */
-  --color-sheet-blue: #0b5394;
-  --color-sheet-navy: #073763;
-  --color-sheet-royal: #1155cc;
-  --color-sheet-green: #38761d;
-  --color-sheet-green-dark: #274e13;
-  --color-sheet-green-light: #6aa84f;
-  --color-sheet-done: #d9ead3;
-  --color-sheet-gray: #efefef;
-  --color-sheet-line: #666666;
-  --color-sheet-num: #0000ff;
-  --color-sheet-low: #cc0000;
-  --color-sheet-title: #ffe599;
-  --color-sheet-critical: #b10202;
-  --color-sheet-closed: #11734b;
-  --color-sheet-urgent: #ffc8aa;
-  --color-sheet-urgent-ink: #753800;
-  --color-sheet-hold: #e6cff2;
-  --color-sheet-hold-ink: #5a3286;
-
   /* Bo góc 3 bậc: 6px nhãn nhỏ, 8px nút và ô nhập, 12px thẻ (cửa sổ 16px). Bóng đổ pha xanh, 3 bậc. */
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
