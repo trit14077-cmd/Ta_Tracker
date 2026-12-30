@@ -2,7 +2,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ffmService } from '../services/ffmService.ts';
 import { attritionService } from '../services/attritionService.ts';
-import { torData, type LeaverCount } from '../../../shared/attrition.ts';
+import { leaverTable, torData, type LeaverCount } from '../../../shared/attrition.ts';
+import { AttritionLeavers } from './AttritionLeavers.tsx';
 import { AttritionTor } from './AttritionTor.tsx';
 import { AttritionRaw } from './AttritionRaw.tsx';
 import { churnMonths, churnOf, parseChurnTable, type FfmChurnRow } from '../../../shared/ffmChurn.ts';
@@ -155,6 +156,8 @@ function AttritionChart({ year, isAdmin, onYear }: { year: number; isAdmin: bool
 
   const tor = useMemo(() => (rows?.length ? torData(rows, counts, year) : null), [rows, counts, year]);
 
+  const leavers = useMemo(() => leaverTable(counts ?? []), [counts]);
+
   if (rows === null) return <Loading>Đang tải Attrition…</Loading>;
 
   const periods = periodsOf(rows, mode, year);
@@ -190,6 +193,8 @@ function AttritionChart({ year, isAdmin, onYear }: { year: number; isAdmin: bool
       {importOpen && isAdmin && <ImportBox onDone={() => { setImportOpen(false); load(); }} />}
       {error ? (
         <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={load}>Thử lại</button>}><span>Không tải được số Attrition.</span> <span data-no-i18n>{error}</span></Banner>
+      ) : !rows.length && leavers.months.length > 0 ? (
+        <AttritionLeavers data={leavers} isAdmin={isAdmin} running={new Date().getFullYear() === year ? new Date().getMonth() + 1 : 0} />
       ) : !rows.length ? (
         <div className={CARD}><EmptyState icon={TrendingDown} title={`Chưa có số Attrition năm ${year}.`} hint={isAdmin ? 'Bấm "Dán từ Sheets" để nạp số.' : 'Liên hệ admin để nạp dữ liệu.'} />
           <div className="pb-4 text-center"><button type="button" className={BTN.outline} onClick={() => onYear(year - 1)}>{`Xem năm ${year - 1}`}</button></div></div>
