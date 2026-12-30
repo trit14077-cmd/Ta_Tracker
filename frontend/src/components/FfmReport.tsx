@@ -34,15 +34,15 @@ const HINT: Record<string, string> = {
 const CONV_HINT = ['R1 / Leads', 'LU / R1', 'SU / LU', 'R2 / SU', 'OB / R2'];
 const colsOf = (kind: Block['kind'], plan: boolean): Col[] => [
   ...(kind === 'week' ? [
-    { key: 'status', label: 'Status', w: 84, tone: 'plan' as const }, { key: 'needs', label: 'Needs', w: 76, tone: 'plan' as const },
-    { key: 'gap', label: 'GAP/Needs', w: 76, tone: 'plan' as const, hint: 'Needs trừ OB trong tuần' },
-    ...(plan ? STAGES.map((k, i) => ({ key: `plan_${k}`, label: STAGE_LABELS[i], w: 48, tone: 'plan' as const, hint: 'Plan tính ngược từ Needs theo tỉ lệ chuẩn' })) : []),
+    { key: 'status', label: 'Status', w: 78, tone: 'plan' as const }, { key: 'needs', label: 'Needs', w: 52, tone: 'plan' as const },
+    { key: 'gap', label: 'GAP/Needs', w: 74, tone: 'plan' as const, hint: 'Needs trừ OB trong tuần' },
+    ...(plan ? STAGES.map((k, i) => ({ key: `plan_${k}`, label: STAGE_LABELS[i], w: 44, tone: 'plan' as const, hint: 'Plan tính ngược từ Needs theo tỉ lệ chuẩn' })) : []),
   ] : []),
-  ...STAGES.map((k, i) => ({ key: k as string, label: STAGE_LABELS[i], w: 52, tone: 'actual' as const, hint: HINT[k] })),
-  { key: 'inc', label: 'INC', w: 44, tone: 'rate', hint: HINT.inc }, { key: 'er', label: 'ER', w: 44, tone: 'rate', hint: HINT.er },
+  ...STAGES.map((k, i) => ({ key: k as string, label: STAGE_LABELS[i], w: kind === 'week' ? 46 : 54, tone: 'actual' as const, hint: HINT[k] })),
+  { key: 'inc', label: 'INC', w: 40, tone: 'rate', hint: HINT.inc }, { key: 'er', label: 'ER', w: 40, tone: 'rate', hint: HINT.er },
   { key: 'er_p', label: '%ER', w: 50, tone: 'rate', hint: HINT.er_p },
-  ...(kind === 'year' ? [{ key: 'er30', label: '%ER30', w: 116, tone: 'rate' as const, hint: HINT.er30 }, { key: 'er60', label: '%ER60', w: 116, tone: 'rate' as const, hint: HINT.er60 }] : []),
-  ...CONV_RATES.map((_, i) => ({ key: `conv_${i}`, label: STAGE_LABELS[i + 1], w: 50, tone: 'conv' as const, hint: CONV_HINT[i] })),
+  ...(kind === 'year' ? [{ key: 'er30', label: '%ER30', w: 104, tone: 'rate' as const, hint: HINT.er30 }, { key: 'er60', label: '%ER60', w: 104, tone: 'rate' as const, hint: HINT.er60 }] : []),
+  ...CONV_RATES.map((_, i) => ({ key: `conv_${i}`, label: STAGE_LABELS[i + 1], w: 46, tone: 'conv' as const, hint: CONV_HINT[i] })),
 ];
 
 const n0 = (v: number | null) => (!v ? '-' : v < 0 ? `(${Math.round(-v).toLocaleString('en-US')})` : Math.round(v).toLocaleString('en-US'));
@@ -87,10 +87,10 @@ function cellsOf(b: Block, counts: Counts | null, needs: number, status: string 
   return out;
 }
 
-const cell = 'px-1.5 text-xs tabular-nums border-b border-b-sheet-line whitespace-nowrap overflow-hidden text-ellipsis';
-const head = 'px-1.5 py-1 !text-left text-xs leading-tight font-bold';
-const totalCell = 'px-1.5 !text-left text-xs tabular-nums whitespace-nowrap overflow-hidden';
-const LINE = 'border-l-2 border-l-sheet-line';
+const cell = 'px-1.5 text-xs tabular-nums border-b border-b-line-strong whitespace-nowrap overflow-hidden text-ellipsis';
+const head = 'px-1.5 py-1 text-xs leading-tight font-bold';
+const totalCell = 'px-1 !text-center text-xs tabular-nums whitespace-nowrap overflow-hidden';
+const LINE = 'border-l border-l-slate-400';
 /** Khe trắng giữa hai kỳ, thay cột trống của Sheet. */
 const GAP = 'border-l-[6px] !border-l-white';
 const NOTE = '!bg-sheet-gray !text-sheet-num italic font-normal';
@@ -132,7 +132,8 @@ export const FfmReport: React.FC<{
   const firstW = blocks[0]?.w ?? 0;
   const stuckW = leads.reduce((s, c) => s + (FROZEN.has(c.key) ? c.w : 0), 0);
   const fitAll = view.width / (leadW + firstW + 4);
-  const zoom = view.width < 768 ? 1 : Math.min(1, fitAll >= 0.7 ? fitAll : Math.max(0.65, view.width / (stuckW + firstW + 4)));
+  const fitMin = mode === 'month' ? 0.65 : 0.7;
+  const zoom = view.width < 768 ? 1 : Math.min(1, fitAll >= fitMin ? fitAll : Math.max(0.65, view.width / (stuckW + firstW + 4)));
   const seen = { top: view.top / zoom, left: view.left / zoom, height: (view.height + STEP) / zoom, width: (view.width + STEP) / zoom };
   const offsets = frozenOffsets(leads, FROZEN, view.width / zoom);
   const frozenW = leads.reduce((s, c, i) => s + (offsets[i] === null ? 0 : c.w), 0);
@@ -168,7 +169,7 @@ export const FfmReport: React.FC<{
   // Report Week: cuộn tới tuần đang chọn.
   useEffect(() => {
     const b = mode === 'week' ? blocks.find((x) => x.key === week) : undefined;
-    if (b) box.current?.scrollTo({ left: b === blocks[0] && (view.width < 768 || fitAll >= 0.7) ? 0 : (b.left - frozenW) * zoom });
+    if (b) box.current?.scrollTo({ left: b === blocks[0] && (view.width < 768 || fitAll >= fitMin) ? 0 : (b.left - frozenW) * zoom });
   }, [mode, week, blocks, frozenW, zoom]);
 
   // Chỉ vẽ các dòng và các kỳ đang nhìn thấy: 52 tuần x 23 cột x hơn 200 dòng thì vẽ hết sẽ rất chậm.
@@ -200,14 +201,9 @@ export const FfmReport: React.FC<{
       <>
         {r && <th colSpan={planCols} className={`${cls} ${GAP} !bg-sheet-blue !text-white`} data-no-i18n>{text(`Week ${weekLabel(b.key)} ${spanOf(r)}`)}</th>}
         <th colSpan={STAGES.length} className={`${cls} ${r ? '' : GAP} ${b.kind === 'year' ? '!bg-sheet-blue' : '!bg-sheet-green'} !text-white`} data-no-i18n>{text(name)}</th>
-        <th aria-hidden colSpan={b.cols.length - planCols - STAGES.length} className="!bg-white" />
+        <th aria-hidden colSpan={b.cols.length - planCols - STAGES.length} className={b.kind === 'year' ? '!bg-sheet-royal' : '!bg-sheet-green-light'} />
       </>
     );
-  };
-  const labelOf = (b: Block, c: Col) => {
-    const r = rangeOf(b);
-    if (r && ['status', 'needs', 'gap'].includes(c.key)) return <>{c.label}<br />{spanOf(r)}</>;
-    return r && c.key === 'ob' ? `OB (W${weekLabel(b.key)})` : c.label;
   };
   // Các cột thông tin gộp thành một ô cao qua dòng Tổng; phần cố định và phần cuộn phải tách riêng để cuộn ngang không lệch.
   const leadRuns: { at: number; span: number }[] = [];
@@ -252,7 +248,7 @@ export const FfmReport: React.FC<{
             <tr style={{ height: ROW_H }}>
               {leadRuns.map((r) => (
                 <th key={r.at} data-lead rowSpan={mode === 'week' ? 3 : 2} colSpan={r.span} style={stick(r.at)} data-no-i18n
-                  className={`${front(r.at, 'z-30')} !bg-sheet-blue !text-sheet-title text-lg font-bold px-1.5 !text-left whitespace-nowrap overflow-hidden`}>
+                  className={`${front(r.at, 'z-30')} !bg-sheet-blue !text-sheet-title text-xl font-bold px-2 !text-left whitespace-nowrap overflow-hidden`}>
                   {r.at === titleAt ? `RECRUITMENT REPORT - BY DC & POSITION - ${mode === 'week' ? 'WEEKLY' : year}` : ''}
                 </th>
               ))}
@@ -261,22 +257,19 @@ export const FfmReport: React.FC<{
             <tr style={{ height: ROW_H }}>
               {across('th', (b) => b.cols.map((c, i) => {
                 const text = totalCells.get(b.key)?.[c.key]?.text ?? '-';
-                // Tỉ lệ chuyển đổi của dòng Tổng: Report Week nằm ở dòng % bên dưới, Report Month nằm ngay đây.
-                const conv = c.tone === 'conv';
-                return <th key={c.key} className={`${totalCell} ${i === 0 ? GAP : ''} ${conv ? (mode === 'week' ? '!bg-white' : NOTE) : `${headBg(b, c, 'total')} !text-white font-bold`}`} data-no-i18n>{conv && mode === 'week' ? '' : text}</th>;
+                return <th key={c.key} className={`${totalCell} ${i === 0 ? GAP : ''} ${c.tone === 'conv' ? NOTE : `${headBg(b, c, 'total')} !text-white font-bold`}`} data-no-i18n>{text}</th>;
               }))}
             </tr>
             {mode === 'week' && (
               <tr style={{ height: ROW_H }}>
                 {across('th', (b) => b.cols.map((c, i) => {
-                  const on = c.tone === 'plan' || c.tone === 'actual';
-                  return <th key={c.key} className={`${totalCell} ${i === 0 ? GAP : ''} ${on ? NOTE : '!bg-white'}`} data-no-i18n>{on ? percent(b, c) : ''}</th>;
+                  return <th key={c.key} className={`${totalCell} ${i === 0 ? GAP : ''} ${NOTE}`} data-no-i18n>{percent(b, c)}</th>;
                 }))}
               </tr>
             )}
             <tr>
               {leads.map((c, i) => (
-                <th key={c.key} data-lead style={stick(i)} className={`${head} ${mode === 'week' ? '!bg-sheet-blue' : '!bg-sheet-royal'} !text-sheet-title ${front(i, 'z-30')}`}>
+                <th key={c.key} data-lead style={stick(i)} className={`${head} !text-left ${mode === 'week' ? '!bg-sheet-blue' : '!bg-sheet-royal'} !text-sheet-title ${front(i, 'z-30')}`}>
                   <span className="flex items-center justify-between gap-0.5">
                     <span className="flex-1 whitespace-normal">{c.label}</span>
                     <HeaderFilter label={c.label} options={() => columnOptions(list, active, c.key)} show={c.key === 'pic' ? pics.show : undefined} value={filters[c.key]} onChange={(v) => setFilters((f) => ({ ...f, [c.key]: v }))} />
@@ -284,7 +277,7 @@ export const FfmReport: React.FC<{
                 </th>
               ))}
               {across('th', (b) => b.cols.map((c, i) => (
-                <th key={c.key} title={c.hint} className={`${head} ${headBg(b, c, 'label')} !text-white ${i === 0 ? GAP : ''}`} data-no-i18n>{labelOf(b, c)}</th>
+                <th key={c.key} title={c.hint} className={`${head} !px-1 !text-center whitespace-nowrap ${headBg(b, c, 'label')} !text-white ${i === 0 ? GAP : ''}`} data-no-i18n>{c.label}</th>
               )))}
             </tr>
           </thead>
@@ -300,10 +293,8 @@ export const FfmReport: React.FC<{
                   const cells = cellsOf(b, countOf(p, b), b.kind === 'week' ? needsOf(p, b.key) : 0, b.kind === 'week' ? String(p.weeks[b.key]?.status ?? '') : null);
                   return b.cols.map((c, j) => {
                     const x = cells[c.key], cls = x?.cls ?? '';
-                    // Report Week căn phải các cột số như Sheet; %, Status và Report Month căn trái.
-                    const right = mode === 'week' && c.key !== 'status' && c.key !== 'er_p' && c.tone !== 'conv';
                     return (
-                      <td key={c.key} className={`${cell} ${right ? 'text-right' : 'text-left'} ${j === 0 || GROUP_START.has(c.key) ? LINE : ''} ${cls.includes('bg-') ? '' : 'bg-white'} ${/text-sheet/.test(cls) ? '' : 'text-ink'} ${cls}`} data-no-i18n>
+                      <td key={c.key} className={`${cell} !px-1 text-center ${j === 0 || GROUP_START.has(c.key) ? LINE : ''} ${cls.includes('bg-') ? '' : 'bg-white'} ${/text-sheet/.test(cls) ? '' : 'text-ink'} ${cls}`} data-no-i18n>
                         {x?.pill ? <span className={`inline-block rounded-full px-2 leading-5 ${x.pill}`}>{x.text}</span> : x?.text ?? '-'}
                       </td>
                     );
