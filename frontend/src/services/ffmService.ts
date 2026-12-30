@@ -6,6 +6,7 @@ import { isMovedWeek, MOVED_WEEK, PREV_YEAR_WEEK, type FfmMonthly, type FfmMonth
 import type { FfmPatch } from '../../../shared/ffmEdit.ts';
 import type { FfmChurnRow } from '../../../shared/ffmChurn.ts';
 import { FFM_AUTO_FROM, liveFfm, type FfmAutoCount, type FfmErCount } from '../../../shared/ffmAuto.ts';
+import type { ReportGroup } from '../../../shared/ffmReport.ts';
 import type { FfmPosKey, FfmTransfer } from '../../../shared/ffmTransfer.ts';
 import type { PicAccount } from '../../../shared/ffmPic.ts';
 import { userAdminService } from './userAdminService.ts';
@@ -100,6 +101,14 @@ export const ffmService = {
   async loadEr(year: number): Promise<FfmErCount[] | null> {
     const { data, error } = await supabase.rpc('ffm_er_counts', { p_year: year });
     return error ? null : ((data ?? []) as FfmErCount[]);
+  },
+
+  /** Phễu theo kho, vị trí từng tuần và từng tháng (migration 0131). null: máy chủ chưa có hàm đếm. */
+  async loadReport(year: number): Promise<ReportGroup[] | null> {
+    const { data, error } = await supabase.rpc('ffm_report_counts', { p_year: year });
+    if (error?.code === 'PGRST202') return null;
+    if (error) throw dbError(error, 'Không tải được số thực tế của báo cáo.');
+    return (data ?? []) as ReportGroup[];
   },
 
   /** Số Attrition theo tháng của từng DC (migration 0079). */

@@ -39,6 +39,12 @@ function lineIndex(positions: FfmPosition[]): Map<string, number[]> {
   return lines;
 }
 
+/** Tìm dòng vị trí nhận số đếm của một vùng, kho, vị trí, rank; undefined khi không khớp dòng nào. */
+export function lineFinder(positions: FfmPosition[]): (r: { region: string; site: string; position: string; rank: string }) => FfmPosition | undefined {
+  const lines = lineIndex(positions);
+  return (r) => { const at = lines.get(keyOf(r)); return at && positions[pick(at, positions, r.rank)]; };
+}
+
 /** ER (migration 0129): số người đã vào làm trong tuần và hiện vẫn Active. Tuần 0 của bảng 2027 là tuần 53/2026. */
 export interface FfmErCount { region: string; site: string; position: string; rank: string; week: number; er: number }
 /** Gắn ER vào từng dòng vị trí: id dòng → tuần → số người. Ghép tên như OB. */
