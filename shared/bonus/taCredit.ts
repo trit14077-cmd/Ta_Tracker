@@ -3,7 +3,7 @@
  *  - Kết quả tháng N (OB có OBD từ ngày 1 đến cuối tháng N) trả ở kỳ lương N+1.
  *  - OB đủ điều kiện: OB Status = Joined, số ngày làm = (ngày nghỉ, hoặc ngày chốt nếu còn làm) − OBD ≥ minDays (7, ngày lịch,
  *    giống cột Working_Days của Excel).
- *  - Credit / OB: site trong creditSites → mức của site (DC/TTPP Hưng Yên, Hải Phòng = 3). Còn lại theo chữ số đầu của Rank
+ *  - Credit / OB: site trong creditSites → mức của site (DC/FMCG Hưng Yên, Hải Phòng = 3). Còn lại theo chữ số đầu của Rank
  *    và vùng của OB (Region = "Miền Bắc" → North, còn lại South/Central). Rank 3 Back Office (unit = 'Khối Văn phòng')
  *    tách riêng 9 / 7 (Excel cũ không tách – đã chốt tách).
  *  - Bonus lũy tiến theo Level + Region của TA (ta_bonus_profiles): credit trong Base × 0, tới cận trên Target × 70k,
@@ -11,6 +11,7 @@
  *  - Mỗi TA một khoản / kỳ (part 'credit', payee_type 'ta', ta_pic = PIC → TA tự xem được).
  * DB: migration 0047 (ta_bonus_profiles + cấu hình bonus_settings 'ta_credit').
  */
+import { renameSite } from '../siteNames.ts';
 import { daysBetween, periodMonthRange, shiftPeriod, toIsoDate, type BonusLineInput } from './period.ts';
 
 export const TA_REGIONS = ['North', 'South'] as const;
@@ -42,7 +43,7 @@ export const TA_CREDIT_DEFAULT_CONFIG: TaCreditConfig = {
   minDays: 7,
   northRegion: 'Miền Bắc',
   backOfficeUnit: 'Khối Văn phòng',
-  creditSites: { 'DC Hưng Yên': 3, 'DC Hải Phòng': 3, 'TTPP Hưng Yên': 3, 'TTPP Hải Phòng': 3 },
+  creditSites: { 'Retail Hưng Yên': 3, 'Retail Hải Phòng': 3, 'FMCG Hưng Yên': 3, 'FMCG Hải Phòng': 3 },
   rankCredits: {
     North: { 6: 1.5, 5: 2, 4: 4, 3: 8, '3BO': 9, 2: 20 },
     South: { 6: 1, 5: 1.5, 4: 3, 3: 6, '3BO': 7, 2: 20 },
@@ -85,7 +86,7 @@ export function cleanTaCreditConfig(raw: unknown): TaCreditConfig {
     minDays: Number.isInteger(r.minDays) && (r.minDays as number) >= 0 ? (r.minDays as number) : D.minDays,
     northRegion: norm(r.northRegion) || D.northRegion,
     backOfficeUnit: norm(r.backOfficeUnit) || D.backOfficeUnit,
-    creditSites: map(r.creditSites, D.creditSites),
+    creditSites: Object.fromEntries(Object.entries(map(r.creditSites, D.creditSites)).map(([k, v]) => [renameSite(k), v])),
     rankCredits: { North: map(rc.North, D.rankCredits.North), South: map(rc.South, D.rankCredits.South) },
     tiers,
     rates,
@@ -153,7 +154,7 @@ export function rankKey(rank: string, unit: string, cfg: TaCreditConfig): string
 }
 
 export function obCredits(src: Pick<TaCreditSource, 'site' | 'rank' | 'region' | 'unit'>, cfg: TaCreditConfig): number | null {
-  const site = norm(src.site);
+  const site = renameSite(norm(src.site));
   if (has(cfg.creditSites, site)) return cfg.creditSites[site];
   const key = rankKey(src.rank, src.unit, cfg);
   const table = cfg.rankCredits[norm(src.region) === cfg.northRegion ? 'North' : 'South'];

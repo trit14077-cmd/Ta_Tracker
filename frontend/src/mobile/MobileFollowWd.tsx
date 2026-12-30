@@ -58,7 +58,7 @@ export const MobileFollowWd: React.FC<Props> = ({ user, onBack, onOpenAccount, o
 
   const late = rows?.filter((r) => r.late) || [];
   const shown = lateOnly ? late : rows || [];
-  const pill = (on: boolean) => `h-9 rounded-full px-3.5 text-[13px] font-semibold ${on ? 'bg-[#10205E] text-white' : 'border border-[#E2E8F0] bg-white text-slate-700'}`;
+  const pill = (on: boolean) => `h-9 rounded-full px-3.5 text-[13px] font-semibold ${on ? 'bg-brand text-white' : 'border border-line bg-white text-slate-700'}`;
 
   return (
     <>
@@ -78,12 +78,12 @@ export const MobileFollowWd: React.FC<Props> = ({ user, onBack, onOpenAccount, o
               <button type="button" aria-pressed={lateOnly} onClick={() => setLateOnly(true)} className={pill(lateOnly)}>{t(`Chờ trên 3 ngày · ${late.length}`)}</button>
             </div>
             {shown.length === 0 ? (
-              <div className="rounded-[14px] border border-[#E2E8F0] bg-white">
+              <div className="rounded-[14px] border border-line bg-white">
                 <EmptyState kind="empty" title={lateOnly ? 'Không có hồ sơ nào chờ quá 3 ngày.' : 'Không còn hồ sơ nào có bước WD đang làm.'} />
               </div>
             ) : (
               shown.map((r) => (
-                <button key={r.id} type="button" onClick={() => onOpenWd(r.id)} className="flex items-center gap-2 rounded-[14px] border border-[#E2E8F0] bg-white px-3.5 py-3 text-left">
+                <button key={r.id} type="button" onClick={() => onOpenWd(r.id)} className="flex items-center gap-2 rounded-[14px] border border-line bg-white px-3.5 py-3 text-left">
                   <span className="min-w-0 flex-1">
                     <span className="flex justify-between gap-2">
                       <span className="truncate text-[15px] font-bold" data-no-i18n>{r.name || r.code}</span>

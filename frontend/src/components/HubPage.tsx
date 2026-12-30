@@ -11,7 +11,7 @@ import { HubOverview } from './HubOverview.tsx';
 import { HubInOut, HubPromotions, HubTransfers } from './HubMoves.tsx';
 import { HubInterviews, HubRequests } from './HubRecruit.tsx';
 import { Boxes, card, Table, td, todayVn, viDate } from './HubTable.tsx';
-import { BTN, FIELD, FilterField, subTab } from './ui.tsx';
+import { BTN, FIELD, FilterField, Loading, subTab } from './ui.tsx';
 
 type Tab = 'overview' | DcHubTab;
 /** Các tab cần máy chủ đã áp 0082. */
@@ -62,13 +62,13 @@ export const HubPage: React.FC = () => {
     setState('login');
   };
 
-  if (state === 'loading') return <div className="p-6 text-xs text-slate-500">Đang tải...</div>;
+  if (state === 'loading') return <div className="app-ui"><Loading /></div>;
   if (state === 'login' || !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
+      <div className="app-ui app-main flex min-h-dvh items-center justify-center bg-ice p-4">
         <form onSubmit={(e) => void login(e)} className={`${card} w-full max-w-sm p-6 space-y-4`}>
           <div className="flex items-center justify-between gap-3">
-            <div className="text-lg font-bold text-[#10205E]">DC Hub | THE SUPRA</div>
+            <div className="text-lg font-bold text-brand">DC Hub | THE SUPRA</div>
             <LangSwitch />
           </div>
           <FilterField label="Tên đăng nhập" className="w-full"><input className={FIELD} value={username} autoComplete="username" onChange={(e) => setUsername(e.target.value)} /></FilterField>
@@ -93,15 +93,15 @@ export const HubPage: React.FC = () => {
     ['Vào tháng này', stats.inMonth], ['Rời tháng này', stats.outMonth],
   ];
   return (
-    <div className="min-h-screen bg-slate-100">
-      <header className="bg-[#10205E] text-white px-4 py-3 flex items-center justify-between gap-3">
+    <div className="app-ui min-h-dvh bg-ice text-ink">
+      <header className="on-dark sticky top-0 z-[35] flex min-h-14 items-center justify-between gap-3 bg-brand px-4 py-2 text-white md:px-6">
         <div className="font-bold" data-no-i18n>{data.hub.name}</div>
         <div className="flex items-center gap-2">
           <LangSwitch className="bg-white text-slate-700" />
           <button type="button" className={BTN.outlineSm} onClick={() => void logout()}>Đăng xuất</button>
         </div>
       </header>
-      <main className="max-w-6xl mx-auto p-4 space-y-3">
+      <main className="app-main mx-auto max-w-6xl space-y-4 p-4 md:p-6">
         {can('staff') && <Boxes items={boxes} />}
         <div className="flex flex-wrap gap-1 border-b border-slate-200">
           {tabs.map(([key, label]) => (

@@ -1,8 +1,10 @@
 // M7-4: lịch sử lô nhập Excel + hoàn tác theo lô (0028, PO chốt 22/11/2026). Chỉ Admin (nằm trong màn Nhập Excel).
 // Luôn chạy thử trước (xem sẽ gỡ / giữ hồ sơ nào), rồi mới cho gỡ thật sau khi xác nhận.
 import React, { useCallback, useEffect, useState } from 'react';
-import { History, RefreshCw, Undo2, X } from 'lucide-react';
+import { History, RefreshCw, Undo2 } from 'lucide-react';
 import { importService, type ImportBatch, type ImportRollbackResult } from '../services/importService.ts';
+import { Modal } from './overlay.tsx';
+import { BTN, CARD, H, Banner } from './ui.tsx';
 
 const REASON: Record<string, string> = {
   EDITED: 'đã được sửa sau khi nhập',
@@ -72,10 +74,10 @@ export const ImportBatchesPanel: React.FC<{ refreshKey?: number; onChanged?: () 
   };
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm">
+    <div className={CARD}>
       <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <h3 className={`${H.card} flex items-center gap-2`}>
             <History className="w-4 h-4 text-slate-500" /> Lịch sử nhập và hoàn tác theo lô
           </h3>
           <p className="text-xs text-slate-600 mt-0.5 max-w-3xl">
@@ -87,17 +89,17 @@ export const ImportBatchesPanel: React.FC<{ refreshKey?: number; onChanged?: () 
           type="button"
           onClick={load}
           disabled={loading}
-          className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 flex items-center gap-1.5"
+          className={BTN.outlineSm}
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Tải lại
         </button>
       </div>
 
-      {error && <div className="mx-5 mt-3 px-3 py-2 text-xs rounded-md bg-red-50 border border-red-200 text-red-700">{error}</div>}
-      {done && <div className="mx-5 mt-3 px-3 py-2 text-xs rounded-md bg-green-50 border border-green-200 text-green-800">{done}</div>}
+      {error && <Banner tone="error" className="mx-5 mt-3">{error}</Banner>}
+      {done && <Banner tone="success" className="mx-5 mt-3">{done}</Banner>}
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+        <table className="tbl w-full">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
               <th className="py-2 px-3 w-14">Lô</th>
@@ -137,7 +139,7 @@ export const ImportBatchesPanel: React.FC<{ refreshKey?: number; onChanged?: () 
                     type="button"
                     disabled={busy || b.remaining === 0}
                     onClick={() => openPreview(b)}
-                    className="px-2 py-1 text-xs border border-amber-300 text-amber-800 rounded hover:bg-amber-50 disabled:opacity-40 inline-flex items-center gap-1"
+                    className={BTN.outlineSm}
                   >
                     <Undo2 className="w-3.5 h-3.5" /> Hoàn tác…
                   </button>
@@ -149,15 +151,8 @@ export const ImportBatchesPanel: React.FC<{ refreshKey?: number; onChanged?: () 
       </div>
 
       {preview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true">
-          <div className="bg-white rounded-lg border border-slate-200 shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col">
-            <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-900">Hoàn tác lô nhập #{preview.batch.id}</h4>
-              <button type="button" onClick={() => setPreview(null)} aria-label="Đóng" className="p-1 rounded hover:bg-slate-100">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="px-5 py-4 space-y-3 overflow-y-auto text-xs text-slate-700">
+        <Modal onClose={() => setPreview(null)} title={<>Hoàn tác lô nhập #{preview.batch.id}</>} size="lg" dismissable={false} scroll={false}>
+<div className="px-5 py-4 space-y-3 overflow-y-auto text-xs text-slate-700">
               <p>
                 Sẽ <strong className="text-red-700">gỡ {preview.result.removed.toLocaleString('vi-VN')} hồ sơ</strong> khỏi hệ thống và{' '}
                 <strong>giữ lại {preview.result.kept_count.toLocaleString('vi-VN')} hồ sơ</strong>.
@@ -183,20 +178,19 @@ export const ImportBatchesPanel: React.FC<{ refreshKey?: number; onChanged?: () 
               {preview.result.removed === 0 && <p className="text-slate-500">Không còn hồ sơ nào gỡ được trong lô này.</p>}
             </div>
             <div className="px-5 py-3 border-t border-slate-200 flex justify-end gap-2">
-              <button type="button" onClick={() => setPreview(null)} className="px-3 py-1.5 text-xs border border-slate-300 rounded-md hover:bg-slate-50">
+              <button type="button" onClick={() => setPreview(null)} className={BTN.outlineSm}>
                 Hủy
               </button>
               <button
                 type="button"
                 disabled={busy || preview.result.removed === 0}
                 onClick={confirm}
-                className="px-3 py-1.5 text-xs rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-40"
+                className={BTN.dangerSm}
               >
                 {busy ? 'Đang gỡ…' : `Gỡ ${preview.result.removed.toLocaleString('vi-VN')} hồ sơ`}
               </button>
             </div>
-          </div>
-        </div>
+</Modal>
       )}
     </div>
   );

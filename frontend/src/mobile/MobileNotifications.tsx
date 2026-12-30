@@ -2,12 +2,13 @@
 // hồ sơ kẹt, đề xuất không tuyển lại, hồ sơ cần xử lý) + đơn ứng tuyển mới. "Đã đọc" lưu trên máy này (localStorage).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { AlertTriangle, BellOff, CalendarClock, CheckCircle2, ClipboardList, Inbox, Monitor, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
+import { AlertTriangle, BellOff, BellRing, CalendarClock, CheckCircle2, ClipboardList, Inbox, Monitor, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
 import { opsService, type AlertsData } from '../services/opsService.ts';
 import { rehireService, type RehireNotices } from '../services/rehireService.ts';
 import { markStuckSeen, STUCK_STATE_LABEL, stuckService, type StuckState, type StuckSummary } from '../services/stuckService.ts';
 import { applicationsService, type ApplicationItem } from '../services/applicationsService.ts';
+import { overviewService, type Nudge } from '../services/overviewService.ts';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { TopBar } from './MobileShell.tsx';
 import { addSeen, buildNotices, unreadCount, type Notice, type NoticeTone } from './noticesLogic.ts';
@@ -46,6 +47,7 @@ export function useMobileNotices(user: UserProfile): MobileNoticesState {
   const [stuck, setStuck] = useState<StuckSummary | null>(() => stuckService.peek());
   const [rehire, setRehire] = useState<RehireNotices | null>(null);
   const [apps, setApps] = useState<ApplicationItem[] | null>(null);
+  const [nudges, setNudges] = useState<Nudge[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [seen, setSeen] = useState<string[]>(readSeen);
@@ -58,6 +60,7 @@ export function useMobileNotices(user: UserProfile): MobileNoticesState {
       stuckService.summary().then(setStuck),
       rehireService.notices().then(setRehire),
       applicationsService.listApplications('new').then((r) => setApps(r.items)),
+      overviewService.myNudges().then(setNudges),
     ]).then((rs) => {
       setLoaded(true);
       setFailed(rs.every((r) => r.status === 'rejected'));
@@ -70,8 +73,8 @@ export function useMobileNotices(user: UserProfile): MobileNoticesState {
   }, [reload]);
 
   const items = useMemo(
-    () => buildNotices({ now, alerts, stuck, rehire, apps, isAdmin: user.role === 'admin', stuckLabel: (s) => STUCK_STATE_LABEL[s as StuckState] || s }),
-    [now, alerts, stuck, rehire, apps, user.role],
+    () => buildNotices({ now, alerts, stuck, rehire, apps, nudges, isAdmin: user.role === 'admin', stuckLabel: (s) => STUCK_STATE_LABEL[s as StuckState] || s }),
+    [now, alerts, stuck, rehire, apps, nudges, user.role],
   );
   const seenSet = useMemo(() => new Set(seen), [seen]);
   const markRead = useCallback(
@@ -82,6 +85,9 @@ export function useMobileNotices(user: UserProfile): MobileNoticesState {
         return next;
       });
       // dòng hồ sơ kẹt: đọc trên điện thoại thì chuông bản máy tính cũng thôi tính
+      // lượt nhắc đã đọc: chuông bản máy tính cũng thôi tính
+      const seenNudges = keys.filter((k) => k.startsWith('nudge:')).map((k) => Number(k.slice(6)));
+      if (seenNudges.length) overviewService.seen(seenNudges).catch(() => undefined);
       if (stuck?.today && keys.some((k) => k.startsWith('stuck:'))) markStuckSeen(stuck.today);
     },
     [stuck],
@@ -101,12 +107,13 @@ export function useMobileNotices(user: UserProfile): MobileNoticesState {
 const TONE: Record<NoticeTone, string> = {
   red: 'bg-red-50 text-red-700',
   amber: 'bg-orange-50 text-orange-700',
-  blue: 'bg-blue-50 text-[#2563EB]',
+  blue: 'bg-blue-50 text-brand',
   green: 'bg-green-50 text-green-700',
   slate: 'bg-slate-100 text-slate-600',
 };
 const iconOf = (n: Notice): LucideIcon => {
   if (n.key.startsWith('stuck:')) return AlertTriangle;
+  if (n.key.startsWith('nudge:')) return BellRing;
   if (n.key.startsWith('apps:')) return Inbox;
   if (n.key.startsWith('task:')) return CalendarClock;
   if (n.key.startsWith('rehire-pending:')) return ShieldAlert;
@@ -154,7 +161,7 @@ export const MobileNotifications: React.FC<Props> = ({ user, notices, onOpenAcco
         )}
         {unread > 0 && (
           <div className="flex justify-end">
-            <button type="button" onClick={() => markRead(items.map((n) => n.key))} className="h-9 px-1 text-[13px] font-semibold text-[#2563EB]">Đọc hết</button>
+            <button type="button" onClick={() => markRead(items.map((n) => n.key))} className="h-9 px-1 text-[13px] font-semibold text-brand">Đọc hết</button>
           </div>
         )}
         {!loaded && items.length === 0 ? (
@@ -163,12 +170,12 @@ export const MobileNotifications: React.FC<Props> = ({ user, notices, onOpenAcco
           </div>
         ) : items.length === 0 ? (
           !failed && (
-            <div className="rounded-[14px] border border-[#E2E8F0] bg-white">
+            <div className="rounded-[14px] border border-line bg-white">
               <EmptyState icon={BellOff} title="Không có thông báo nào." hint="Việc quá hạn, hồ sơ kẹt và đơn ứng tuyển mới sẽ hiện ở đây." />
             </div>
           )
         ) : (
-          <ul className="overflow-hidden rounded-[14px] border border-[#E2E8F0] bg-white">
+          <ul className="overflow-hidden rounded-[14px] border border-line bg-white">
             {items.map((n) => {
               const Icon = iconOf(n);
               const read = isRead(n.key);
@@ -179,16 +186,16 @@ export const MobileNotifications: React.FC<Props> = ({ user, notices, onOpenAcco
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[14px] leading-snug ${read ? 'font-medium text-slate-700' : 'font-bold text-slate-900'}`} data-no-i18n={n.key.startsWith('task:') ? true : undefined}>{n.title}</span>
                     {n.sub && <span className="mt-0.5 block text-xs text-slate-600">{n.sub}</span>}
-                    {n.action.kind === 'desktop' && <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-[#2563EB]"><Monitor className="h-3.5 w-3.5" />Mở bản máy tính</span>}
+                    {n.action.kind === 'desktop' && <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-brand"><Monitor className="h-3.5 w-3.5" />Mở bản máy tính</span>}
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1.5">
                     {n.time && <span className="text-[11px] text-slate-500">{n.time}</span>}
-                    {!read && <span className="h-2 w-2 rounded-full bg-[#2563EB]" aria-label="Chưa đọc" />}
+                    {!read && <span className="h-2 w-2 rounded-full bg-brand" aria-label="Chưa đọc" />}
                   </span>
                 </>
               );
               return (
-                <li key={n.key} className={`border-t border-[#E2E8F0] first:border-t-0 ${read ? '' : 'bg-[#F5F9FF]'}`}>
+                <li key={n.key} className={`border-t border-line first:border-t-0 ${read ? '' : 'bg-ice'}`}>
                   {clickable ? (
                     <button type="button" onClick={() => open(n)} className="flex w-full items-start gap-3 px-3.5 py-3 text-left active:bg-slate-50">{body}</button>
                   ) : (

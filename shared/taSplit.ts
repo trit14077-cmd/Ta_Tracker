@@ -17,7 +17,7 @@ export interface SplitSettings {
   overrides: { site: string; position: string; perIntern: number }[];
   /** Kế hoạch phễu = target × hệ số, theo thứ tự STAGES. */
   funnel: number[];
-  /** Người được chia tay mọi kho · vị trí của một miền (0096). */
+  /** Người được chia thủ công mọi kho · vị trí của một miền (0096). */
   splitters: { username: string; region: string }[];
 }
 
@@ -173,6 +173,66 @@ export function withActuals(rows: SplitRow[], actuals: ActualCount[]): (SplitRow
     }
     return { ...r, actual: rest.map((x) => Math.max(0, x)) };
   });
+}
+
+export interface PersonSplit {
+  /** Danh sách giao tay mới của kho · vị trí (rỗng = về chia tự động). */
+  list: { pic: string; value: number }[];
+  /** Phần của những người khác sau khi lưu, chỉ gồm người có target. */
+  others: { pic: string; value: number }[];
+  needs: number;
+}
+
+/**
+ * Giao một kho · vị trí cho MỘT người mà giữ phần của những người khác. value = null: bỏ phần giao tay của người đó.
+ * Kho đang giao tay: phần của người khác giữ nguyên. Kho đang chia tự động: số giao được trừ vào TA trước, rồi Intern,
+ * rồi người hỗ trợ, để tổng vẫn bằng Needs.
+ */
+export function splitForPerson(needs: SplitNeed[], manual: ManualAssign[], cfg: SplitSettings, unit: { site: string; position: string; pic: string }, value: number | null): PersonSplit {
+  const k = keyOf(unit.site, unit.position), me = t(unit.pic);
+  const rows = splitWeek(needs, manual, cfg).filter((r) => keyOf(r.site, r.position) === k && t(r.pic) !== me);
+  const total = needs.filter((n) => keyOf(n.site, n.position) === k && isHiring(n.status)).reduce((s, n) => s + n.needs, 0);
+  const mine = value === null ? [] : [{ pic: me, value }];
+  const given = manual.filter((m) => t(m.pic) && keyOf(m.site, m.position) === k);
+  const named = (xs: { pic: string; value: number }[]) => xs.filter((x) => x.pic && x.value > 0);
+  if (given.length || value === null) {
+    const list = [...given.filter((m) => t(m.pic) !== me).map((m) => ({ pic: t(m.pic), value: m.value })), ...mine];
+    const after = [...manual.filter((m) => keyOf(m.site, m.position) !== k), ...list.map((x) => ({ site: unit.site, position: unit.position, ...x }))];
+    const others = splitWeek(needs, after, cfg).filter((r) => keyOf(r.site, r.position) === k && t(r.pic) !== me).map((r) => ({ pic: r.pic, value: r.target }));
+    return { list, others: named(others), needs: total };
+  }
+  const left = rows.map((r) => ({ pic: t(r.pic), value: r.target, role: r.role }));
+  let over = Math.min(value, Math.max(0, value + left.reduce((s, x) => s + x.value, 0) - total));
+  for (const role of ['TA', 'Intern', 'Hỗ trợ'] as const) {
+    for (const x of left) {
+      if (x.role !== role) continue;
+      const cut = Math.min(over, x.value);
+      x.value -= cut;
+      over -= cut;
+    }
+  }
+  // Người hỗ trợ bị trừ hết vẫn phải ghi số 0, không thì cấu hình tự cộng lại phần của họ.
+  const support = new Set(cfg.support.filter((s) => keyOf(s.site, s.position) === k).map((s) => t(s.pic)));
+  const kept = left.filter((x) => x.pic && (x.value > 0 || support.has(x.pic))).map(({ pic, value: v }) => ({ pic, value: v }));
+  return { list: [...kept, ...mine], others: named(kept), needs: total };
+}
+
+/**
+ * Xóa target của MỘT người ở một kho · vị trí: người đó về 0, người khác giữ nguyên số đang có, không ai nhận phần vừa xóa.
+ * Ghi số 0 chứ không bỏ dòng: danh sách rỗng nghĩa là về chia tự động và target sẽ hiện lại.
+ * null: kho có phần chưa gắn người phụ trách, không giữ lại được khi chuyển sang giao tay.
+ */
+export function removeFromSplit(needs: SplitNeed[], manual: ManualAssign[], cfg: SplitSettings, unit: { site: string; position: string; pic: string }): { pic: string; value: number }[] | null {
+  const k = keyOf(unit.site, unit.position);
+  const given = manual.filter((m) => t(m.pic) && keyOf(m.site, m.position) === k);
+  const now = given.length
+    ? given.map((m) => ({ pic: t(m.pic), value: m.value }))
+    : splitWeek(needs, manual, cfg).filter((r) => keyOf(r.site, r.position) === k).map((r) => ({ pic: t(r.pic), value: r.target }));
+  if (now.some((x) => !x.pic && x.value > 0)) return null;
+  const by = new Map<string, number>();
+  for (const x of now) if (x.pic) by.set(x.pic, (by.get(x.pic) ?? 0) + x.value);
+  by.set(t(unit.pic), 0);
+  return [...by].map(([pic, value]) => ({ pic, value }));
 }
 
 /** Cột "Trạng thái hành động" của tab TA_Target. plan, actual theo STAGES. */

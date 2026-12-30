@@ -1,5 +1,6 @@
 import { FIELD_CATALOG, FieldDefinition } from './fieldCatalog.ts';
 import { lookupPositionInfo } from './positionMap.ts';
+import { renameSite } from './siteNames.ts';
 import { normalizePosition } from './positionCatalog.ts';
 import { requiredDocuments } from './documentRules.ts';
 import {
@@ -346,6 +347,8 @@ export function validateAndComputeCandidate(
     const items = config.lists[listKey] || [];
     const activeSet = new Set(items.filter((i) => i.active).map((i) => i.value));
     if (activeSet.has(val)) return true;
+    // File cũ / tab chưa tải lại còn ghi tên kho cũ: so theo tên mới.
+    if ((fieldKey === 'site' || fieldKey === 'dept') && [...activeSet].some((v) => renameSite(v) === renameSite(val))) return true;
     // Allow unchanged legacy/deactivated value if editing an existing row without changing that field
     const prevVal = String(options?.existingValues?.[fieldKey] ?? '');
     const allSet = new Set(items.map((i) => i.value));
@@ -517,6 +520,8 @@ export function validateAndComputeCandidate(
   // Validate dependent dropdown hierarchy: Region -> Location -> Site
   const regionVal = sanitized.region || '';
   const locationVal = sanitized.location || '';
+  if (sanitized.site) sanitized.site = renameSite(sanitized.site);
+  if (sanitized.dept) sanitized.dept = renameSite(sanitized.dept);
   const siteVal = sanitized.site || '';
 
   if (locationVal) {
@@ -537,7 +542,7 @@ export function validateAndComputeCandidate(
         'Chưa chọn Tỉnh/Thành (Location). Cách sửa: Chọn Tỉnh/Thành trước khi chọn Điểm làm việc (Site).';
     } else {
       const allowedSites = config.locationToSites[locationVal] || [];
-      if (!allowedSites.includes(siteVal)) {
+      if (!allowedSites.some((s) => renameSite(s) === siteVal)) {
         errors.site = `Điểm làm việc "${siteVal}" không thuộc "${locationVal}". Cách sửa: Chọn lại Điểm làm việc thuộc ${locationVal}.`;
       }
     }
@@ -703,5 +708,5 @@ export function formatVndDisplay(val: string | number | null | undefined): strin
   if (!str) return '';
   const num = Number(str);
   if (isNaN(num)) return str;
-  return num.toLocaleString('vi-VN');
+  return num.toLocaleString('en-US');
 }

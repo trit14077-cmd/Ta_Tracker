@@ -1,5 +1,6 @@
 // Tab FFM (migration 0060): dữ liệu lấy từ 3 tab của sheet "Recruitment The Supra": FFM (chi tiết theo vị trí, theo tuần),
 // FFM_summary (tổng theo Dept/Region, tính lại từ chi tiết) và rpv2 (so theo tháng). Hàm thuần, không phụ thuộc React/Supabase.
+import { renameSite } from './siteNames.ts';
 
 /** 13 cột mỗi tuần trên sheet FFM, theo đúng thứ tự cột. */
 export const FFM_WEEK_FIELDS = [
@@ -15,8 +16,15 @@ export type FfmWeekValues = Partial<Record<FfmWeekField | 'transfer_in' | 'trans
 export interface FfmPosition {
   /** id trong bảng ffm_positions (có khi đọc từ server; dùng để sửa). */
   id?: number;
+  /** Khối: cột "Dept" của sheet 2026, cột "Unit" của sheet 2027 (Ambient FMCG, Coolchain, HR...). */
   dept: string;
   region: string;
+  /** Tỉnh / thành (cột Location, có từ sheet 2027). */
+  location?: string;
+  /** Phòng ban trong khối (cột "Dept" của sheet 2027, ví dụ FMCG-Ops). */
+  sub_dept?: string;
+  /** Phân biệt các dòng trùng khối, vùng, kho, vị trí (sheet 2027 tách dòng theo Rank): 0, 1, 2... */
+  line?: number;
   site: string;
   position: string;
   pic: string;
@@ -69,6 +77,12 @@ function numOrNull(v: number | string | null | undefined): number | null {
   return typeof v === 'number' ? v : null;
 }
 
+/** Tên cột theo tuần trên sheet (bỏ phần "W1"). */
+const WEEK_HEADERS: Record<FfmWeekField, string> = {
+  request: 'Request', actual_begin: 'Actual Begin', actual_end: 'Actual End', ffm_ap: 'FFM/AP', ffm_rq: 'FFM/RQ', gap: 'GAP', attrition: 'Attrition',
+  status: 'Status', needs: 'Needs', ob: 'OB', incoming: 'Incoming', gap_needs: 'GAP/Needs', remark: 'Remark',
+};
+
 /**
  * Đọc bảng tab FFM (đã thành mảng dòng × ô, dòng 0 = nhãn "Week N", dòng 2 = tiêu đề cột).
  * Các block tuần bắt đầu tại cột có tiêu đề "Request Wxx"; số tuần lấy từ dòng 0 (để tuần trùng nhãn như 53 không bị nhầm).
@@ -84,24 +98,42 @@ export function parseFfmTable(rows: string[][]): FfmPosition[] {
     const week = fromLabel?.[1] ?? fromHeader?.[1];
     if (week) blocks.push({ start: c, week: String(Number(week)) });
   }
+  // Sheet 2027 thêm Location, Unit và đổi thứ tự cột: dò theo tên. Sheet cũ không có cột Unit, "Dept" chính là khối.
+  const at = (name: RegExp) => headers.findIndex((h) => name.test((h ?? '').trim()));
+  const isNew = at(/^Unit$/i) >= 0;
+  const col = isNew
+    ? { dept: at(/^Unit$/i), region: at(/^Region$/i), site: at(/^Site$/i), position: at(/^Position$/i), pic: at(/^PIC$/i), rank: at(/^Rank$/i), ap: at(/^AP\d*$/i) }
+    : { dept: 0, region: 1, site: 2, position: 3, pic: 4, rank: 5, ap: 6 };
+  const fieldCols = blocks.map((b, i) => {
+    if (!isNew) return FFM_WEEK_FIELDS.map((_, k) => b.start + k);
+    const end = blocks[i + 1]?.start ?? headers.length;
+    return FFM_WEEK_FIELDS.map((f) => {
+      for (let c = b.start; c < end; c++) if (WEEK_HEADERS[f] === (headers[c] ?? '').trim().replace(/\s+W\d+$/, '')) return c;
+      return -1;
+    });
+  });
+  const seen = new Map<string, number>();
   const out: FfmPosition[] = [];
   for (const row of rows.slice(3)) {
-    const position = (row[3] ?? '').trim();
+    const cell = (c: number) => (row[c] ?? '').trim();
+    const position = cell(col.position);
     if (position === '') continue;
     const weeks: Record<string, FfmWeekValues> = {};
-    for (const b of blocks) {
+    blocks.forEach((b, i) => {
       const vals: FfmWeekValues = {};
-      FFM_WEEK_FIELDS.forEach((f, i) => { vals[f] = parseFfmCell(row[b.start + i]); });
+      FFM_WEEK_FIELDS.forEach((f, k) => { vals[f] = parseFfmCell(row[fieldCols[i][k]]); });
       weeks[b.week] = vals;
-    }
+    });
+    const dept = renameSite(cell(col.dept)), region = cell(col.region), site = renameSite(cell(col.site));
+    const key = [dept, region, site, position].join('|');
+    const line = seen.get(key) ?? 0;
+    seen.set(key, line + 1);
     out.push({
-      dept: (row[0] ?? '').trim(),
-      region: (row[1] ?? '').trim(),
-      site: (row[2] ?? '').trim(),
-      position,
-      pic: (row[4] ?? '').trim(),
-      rank: (row[5] ?? '').trim(),
-      ap: Number(parseFfmCell(row[6]) ?? 0) || 0,
+      dept, region, site, position,
+      ...(isNew ? { location: cell(at(/^Location$/i)), sub_dept: cell(at(/^Dept$/i)), line } : {}),
+      pic: cell(col.pic),
+      rank: cell(col.rank),
+      ap: Number(parseFfmCell(row[col.ap]) ?? 0) || 0,
       weeks,
     });
   }
@@ -131,7 +163,7 @@ export function parseRpv2Table(rows: string[][]): FfmMonthly[] {
       // Nhãn "End Jan'26" nằm ở cột Request; Actual và FFM/RQ là hai cột kế tiếp.
       out.push({
         month: m.month,
-        dept,
+        dept: renameSite(dept),
         region,
         ap,
         request: numOrNull(parseFfmCell(row[m.start])),
@@ -145,7 +177,7 @@ export function parseRpv2Table(rows: string[][]): FfmMonthly[] {
 
 // Tên khối trong tab rpv2 (dòng tiêu đề khối, ví dụ "AMBIENT FMCG") → tên Dept dùng trong app.
 const RPV2_BLOCK_DEPT: Record<string, string> = {
-  'AMBIENT FMCG': 'Ambient FMCG', 'AMBIENT RETAIL': 'Ambient Retail', COOLCHAIN: 'Cool Chain', 'COOL CHAIN': 'Cool Chain', 'HEAD OFFICE': 'Head Office',
+  'AMBIENT FMCG': 'Ambient FMCG', 'AMBIENT RETAIL': 'Ambient Retail', COOLCHAIN: 'Coolchain', 'COOL CHAIN': 'Coolchain', COLDCHAIN: 'Coolchain', 'COLD CHAIN': 'Coolchain', 'HEAD OFFICE': 'Head Office',
 };
 
 /**
@@ -171,7 +203,7 @@ export function parseRpv2DcTable(rows: string[][]): FfmMonthlyDc[] {
     if (!dept) continue;
     if (skipHeader) { skipHeader = false; continue; }
     if (first !== '' && !/^Total\s/.test(first)) region = first;
-    const dc = (row[2] ?? '').trim();
+    const dc = renameSite((row[2] ?? '').trim());
     if (dc === '' || /^Total\s/.test(first) || region === '') continue;
     const ap = numOrNull(parseFfmCell(row[3])) ?? 0;
     for (const m of months) {
@@ -201,7 +233,7 @@ export function totalsForWeek(positions: FfmPosition[], week: string): FfmTotals
   return {
     ap, request, actual, ob, attrition,
     gap: request - actual,
-    ffmAp: ap > 0 ? actual / ap : null,
+    ffmAp: ap > 0 && week !== PREV_YEAR_WEEK ? actual / ap : null,
     ffmRq: request > 0 ? actual / request : null,
   };
 }
@@ -230,10 +262,51 @@ export function isoWeek(d: Date): number {
  * Tuần mặc định khi mở tab: tuần thực tế mới nhất không vượt quá tuần ISO hiện tại.
  * Sheet có sẵn các tuần sau (W50–W53 là bản sao của W49 với OB = 0), nên không lấy tuần lớn nhất.
  */
-export function defaultWeek(positions: FfmPosition[], today: Date = new Date()): string | null {
+export function defaultWeek(positions: FfmPosition[], today: Date = new Date(), year?: number): string | null {
+  return pastWeeks(positions, today, year).pop() ?? null;
+}
+
+/**
+ * Các tuần có số tính tới hôm nay, tăng dần. Bảng 2027 xem khi còn trong tuần 53/2026 thì chỉ có tuần 53, không lấy các tuần chưa tới.
+ * year: năm của bộ số; bỏ trống thì nhận ra bảng 2027 nhờ có tuần 53 ở đầu.
+ */
+export function pastWeeks(positions: FfmPosition[], today: Date = new Date(), year?: number): string[] {
+  const weeks = weeksWithActuals(positions);
+  const of = year ?? (weeks.includes(PREV_YEAR_WEEK) ? MOVED_WEEK.toYear : null);
+  if (of !== null && of > isoYear(today)) return weeks.filter((w) => w === PREV_YEAR_WEEK);
   const cur = isoWeek(today);
-  const w = weeksWithActuals(positions).filter((x) => Number(x) <= cur);
-  return w.length ? w[w.length - 1] : null;
+  return weeks.filter((w) => Number(w) <= cur);
+}
+
+const isoYear = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 4 - (d.getDay() || 7)).getFullYear();
+
+/** Tuần mặc định khi xem số của một năm cụ thể: năm chưa tới thì tuần đầu, năm đã qua thì tuần cuối có số. */
+export function defaultWeekOfYear(positions: FfmPosition[], year: number, today: Date = new Date()): string | null {
+  const now = isoYear(today);
+  if (year === now) return defaultWeek(positions, today);
+  const w = weeksWithActuals(positions);
+  return (year > now ? w[0] : w[w.length - 1]) ?? null;
+}
+
+/**
+ * Tuần 53/2026 (28/12–03/01) chuyển sang bảng 2027, đứng trước tuần 1. Trên bảng 2027 lưu với khóa "0" để đứng đầu;
+ * số của tuần này tách riêng, không nối công thức sang tuần 1. Bảng 2026 không hiện tuần 53 nữa (số cũ vẫn lưu, phần chia target còn dùng).
+ */
+export const PREV_YEAR_WEEK = '0';
+export const MOVED_WEEK = { year: 2026, week: 53, toYear: 2027 } as const;
+export const isMovedWeek = (year: number, week: number): boolean => year === MOVED_WEEK.year && week === MOVED_WEEK.week;
+
+/** Số tuần để hiện trên màn hình: khóa "0" của bảng 2027 là tuần 53. */
+export const weekLabel = (week: string | null): string => (week === PREV_YEAR_WEEK ? String(MOVED_WEEK.week) : week ?? '');
+
+/** Bỏ tuần 53 khỏi số của bảng 2026. */
+export function withoutMovedWeek(positions: FfmPosition[]): FfmPosition[] {
+  return positions.map((p) => {
+    if (!(MOVED_WEEK.week in p.weeks)) return p;
+    const weeks = { ...p.weeks };
+    delete weeks[String(MOVED_WEEK.week)];
+    return { ...p, weeks };
+  });
 }
 
 /** Chênh lệch tuần này so với tuần trước (cho mũi tên ▲▼ trên thẻ KPI). */
@@ -242,7 +315,7 @@ export function weekDelta(cur: number | null, prev: number | null): number | nul
   return cur - prev;
 }
 
-/** Màu theo tỷ lệ FFM: dưới 80% đỏ, 80–95% vàng, từ 95% xanh; null thì trung tính. */
+/** Màu theo tỷ lệ FFM: dưới 90% đỏ, 90–95% vàng, từ 95% xanh; null thì trung tính. */
 export function ffmTone(v: number | null): 'bad' | 'warn' | 'good' | 'none' {
   if (v === null) return 'none';
   if (v < 0.9) return 'bad';
@@ -281,15 +354,32 @@ export function totalsByDept(positions: FfmPosition[], week: string): Map<string
   return out;
 }
 
-export interface FfmFilter {
-  dept?: string;
-  region?: string;
-  pic?: string;
+/** Các ô lọc theo cột cấp vị trí. */
+export const FFM_FILTER_KEYS = ['region', 'location', 'dept', 'sub_dept', 'site', 'position', 'pic', 'rank'] as const;
+export type FfmFilterKey = (typeof FFM_FILTER_KEYS)[number] | 'status';
+/** Mỗi ô lọc chọn được nhiều giá trị; không có hoặc rỗng = tất cả. */
+export type FfmFilter = Partial<Record<FfmFilterKey, string[]>>;
+
+/** Lựa chọn "ô trống" (chưa có PIC, chưa có Status). */
+export const FFM_BLANK = '(Trống)';
+
+/** Giá trị của một vị trí ở một ô lọc; Status lấy ở tuần `week`. */
+export function filterValue(p: FfmPosition, key: FfmFilterKey, week: string | null): string {
+  const v = key === 'status' ? (week ? p.weeks[week]?.status : null) : p[key];
+  return String(v ?? '').trim() || FFM_BLANK;
 }
 
-export function filterPositions(positions: FfmPosition[], f: FfmFilter): FfmPosition[] {
-  return positions.filter((p) =>
-    (!f.dept || p.dept === f.dept) && (!f.region || p.region === f.region) && (!f.pic || p.pic === f.pic));
+/** week: tuần dùng để lọc Status. */
+export function filterPositions(positions: FfmPosition[], f: FfmFilter, week: string | null = null): FfmPosition[] {
+  const on = (Object.entries(f) as [FfmFilterKey, string[] | undefined][]).filter((x): x is [FfmFilterKey, string[]] => Boolean(x[1]?.length));
+  return on.length ? positions.filter((p) => on.every(([k, v]) => v.includes(filterValue(p, k, week)))) : positions;
+}
+
+/** Lựa chọn của một ô lọc: chỉ các giá trị còn dòng sau khi áp những ô lọc khác, ô trống xếp cuối. */
+export function filterOptions(positions: FfmPosition[], f: FfmFilter, key: FfmFilterKey, week: string | null = null): string[] {
+  const left = filterPositions(positions, { ...f, [key]: undefined }, week);
+  return [...new Set(left.map((p) => filterValue(p, key, week)))]
+    .sort((a, b) => Number(a === FFM_BLANK) - Number(b === FFM_BLANK) || a.localeCompare(b, 'vi', { numeric: true }));
 }
 
 /** Danh sách giá trị khác nhau để đổ vào ô chọn lọc, đã sắp xếp. */
@@ -297,10 +387,10 @@ export function distinctValues(positions: FfmPosition[], key: 'dept' | 'region' 
   return [...new Set(positions.map((p) => p[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
 }
 
-// ---- FFM_summary: Cool Chain và Head Office (migration 0077) ----
+// ---- FFM_summary: Coolchain và Head Office (migration 0077) ----
 // Hai khối này không có trong tab FFM, số được gõ tay theo tuần ở tab FFM_summary.
 
-/** Số một tuần của một DC thuộc Cool Chain / Head Office. */
+/** Số một tuần của một DC thuộc Coolchain / Head Office. */
 export interface FfmWeeklyDc {
   week: number;
   dept: string;
@@ -315,7 +405,7 @@ export interface FfmWeeklyDc {
   churn: number | null;
 }
 
-const SUMMARY_EXTRA_DEPT: Record<string, string> = { COOLCHAIN: 'Cool Chain', 'COOL CHAIN': 'Cool Chain', 'HEAD OFFICE': 'Head Office' };
+const SUMMARY_EXTRA_DEPT: Record<string, string> = { COOLCHAIN: 'Coolchain', 'COOL CHAIN': 'Coolchain', COLDCHAIN: 'Coolchain', 'COLD CHAIN': 'Coolchain', 'HEAD OFFICE': 'Head Office' };
 const SUMMARY_REGION: Record<string, string> = { North: 'Miền Bắc', South: 'Miền Nam', Central: 'Miền Trung' };
 
 /**
@@ -362,7 +452,7 @@ export function parseFfmSummaryExtra(rows: string[][]): FfmWeeklyDc[] {
     const first = cell(row, c0);
     if (/^Total\b/i.test(first)) continue;
     if (first !== '') region = SUMMARY_REGION[first] ?? first;
-    const dc = cell(row, c0 + 1);
+    const dc = renameSite(cell(row, c0 + 1));
     if (dc === '' || region === '') continue;
     const ap = numOrNull(parseFfmCell(row[apCol])) ?? 0;
     ord += 1;
@@ -380,7 +470,7 @@ export function parseFfmSummaryExtra(rows: string[][]): FfmWeeklyDc[] {
 }
 
 /**
- * Đổi số Cool Chain / Head Office thành "vị trí" (mỗi DC một dòng) để cộng chung với tab FFM trên màn FFM Week.
+ * Đổi số Coolchain / Head Office thành "vị trí" (mỗi DC một dòng) để cộng chung với tab FFM trên màn FFM Week.
  */
 export function weeklyDcAsPositions(list: FfmWeeklyDc[]): FfmPosition[] {
   const byDc = new Map<string, FfmPosition>();
@@ -398,13 +488,14 @@ export function weeklyDcAsPositions(list: FfmWeeklyDc[]): FfmPosition[] {
 
 /** Dept của tab FFM xếp vào khối nào của FFM_summary: kho giữ nguyên, phòng ban ngồi ở Head Office gom làm một. */
 export function summaryDept(p: Pick<FfmPosition, 'dept' | 'site'>): string {
-  if (/^cool ?chain$/i.test(p.dept)) return 'Cool Chain';
+  if (/^(cool|cold) ?chain$/i.test(p.dept)) return 'Coolchain';
   if (/^ambient /i.test(p.dept)) return p.dept;
-  return /^head office/i.test(p.site) ? 'Head Office' : p.dept;
+  // Sheet 2027 ghi Head Office theo thành phố: HO-HCM, HO-HN.
+  return /^(head office|HO-)/i.test(p.site) ? 'Head Office' : p.dept;
 }
 
 /**
- * Số cho màn FFM Week, chia khối như tab FFM_summary. Khối nào đã nhập từ FFM_summary (Cool Chain, Head Office)
+ * Số cho màn FFM Week, chia khối như tab FFM_summary. Khối nào đã nhập từ FFM_summary (Coolchain, Head Office)
  * thì lấy số đó, không cộng thêm số tab FFM của cùng khối để khỏi đếm hai lần.
  */
 export function summaryPositions(fromFfmTab: FfmPosition[], extra: FfmPosition[]): FfmPosition[] {

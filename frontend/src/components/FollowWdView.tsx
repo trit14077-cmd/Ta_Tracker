@@ -1,7 +1,8 @@
 // Chuyển từ OLD/src/components/FollowWdView.tsx (M5-3). Chỉ đổi import: danh sách = RPC list_candidates (lọc OB Joined),
 // lưu ô = Edge records-save (patch, kiểm row_version). Giao diện giữ nguyên.
+import { DataTable, type DataColumn } from './DataTable.tsx';
 import React, { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from 'react';
-import { Filter, RefreshCw, Copy, Check, AlertTriangle, Search, Calendar, User, GitBranch, MapPin, Users, Ban, ListChecks, X } from 'lucide-react';
+import { Filter, RefreshCw, Copy, Check, Search, Calendar, User, GitBranch, MapPin, Users, Ban, ListChecks } from 'lucide-react';
 import { WD_STEP_GROUP_MATCH, WD_STEP_GROUP_OTHER, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
 import { WD_STAGES, WD_STEPS, WD_STEP_BY_KEY, planWdTableEdit, summarizeWd, type WdAutoKey, type WdSummary } from '../../../shared/wdFlow.ts';
 import { canonicalAssignee, currentPayPeriod, inPayPeriod, payPeriodLabel, payPeriodStart, stageBreakdown, stepStats, waitDays } from '../../../shared/wdTracking.ts';
@@ -16,6 +17,10 @@ import {
 } from '../services/candidateService.ts';
 import type { UserProfile } from '../services/authService.ts';
 import { useFitHeight } from './useFitHeight.ts';
+import { Drawer, Modal, confirmDialog } from './overlay.tsx';
+import { BTN, AREA, Loading, H, SEG, segBtn, FIELD_BASE, Banner, BulkBar, CARD, LINK_BTN, type SortState } from './ui.tsx';
+import { HeadMenu, PickCell, UndoBar, type PickGroup, type UndoItem } from './WdGrid.tsx';
+import { compareCells } from '../lib/tableSort.ts';
 
 /**
  * Follow WD: everyone whose OB Status is "Joined", with the Workday follow-up fields (section 11 of the candidate form).
@@ -35,20 +40,28 @@ function dmyToNum(v: string): number {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v || '');
   return m ? Number(m[3]) * 10000 + Number(m[2]) * 100 + Number(m[1]) : 0;
 }
+/** 28/12/2026 -> 28/12/26 cho cột hẹp; rê chuột vẫn thấy đủ năm. */
+const shortDate = (v: string): string => v.replace(/^(\d{2}\/\d{2}\/)\d{2}(\d{2})$/, '$1$2');
 function todayNum(): number {
   const d = new Date();
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 }
 
-// Cho tên dài kiểu "Category/Location" ngắt sau dấu gạch chéo thay vì giữa chữ.
-const slashBreak = (v: string): string => v.replace(/\//g, '/\u200b');
+// Cột của tab Danh sách -> trường dữ liệu. key "#i" giữ độ rộng và cột ẩn đã lưu từ trước.
+const WD_FIELD: Record<string, string> = {
+  '#1': 'emp_id', '#2': 'full_name', '#3': 'position', '#4': 'site', '#5': 'ob_date', '#6': 'emp_status', '#7': 'attrition_date', '#8': 'pic',
+  '#9': 'contract_sign_status', '#10': 'salary_pay_status', '#11': 'wd_process', '#12': 'wd_step', '#13': 'wd_status', '#14': 'pending_at', '#15': 'wd_deadline', '#16': 'wd_note', '#17': 'checklist',
+};
+const WD_COLS = Object.keys(WD_FIELD);
+const STATUS_COL = '#13';
+const DATE_FIELDS = ['ob_date', 'attrition_date', 'wd_deadline'];
 
 // Màu ô WD Status như tab Follow WD bên Sheet.
 const STATUS_PILL: Record<string, string> = {
-  'In-Progress': 'bg-[#BFE1F6] text-[#0A53A8]',
+  'In-Progress': 'bg-polo text-brand',
   Done: 'bg-[#11734B] text-white',
-  'Cut-off': 'bg-[#3D3D3D] text-white',
-  [NONE]: 'bg-[#E8EAED] text-slate-600',
+  'Cut-off': 'bg-charcoal text-white',
+  [NONE]: 'bg-ice text-slate-600',
 };
 // Static class names (Tailwind cannot build them from variables).
 const TINT = {
@@ -64,7 +77,7 @@ type TintKey = keyof typeof TINT;
 const Pill: React.FC<{ n: number; tone: 'sky' | 'emerald' | 'slate' }> = ({ n, tone }) =>
   n ? (
     <span
-      className={`inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-full text-[12px] font-bold ${
+      className={`inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-full text-xs font-bold ${
         tone === 'sky' ? 'bg-sky-100 text-sky-700' : tone === 'emerald' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
       }`}
     >
@@ -88,6 +101,10 @@ interface Props {
 
 export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const [rows, setRows] = useState<CandidateRecord[]>([]);
+  // Bản mới nhất của các dòng, để các lần lưu nối tiếp nhau dùng đúng row_version.
+  const rowsRef = useRef<CandidateRecord[]>([]);
+  const putRows = useCallback((next: CandidateRecord[]) => { rowsRef.current = next; setRows(next); }, []);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [sub, setSub] = useState<SubTab>('list');
@@ -95,7 +112,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const [showMore, setShowMore] = useState(false);
   // Tab Tổng quan vừa một màn hình (từ xl): cao bằng phần còn lại của cửa sổ.
   const rootRef = useRef<HTMLDivElement>(null);
-  const listFit = useFitHeight(56);
+  const listFit = useFitHeight(32);
   const [fitHeight, setFitHeight] = useState(0);
   const [updatedAt, setUpdatedAt] = useState('');
 
@@ -116,7 +133,13 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const loadSeq = useRef(0);
   const [fEmp, setFEmp] = useState('');
   const [fPending, setFPending] = useState('');
-  const [fStatus, setFStatus] = useState<string>('');
+  // Lọc và sắp xếp ngay trên tiêu đề cột của tab Danh sách ('' = ô trống).
+  const [colF, setColF] = useState<Record<string, string[]>>({});
+  const [sort, setSort] = useState<SortState<string> | null>(null);
+  const setCol = (key: string, v: string[]) => setColF((prev) => ({ ...prev, [key]: v }));
+  // Tăng sau mỗi lần tải: chỉ lúc đó, hoặc khi đổi bộ lọc / sắp xếp, bảng mới xếp lại dòng.
+  const [stamp, setStamp] = useState(0);
+  const [undo, setUndo] = useState<UndoItem | null>(null);
   // Lọc theo bước đang mở: '' | 'stage:<id>' | 'step:<key>'.
   const [fStep, setFStep] = useState('');
   // Đặt Done hàng loạt ở tab Danh sách: các hồ sơ đã tick, giai đoạn đang chọn, đang chạy, kết quả.
@@ -136,16 +159,19 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   const [openSteps, setOpenSteps] = useState<WdOpenStep[]>([]);
   // Mọi dòng bước (mọi trạng thái): để thẻ giai đoạn tách In-Progress / Done / Cut-off.
   const [allSteps, setAllSteps] = useState<{ record_id: number; step_key: string; status: string }[]>([]);
+  /** Tiến độ từng bước tải lỗi: các khối theo bước đang thiếu số, không phải bằng 0. */
+  const [stepsDown, setStepsDown] = useState(false);
   const loadedIds = useRef<number[] | undefined>(undefined);
   const refreshOpenSteps = useCallback(async () => {
     const seq = loadSeq.current;
     const [open, all] = await Promise.all([
-      wdService.openSteps({ currentPeriodOnly: !!loadedIds.current }).catch(() => []),
-      wdService.allSteps(loadedIds.current).catch(() => []),
+      wdService.openSteps({ currentPeriodOnly: !!loadedIds.current }).catch(() => null),
+      wdService.allSteps(loadedIds.current).catch(() => null),
     ]);
     if (seq !== loadSeq.current) return;
-    setOpenSteps(open);
-    setAllSteps(all);
+    setStepsDown(!open || !all);
+    setOpenSteps(open ?? []);
+    setAllSteps(all ?? []);
   }, []);
 
   const load = useCallback(async () => {
@@ -175,11 +201,13 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       if (seq !== loadSeq.current) return;
       const ids = all.map((r) => Number(r.id));
       loadedIds.current = from ? ids : undefined;
-      setRows(all);
+      putRows(all);
+      setStamp((n) => n + 1);
       // chưa có migration 0051 hoặc lỗi mạng: vẫn dùng được các ô WD cũ
       const [prog] = await Promise.all([wdService.progress(ids).catch(() => new Map<number, WdProgress>()), refreshOpenSteps()]);
       if (seq !== loadSeq.current) return;
       setProgress(prog);
+      setStamp((n) => n + 1);
       const d = new Date();
       setUpdatedAt(`${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
     } catch (e) {
@@ -187,7 +215,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     } finally {
       if (seq === loadSeq.current) setLoading(false);
     }
-  }, [refreshOpenSteps, needAll, thisPeriod]);
+  }, [refreshOpenSteps, needAll, thisPeriod, putRows]);
 
   useEffect(() => {
     load();
@@ -270,7 +298,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     refreshOpenSteps();
   };
 
-  const onChecklistChange =(rec: CandidateRecord, sum: WdSummary) => {
+  const onChecklistChange = (rec: CandidateRecord, sum: WdSummary) => {
     const id = Number(rec.id);
     const hadSteps = progress.has(id);
     setProgress((prev) => {
@@ -281,15 +309,19 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     });
     // Xoá hết bước thì server cũng xoá phần tóm tắt: cập nhật dòng đang hiện cho khớp.
     if (sum.status !== '' || hadSteps) {
-      setRows((prev) => prev.map((x) => (x.id === rec.id ? { ...x, wd_status: sum.status, wd_process: sum.process, wd_step: sum.step, pending_at: sum.pending_at } : x)));
+      putRows(rowsRef.current.map((x) => (x.id === rec.id ? { ...x, wd_status: sum.status, wd_process: sum.process, wd_step: sum.step, pending_at: sum.pending_at } : x)));
     }
   };
 
-  const savePatch = async (row: CandidateRecord, patch: Record<string, string>) => {
+  const latest = (id: CandidateRecord['id']) => rowsRef.current.find((x) => x.id === id);
+
+  /** Lưu một phần hồ sơ; false = lỗi (đã báo trên màn hình). */
+  const savePatch = async (row: CandidateRecord, patch: Record<string, string>): Promise<boolean> => {
     setSaveError('');
     try {
-      const res = await dataService.updateCandidate(row.id, { ...patch, row_version: row.row_version });
-      setRows((prev) => prev.map((x) => (x.id === row.id ? res.candidate : x)));
+      const res = await dataService.updateCandidate(row.id, { ...patch, row_version: (latest(row.id) ?? row).row_version });
+      putRows(rowsRef.current.map((x) => (x.id === row.id ? res.candidate : x)));
+      return true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         setSaveError(`Hồ sơ ${s(row, 'emp_id') || s(row, 'candidate_code')} vừa được người khác sửa. Đã tải lại dữ liệu mới.`);
@@ -297,33 +329,67 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       } else {
         setSaveError(e instanceof Error ? e.message : 'Không lưu được thay đổi.');
       }
+      return false;
     }
   };
 
-  const saveCell = async (row: CandidateRecord, key: string, value: string) => {
+  // Lưu lần lượt từng ô: sửa nhanh hai ô liền nhau không tự đụng row_version của chính mình.
+  const enqueue = (job: () => Promise<void>) => {
+    saveQueue.current = saveQueue.current.then(job, job);
+    return saveQueue.current;
+  };
+  const offerUndo = (row: CandidateRecord, label: string, run: () => Promise<void>) =>
+    setUndo((prev) => ({ id: (prev?.id ?? 0) + 1, name: s(row, 'full_name'), label, run: () => enqueue(run) }));
+
+  const syncChecklist = async (row: CandidateRecord) => {
+    onChecklistChange(row, summarizeWd(await wdService.listSteps(Number(row.id))));
+    refreshOpenSteps();
+  };
+
+  const saveCell = (from: CandidateRecord, key: string, value: string, label: string) => enqueue(async () => {
+    const row = latest(from.id) ?? from;
     if (value === s(row, key)) return;
-    if (!AUTO_KEYS.includes(key)) return savePatch(row, { [key]: value });
+    const before = s(row, key);
+    const saveOne = async () => {
+      if (await savePatch(row, { [key]: value })) offerUndo(row, label, async () => { await savePatch(row, { [key]: before }); });
+    };
+    if (!AUTO_KEYS.includes(key)) return saveOne();
     setSaveError('');
     const id = Number(row.id);
     try {
       const steps = await wdService.listSteps(id);
-      if (!steps.length) return await savePatch(row, { [key]: value });
+      if (!steps.length) return await saveOne();
       if (!value && key !== 'pending_at') return; // không xoá checklist từ bảng
       const plan = planWdTableEdit(steps, { status: s(row, 'wd_status'), process: s(row, 'wd_process'), step: s(row, 'wd_step') }, key as WdAutoKey, value);
       if (plan.done.length) await wdService.saveSteps(id, plan.done, 'Done');
       if (plan.cutOff.length) await wdService.saveSteps(id, plan.cutOff, 'Cut-off');
       if (plan.one) await wdService.saveStep(id, plan.one.key, { status: plan.one.status, pending_at: plan.one.pending_at });
       for (const k of plan.clear) await wdService.clearStep(id, k);
-      if (plan.done.length || plan.cutOff.length || plan.one || plan.clear.length) {
-        onChecklistChange(row, summarizeWd(await wdService.listSteps(id)));
-        refreshOpenSteps();
-      }
-      if (Object.keys(plan.patch).length) await savePatch(row, plan.patch);
+      const touched = [...new Set([...plan.done, ...plan.cutOff, ...(plan.one ? [plan.one.key] : []), ...plan.clear])];
+      if (touched.length) await syncChecklist(row);
+      const patchKeys = Object.keys(plan.patch);
+      if (patchKeys.length && !(await savePatch(row, plan.patch))) return;
+      if (!touched.length && !patchKeys.length) return;
+      offerUndo(row, label, async () => {
+        try {
+          // Trả đúng các bước vừa đổi về như trước; bước chưa có thì xóa dòng.
+          for (const k of touched) {
+            const old = steps.find((x) => x.step_key === k);
+            if (old) await wdService.saveStep(id, k, { status: old.status, pending_at: old.pending_at, note: old.note });
+            else await wdService.clearStep(id, k);
+          }
+          if (touched.length) await syncChecklist(row);
+          if (patchKeys.length) await savePatch(row, Object.fromEntries(patchKeys.map((k) => [k, s(row, k)])));
+        } catch (e) {
+          setSaveError(e instanceof Error ? e.message : 'Không hoàn tác được thay đổi.');
+          load();
+        }
+      });
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Không lưu được thay đổi.');
       load();
     }
-  };
+  });
 
   const options = (listKey: string): string[] => (dropdowns.lists[listKey] || []).filter((o) => o.active).map((o) => o.value);
 
@@ -359,8 +425,8 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   };
 
   // ---------- shared pieces
-  const selectCls = 'h-10 px-3 text-[13px] border border-[#ECEEF2] rounded-xl bg-white text-[#111827] focus:outline-none focus:border-[#10205E]';
-  const card = 'bg-white rounded-2xl border border-[#ECEEF2] shadow-[0_1px_2px_rgba(17,24,39,0.04),0_6px_20px_rgba(17,24,39,0.05)]';
+  const selectCls = FIELD_BASE;
+  const card = CARD;
 
   const Filters = (
     <div className={`${card} p-3 flex flex-wrap items-center gap-3`}>
@@ -395,7 +461,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         <option value="">Tất cả người chờ xử lý</option>
         {distinct('pending_at').map((v) => <option key={v}>{v}</option>)}
       </select>
-      <span className="text-[13px] text-slate-500 ml-auto whitespace-nowrap">{filtered.length} / {rows.length} người</span>
+      <span className="text-sm text-slate-500 ml-auto whitespace-nowrap">{filtered.length} / {rows.length} người</span>
     </div>
   );
 
@@ -413,11 +479,11 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       <div className={`${card} border-t-[4px] ${t.top} overflow-hidden flex flex-col min-w-0`}>
         <div className="px-5 pt-4 pb-3 flex items-center gap-3 shrink-0">
           <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${t.icon}`}>{icon}</span>
-          <span className="font-extrabold text-[15px] text-slate-900">{title}</span>
-          <span className="ml-auto text-[12px] font-semibold text-slate-500 bg-slate-100 rounded-full px-3 py-1">{data.length} nhóm</span>
+          <span className="font-extrabold text-base text-slate-900">{title}</span>
+          <span className="ml-auto text-xs font-semibold text-slate-500 bg-slate-100 rounded-full px-3 py-1">{data.length} nhóm</span>
         </div>
         <div className="h-[330px] overflow-y-auto overflow-x-auto">
-          <table className="w-full min-w-[400px] table-fixed text-[13px]">
+          <table className="tbl w-full min-w-[400px] table-fixed">
             <colgroup>
               <col />
               <col className={bars ? 'w-[130px]' : 'w-[52px]'} />
@@ -426,7 +492,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
               <col className="w-[64px]" />
             </colgroup>
             <thead className="sticky top-0 z-[1]">
-              <tr className={`${t.head} text-[12px]`}>
+              <tr className={`${t.head} text-xs`}>
                 <th className="text-left px-5 py-2.5 font-bold">{firstCol || 'Nhóm'}</th>
                 <th className="px-1 py-2.5 font-bold text-center">Tổng</th>
                 <th className="px-1 py-2.5 font-bold text-center">In-Progress</th>
@@ -488,15 +554,15 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     <div className="space-y-6">
       <section className="space-y-3">
         <div>
-          <h3 className="text-[15px] font-extrabold text-slate-900">Tình trạng hồ sơ</h3>
-          <p className="text-[12px] text-slate-500">Mỗi người Joined được tính một lần, theo trạng thái WD tổng thể của hồ sơ.</p>
+          <h3 className={H.card}>Tình trạng hồ sơ</h3>
+          <p className="text-xs text-slate-500">Mỗi người Joined được tính một lần, theo trạng thái WD tổng thể của hồ sơ.</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-4">
           {kpis.map((c) => (
             <div key={c.label} className={`${card} border-t-[5px] ${c.top} px-5 py-4`}>
               <div className={`text-[36px] leading-none font-extrabold ${c.num}`}>{c.n}</div>
-              <div className="text-[13px] font-bold text-slate-800 mt-2">{c.label}</div>
-              <div className="text-[12px] text-slate-500 h-4">{c.sub}</div>
+              <div className="text-sm font-bold text-slate-800 mt-2">{c.label}</div>
+              <div className="text-xs text-slate-500 h-4">{c.sub}</div>
             </div>
           ))}
         </div>
@@ -511,13 +577,13 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       </section>
       <section className="space-y-3">
         <div>
-          <h3 className="text-[15px] font-extrabold text-slate-900">Tiến độ theo giai đoạn Workday</h3>
-          <p className="text-[12px] text-slate-500">Mỗi người được tính riêng ở từng giai đoạn, nên một người có thể xuất hiện ở nhiều giai đoạn.</p>
+          <h3 className={H.card}>Tiến độ theo giai đoạn Workday</h3>
+          <p className="text-xs text-slate-500">Mỗi người được tính riêng ở từng giai đoạn, nên một người có thể xuất hiện ở nhiều giai đoạn.</p>
         </div>
         <div className={`${card} overflow-hidden`}>
-          <table className="w-full text-[13px]">
+          <table className="tbl w-full">
             <thead>
-              <tr className="bg-slate-50 text-slate-600 text-[12px]">
+              <tr className="bg-slate-50 text-slate-600 text-xs">
                 <th className="text-left px-5 py-2.5 font-bold">Giai đoạn</th>
                 <th className="px-3 py-2.5 font-bold text-center w-32"><span className="inline-flex px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">In-Progress</span></th>
                 <th className="px-3 py-2.5 font-bold text-center w-32"><span className="inline-flex px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Done</span></th>
@@ -530,9 +596,9 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                   <td className={`px-5 py-3 border-l-[5px] ${['', 'border-l-orange-400', 'border-l-violet-500', 'border-l-teal-500', 'border-l-indigo-500'][g.id]}`}>
                     <div className="font-bold text-slate-800">{g.id}. {g.name}</div>
                   </td>
-                  <td className="px-3 py-3 text-center text-[20px] font-extrabold text-sky-600 font-mono-tabular">{stageN[g.id].inProgress}</td>
-                  <td className="px-3 py-3 text-center text-[20px] font-extrabold text-emerald-600 font-mono-tabular">{stageN[g.id].done}</td>
-                  <td className="px-3 py-3 text-center text-[20px] font-extrabold text-slate-500 font-mono-tabular">{stageN[g.id].cutOff}</td>
+                  <td className="px-3 py-3 text-center text-xl font-extrabold text-sky-600 font-mono-tabular">{stageN[g.id].inProgress}</td>
+                  <td className="px-3 py-3 text-center text-xl font-extrabold text-emerald-600 font-mono-tabular">{stageN[g.id].done}</td>
+                  <td className="px-3 py-3 text-center text-xl font-extrabold text-slate-500 font-mono-tabular">{stageN[g.id].cutOff}</td>
                 </tr>
               ))}
             </tbody>
@@ -542,13 +608,13 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
       <div className={`${card} border-t-[4px] ${TINT.fuchsia.top} overflow-hidden`}>
         <div className="px-5 pt-4 pb-3 flex items-center gap-3">
           <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${TINT.fuchsia.icon}`}><ListChecks className="w-5 h-5" /></span>
-          <span className="font-extrabold text-[15px] text-slate-900">Bước WD đang chờ</span>
-          <span className="ml-auto text-[12px] font-semibold text-slate-500 bg-slate-100 rounded-full px-3 py-1">{stepRows.length} bước</span>
+          <span className="font-extrabold text-base text-slate-900">Bước WD đang chờ</span>
+          <span className="ml-auto text-xs font-semibold text-slate-500 bg-slate-100 rounded-full px-3 py-1">{stepRows.length} bước</span>
         </div>
         <div className="max-h-[330px] overflow-auto">
-          <table className="w-full text-[13px]">
+          <table className="tbl w-full">
             <thead className="sticky top-0 z-[1]">
-              <tr className={`${TINT.fuchsia.head} text-[12px]`}>
+              <tr className={`${TINT.fuchsia.head} text-xs`}>
                 <th className="text-left px-5 py-2.5 font-bold">Bước</th>
                 <th className="text-left px-3 py-2.5 font-bold">Giai đoạn</th>
                 <th className="px-3 py-2.5 font-bold text-center">Số người</th>
@@ -582,10 +648,10 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         <div className={`${card} border-t-[4px] ${TINT.slate.top} overflow-hidden flex flex-col min-w-0`}>
           <div className="px-5 pt-4 pb-3 flex items-center gap-3 shrink-0">
             <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${TINT.slate.icon}`}><Ban className="w-5 h-5" /></span>
-            <span className="font-extrabold text-[15px] text-slate-900">Không chi lương</span>
-            <span className="ml-auto text-[12px] font-semibold text-slate-500 bg-slate-100 rounded-full px-3 py-1">{noPay.length} người</span>
+            <span className="font-extrabold text-base text-slate-900">Không chi lương</span>
+            <span className="ml-auto text-xs font-semibold text-slate-500 bg-slate-100 rounded-full px-3 py-1">{noPay.length} người</span>
           </div>
-          <div className="px-5 pb-4 text-[13px] text-slate-600 space-y-2 h-[330px] overflow-y-auto overflow-x-hidden">
+          <div className="px-5 pb-4 text-sm text-slate-600 space-y-2 h-[330px] overflow-y-auto overflow-x-hidden">
             {noPay.length === 0 ? (
               <p className="text-slate-500">Không có ai có Tình trạng chi lương = Không chi lương (trong bộ lọc hiện tại).</p>
             ) : (
@@ -638,23 +704,23 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
 
   const Remind = (
     <div className="space-y-3">
-      <p className="text-[13px] text-slate-500">Card bên dưới = từng bước WD đang In-Progress, gom theo người chờ xử lý bước đó (Done và Cut-off không nhắc). Một ứng viên có nhiều bước mở thì hiện ở nhiều card. Bấm "Copy tin nhắn nhắc" rồi dán vào Zalo hoặc email.</p>
+      <p className="text-sm text-slate-500">Card bên dưới = từng bước WD đang In-Progress, gom theo người chờ xử lý bước đó (Done và Cut-off không nhắc). Một ứng viên có nhiều bước mở thì hiện ở nhiều card. Bấm "Copy tin nhắn nhắc" rồi dán vào Zalo hoặc email.</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-fr">
         {reminders.map(([person, list]) => (
           <div key={person} className={`${card} border-t-[4px] border-t-sky-500 p-5 flex flex-col min-w-0`}>
             <div className="flex items-center gap-2">
-              <div className="font-extrabold text-[15px] text-slate-900 truncate" title={person}>{person}</div>
-              <span className="ml-auto shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full bg-sky-100 text-sky-700 text-[13px] font-extrabold">{list.length}</span>
+              <div className="font-extrabold text-base text-slate-900 truncate" title={person}>{person}</div>
+              <span className="ml-auto shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full bg-sky-100 text-sky-700 text-sm font-extrabold">{list.length}</span>
             </div>
-            <div className="mt-3 text-[13px] space-y-1.5 flex-1 min-h-[120px]">
+            <div className="mt-3 text-sm space-y-1.5 flex-1 min-h-[120px]">
               {list.slice(0, 4).map(({ rec: r, step, days }, i) => {
                 const overdue = dmyToNum(s(r, 'wd_deadline')) > 0 && dmyToNum(s(r, 'wd_deadline')) < todayNum();
                 return (
                   <div key={`${r.id}-${i}`} className="truncate" title={step}>
                     <span className="font-mono-tabular font-bold text-slate-900">{s(r, 'emp_id') || s(r, 'candidate_code')}</span>{' '}
                     <span className="text-slate-500">{s(r, 'full_name')}</span>
-                    {step && <span className="block text-[12px] text-slate-500 truncate">{step}{days !== null && days > 0 ? ` · ${days} ngày` : ''}</span>}
-                    {overdue && <span className="ml-1.5 text-xs font-bold text-red-600 bg-red-50 rounded px-1">quá hạn</span>}
+                    {step && <span className="block text-xs text-slate-500 truncate">{step}{days !== null && days > 0 ? ` · ${days} ngày` : ''}</span>}
+                    {overdue && <span className="ml-1.5 text-xs font-bold text-red-600 bg-red-50 rounded-sm px-1">quá hạn</span>}
                   </div>
                 );
               })}
@@ -667,7 +733,7 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
                 copy(person, text);
                 setRemindPopup({ person, text });
               }}
-              className="mt-4 inline-flex items-center justify-center gap-2 h-10 px-4 text-[13px] font-bold border border-slate-200 rounded-full hover:bg-slate-50"
+              className={`${BTN.outline} mt-4`}
             >
               {copied === person ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
               {copied === person ? 'Đã copy' : 'Copy tin nhắn nhắc'}
@@ -680,27 +746,54 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
   );
 
   // ---------- Danh sách (each TA edits their own people)
-  const listRows = useMemo(() => {
-    const base = fStatus ? filtered.filter((r) => statusOf(r) === fStatus) : filtered;
+  /** Giá trị của một cột, dùng để lọc và đếm trên tiêu đề. */
+  const colValue = (r: CandidateRecord, col: string): string => {
+    if (col === '#1') return s(r, 'emp_id') || s(r, 'candidate_code');
+    if (col === '#17') {
+      const p = progress.get(Number(r.id));
+      return p ? `${p.done + p.cut_off}/${WD_STEPS.length}` : '';
+    }
+    return s(r, WD_FIELD[col]);
+  };
+  const passCols = (r: CandidateRecord, skip = '') => WD_COLS.every((c) => c === skip || !colF[c]?.length || colF[c].includes(colValue(r, c)));
+  const sortValue = (r: CandidateRecord, col: string): unknown => {
+    if (col === '#17') { const p = progress.get(Number(r.id)); return p ? p.done + p.cut_off : null; }
+    return DATE_FIELDS.includes(WD_FIELD[col]) ? dmyToNum(s(r, WD_FIELD[col])) || null : colValue(r, col);
+  };
+  const headOptions = (col: string) => {
+    const n = new Map<string, number>();
+    for (const r of rows) if (inPayPeriod(s(r, 'ob_date_iso'), fPeriod, thisPeriod)) n.set(colValue(r, col), 0);
+    for (const v of colF[col] ?? []) n.set(v, 0);
+    for (const r of filtered) if (passCols(r, col)) n.set(colValue(r, col), (n.get(colValue(r, col)) ?? 0) + 1);
+    const num = (v: string) => (DATE_FIELDS.includes(WD_FIELD[col]) ? dmyToNum(v) : 0);
+    return [...n].map(([value, count]) => ({ value, count })).sort((a, b) => Number(!a.value) - Number(!b.value) || num(a.value) - num(b.value) || a.value.localeCompare(b.value, 'vi', { numeric: true }));
+  };
+
+  // Thứ tự dòng chỉ tính lại khi đổi bộ lọc, đổi sắp xếp hoặc tải lại: đang nhập thì dòng không nhảy chỗ hay biến mất, như bên Sheet.
+  const viewIds = useMemo(() => {
+    const base = filtered.filter((r) => passCols(r));
     const rank = (r: CandidateRecord) => ({ 'In-Progress': 0, [NONE]: 1, Done: 2, 'Cut-off': 3 }[statusOf(r)] ?? 4);
-    return [...base].sort((a, b) => rank(a) - rank(b) || (dmyToNum(s(a, 'wd_deadline')) || 99999999) - (dmyToNum(s(b, 'wd_deadline')) || 99999999));
-  }, [filtered, fStatus]);
+    const due = (r: CandidateRecord) => dmyToNum(s(r, 'wd_deadline')) || 99999999;
+    base.sort(sort ? (a, b) => compareCells(sortValue(a, sort.key), sortValue(b, sort.key), sort.dir) : (a, b) => rank(a) - rank(b) || due(a) - due(b));
+    return base.map((r) => r.id);
+  }, [stamp, fPeriod, fSite, fTa, fMonth, fEmp, fPending, fStep, fStep ? idsWithStep : null, q, colF, sort]);
+  const listRows = useMemo(() => {
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return viewIds.flatMap((id) => byId.get(id) ?? []);
+  }, [viewIds, rows]);
+  const statusCounts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const r of filtered) if (passCols(r, STATUS_COL)) { c.all = (c.all ?? 0) + 1; c[s(r, 'wd_status')] = (c[s(r, 'wd_status')] ?? 0) + 1; }
+    return c;
+  }, [filtered, colF, progress]);
 
   // Chỉ tick được hồ sơ của chính mình; hồ sơ bị lọc ẩn thì không còn được tính.
   const selectable = useMemo(() => listRows.filter(canEditRow).map((r) => Number(r.id)), [listRows, user]);
   const selected = useMemo(() => selectable.filter((id) => sel.has(id)), [selectable, sel]);
-  const allPicked = selectable.length > 0 && selected.length === selectable.length;
-  const toggleOne = (id: number) =>
-    setSel((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-
   const bulkDone = async () => {
     const stage = WD_STAGES.find((g) => String(g.id) === bulkStage);
     if (!stage || !selected.length || bulkBusy) return;
-    if (!window.confirm(`Đặt Done giai đoạn "${stage.name}" cho ${selected.length} hồ sơ? Bước đã Done hoặc Cut-off được giữ nguyên.`)) return;
+    if (!(await confirmDialog(`Đặt Done giai đoạn "${stage.name}" cho ${selected.length} hồ sơ? Bước đã Done hoặc Cut-off được giữ nguyên.`))) return;
     setBulkBusy(true);
     setBulkMsg('');
     setSaveError('');
@@ -717,126 +810,139 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
     }
   };
 
-  const cellCls =
-    'block w-full min-w-0 min-h-6 px-1 py-1 text-[11px] leading-tight border border-transparent rounded bg-transparent resize-none field-sizing-content enabled:hover:border-slate-300 focus:outline-none focus:border-blue-500 focus:bg-white disabled:text-slate-700';
-
-  const cellSelect = (r: CandidateRecord, key: string) => {
-    const cur = s(r, key);
+  const pickGroups = (r: CandidateRecord, key: string): PickGroup[] => {
     const opts = options(key);
-    const list = cur && !opts.includes(cur) ? [cur, ...opts] : opts;
-    const editable = canEditRow(r);
-    // Thẻ select không tự xuống dòng: hiện chữ riêng, đặt select trong suốt đè lên để bấm chọn.
+    if (key !== 'wd_step') return [{ options: opts }];
+    const own = WD_STEPS_BY_PROCESS[s(r, 'wd_process')];
+    if (own) return [{ label: WD_STEP_GROUP_MATCH, options: opts.filter((o) => own.includes(o)) }, { label: WD_STEP_GROUP_OTHER, options: opts.filter((o) => !own.includes(o)) }];
+    const stageOf = (o: string) => WD_STEPS.find((d) => d.step === o)?.stage;
+    return [...WD_STAGES.map((g) => ({ label: `${g.id}. ${g.name}`, options: opts.filter((o) => stageOf(o) === g.id) })), { label: WD_STEP_GROUP_OTHER, options: opts.filter((o) => !stageOf(o)) }];
+  };
+
+  const cellSelect = (r: CandidateRecord, key: string, label: string) => (
+    <PickCell label={label} value={s(r, key)} editable={canEditRow(r)} groups={() => pickGroups(r, key)} onPick={(v) => void saveCell(r, key, v, label)}
+      clearable={!(AUTO_KEYS.includes(key) && hasSteps(r))} wide={key === 'wd_step' || key === 'wd_process'} />
+  );
+
+  /** Enter: xuống ô cùng cột ở dòng dưới. Mũi tên lên / xuống cũng vậy, trừ ô có danh sách gợi ý. */
+  const moveCell = (e: React.KeyboardEvent<HTMLInputElement>, key: string) => {
+    const step = e.key === 'Enter' ? 1 : key === 'pending_at' ? 0 : e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (!step || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    const cells = [...(el.closest('tbody')?.querySelectorAll<HTMLInputElement>(`input[data-cell="${key}"]`) ?? [])];
+    const next = cells[cells.indexOf(el) + step];
+    if (next) next.focus(); else el.blur();
+  };
+
+  const cellText = (r: CandidateRecord, key: string, label: string) => {
+    const show = key === 'wd_deadline' ? shortDate(s(r, key)) : s(r, key);
+    const late = key === 'wd_deadline' && isOverdue(r) ? 'font-semibold text-bad' : '';
+    if (!canEditRow(r)) return <span className={`px-1 ${late}`} title={s(r, key)}>{show}</span>;
+    // Input không tự xuống dòng: hiện chữ riêng cho đủ, input đè lên và chỉ hiện khi đang gõ.
     return (
-      <div className={`relative flex min-h-6 items-center rounded border border-transparent px-1 leading-tight focus-within:border-blue-500 ${editable ? 'hover:border-slate-300' : ''}`}>
-      <span aria-hidden className="min-w-0 flex-1 break-words">{slashBreak(cur)}</span>
-      {editable && <span aria-hidden className="shrink-0 text-[8px] text-slate-400 opacity-0 group-hover:opacity-100">▼</span>}
-      <select disabled={!editable} aria-label={cur || '—'} value={cur} onChange={(e) => saveCell(r, key, e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-default">
-        <option value="" disabled={AUTO_KEYS.includes(key) && hasSteps(r)}>—</option>
-        {key === 'wd_step' && WD_STEPS_BY_PROCESS[s(r, 'wd_process')] ? (
-          <>
-            <optgroup label={WD_STEP_GROUP_MATCH}>
-              {list.filter((o) => WD_STEPS_BY_PROCESS[s(r, 'wd_process')].includes(o)).map((o) => <option key={o}>{o}</option>)}
-            </optgroup>
-            <optgroup label={WD_STEP_GROUP_OTHER}>
-              {list.filter((o) => !WD_STEPS_BY_PROCESS[s(r, 'wd_process')].includes(o)).map((o) => <option key={o}>{o}</option>)}
-            </optgroup>
-          </>
-        ) : (
-          list.map((o) => <option key={o}>{o}</option>)
-        )}
-      </select>
+      <div title={s(r, key)} className={`relative flex min-h-5 items-center hover:bg-tint ${key === 'wd_deadline' ? 'whitespace-nowrap' : ''}`}>
+      <input
+        key={`${r.id}-${key}-${s(r, key)}`}
+        defaultValue={s(r, key)}
+        title={s(r, key)}
+        data-cell={key}
+        aria-label={`${label}, ${s(r, 'full_name')}`}
+        list={key === 'pending_at' ? 'wd-pending-suggest' : undefined}
+        onBlur={(e) => void saveCell(r, key, e.target.value.trim(), label)}
+        onKeyDown={(e) => moveCell(e, key)}
+        className={`absolute inset-0 h-full w-full min-w-0 border-0 bg-white px-1 text-2xs opacity-0 outline-none focus:opacity-100 focus:ring-2 focus:ring-inset focus:ring-brand [&::-webkit-calendar-picker-indicator]:!hidden ${late}`}
+      />
+      <span aria-hidden className={`min-w-0 flex-1 break-words px-1 ${late}`}>{show}</span>
       </div>
     );
   };
 
-  const cellText = (r: CandidateRecord, key: string) => {
-    // Ô Pending Ai? cần danh sách gợi ý tên, chỉ input mới có; các ô khác dùng textarea để tự xuống dòng.
-    const Tag = (key === 'pending_at' && canEditRow(r) ? 'input' : 'textarea') as 'input';
-    const field = (
-    <Tag
-      {...(Tag === 'input' ? { list: 'wd-pending-suggest' } : { rows: 1 })}
-      defaultValue={s(r, key)}
-      title={s(r, key)}
-      key={`${r.id}-${key}-${r.row_version}-${s(r, key)}`}
-      disabled={!canEditRow(r)}
-      placeholder={canEditRow(r) ? '—' : ''}
-      onBlur={(e) => saveCell(r, key, e.target.value.trim())}
-      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-      className={Tag === 'input' ? `peer ${cellCls} !absolute inset-0 h-full opacity-0 focus:opacity-100` : cellCls}
-    />
-    );
-    if (Tag !== 'input') return field;
-    // Input không tự xuống dòng: hiện chữ riêng cho đủ tên, input trong suốt đè lên, chỉ hiện khi đang gõ.
-    return (
-      <div className="relative">
-        {field}
-        <span aria-hidden className="block min-h-6 px-1 py-1 border border-transparent leading-tight break-words peer-focus:invisible">
-          {s(r, key) || <span className="text-slate-400">—</span>}
-        </span>
-      </div>
-    );
-  };
-
-  /** Nút mở checklist WD của hồ sơ: hiện số bước xong trên tổng và giai đoạn đang chạy. */
+  /** Nút mở checklist WD của hồ sơ: hiện số bước xong trên tổng; rê chuột thấy giai đoạn đang chạy. */
   const progressCell = (r: CandidateRecord) => {
     const p = progress.get(Number(r.id));
     const stage = p?.cur_stage ? WD_STAGES.find((g) => g.id === p.cur_stage) : undefined;
     return (
-      <button
-        type="button"
-        onClick={() => setOpenRow(r)}
-        title={stage ? `${stage.id}. ${stage.name}` : undefined}
-        className={`inline-flex max-w-full items-center justify-center gap-x-0.5 h-6 px-1 overflow-hidden whitespace-nowrap rounded text-[10px] font-bold border ${
-          p ? 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
-        }`}
-      >
-        <ListChecks className="w-3 h-3 shrink-0" />
-        {p ? (
-          <>
-            <span className="font-mono-tabular">{p.done + p.cut_off}/{WD_STEPS.length}</span>
-            {stage && <span>·G{stage.id}</span>}
-          </>
-        ) : (
-          'Mở'
-        )}
+      <button type="button" onClick={() => setOpenRow(r)} title={stage ? `${stage.id}. ${stage.name}` : 'Mở checklist WD'}
+        className={`block w-full text-center font-semibold hover:underline ${p ? 'text-brand' : 'text-muted'}`}>
+        {p ? `${p.done + p.cut_off}/${WD_STEPS.length}` : 'Mở'}
       </button>
     );
   };
 
-  const chipDefs = [
-    { k: '', label: 'Tất cả', n: counts.total, stripe: 'border-l-slate-800' },
-    { k: 'In-Progress', label: 'In-Progress', n: counts['In-Progress'], stripe: 'border-l-sky-500' },
-    { k: 'Done', label: 'Done', n: counts.Done, stripe: 'border-l-emerald-500' },
-    { k: 'Cut-off', label: 'Cut-off', n: counts['Cut-off'], stripe: 'border-l-slate-500' },
-    { k: NONE, label: 'Chưa cập nhật', n: counts[NONE], stripe: 'border-l-amber-400' },
+  const statusTabs = [
+    { v: null, label: 'Tất cả', n: statusCounts.all },
+    ...WD_STATUSES.map((v) => ({ v: v as string, label: v as string, n: statusCounts[v] })),
+    { v: '', label: 'Chưa cập nhật', n: statusCounts[''] },
+  ];
+  const statusOn = (v: string | null) => { const f = colF[STATUS_COL] ?? []; return v === null ? !f.length : f.length === 1 && f[0] === v; };
+
+  // Màu tiêu đề như tab Follow WD bên Sheet: cột A-H xanh, cột I-P đỏ. px là tỉ lệ: 17 cột chia hết bề ngang màn hình (chừa 2.2% cho ô chọn), chữ dài tự xuống dòng.
+  const WIDTH_SUM = 1211;
+  const RED = 'bg-[#990000]';
+  const isOverdue = (r: CandidateRecord) => statusOf(r) === 'In-Progress' && dmyToNum(s(r, 'wd_deadline')) > 0 && dmyToNum(s(r, 'wd_deadline')) < todayNum();
+  const col = (key: string, title: string, px: number, cell: (r: CandidateRecord) => React.ReactNode, extra: Partial<DataColumn<CandidateRecord>> = {}, label?: React.ReactNode): DataColumn<CandidateRecord> => ({
+    key, width: (px / WIDTH_SUM) * 97.8, cell, headClass: Number(key.slice(1)) > 8 ? RED : undefined,
+    header: (
+      <HeadMenu colKey={key} title={title} label={label} canHide={key !== '#2'} dir={sort?.key === key ? sort.dir : undefined} onSort={(dir) => setSort(dir ? { key, dir } : null)}
+        options={() => headOptions(key)} value={colF[key]} onChange={(v) => setCol(key, v)} />
+    ),
+    ...extra,
+  });
+  const tip = (field: string) => (r: CandidateRecord) => ({ title: s(r, field) });
+  const tight = () => ({ className: '!px-0.5' });
+  // Mã, ngày, trạng thái ngắn: không ngắt giữa chữ.
+  const oneLine = (field: string) => (r: CandidateRecord) => ({ title: s(r, field), className: 'whitespace-nowrap' });
+  const flush = () => ({ className: '!p-0' });
+  const listCols: DataColumn<CandidateRecord>[] = [
+    col('#1', 'Emp ID', 57, (r) => s(r, 'emp_id') || <span className="text-muted">{s(r, 'candidate_code')}</span>, { pinned: 'soft', raw: true, cellProps: (r) => ({ title: colValue(r, '#1'), className: 'whitespace-nowrap' }) }),
+    col('#2', 'Name', 84, (r) => s(r, 'full_name'), { pinned: true, raw: true, cellProps: tip('full_name') }),
+    col('#3', 'Position', 80, (r) => s(r, 'position'), { pinned: 'soft', cellProps: tip('position') }),
+    col('#4', 'Site', 76, (r) => s(r, 'site'), { cellProps: tip('site') }),
+    col('#5', 'OBD', 54, (r) => shortDate(s(r, 'ob_date')), { cellProps: oneLine('ob_date') }),
+    col('#6', 'Emp_STT', 58, (r) => s(r, 'emp_status'), { cellProps: oneLine('emp_status') }, <>Emp_<wbr />STT</>),
+    col('#7', 'Attrition_Date', 66, (r) => shortDate(s(r, 'attrition_date')), { cellProps: oneLine('attrition_date') }, <>Attrition_<wbr />Date</>),
+    col('#8', 'TA', 56, (r) => s(r, 'pic'), { cellProps: tip('pic') }),
+    col('#9', 'Tình trạng ký HĐTV', 72, (r) => cellSelect(r, 'contract_sign_status', 'Tình trạng ký HĐTV'), { cellProps: tight }),
+    col('#10', 'Tình trạng chi lương', 70, (r) => cellSelect(r, 'salary_pay_status', 'Tình trạng chi lương'), { cellProps: tight }),
+    col('#11', 'Quy trình', 92, (r) => cellSelect(r, 'wd_process', 'Quy trình'), { cellProps: tight }),
+    col('#12', 'Bước', 122, (r) => cellSelect(r, 'wd_step', 'Bước'), { cellProps: tight }),
+    col('#13', 'WD Status', 77, (r) => (
+      <PickCell label="WD Status" value={s(r, 'wd_status')} tone={s(r, 'wd_status') ? `font-semibold whitespace-nowrap ${STATUS_PILL[statusOf(r)] ?? ''}` : ''} editable={canEditRow(r)}
+        groups={() => [{ options: [...WD_STATUSES] }]} onPick={(v) => void saveCell(r, 'wd_status', v, 'WD Status')} clearable={!hasSteps(r)} />
+    ), { cellProps: tight }),
+    col('#14', 'Pending Ai?', 65, (r) => cellText(r, 'pending_at', 'Pending Ai?'), { cellProps: flush }),
+    col('#15', 'Deadline', 60, (r) => cellText(r, 'wd_deadline', 'Deadline'), { cellProps: flush }),
+    col('#16', 'Note', 58, (r) => cellText(r, 'wd_note', 'Note'), { cellProps: flush }),
+    col('#17', 'Checklist WD', 64, progressCell, { cellProps: flush }, 'Checklist'),
   ];
 
-  // Bảng vừa bề ngang màn hình (không kéo qua lại): chia cột theo %, chữ dài tự xuống dòng.
-  const COLS = [2.2, 4.8, 5.8, 6, 4.4, 5.8, 5.6, 5.8, 5.2, 4.8, 5, 6.2, 7.8, 7.2, 6, 6.8, 5.2, 5.4];
+  const overdue = listRows.filter(isOverdue).length;
+  const anyFilter = Boolean(q || fSite || fTa || fMonth || fEmp || fPending || fStep || sort || WD_COLS.some((c) => colF[c]?.length));
+  const clearAll = () => { setQ(''); setFSite(''); setFTa(''); setFMonth(''); setFEmp(''); setFPending(''); setFStep(''); setColF({}); setSort(null); };
 
   const List = (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-3">
-        {chipDefs.map((c) => (
-          <button
-            key={c.k || 'all'}
-            type="button"
-            onClick={() => setFStatus(c.k)}
-            className={`inline-flex items-center gap-3 h-11 pl-4 pr-3 rounded-xl border-l-[5px] ${c.stripe} text-[14px] font-extrabold bg-white shadow-[0_1px_3px_rgba(15,23,42,0.08)] ${fStatus === c.k ? 'ring-2 ring-slate-800' : 'hover:bg-slate-50'}`}
-          >
-            {c.label}
-            <span className="inline-flex items-center justify-center min-w-[30px] h-6 px-2 rounded-full bg-slate-100 text-slate-700 text-[12px]">{c.n}</span>
-          </button>
-        ))}
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div role="group" aria-label="Lọc WD Status" className={SEG}>
+          {statusTabs.map((c) => (
+            <button key={c.label} type="button" aria-pressed={statusOn(c.v)} onClick={() => setCol(STATUS_COL, c.v === null ? [] : [c.v])} className={segBtn(statusOn(c.v))}>
+              {c.label} <b className="ml-1 tabular-nums" data-no-i18n>{c.n ?? 0}</b>
+            </button>
+          ))}
+        </div>
+        {anyFilter && <button type="button" onClick={clearAll} className={`${LINK_BTN} text-xs`}>Xóa lọc</button>}
+        <span aria-live="polite" className="ml-auto text-xs text-ink-soft">
+          <b className="tabular-nums text-ink">{listRows.length}</b> <span>dòng</span>
+          {overdue > 0 && <b className="ml-2 text-bad"><span className="tabular-nums">{overdue}</span> <span>quá hạn</span></b>}
+        </span>
       </div>
       {saveError && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-[13px] text-red-800 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4" /> {saveError}
-        </div>
+        <Banner tone="error">{saveError}</Banner>
       )}
       {selected.length > 0 && (
-        <div data-tour="wd-bulk" className={`${card} p-3 flex flex-wrap items-center gap-3`}>
-          <span className="text-[13px] font-bold text-slate-800">Đã chọn {selected.length} hồ sơ</span>
+        <div data-tour="wd-bulk">
+        <BulkBar count={selected.length} onClear={() => setSel(new Set())}>
           <select className={selectCls} value={bulkStage} onChange={(e) => setBulkStage(e.target.value)}>
             <option value="">Chọn giai đoạn</option>
             {WD_STAGES.map((g) => <option key={g.id} value={g.id}>{`${g.id}. ${g.name}`}</option>)}
@@ -845,97 +951,37 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
             type="button"
             onClick={bulkDone}
             disabled={!bulkStage || bulkBusy}
-            className="h-10 px-4 text-[13px] font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed"
+            className={BTN.excel}
           >
             {bulkBusy ? 'Đang lưu...' : 'Đặt Done'}
           </button>
-          <button type="button" onClick={() => setSel(new Set())} className="h-10 px-3 text-[13px] text-slate-600 hover:underline">Bỏ chọn</button>
+        </BulkBar>
         </div>
       )}
-      {bulkMsg && <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[13px] text-emerald-800">{bulkMsg}</div>}
-      <div data-tour="wd-list" ref={listFit.ref} style={listFit.style} className={`${card} overflow-auto`}>
-        <table className="w-full min-w-[1100px] table-fixed text-[11px] break-words border-separate border-spacing-0 [font-family:Arial,sans-serif] [&_td]:border-r [&_td]:border-b [&_td]:border-slate-300 [&_th]:border-r [&_th]:border-b [&_th]:border-slate-300">
-          {/* Màu tiêu đề như tab Follow WD bên Sheet: cột A-H xanh, cột I-P đỏ. */}
-          <colgroup>
-            {COLS.map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}
-          </colgroup>
-          <thead className="sticky top-0 z-10 text-white">
-            <tr>
-              <th className="px-1 py-2 bg-[#1C4587]">
-                <input
-                  type="checkbox"
-                  aria-label="Chọn tất cả hồ sơ của tôi"
-                  checked={allPicked}
-                  disabled={selectable.length === 0}
-                  onChange={() => setSel(allPicked ? new Set() : new Set(selectable))}
-                />
-              </th>
-              {['Emp ID', 'Name', 'Position', 'Site', 'OBD', 'Emp_STT', 'Attrition_Date', 'TA'].map((h) => (
-                <th key={h} className="text-left px-1 py-2 font-bold bg-[#1C4587]">
-                  {/* Cột hẹp: chỉ cho ngắt sau dấu gạch dưới, không cắt giữa chữ. */}
-                  {h.includes('_') ? <>{h.slice(0, h.indexOf('_') + 1)}<wbr />{h.slice(h.indexOf('_') + 1)}</> : h}
-                </th>
-              ))}
-              {['Tình trạng ký HĐTV', 'Tình trạng chi lương', 'Quy trình', 'Bước', 'WD Status', 'Pending Ai?', 'Deadline', 'Note'].map((h) => (
-                <th key={h} className="text-left px-1 py-2 font-bold bg-[#990000]">{h}</th>
-              ))}
-              <th className="text-left px-1 py-2 font-bold bg-[#1C4587]">Checklist WD</th>
-            </tr>
-          </thead>
-          <tbody>
-            {listRows.map((r) => {
-              const st = statusOf(r);
-              const overdue = st === 'In-Progress' && dmyToNum(s(r, 'wd_deadline')) > 0 && dmyToNum(s(r, 'wd_deadline')) < todayNum();
-              return (
-                <tr key={r.id} className="group hover:bg-slate-50/60">
-                  <td className="px-1 py-1 text-center">
-                    {canEditRow(r) && <input type="checkbox" aria-label="Chọn hồ sơ" checked={sel.has(Number(r.id))} onChange={() => toggleOne(Number(r.id))} />}
-                  </td>
-                  <td className="px-1 py-1">
-                    {s(r, 'emp_id') || <span className="text-slate-500">{s(r, 'candidate_code')}</span>}
-                  </td>
-                  <td className="px-1 py-1">{s(r, 'full_name')}</td>
-                  <td className="px-1 py-1">{slashBreak(s(r, 'position'))}</td>
-                  <td className="px-1 py-1">{s(r, 'site')}</td>
-                  <td className="px-1 py-1 whitespace-nowrap tabular-nums">{s(r, 'ob_date')}</td>
-                  <td className="px-1 py-1">
-                    {s(r, 'emp_status')}
-                  </td>
-                  <td className="px-1 py-1 whitespace-nowrap tabular-nums">{s(r, 'attrition_date')}</td>
-                  <td className="px-1 py-1">{s(r, 'pic')}</td>
-                  <td className="px-0.5 py-0.5">{cellSelect(r, 'contract_sign_status')}</td>
-                  <td className="px-0.5 py-0.5">{cellSelect(r, 'salary_pay_status')}</td>
-                  <td className="px-0.5 py-0.5">{cellSelect(r, 'wd_process')}</td>
-                  <td className="px-0.5 py-0.5">{cellSelect(r, 'wd_step')}</td>
-                  <td className="px-0.5 py-0.5">
-                    {canEditRow(r) ? (
-                      <select
-                        value={s(r, 'wd_status')}
-                        onChange={(e) => saveCell(r, 'wd_status', e.target.value)}
-                        className={`w-full h-6 px-1 text-center appearance-none rounded-full text-[11px] font-bold border-0 focus:outline-none cursor-pointer ${STATUS_PILL[st]}`}
-                      >
-                        <option value="" disabled={hasSteps(r)}>{NONE}</option>
-                        {WD_STATUSES.map((o) => <option key={o}>{o}</option>)}
-                      </select>
-                    ) : (
-                      <span className={`block whitespace-nowrap rounded-full px-1 py-0.5 text-center text-[10px] font-bold ${STATUS_PILL[st]}`}>{st}</span>
-                    )}
-                  </td>
-                  <td className="px-0.5 py-0.5">{cellText(r, 'pending_at')}</td>
-                  <td className={`px-0.5 py-0.5 ${overdue ? 'bg-red-50' : ''}`}>{cellText(r, 'wd_deadline')}</td>
-                  <td className="px-0.5 py-0.5">{cellText(r, 'wd_note')}</td>
-                  <td className="px-0.5 py-0.5">{progressCell(r)}</td>
-                </tr>
-              );
-            })}
-            {listRows.length === 0 && (
-              <tr><td colSpan={18} className="px-4 py-10 text-center text-slate-500">Chưa có ai ở trạng thái Joined khớp bộ lọc.</td></tr>
-            )}
-          </tbody>
-        </table>
+      {bulkMsg && <Banner tone="success">{bulkMsg}</Banner>}
+      <div data-tour="wd-list" ref={listFit.ref} className="overflow-hidden rounded-md border border-line-strong bg-white">
+        <DataTable<CandidateRecord>
+          id="follow_wd"
+          sheet
+          dense
+          quiet
+          sort={{ by: sort?.key ?? '', dir: sort?.dir ?? 'asc', columns: WD_COLS, onSort: (key, dir) => setSort(key ? { key, dir } : null) }}
+          rows={listRows}
+          columns={listCols}
+          rowKey={(r) => String(r.id)}
+          selection={{
+            can: canEditRow,
+            has: (r) => sel.has(Number(r.id)),
+            set: (rs, on) => setSel((prev) => { const n = new Set(prev); rs.forEach((r) => (on ? n.add(Number(r.id)) : n.delete(Number(r.id)))); return n; }),
+            label: (r) => `Chọn hồ sơ ${s(r, 'full_name')}`,
+            allLabel: 'Chọn tất cả hồ sơ của tôi',
+          }}
+          empty={{ kind: 'filtered', title: 'Chưa có ai ở trạng thái Joined khớp bộ lọc.' }}
+          maxHeight={listFit.style.maxHeight ? `${listFit.style.maxHeight}px` : undefined}
+        />
       </div>
-      <p className="text-[12px] text-slate-500">Sửa trực tiếp trong bảng, tự lưu khi chọn hoặc rời ô. Ô đỏ nhạt là Deadline đã quá hạn mà chưa xong. {user.role === 'admin' ? 'Admin sửa được mọi hồ sơ, chỉ nên dùng khi cần gấp.' : 'Chỉ sửa được người do bạn phụ trách.'}</p>
-      <p className="text-[12px] text-slate-500">Bấm nút Checklist WD để đánh dấu từng bước Workday. Chọn Bước hoặc WD Status ngay trong bảng thì checklist tự đánh dấu theo.</p>
+      <p className="text-xs text-slate-500">Bấm tiêu đề cột để lọc, sắp xếp. Sửa ngay trên ô, tự lưu; Enter để xuống dòng dưới. {user.role === 'admin' ? 'Admin sửa được mọi hồ sơ, chỉ nên dùng khi cần gấp.' : 'Chỉ sửa được người do bạn phụ trách.'}</p>
+      {undo && <UndoBar item={undo} onDone={() => setUndo(null)} />}
     </div>
   );
 
@@ -947,7 +993,6 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
 
   const activeFilters = [fSite, fTa, fMonth, fEmp, fPending, fStep].filter(Boolean).length;
   const fit = sub === 'overview';
-  const btn = 'inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-[10px] whitespace-nowrap transition-colors';
 
   return (
     <div ref={rootRef} className={fit ? 'xl:h-[var(--wd-fit)]' : 'overflow-x-auto'} style={{ '--wd-fit': fitHeight ? `${fitHeight}px` : 'auto' } as React.CSSProperties}>
@@ -957,33 +1002,34 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
         </datalist>
 
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="mr-2 text-[19px] font-bold text-[#10205E]">Theo dõi WD</h2>
-          <div data-tour="wd-tabs" className="inline-flex gap-0.5 rounded-[10px] bg-[#E8ECF8] p-[3px]">
+          <h2 className={`${H.section} mr-2`}>Theo dõi WD</h2>
+          <div data-tour="wd-tabs" className={SEG}>
             {tabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setSub(t.id)}
-                className={`px-3.5 h-[30px] text-xs font-semibold rounded-lg transition-colors ${sub === t.id ? 'bg-[#10205E] text-white' : 'text-[#5A6788] hover:text-[#10205E]'}`}
+                aria-pressed={sub === t.id}
+                className={segBtn(sub === t.id)}
               >
                 {t.label}
               </button>
             ))}
           </div>
-          <label className="ml-auto flex h-9 w-full items-center gap-2 rounded-full border border-[#DCE2EE] bg-white px-3.5 focus-within:border-[#10205E] sm:w-64">
+          <label className="ml-auto flex h-9 w-full items-center gap-2 rounded-lg border border-line-strong bg-white px-3 focus-within:border-steel sm:w-64">
             <Search className="w-4 h-4 shrink-0 text-slate-400" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Tìm Emp ID, họ tên, vị trí, site, ghi chú..."
-              className="w-full min-w-0 bg-transparent text-xs outline-none"
+              className="w-full min-w-0 bg-transparent text-sm outline-none"
             />
           </label>
           <select
             value={fPeriod}
             onChange={(e) => setFPeriod(e.target.value)}
             aria-label="Kỳ lương"
-            className={`${btn} text-[#10205E] bg-[#F1F4FA] hover:bg-[#E8ECF8]`}
+            className={FIELD_BASE}
           >
             {periods.map((k) => <option key={k} value={k} data-no-i18n>{payPeriodLabel(k)}</option>)}
             <option value="">Tất cả kỳ lương</option>
@@ -993,100 +1039,74 @@ export const FollowWdView: React.FC<Props> = ({ user, dropdowns }) => {
             data-tour="wd-filters"
             aria-expanded={showFilters}
             onClick={() => setShowFilters((v) => !v)}
-            className={`${btn} text-[#10205E] ${showFilters ? 'bg-[#E8ECF8] ring-1 ring-[#10205E]' : 'bg-[#F1F4FA] hover:bg-[#E8ECF8]'}`}
+            className={showFilters ? BTN.outlineOn : BTN.outline}
           >
             <Filter className="w-3.5 h-3.5" /> Bộ lọc
             {activeFilters > 0 && (
-              <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#10205E] px-1 text-[11px] text-white" data-no-i18n>{activeFilters}</span>
+              <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-brand px-1 text-2xs text-white" data-no-i18n>{activeFilters}</span>
             )}
           </button>
           {sub === 'overview' && (
-            <button type="button" onClick={() => setShowMore(true)} className={`${btn} text-[#10205E] bg-[#F1F4FA] hover:bg-[#E8ECF8]`}>Xem thêm</button>
+            <button type="button" onClick={() => setShowMore(true)} className={BTN.outline}>Xem thêm</button>
           )}
           <button
             type="button"
             onClick={load}
             disabled={loading}
             title={updatedAt ? `Cập nhật ${updatedAt} · ${rows.length} dòng` : undefined}
-            className={`${btn} bg-[#10205E] text-white hover:bg-[#1B2F7A] disabled:opacity-50`}
+            className={BTN.primary}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Tải lại
           </button>
         </div>
 
-        {error && <div className="p-3 bg-red-50 border border-red-200 rounded-2xl text-[13px] text-red-800">{error}</div>}
+        {error && <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={() => void load()}>Thử lại</button>}>{error}</Banner>}
+        {!error && stepsDown && <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={() => void refreshOpenSteps()}>Thử lại</button>}>Không tải được tiến độ từng bước. Các số theo bước và giai đoạn đang thiếu.</Banner>}
         {showFilters && Filters}
         {showMore && (
-          <div className="fixed inset-0 z-40 flex items-start justify-center bg-slate-900/40 p-4 overflow-y-auto" onClick={() => setShowMore(false)}>
-            <div className="w-full max-w-6xl bg-[#F5F8FA] rounded-2xl shadow-xl my-6" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center gap-3 px-5 py-3 border-b border-slate-200">
-                <div className="text-sm font-extrabold text-[#10205E]">Chi tiết Follow WD</div>
-                <button type="button" onClick={() => setShowMore(false)} className="ml-auto p-1.5 rounded-full hover:bg-slate-200" aria-label="Close">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="p-4">{Details}</div>
-            </div>
-          </div>
+          <Modal onClose={() => setShowMore(false)} title="Chi tiết Follow WD" size="2xl" align="top" bodyClassName="p-4" className="!bg-ice">
+{Details}
+</Modal>
         )}
         {remindPopup && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={() => setRemindPopup(null)}>
-            <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center gap-3 px-5 py-3 border-b border-slate-200">
-                <div className="min-w-0">
-                  <div className="text-sm font-extrabold text-slate-900 truncate">Tin nhắn nhắc việc: {remindPopup.person}</div>
-                  <div className="text-xs text-emerald-700 inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" /> Đã copy vào clipboard, dán vào Zalo hoặc email</div>
-                </div>
-                <button type="button" onClick={() => setRemindPopup(null)} className="ml-auto p-1.5 rounded-full hover:bg-slate-100" aria-label="Close">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="p-4 space-y-3">
-                <textarea
+          <Modal onClose={() => setRemindPopup(null)} title={<>Tin nhắn nhắc việc: {remindPopup.person}</>} subtitle={<span className="inline-flex items-center gap-1 text-emerald-700"><Check className="w-3.5 h-3.5" /> Đã copy vào clipboard, dán vào Zalo hoặc email</span>} bodyClassName="space-y-3 p-5">
+<textarea
                   value={remindPopup.text}
                   onChange={(e) => setRemindPopup({ ...remindPopup, text: e.target.value })}
                   rows={10}
-                  className="w-full text-[13px] border border-slate-200 rounded-xl p-3 focus:outline-none focus:border-blue-500"
+                  className={AREA}
                 />
                 <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => copy(remindPopup.person, remindPopup.text)} className="inline-flex items-center gap-2 h-10 px-4 text-[13px] font-bold border border-slate-200 rounded-full hover:bg-slate-50">
+                  <button type="button" onClick={() => copy(remindPopup.person, remindPopup.text)} className={BTN.outline}>
                     {copied === remindPopup.person ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                     {copied === remindPopup.person ? 'Đã copy' : 'Copy lại'}
                   </button>
-                  <button type="button" onClick={() => setRemindPopup(null)} className="h-10 px-4 text-[13px] font-bold rounded-full bg-slate-800 text-white hover:bg-slate-900">Đóng</button>
+                  <button type="button" onClick={() => setRemindPopup(null)} className={BTN.primary}>Đóng</button>
                 </div>
-              </div>
-            </div>
-          </div>
+</Modal>
         )}
         {openRow && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 p-4 overflow-y-auto" onClick={closeChecklist}>
-            <div className="w-full max-w-3xl bg-slate-50 rounded-2xl shadow-xl my-6" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center gap-3 px-5 py-3 border-b border-slate-200">
-                <div className="min-w-0">
-                  <div className="text-sm font-extrabold text-slate-900 truncate">{s(openRow, 'full_name')}</div>
-                  <div className="text-xs text-slate-500">{s(openRow, 'emp_id') || s(openRow, 'candidate_code')} · {s(openRow, 'position')} · {s(openRow, 'site')}</div>
-                </div>
-                <button type="button" onClick={closeChecklist} className="ml-auto p-1.5 rounded-full hover:bg-slate-200" aria-label="Close">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="p-4">
-                <WdStepsPanel
+          <Drawer onClose={closeChecklist} title={s(openRow, 'full_name')} subtitle={<>{s(openRow, 'emp_id') || s(openRow, 'candidate_code')} · {s(openRow, 'position')} · {s(openRow, 'site')}</>} bodyClassName="p-4" className="!bg-ice">
+<WdStepsPanel
                   key={String(openRow.id)}
                   candidateId={Number(openRow.id)}
                   canEdit={canEditRow(openRow)}
                   onSummary={(sum) => onChecklistChange(openRow, sum)}
                 />
-              </div>
-            </div>
-          </div>
+</Drawer>
         )}
         {loading && rows.length === 0 ? (
-          <div className="py-10 text-center text-sm text-slate-500">Đang tải dữ liệu Follow WD...</div>
+          <Loading>Đang tải dữ liệu Follow WD...</Loading>
         ) : sub === 'overview' ? (
           <div className="xl:min-h-0 xl:flex-1">
-            <FollowWdDashboard rows={filtered} openSteps={openFiltered} stageN={stageN} stepRows={stepRows} onShowAll={() => setShowMore(true)} />
+            <FollowWdDashboard rows={filtered} openSteps={openFiltered} stageN={stageN} stepRows={stepRows} onShowAll={() => setShowMore(true)} stepFiltered={Boolean(fStep)}
+              onList={(f) => {
+                setColF(f.status ? { [STATUS_COL]: [f.status === 'none' ? '' : f.status] } : {});
+                if (f.ta) setFTa(f.ta);
+                if (f.pending) setFPending(f.pending);
+                if (f.step) setFStep(f.step);
+                setSub('list');
+              }} />
           </div>
         ) : sub === 'remind' ? (
           Remind

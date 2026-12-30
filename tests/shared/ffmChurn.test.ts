@@ -19,7 +19,7 @@ describe('parseChurnTable', () => {
   const { year, rows } = parseChurnTable(sheet);
   it('đọc số từng DC, bỏ bảng tổng đầu tab và dòng Total; ô trống cả tháng thì bỏ', () => {
     expect(year).toBe(2026);
-    expect(rows.map((r) => [r.month, r.dc])).toEqual([[1, 'TTPP Hải Phòng'], [2, 'TTPP Hải Phòng'], [1, 'TTPP Hưng Yên']]);
+    expect(rows.map((r) => [r.month, r.dc])).toEqual([[1, 'FMCG Hải Phòng'], [2, 'FMCG Hải Phòng'], [1, 'FMCG Hưng Yên']]);
     expect(rows[1]).toMatchObject({ region: 'Miền Bắc', actual_begin: 9, actual_end: 10, ob: 0, churn: 0 });
     expect(rows[2].actual_begin).toBe(1000);
   });

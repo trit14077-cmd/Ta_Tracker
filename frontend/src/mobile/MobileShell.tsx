@@ -141,7 +141,7 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
   return (
     <MobileGuideContext.Provider value={() => openPage('guide')}>
     <MobileFullFormContext.Provider value={setFullForm}>
-    <div className="min-h-[100dvh] bg-[#F5F7FB] text-slate-900">
+    <div className="min-h-[100dvh] bg-ice text-slate-900">
       <main className="pb-[calc(64px+env(safe-area-inset-bottom))]">
         {wdId !== null && <MobileWdChecklist key={wdId} id={wdId} user={user} onBack={closeWd} onChanged={() => setWdChanged(true)} />}
         {candidateId !== null && (
@@ -153,7 +153,7 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
       </main>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[#E2E8F0] bg-white"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         aria-label="Điều hướng chính"
       >
@@ -165,8 +165,8 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
           if (id === 'add') {
             return (
               <button key={id} type="button" onClick={() => (adminAdd ? goAdd() : goTab(id))} aria-current={on ? 'page' : undefined} className="flex h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500">
-                <span className="flex h-8 w-10 items-center justify-center rounded-[10px] bg-[#2563EB] text-white"><Icon className="h-5 w-5" /></span>
-                <span className={on ? 'font-bold text-[#2563EB]' : ''}>{label}</span>
+                <span className="flex h-8 w-10 items-center justify-center rounded-[10px] bg-brand text-white"><Icon className="h-5 w-5" /></span>
+                <span className={on ? 'font-bold text-brand' : ''}>{label}</span>
               </button>
             );
           }
@@ -177,7 +177,7 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
               onClick={() => goTab(id)}
               aria-current={on ? 'page' : undefined}
               aria-label={badge > 0 ? (id === 'notifications' ? `Thông báo, ${badge} chưa đọc` : `Duyệt, ${badge} mục chờ`) : undefined}
-              className={`flex h-16 flex-1 flex-col items-center justify-center gap-[3px] text-[11px] ${on ? 'font-bold text-[#2563EB]' : 'font-medium text-slate-500'}`}
+              className={`flex h-16 flex-1 flex-col items-center justify-center gap-[3px] text-[11px] ${on ? 'font-bold text-brand' : 'font-medium text-slate-500'}`}
             >
               <span className="relative">
                 <Icon className="h-[22px] w-[22px]" />
@@ -211,15 +211,15 @@ export const MobileShell: React.FC<Props> = ({ user, onLogout, onUseDesktop }) =
 export const TopBar: React.FC<{ title: string; sub?: string; user: UserProfile; onOpenAccount: () => void; onBack?: () => void }> = ({ title, sub, user, onOpenAccount, onBack }) => {
   const openGuide = useOpenMobileGuide();
   return (
-  <header className={`sticky top-0 z-20 flex items-center gap-2 bg-[#10205E] pb-3 pr-[18px] text-white ${onBack ? 'pl-1.5' : 'pl-[18px]'}`} style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
+  <header className={`sticky top-0 z-20 flex items-center gap-2 bg-brand pb-3 pr-[18px] text-white ${onBack ? 'pl-1.5' : 'pl-[18px]'}`} style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
     {onBack && <button type="button" onClick={onBack} aria-label="Quay lại" className="flex h-11 w-11 shrink-0 items-center justify-center"><ArrowLeft className="h-[22px] w-[22px]" /></button>}
     <div className="min-w-0 flex-1">
       <h1 className="truncate text-lg font-bold leading-tight">{title}</h1>
-      {sub && <p className="mt-0.5 truncate text-xs text-[#CBD5E1]">{sub}</p>}
+      {sub && <p className="mt-0.5 truncate text-xs text-line-strong">{sub}</p>}
     </div>
     {openGuide && <button type="button" onClick={openGuide} aria-label="Hướng dẫn" className="flex h-11 w-9 items-center justify-center"><HelpCircle className="h-[22px] w-[22px]" /></button>}
     <button type="button" onClick={onOpenAccount} aria-label="Tài khoản" className="flex h-11 w-11 items-center justify-center">
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2563EB] font-bold" data-no-i18n>{initial(user.full_name || user.username)}</span>
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand font-bold" data-no-i18n>{initial(user.full_name || user.username)}</span>
     </button>
   </header>
   );
@@ -237,7 +237,7 @@ const AccountSheet: React.FC<{ user: UserProfile; onClose: () => void; onLogout:
       <div role="dialog" aria-modal="true" aria-label="Tài khoản" className="rounded-t-[22px] bg-white px-4 pt-2" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-slate-300" />
         <div className="flex items-center gap-3 px-1 py-2">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#2563EB] text-lg font-bold text-white" data-no-i18n>{initial(user.full_name || user.username)}</span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand text-lg font-bold text-white" data-no-i18n>{initial(user.full_name || user.username)}</span>
           <div className="min-w-0 flex-1">
             <div className="truncate font-bold" data-no-i18n>{user.full_name || user.username}</div>
             <div className="text-[13px] text-slate-600">{user.role === 'admin' ? 'Admin' : <span data-no-i18n>{user.pic_code || 'PIC'}</span>}</div>

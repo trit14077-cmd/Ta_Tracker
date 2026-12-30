@@ -4,6 +4,7 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { FilterX, Inbox, Lock } from 'lucide-react';
+import { BTN } from './ui.tsx';
 
 export type EmptyKind = 'empty' | 'filtered' | 'no_access';
 
@@ -52,9 +53,7 @@ export const EmptyState: React.FC<Props> = ({ kind = 'empty', title, hint, icon,
                 key={a.label}
                 type="button"
                 onClick={a.onClick}
-                className={`inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-md ${
-                  primary ? 'text-white bg-[#10205E] hover:bg-[#1B2F7A]' : 'text-slate-700 bg-white border border-slate-300 hover:bg-slate-50'
-                }`}
+                className={primary ? BTN.primarySm : BTN.outlineSm}
               >
                 {A && <A className="w-3.5 h-3.5" />}
                 {a.label}

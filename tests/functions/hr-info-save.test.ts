@@ -62,6 +62,9 @@ describe('planHrVerify (= hHrVerify_)', () => {
     expect(planHrVerify({ status: 'verified', data: full }, true)).toMatchObject({ ok: false, error: { status: 409, code: 'LOCKED' } });
     expect(planHrVerify(null, true)).toMatchObject({ ok: false, error: { status: 404, code: 'NO_HR_INFO' } });
   });
+  it('Mã số thuế và số BHXH để trống vẫn xác nhận được', () => {
+    expect(planHrVerify({ status: 'submitted', data: { ...full, tax_code: '', social_insurance_no: '' } }, true)).toMatchObject({ ok: true, status: 'verified' });
+  });
   it('mở lại chỉ khi đang xác nhận', () => {
     expect(planHrVerify({ status: 'verified', data: full }, false)).toEqual({ ok: true, status: 'submitted', audit: 'Mở lại thông tin nhân sự để sửa' });
     expect(planHrVerify({ status: 'submitted', data: full }, false)).toMatchObject({ ok: false, error: { status: 409, code: 'NOT_VERIFIED' } });

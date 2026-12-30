@@ -29,13 +29,37 @@ export const POSITION_RENAMES: Record<string, string> = {
   "Chuyên viên Tối ưu Vận hành": "Chuyên Viên Tối Ưu Vận Hành",
   "Phó phòng Phân tích Hiệu suất Kho vận": "Phó Phòng Phân tích Hiệu suất Kho vận",
   "Nhân Viên Kiểm Soát Số Liệu Kho Vận": "Nhân viên Kiểm soát Số liệu Kho vận",
+  // 0133, bảng ghép v2 duyệt 30/12/2026
+  "TA Intern": "Thực tập sinh Tuyển dụng",
+  "HRBP Specialist": "Chuyên Viên Đối tác Nhân sự",
+  "Opex Analyst": "Chuyên Viên Tối Ưu Vận Hành",
+  "Opex Specialist": "Chuyên Viên Tối Ưu Vận Hành",
+  "Opex Assistant Manager": "Phó phòng Tối Ưu Vận hành",
+  "HSE Manager": "Trưởng phòng An toàn Sức khỏe và Môi trường",
+  "SHE": "Giám Sát An Toàn, Sức Khỏe Và Môi Trường",
+  "L&D & EE Manager": "Trưởng Phòng Đào tạo và Phát triển Tổ chức",
+  "L&D Manager": "Trưởng Phòng Đào tạo và Phát triển Tổ chức",
+  "C&B Manager": "Phó phòng Tiền lương & Phúc lợi",
+  "C&B Supervisor": "Giám sát Tiền lương & Phúc lợi",
+  "C&B Executive": "Chuyên viên Tiền lương và Phúc lợi",
+  "Admin Executive": "Chuyên viên hành chính",
+  "Operation Training Specialist": "Chuyên Viên Đào tạo",
+  "Employee Engagement Specialist": "Chuyên viên Truyền thông Nội bộ",
+  "PMO Manager": "Trưởng phòng Quản lý Dự án",
+  "Transport Director": "Giám đốc Vận tải",
+  "Transport Planner": "Chuyên viên Điều phối Giao vận",
+  "DRP-Logistics and Transportation Planning Manager": "Trưởng phòng Kế Hoạch Kho Vận",
+  "MFCG Intern": "Thực tập sinh vận hành",
+  "Product Operation Lead": "Giám Sát Phát Triển Sản Phẩm",
+  "Category Procurement": "Giám sát mua hàng",
+  "Transportation Category Procurement": "Chuyên viên Mua hàng Cấp cao",
 };
 
 /** Vị trí có trong file nhưng chưa có trong danh mục – thêm mới (0027). */
 export const NEW_POSITIONS: string[] = [
   "Chuyên viên Điều phối Kho vận",
   "Chuyên viên Điều phối Giao vận",
-  "Chuyên viên Kiểm Soát Dữ Liệu Kho Vận Cấp Cao",
+  "Chuyên viên Kiểm Soát Số Liệu Kho Vận Cấp Cao",
   "Giám Sát Phát Triển Sản Phẩm",
   "Trưởng phòng An toàn Sức khỏe và Môi trường",
   "Giám sát mua hàng",
@@ -58,7 +82,7 @@ export const POSITION_EN: Record<string, string> = {
   "Trưởng nhóm Điều phối Kho vận": "Warehouse Logistics Team Leader",
   "Trưởng nhóm Điều phối Giao vận": "Transport Team Leader",
   "Chuyên viên Điều phối Kho vận": "Warehouse Logistics Executive",
-  "Chuyên viên Điều phối Giao vận": "Transport Executive",
+  "Chuyên viên Điều phối Giao vận": "Transport Executive / Transport Planner Executive",
   "Chuyên viên An Ninh": "Security Executive",
   "Chuyên viên hỗ trợ vận hành": "IT Support Executive",
   "Nhân viên Lái xe nâng": "Forklift Driver Staff / Reachtruck Driver Staff",
@@ -68,13 +92,13 @@ export const POSITION_EN: Record<string, string> = {
   "Thủ Kho": "Warehouse Keeper",
   "Nhân viên Vận hành Kho": "Warehouse Operations Staff",
   "Phó Trưởng Bộ Phận Kho Vận": "Deputy Warehouse & Logistics Manager",
-  "Chuyên viên Kiểm Soát Dữ Liệu Kho Vận Cấp Cao": "Senior Logistics Data Control Executive",
+  "Chuyên viên Kiểm Soát Số Liệu Kho Vận Cấp Cao": "Senior Logistics Data Control Executive",
   "Chuyên viên Kiểm soát Số liệu Kho vận": "Logistics Data Control Executive",
   "Giám Sát An Toàn, Sức Khỏe Và Môi Trường": "SHE Supervisor",
   "Trưởng Bộ Phận Quản Lý Kho Vận Cấp Cao": "Senior Warehouse & Logistics Manager",
   "Phó Trưởng BP Kiểm Soát Số Liệu Kho Vận": "Deputy Logistics Data Control Manager",
   "Giám Sát kho": "Warehouse Supervisor",
-  "Giám Sát Kiểm soát Dữ liệu Kho vận": "Warehouse Supervisor",
+  "Giám Sát Kiểm soát Số liệu Kho vận": "Warehouse Supervisor",
   "CV An Toàn, Sức Khỏe, Môi Trường": "SHE Specialist",
   "Trưởng Bộ Phận Trung Tâm Phân Phối": "Distribution Center Manager",
   "CV An Toàn, Sức Khỏe, Môi Trường Cấp Cao": "Senior SHE Specialist",
@@ -107,7 +131,7 @@ export const POSITION_EN: Record<string, string> = {
   "Chuyên Viên Kiểm soát thanh quyết toán": "Payment Control Executive",
   "Trưởng phòng Tài chính": "Finance Manager",
   "Chuyên viên Phân tích Hiệu suất Vận tải": "Transport Performance Analyst",
-  "Chuyên Viên Điều Phối Giao Vận": "Transport Planner Executive",
+  "Chuyên Viên Điều Phối Giao Vận": "Transport Executive / Transport Planner Executive",
   "Trưởng phòng Pháp chế": "Legal Manager",
   "Chuyên viên Pháp chế": "Legal Executive",
   "Giám Sát An Toàn Sức Khỏe Và Môi Trường": "HSE Supervisor",
@@ -120,14 +144,39 @@ export const POSITION_EN: Record<string, string> = {
   "Giám sát Quản trị Cơ sở Dữ liệu": "Data Platform Administrator",
 };
 
+/** "Kiểm soát Dữ liệu ..." → "Kiểm soát Số liệu ..." (chốt 28/12/2026). Giữ cùng luật với app.position_new (migration 0111). */
+export function renamePosition(v: string): string {
+  const s = v
+    .replace(/([Kk]iểm\s+[Ss]oát\s+)Dữ(\s+[Ll]iệu)/g, '$1Số$2')
+    .replace(/([Kk]iểm\s+[Ss]oát\s+)dữ(\s+[Ll]iệu)/g, '$1số$2');
+  if (/^\s*nhân\s+viên\s+kiểm\s+soát\s+số\s+liệu\s+kho\s+vận\s*$/i.test(s)) return 'Nhân viên Kiểm soát Số liệu Kho vận';
+  if (/^\s*chuyên\s+viên\s+kiểm\s+soát\s+số\s+liệu\s+kho\s+vận\s*$/i.test(s)) return 'Chuyên viên Kiểm soát Số liệu Kho vận';
+  return s;
+}
+
+/** Chữ dùng để tìm một vị trí: tên hiện tại kèm tên cũ "Dữ liệu", vì nhiều người vẫn quen gõ tên cũ. */
+export function positionSearchText(v: string): string {
+  return /kiểm\s+soát\s+số\s+liệu/i.test(v) ? `${v} | ${v.replace(/(kiểm\s+soát\s+)số(\s+liệu)/i, '$1dữ$2')}` : v;
+}
+
 /** Tên chuẩn của 1 vị trí (tên cũ => tên mới; còn lại giữ nguyên). */
 export function normalizePosition(v: string): string {
-  const s = String(v ?? '').normalize('NFC').trim();
+  const s = renamePosition(String(v ?? '').normalize('NFC').trim());
   return POSITION_RENAMES[s] ?? s;
 }
+
+const enKey = (v: string) => v.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+let enFromDb = new Map<string, string>();
+/** Tên tiếng Anh lưu trong Drop-list (0132), nạp khi mở web; đứng trước bảng POSITION_EN ở trên. */
+export function registerPositionEn(list: { value: string; label_en: string }[]): void {
+  enFromDb = new Map(list.filter((x) => x.label_en).map((x) => [enKey(x.value), x.label_en]));
+}
+
+/** Tên tiếng Anh của đúng tên này; undefined khi chưa có. */
+export const englishTitle = (v: string): string | undefined => enFromDb.get(enKey(v)) ?? POSITION_EN[v.normalize('NFC')];
 
 /** Tên tiếng Anh (không có thì trả lại tên gốc). */
 export function positionEn(v: string): string {
   const s = normalizePosition(v);
-  return POSITION_EN[s] ?? s;
+  return englishTitle(s) ?? s;
 }

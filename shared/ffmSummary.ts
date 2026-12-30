@@ -22,7 +22,7 @@ function mk(kind: SummaryRow['kind'], list: FfmPosition[], weeks: string[], dept
 }
 
 // ---- Thứ tự và nhãn giống Sheet ----
-const DEPT_ORDER = ['Ambient FMCG', 'Ambient Retail', 'Cool Chain', 'Head Office'];
+const DEPT_ORDER = ['Ambient FMCG', 'Ambient Retail', 'Coolchain', 'Head Office'];
 const REGION_ORDER = ['North', 'South', 'Central'];
 const REGION_EN: Record<string, string> = { 'Miền Bắc': 'North', 'Miền Nam': 'South', 'Miền Trung': 'Central' };
 
@@ -45,6 +45,56 @@ export const byDeptRegion = (a: DeptRegion, b: DeptRegion) =>
 /** Như trên nhưng giá trị lạ giữ nguyên thứ tự đưa vào (dùng cho bảng đã tự gom nhóm). */
 const bySheetRank = (a: DeptRegion, b: DeptRegion) => deptRank(a, b) || regionRank(a, b);
 
+/** Dòng Head Office: sheet 2027 ghi site HO-HCM, HO-HN; FFM Week gom thành khối "Head Office". */
+export const isHeadOffice = (p: { dept: string; site: string }): boolean => p.dept === 'Head Office' || /^(head office|HO-)/i.test(p.site);
+
+type SheetLine = Pick<FfmPosition, 'dept' | 'region' | 'site' | 'sub_dept' | 'rank'>;
+
+/** Thứ bậc của rank, cao (2, 3) trước thấp (5, 6), A trước B. Ghi nhiều bậc ("4C/4B") thì so bậc cao nhất, rồi bậc thấp nhất. Không có rank xếp cuối. */
+function rankLevels(rank: string): [number, number] {
+  const levels = [...rank.toUpperCase().matchAll(/(\d+)\s*([A-Z]?)/g)].map((m) => Number(m[1]) * 100 + (m[2] ? m[2].charCodeAt(0) - 64 : 0));
+  return levels.length ? [Math.min(...levels), Math.max(...levels)] : [Infinity, Infinity];
+}
+export const byRank = (a: { rank: string }, b: { rank: string }): number => {
+  const [a1, a2] = rankLevels(a.rank ?? ''), [b1, b2] = rankLevels(b.rank ?? '');
+  return a1 !== b1 ? (a1 < b1 ? -1 : 1) : a2 !== b2 ? (a2 < b2 ? -1 : 1) : 0;
+};
+
+/**
+ * Thứ tự bảng 2027, mỗi nhóm một cụm liền nhau: từng kho theo thứ tự file Excel, Head Office cuối cùng.
+ * Trong mỗi kho (và trong Head Office) gom theo Unit rồi Dept, mỗi Dept xếp rank cao xuống thấp. Dòng thêm mới theo đúng công thức này.
+ */
+export function clusterOrder<T extends SheetLine>(list: readonly T[]): T[] {
+  const byDept = (rows: T[]) => [...groupBy(rows, (p) => p.dept).values()]
+    .flatMap((unit) => [...groupBy(unit, (p) => p.sub_dept ?? '').values()].flatMap((dept) => [...dept].sort(byRank)));
+  return [
+    ...[...groupBy(list.filter((p) => !isHeadOffice(p)), (p) => p.site).values()].flatMap(byDept),
+    ...byDept(list.filter(isHeadOffice)),
+  ];
+}
+
+/** Head Office cuối cùng, gom các dòng cùng khối, cùng vùng đứng cạnh nhau (khối và vùng nào có trước trong Excel thì đứng trước). */
+export function groupedSheetOrder<T extends { dept: string; region: string; site: string }>(list: readonly T[]): T[] {
+  const out: T[] = [];
+  for (const part of [list.filter((p) => !isHeadOffice(p)), list.filter(isHeadOffice)]) {
+    for (const unit of groupBy(part, (p) => p.dept).values()) {
+      for (const rows of groupBy(unit, (p) => p.region).values()) out.push(...rows);
+    }
+  }
+  return out;
+}
+
+/** Khối của một dòng tính theo kho: FMCG, Retail, Coolchain hoặc Head Office. Kho không theo cách đặt tên này thì giữ khối đang ghi. */
+export const siteGroup = (p: { dept: string; site: string }): string =>
+  isHeadOffice(p) ? 'Head Office' : /^FMCG\b/i.test(p.site) ? 'Ambient FMCG' : /^Retail\b/i.test(p.site) ? 'Ambient Retail' : /^Cool ?chain\b/i.test(p.site) ? 'Coolchain' : p.dept;
+
+/**
+ * FFM Week, FFM Month của bảng 2027: xếp theo kho, FMCG rồi Retail, Coolchain, Head Office; trong khối là Bắc, Nam, Trung, kho theo thứ tự Excel.
+ * Dòng của Security, IT, HR... ở một kho tính vào khối của kho đó.
+ */
+export const bySiteGroup = <T extends { dept: string; region: string; site: string }>(list: readonly T[]): T[] =>
+  list.map((p) => ({ ...p, dept: siteGroup(p) })).sort(bySheetRank);
+
 /** Ngày thứ Hai và Chủ nhật (dd/mm) của tuần ISO, như ô "From ... To ..." trên Sheet. */
 export function isoWeekRange(year: number, week: number): { from: string; to: string } {
   const jan4 = Date.UTC(year, 0, 4); // 04/01 luôn thuộc tuần 1
@@ -56,8 +106,8 @@ export function isoWeekRange(year: number, week: number): { from: string; to: st
   return { from: dm(monday), to: dm(monday + 6 * 86400000) };
 }
 
-const sameFilter = (m: { dept: string; region: string }, f: FfmFilter) =>
-  (!f.dept || m.dept === f.dept) && (!f.region || regionEn(m.region) === regionEn(f.region));
+export const sameFilter = (m: { dept: string; region: string }, f: FfmFilter) =>
+  (!f.dept?.length || f.dept.includes(m.dept)) && (!f.region?.length || f.region.some((r) => regionEn(m.region) === regionEn(r)));
 
 /** Giữ thứ tự xuất hiện đầu tiên của từng giá trị. */
 function groupBy<T>(items: T[], key: (t: T) => string): Map<string, T[]> {

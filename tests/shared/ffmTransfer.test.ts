@@ -29,9 +29,14 @@ describe('applyTransfers', () => {
     expect(b.weeks['11']).toMatchObject({ actual_begin: 5, actual_end: 5, gap_needs: 2 });
   });
 
-  it('GAP/Needs trừ người chuyển đến trong tuần, giống OB', () => {
+  it('nhiều dòng trùng vị trí (tách theo Rank): ca chuyển chỉ tính một lần', () => {
+    const out = applyTransfers([A, B, { ...B, line: 1, rank: '5A' }], [move(10, 'A', 'B')]);
+    expect(out.map((p) => p.weeks['10'].actual_end)).toEqual([9, 5, 4]);
+  });
+
+  it('GAP/Needs = Needs − OB theo sheet 2027: chuyển đến không làm đổi', () => {
     const [, b] = applyTransfers([A, B], [move(11, 'A', 'B')]);
-    expect(b.weeks['11'].gap_needs).toBe(1);
+    expect(b.weeks['11'].gap_needs).toBe(2);
     expect(b.weeks['10']).toEqual(B.weeks['10']);
   });
 
@@ -56,6 +61,18 @@ describe('recalcPatch', () => {
   it('sửa Request: chỉ tính lại GAP và FFM của tuần đó', () => {
     const patch = recalcPatch(A, { weeks: { '10': { request: 20 } } });
     expect(patch.weeks).toEqual({ '10': { request: 20, gap: 10, ffm_rq: 0.5, ffm_ap: 1 } });
+  });
+
+  it('công thức sheet 2027: Request, AP trống thì FFM 100%, GAP = 0 − Actual End; GAP/Needs = Needs − OB', () => {
+    const p = pos('C', { '1': { actual_begin: 2, actual_end: 2, needs: 3 }, '2': { actual_begin: 2, actual_end: 2 } }, 0);
+    const patch = recalcPatch(p, { weeks: { '1': { ob: 2 } } });
+    expect(patch.weeks!['1']).toEqual({ ob: 2, gap_needs: 1, actual_end: 4, gap: -4, ffm_rq: 1, ffm_ap: 1 });
+    expect(patch.weeks!['2']).toEqual({ actual_begin: 4, actual_end: 4, gap: -4, ffm_rq: 1, ffm_ap: 1 });
+  });
+
+  it('Actual Begin trống tính là 0; số cũ có Actual End mà thiếu Begin thì giữ Actual End', () => {
+    expect(recalcPatch(pos('C', { '1': { actual_end: 0 } }), { weeks: { '1': { ob: 1 } } }).weeks!['1'].actual_end).toBe(1);
+    expect(recalcPatch(pos('C', { '1': { actual_end: 7 } }), { weeks: { '1': { ob: 1 } } }).weeks!['1'].actual_end).toBeUndefined();
   });
 
   it('sửa AP: tính lại FFM/AP mọi tuần; sửa chữ thì giữ nguyên patch', () => {
@@ -85,7 +102,7 @@ describe('applyTransfersMonthly', () => {
 
 describe('applyTransfersToSummary', () => {
   it('số dán Cool Chain/Head Office cũng cộng trừ theo kho', () => {
-    const dc: FfmPosition = { dept: 'Cool Chain', region: 'Miền Nam', site: 'Cool Chain HCM', position: '', pic: '', rank: '', ap: 5, weeks: { '10': { request: 5, actual_end: 5 } } };
+    const dc: FfmPosition = { dept: 'Coolchain', region: 'Miền Nam', site: 'Cool Chain HCM', position: '', pic: '', rank: '', ap: 5, weeks: { '10': { request: 5, actual_end: 5 } } };
     const to: FfmPosKey = { dept: 'Coolchain', region: 'Miền Nam', site: 'Cool Chain HCM', position: 'Picker' };
     const [out] = applyTransfersToSummary([dc], [{ id: 1, year: 2026, week: 10, effective_date: '2026-03-05', qty: 2, note: '', from: null, to }]);
     expect(out.weeks['10'].actual_end).toBe(7);

@@ -45,14 +45,19 @@ export function applyTransfers(positions: FfmPosition[], transfers: FfmTransfer[
   const actualWeeks = new Set<string>();
   for (const p of positions) for (const [w, v] of Object.entries(p.weeks)) if (isNum(v.actual_end)) actualWeeks.add(w);
 
+  // Ca thuyên chuyển chỉ ghi khối, vùng, kho, vị trí: nhiều dòng trùng thì tính vào dòng đầu, không cộng nhiều lần.
+  const done = new Set<string>();
   return positions.map((p) => {
-    const mine = moves.get(posKey(p));
-    if (!mine) return p;
+    const key = posKey(p);
+    const mine = moves.get(key);
+    if (!mine || done.has(key)) return p;
+    done.add(key);
     const weeks = { ...p.weeks };
     for (const w of actualWeeks) {
       const n = Number(w);
       let before = 0;
-      for (const [wk, m] of mine) if (wk < n) before += m.in - m.out;
+      // Tuần 53 năm trước (khóa 0) tách riêng, không cộng sang tuần 1.
+      for (const [wk, m] of mine) if (wk < n && wk !== 0) before += m.in - m.out;
       const now = mine.get(n) ?? { in: 0, out: 0 };
       const net = before + now.in - now.out;
       if (!before && !net && !now.in && !now.out) continue;
@@ -62,7 +67,6 @@ export function applyTransfers(positions: FfmPosition[], transfers: FfmTransfer[
       const end = (isNum(base.actual_end) ? base.actual_end : 0) + net;
       v.actual_end = end;
       Object.assign(v, ratios(p.ap, base, end));
-      if (isNum(base.gap_needs) && now.in) v.gap_needs = base.gap_needs - now.in;
       if (now.in) v.transfer_in = now.in;
       if (now.out) v.transfer_out = now.out;
       if (before) v.transfer_adj_begin = before;
@@ -72,16 +76,13 @@ export function applyTransfers(positions: FfmPosition[], transfers: FfmTransfer[
   });
 }
 
-/** GAP, FFM/RQ, FFM/AP theo Actual End mới, đúng công thức trên sheet. */
+/**
+ * Công thức sheet FFM_2027 theo Actual End: GAP = Request − Actual End (Request trống tính 0);
+ * FFM/RQ, FFM/AP = Actual End chia Request / AP, Request hoặc AP trống (0) thì là 100%.
+ */
 export function ratios(ap: number, base: FfmWeekValues, end: number): FfmWeekValues {
-  const out: FfmWeekValues = {};
-  if (isNum(base.request)) {
-    out.gap = base.request - end;
-    if (base.request > 0) out.ffm_rq = end / base.request;
-    else if (end > 0) out.ffm_rq = 0;
-  }
-  if (ap > 0) out.ffm_ap = end / ap;
-  return out;
+  const request = isNum(base.request) ? base.request : 0;
+  return { gap: request - end, ffm_rq: request ? end / request : 1, ffm_ap: ap ? end / ap : 1 };
 }
 
 /** Ca thuyên chuyển có đầu không còn khớp vị trí nào (vị trí bị xóa hoặc đổi tên trên Sheet). */
@@ -93,7 +94,7 @@ export function unmatchedTransfers(positions: FfmPosition[], transfers: FfmTrans
 /** Khối, vùng, kho mà một đầu thuyên chuyển rơi vào ở bảng tổng hợp (tên như tab FFM_summary, rpv2). */
 const summarySide = (k: FfmPosKey): FfmPosKey => ({ dept: summaryDept(k), region: k.region, site: k.site, position: '' });
 
-/** Bảng tuần: số Cool Chain, Head Office dán từ FFM_summary cũng cộng/trừ thuyên chuyển. extra: theo kho. */
+/** Bảng tuần: số Coolchain, Head Office dán từ FFM_summary cũng cộng/trừ thuyên chuyển. extra: theo kho. */
 export function applyTransfersToSummary(extra: FfmPosition[], transfers: FfmTransfer[]): FfmPosition[] {
   return applyTransfers(extra, transfers.map((t) => ({ ...t, from: t.from && summarySide(t.from), to: t.to && summarySide(t.to) })));
 }

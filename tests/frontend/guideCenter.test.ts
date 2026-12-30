@@ -28,10 +28,11 @@ function tsxFiles(dir: string): string[] {
   });
 }
 const sources = tsxFiles(join(ROOT, 'frontend/src')).map((p) => readFileSync(p, 'utf8')).join('\n');
-// data-tour="x" hoặc data-tour={cond ? 'x' : undefined}
+// data-tour="x", data-tour={cond ? 'x' : undefined}, hoặc 'data-tour': cond ? 'x' : undefined (thuộc tính dòng của DataTable)
 const staticTargets = new Set([
   ...[...sources.matchAll(/data-tour="([a-z0-9-]+)"/g)].map((m) => m[1]),
   ...[...sources.matchAll(/data-tour=\{[^}`]*'([a-z0-9-]+)'/g)].map((m) => m[1]),
+  ...[...sources.matchAll(/'data-tour':[^,\n]*'([a-z0-9-]+)'/g)].map((m) => m[1]),
 ]);
 
 const unique = (ids: string[]) => new Set(ids).size === ids.length;

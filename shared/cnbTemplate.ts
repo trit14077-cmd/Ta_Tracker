@@ -70,13 +70,29 @@ export function rankGroup(rank: unknown): string {
   return m ? `Rank ${m[1]}` : '';
 }
 
-/** Ngày kết thúc thử việc = ngày bắt đầu + số ngày thử việc − 1 (như sheet: 22/06 + 60 ngày → 20/08). */
+/**
+ * Ngày kết thúc thử việc = ngày bắt đầu + số ngày thử việc − 1 (như sheet: 22/06 + 60 ngày → 20/08).
+ * Nhận "60", "60 ngày", "2 tháng"; ghi kiểu khác thì trả '' chứ không đoán.
+ */
 export function probationEnd(obIso: unknown, period: unknown): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s(obIso));
-  const days = Number(s(period).replace(/[^\d]/g, ''));
-  if (!m || !days) return '';
-  const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) + (days - 1) * 86400000;
-  return displayDate(new Date(t).toISOString());
+  const p = /^(\d{1,3})\s*(ngày|days?|tháng|months?)?$/i.exec(s(period).normalize('NFC'));
+  const n = p ? Number(p[1]) : 0;
+  if (!m || !p || !n) return '';
+  const [y, mo, d] = [Number(m[1]), Number(m[2]) - 1, Number(m[3])];
+  if (/^(tháng|month)/i.test(p[2] ?? '')) {
+    // 31/01 + 1 tháng: tháng 2 không có ngày 31 nên hết thử việc vào ngày cuối tháng 2.
+    const last = new Date(Date.UTC(y, mo + n + 1, 0)).getUTCDate();
+    return displayDate(new Date(Date.UTC(y, mo + n, d > last ? last : d - 1)).toISOString());
+  }
+  return displayDate(new Date(Date.UTC(y, mo, d + n - 1)).toISOString());
+}
+
+/** Hồ sơ nhân sự gộp "Tên ngân hàng - chi nhánh" vào một ô; template CnB cần hai cột. Không tách được thì để cả vào Ngân hàng. */
+export function splitBank(v: unknown): { bank: string; branch: string } {
+  const t = s(v);
+  const m = /^(.+?)(?:\s+[-–—]\s*|\s*[-–—]\s+|\s*,\s*|\s+(?=(?:chi nhánh|CN)\s))(.+)$/iu.exec(t);
+  return m ? { bank: m[1].trim(), branch: m[2].trim() } : { bank: t, branch: '' };
 }
 
 const contractType = (src: CnbSource) => (s(src.probation_period) ? 'Hợp đồng thử việc' : '');
@@ -147,7 +163,8 @@ export const CNB_FULL_MAP: Partial<Record<(typeof CNB_FULL_HEADERS)[number], Ful
   'Mã số thuế': (x) => hr(x, 'tax_code'),
   'Loại quyết định': (x) => contractType(x),
   'Công ty pháp lý': (_x, c) => c.cong_ty,
-  'Ngân hàng': (x) => hr(x, 'bank_name'),
+  'Ngân hàng': (x) => splitBank(hr(x, 'bank_name')).bank,
+  'Chi nhánh': (x) => splitBank(hr(x, 'bank_name')).branch,
   'Số tài khoản NH': (x) => hr(x, 'bank_account'),
   'HDTV': (x) => s(x.contract_sign_status),
   'Drive upload': (x) => s(x.drive_upload),

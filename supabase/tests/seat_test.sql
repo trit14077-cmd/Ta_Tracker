@@ -296,11 +296,12 @@ begin
   get diagnostics n = row_count;
   assert n = 1, 'admin xóa vị trí, xóa ' || n; c := c + 1;
   select count(*) into n from public.seat_positions where vi_tri not in ('NV', 'Nhân viên kho', 'Trưởng ca', 'Lái xe nâng');
-  assert n = 64, '0043: 64 cặp vị trí – ranking, được ' || n; c := c + 1;
+  assert n = 63, '0043, 0111: 63 cặp vị trí – ranking, được ' || n; c := c + 1;
   execute 'reset role';
   select count(distinct doi) into n from public.seat_org_paths where vung <> '';
   assert n = 28, '0042: 28 Đội có vùng, được ' || n; c := c + 1;
-  assert app.seat_vung_required('Chuỗi Cung Ứng', 'Cool Chain Logistics', 'Kho Cool Chain', '', '') is null, 'Cool Chain nhiều vùng'; c := c + 1;
+  assert app.seat_vung_required('Chuỗi Cung Ứng', 'Coolchain Logistics', 'Kho Coolchain', '', '') is null, 'Coolchain nhiều vùng'; c := c + 1;
+  assert not exists (select 1 from public.seat_org_paths p where p::text ~* 'cold\s*chain|cool\s+chain'), 'so do Seat con ten Coldchain / Cool Chain'; c := c + 1;
   assert app.seat_vung_required('Chuỗi Cung Ứng', 'Ambient Logistics', 'Kho Ambient', 'Kho Vinh - Nghệ An', 'Inbound') = 'Miền Trung', 'Kho Vinh'; c := c + 1;
   begin
     insert into public.seat_org_paths (ban, vung) values ('Ban thử vùng', 'Miền Tây');

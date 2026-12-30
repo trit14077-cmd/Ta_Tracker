@@ -19,7 +19,7 @@
         },
         {
           "target": "form-stepper",
-          "title": "Form chia thành 11 mục",
+          "title": "Form chia thành 8 mục",
           "body": "Mục sau chỉ mở khi bạn điền đủ các ô có dấu * ở mục trước. Ba mục đầu (Định danh, Vị trí tuyển, Nguồn) đủ để tạo một hồ sơ mới.",
           "needs": "Bấm “Nhập ứng viên mới” để mở form.",
           "place": "bottom"
@@ -48,7 +48,7 @@
         {
           "target": "field-birth",
           "title": "Ngày/Năm sinh",
-          "body": "Ô bắt buộc khi tạo mới. Chọn bằng lịch. Năm sinh không hợp lệ sẽ có thông báo đỏ ngay dưới ô.",
+          "body": "Không bắt buộc. Bấm nút lịch để chọn ngày, hoặc gõ tay ngày đầy đủ hay chỉ năm sinh. Năm sinh không hợp lệ sẽ có thông báo đỏ ngay dưới ô.",
           "needs": "Mở form nhập ứng viên mới, mục 1.",
           "place": "bottom"
         },
@@ -154,9 +154,9 @@
           "place": "top"
         },
         {
-          "target": "form-step-9",
-          "title": "Giấy tờ ở mục 9",
-          "body": "Mục “9 Hồ sơ & thủ tục” chứa giấy tờ như Health check, ID Card, Education Certificate. Mục này mở khi hồ sơ đã có trạng thái Onboard.",
+          "target": "form-step-7",
+          "title": "Giấy tờ ở mục 7",
+          "body": "Mục “7 Hồ sơ & Làm việc” chứa giấy tờ như Health check, ID Card, Education Certificate. Mục này mở khi R2 là Passed hoặc hồ sơ đã có trạng thái Onboard.",
           "needs": "Mở một hồ sơ ở chế độ Sửa.",
           "place": "bottom"
         },
@@ -282,21 +282,21 @@
           "target": "field-ob_date",
           "title": "Mục 6: Onboard",
           "body": "Nhập OBD (ngày onboard). Hồ sơ có ngày onboard hoặc OB Status được tính là bước Offer.",
-          "needs": "Mở hồ sơ ở chế độ Sửa rồi bấm “6 Onboard”. Mục này mở khi R2 là Passed.",
+          "needs": "Mở hồ sơ ở chế độ Sửa rồi bấm “6 Onboard, lương & HĐ”. Mục này mở khi R2 là Passed.",
           "place": "bottom"
         },
         {
           "target": "field-ob_status",
           "title": "OB Status",
           "body": "Joined chuyển hồ sơ sang “Đã nhận việc”. Noshow hoặc Canceled chuyển sang “Loại”.",
-          "needs": "Bấm “6 Onboard”.",
+          "needs": "Bấm “6 Onboard, lương & HĐ”.",
           "place": "bottom"
         },
         {
           "target": "field-hire_type",
           "title": "Hire_Type",
-          "body": "Chọn loại tuyển rồi bấm Lưu. Các mục 7 đến 10 mở sau khi có trạng thái Onboard.",
-          "needs": "Bấm “6 Onboard”.",
+          "body": "Chọn loại tuyển rồi bấm Lưu. Phần “Tình trạng làm việc & nghỉ việc” ở mục 7 mở sau khi có trạng thái Onboard.",
+          "needs": "Bấm “6 Onboard, lương & HĐ”.",
           "place": "bottom"
         }
       ]
@@ -354,8 +354,8 @@
         },
         {
           "target": "cal-kinds",
-          "title": "Ẩn hiện từng loại",
-          "body": "Bấm vào một loại (Phỏng vấn R1, R2, Onboard, Công việc...) để ẩn hoặc hiện. Số trong ngoặc là số lịch của loại đó.",
+          "title": "Lọc theo loại và kết quả",
+          "body": "Chọn một loại (Phỏng vấn R1, R2, Onboard, Công việc...) hoặc một kết quả (Đạt, Rớt / hủy, Chờ) để chỉ xem mục đó. Số trong ngoặc là số lịch. Bấm Xuất Excel để tải lịch đang xem.",
           "needs": "Mở tab Lịch.",
           "place": "bottom"
         },
@@ -422,7 +422,7 @@
         {
           "target": "wd-list",
           "title": "Sửa ngay trong bảng",
-          "body": "Chỉ người đã Joined mới có trong danh sách. Ô nào sửa cũng tự lưu khi chọn hoặc rời ô; ô Deadline đỏ nhạt là đã quá hạn mà chưa xong. Bấm “Checklist WD” để đánh dấu từng bước Workday: khi hồ sơ đã có bước, các ô WD Status, Quy trình, Bước, Pending Ai? tự tính từ checklist.",
+          "body": "Chỉ người đã Joined mới có trong danh sách. Bấm tiêu đề cột để lọc hoặc sắp xếp. Ô nào sửa cũng tự lưu khi chọn hoặc rời ô, bấm “Hoàn tác” nếu lỡ tay; Deadline chữ đỏ là đã quá hạn mà chưa xong. Bấm số ở cột Checklist để đánh dấu từng bước Workday: khi hồ sơ đã có bước, các ô WD Status, Quy trình, Bước, Pending Ai? tự tính từ checklist.",
           "needs": "Bấm chế độ “Danh sách”.",
           "place": "top"
         },
@@ -445,14 +445,14 @@
         {
           "target": "ov-cards",
           "title": "Các ô số",
-          "body": "Việc hôm nay, Quá hạn, Phỏng vấn hôm nay, Sắp nhận việc (7 ngày). Số tự tính từ công việc, lịch và hồ sơ của bạn, không cần nhập.",
+          "body": "Sáu số chính: nhận việc so với target tuần, phỏng vấn hôm nay, việc quá hạn, hồ sơ kẹt, sắp nhận việc, %FFM (TA và Intern thấy Leads thay cho %FFM). Bấm một ô để tới phần chi tiết bên dưới.",
           "needs": "Mở tab Tổng quan.",
           "place": "bottom"
         },
         {
           "target": "ov-todo",
           "title": "Chờ bạn xử lý",
-          "body": "Danh sách việc cần làm. Lọc Tất cả, Quá hạn, Hôm nay hoặc Sắp tới để thấy việc gấp trước.",
+          "body": "Các mục đang chờ bạn duyệt hoặc làm tiếp. Bấm một dòng để mở đúng chỗ xử lý.",
           "needs": "Mở tab Tổng quan.",
           "place": "bottom"
         }
@@ -490,8 +490,8 @@
         },
         {
           "target": "ffm-subs",
-          "title": "Ba màn xem",
-          "body": "FFM (Tổng quan) (chi tiết từng vị trí; Admin bấm vào ô để sửa, Enter để lưu, Esc để hủy), FFM Week (tổng theo vùng và DC, theo tuần) và FFM Month (theo tháng).",
+          "title": "Các màn xem",
+          "body": "FFM (Tổng quan) (chi tiết từng vị trí; Admin bấm vào ô để sửa, Enter để lưu, Esc để hủy), FFM Week (tổng theo vùng và DC, theo tuần) và FFM Month (theo tháng). Report Week và Report Month là phễu tuyển dụng của từng kho, vị trí theo tuần và theo tháng.",
           "needs": "Mở tab FFM.",
           "place": "bottom"
         }

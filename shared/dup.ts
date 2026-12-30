@@ -17,6 +17,6 @@ export function dupText(d: DupInfo): string {
   }
   const parts: string[] = [];
   if (d.own && d.own.length) parts.push(`hồ sơ của bạn: ${d.own.join(', ')}`);
-  if (d.others) parts.push(`${d.others} hồ sơ của TA khác (liên hệ Admin)`);
+  if (d.others) parts.push(`${d.others} hồ sơ của TA khác (mở chi tiết để xem)`);
   return `Trùng số điện thoại với ${parts.join(' và ')}`;
 }

@@ -9,10 +9,14 @@ import { isoWeekKey } from '../../../shared/opsRules.ts';
 import { ffmService } from '../services/ffmService.ts';
 import { INTERN_WEIGHT, TA_WEIGHT, previousWeek, splitTargets, totalNeeds } from '../../../shared/targetSplit.ts';
 
-import { BTN, SEG, segBtn } from './ui.tsx';
+import { BTN, SEG, segBtn, ICON_BTN_DANGER, CARD, H } from './ui.tsx';
 import { TaSplitPanel } from './TaSplitPanel.tsx';
 import { TaSplitRoles } from './TaSplitRoles.tsx';
 import { TaTargetReport } from './TaTargetReport.tsx';
+import { confirmDialog } from './overlay.tsx';
+import { HeaderFilter } from './HeaderFilter.tsx';
+/** Tên dòng target chung cho cả nhóm (không gắn TA nào) trong ô lọc. */
+const COMMON = 'Target chung (Tất cả TA)';
 const TYPES: { key: string; label: string }[] = [
   { key: 'day', label: 'Ngày' },
   { key: 'week', label: 'Tuần' },
@@ -44,12 +48,15 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   const [form, setForm] = useState({ pic: '', position: '', dept: '', value: '' });
   const [msg, setMsg] = useState('');
   const isAdmin = user.role === 'admin';
-  const managed = user.managed_pics ?? [];
+  const managed = user.group_pics ?? [];
   const canWrite = isAdmin || managed.length > 0;
   const canEditPic = (pic: string) => isAdmin || managed.includes(pic);
   // Target tự tính từ FFM (chưa lưu): hiện sẵn cho những người chưa có target tuần riêng.
   const [auto, setAuto] = useState<{ pic: string; value: number; actual: number }[]>([]);
   const [autoNote, setAutoNote] = useState('');
+  const [fPic, setFPic] = useState<string[]>();
+  const [fPosition, setFPosition] = useState<string[]>();
+  const [fDept, setFDept] = useState<string[]>();
   const [needs, setNeeds] = useState<{ week: number; total: number } | null>(null);
 
   const load = useCallback(async () => {
@@ -112,12 +119,21 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
     }
   };
 
+  // Bộ lọc chỉ áp cho bảng; số "Đã giao" vẫn tính trên mọi dòng. Dòng tự tính không có vị trí, phòng ban.
+  const hit = (pic: string, position: string, dept: string) =>
+    (!fPic || fPic.includes(pic || COMMON)) && (!fPosition || fPosition.includes(position)) && (!fDept || fDept.includes(dept));
+  const shownRows = rows.filter((r) => hit(r.pic, r.position, r.dept));
+  const shownAuto = auto.filter((a) => hit(a.pic, '', ''));
+  const lines = [...rows, ...auto.map((a) => ({ pic: a.pic, position: '', dept: '' }))];
+  const options = (pick: (r: (typeof lines)[number]) => string) => [...new Set(lines.map(pick))].sort((a, b) => a.localeCompare(b, 'vi'));
+
   const allPics = (dropdowns.lists['pic'] || []).filter((o) => o.active).map((o) => o.value);
   const pics = allPics.filter(canEditPic);
   // Tổng target đã giao cho từng người (dòng riêng từng PIC, chưa chia theo vị trí/phòng ban) = dòng đã lưu + dòng tự tính.
   const assigned = rows.filter((r) => r.pic && !r.position && !r.dept).reduce((s, r) => s + r.value, 0) + auto.reduce((s, a) => s + a.value, 0);
+  const depts = (dropdowns.lists['dept'] || []).filter((o) => o.active).map((o) => o.value);
   const positions = (dropdowns.lists['position'] || []).filter((o) => o.active).map((o) => o.value);
-  const input = 'h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white';
+  const input = 'h-9 px-2.5 text-sm border border-line-strong rounded-lg bg-white';
 
   const modeSwitch = (
     <div className={`${SEG} w-fit`}>
@@ -134,7 +150,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
   return (
     <div className="space-y-4">
       {modeSwitch}
-      <div data-tour="tgt-period" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
+      <div data-tour="tgt-period" className={`${CARD} p-3 flex flex-wrap items-center gap-2`}>
         <div className={SEG}>
           {TYPES.map((t) => (
             <button key={t.key} type="button" onClick={() => { setType(t.key); setKey(currentKey(t.key)); }} className={segBtn(type === t.key)}>{t.label}</button>
@@ -145,6 +161,9 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
         {type === 'month' && <input type="month" value={key} onChange={(e) => e.target.value && setKey(e.target.value)} className={input} />}
         {type === 'year' && <input type="number" min={2000} max={2100} value={key} onChange={(e) => /^\d{4}$/.test(e.target.value) && setKey(e.target.value)} className={`${input} w-24`} />}
         {range && <span className="text-xs text-slate-500" data-no-i18n>{fmt(range[0])} – {fmt(range[1])}</span>}
+        <HeaderFilter label="TA" all="Tất cả TA" options={() => options((r) => r.pic || COMMON)} value={fPic} onChange={setFPic} />
+        <HeaderFilter label="Vị trí" all="Tất cả vị trí" options={() => options((r) => r.position)} value={fPosition} onChange={setFPosition} />
+        <HeaderFilter label="Phòng ban" all="Tất cả phòng ban" options={() => options((r) => r.dept)} value={fDept} onChange={setFDept} />
         <span className="ml-auto text-xs text-slate-500">Thực tế = số OB Joined có ngày OB trong kỳ.</span>
       </div>
 
@@ -156,8 +175,8 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
         </div>
       )}
 
-      <div data-tour="tgt-table" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-x-auto">
-        <table className="w-full text-xs">
+      <div data-tour="tgt-table" className={`${CARD} overflow-x-auto`}>
+        <table className="tbl w-full">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
               <th className="px-3 py-2 text-left">TA</th>
@@ -170,7 +189,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
             </tr>
           </thead>
           <tbody>
-            {rows.map((t) => {
+            {shownRows.map((t) => {
               const pct = t.pct ?? 0;
               return (
                 <tr key={t.id} className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => canEditPic(t.pic) && setForm({ pic: t.pic, position: t.position, dept: t.dept, value: String(t.value) })} title={canEditPic(t.pic) ? 'Bấm để sửa' : undefined}>
@@ -181,15 +200,15 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
                   <td className="px-3 py-2 text-right font-bold" data-no-i18n>{t.actual}</td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 h-2 bg-slate-100 rounded">
-                        <div className={`h-2 rounded ${pct >= 100 ? 'bg-emerald-500' : pct >= 70 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${Math.min(100, pct)}%` }} />
+                      <div className="flex-1 h-2 bg-slate-100 rounded-sm">
+                        <div className={`h-2 rounded-sm ${pct >= 100 ? 'bg-emerald-500' : pct >= 70 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${Math.min(100, pct)}%` }} />
                       </div>
                       <span className="w-12 text-right" data-no-i18n>{t.pct === null ? '—' : `${t.pct}%`}</span>
                     </div>
                   </td>
                   {canWrite && (
                     <td className="px-3 py-2 text-right">
-                      {canEditPic(t.pic) && <button type="button" onClick={(e) => { e.stopPropagation(); if (window.confirm('Xóa target này?')) dataService.deleteTarget(t.id).then(load, (err) => setError(err instanceof Error ? err.message : 'Không xóa được.')); }} className="text-slate-500 hover:text-red-600" title="Xóa">
+                      {canEditPic(t.pic) && <button type="button" onClick={async (e) => { e.stopPropagation(); if (await confirmDialog('Xóa target này?')) dataService.deleteTarget(t.id).then(load, (err) => setError(err instanceof Error ? err.message : 'Không xóa được.')); }} className={ICON_BTN_DANGER} title="Xóa">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>}
                     </td>
@@ -197,19 +216,19 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
                 </tr>
               );
             })}
-            {auto.map((a) => {
+            {shownAuto.map((a) => {
               const pct = a.value > 0 ? Math.round((a.actual * 1000) / a.value) / 10 : null;
               return (
                 <tr key={`auto-${a.pic}`} className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => canEditPic(a.pic) && setForm({ pic: a.pic, position: '', dept: '', value: String(a.value) })} title={canEditPic(a.pic) ? 'Bấm để sửa' : undefined}>
-                  <td className="px-3 py-2 font-semibold" data-no-i18n>{a.pic} <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Tự tính</span></td>
+                  <td className="px-3 py-2 font-semibold" data-no-i18n>{a.pic} <span className="ml-1 rounded-sm bg-slate-100 px-1.5 py-0.5 text-2xs font-medium text-slate-500">Tự tính</span></td>
                   <td className="px-3 py-2">—</td>
                   <td className="px-3 py-2">—</td>
                   <td className="px-3 py-2 text-right" data-no-i18n>{a.value}</td>
                   <td className="px-3 py-2 text-right font-bold" data-no-i18n>{a.actual}</td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 h-2 bg-slate-100 rounded">
-                        <div className={`h-2 rounded ${(pct ?? 0) >= 100 ? 'bg-emerald-500' : (pct ?? 0) >= 70 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${Math.min(100, pct ?? 0)}%` }} />
+                      <div className="flex-1 h-2 bg-slate-100 rounded-sm">
+                        <div className={`h-2 rounded-sm ${(pct ?? 0) >= 100 ? 'bg-emerald-500' : (pct ?? 0) >= 70 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${Math.min(100, pct ?? 0)}%` }} />
                       </div>
                       <span className="w-12 text-right" data-no-i18n>{pct === null ? '—' : `${pct}%`}</span>
                     </div>
@@ -218,6 +237,7 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
                 </tr>
               );
             })}
+            {lines.length > 0 && shownRows.length + shownAuto.length === 0 && <EmptyRow colSpan={canWrite ? 7 : 6} title="Không có target nào khớp bộ lọc." />}
             {rows.length === 0 && auto.length === 0 && (
               <EmptyRow
                 colSpan={canWrite ? 7 : 6}
@@ -232,8 +252,8 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
       </div>
 
       {canWrite && (
-        <div id="target-form" data-tour="tgt-form" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3">
-          <h3 className="text-sm font-bold text-slate-900 mb-2">Đặt target cho kỳ đang xem</h3>
+        <div id="target-form" data-tour="tgt-form" className={`${CARD} p-3`}>
+          <h3 className={`${H.card} mb-2`}>Đặt target cho kỳ đang xem</h3>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
             <select value={form.pic} onChange={(e) => setForm({ ...form, pic: e.target.value })} className={input}>
               {isAdmin && <option value="">Tất cả TA</option>}
@@ -243,7 +263,10 @@ export const TargetsView: React.FC<{ user: UserProfile; dropdowns: DropdownDataR
               <option value="">Mọi vị trí</option>
               {positions.map((p) => <option key={p}>{p}</option>)}
             </select>
-            <input value={form.dept} onChange={(e) => setForm({ ...form, dept: e.target.value })} placeholder="Phòng ban (để trống = tất cả)" className={input} data-no-i18n />
+            <select value={form.dept} onChange={(e) => setForm({ ...form, dept: e.target.value })} aria-label="Phòng ban" className={input}>
+              <option value="">Tất cả phòng ban</option>
+              {[...new Set([...depts, ...(form.dept ? [form.dept] : [])])].map((d) => <option key={d} data-no-i18n>{d}</option>)}
+            </select>
             <input type="number" min={0} value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder="Target" className={input} />
             <button type="button" disabled={form.value === ''} onClick={save} className={BTN.primary}>Lưu target</button>
           </div>

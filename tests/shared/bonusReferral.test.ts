@@ -69,7 +69,8 @@ describe('kỳ lương và ngày', () => {
     expect(toIsoDate('2026-02-30')).toBe('');
   });
   it('tiền', () => {
-    expect(fmtVnd(17_000_000)).toBe('17.000.000');
+    expect(fmtVnd(17_000_000)).toBe('17,000,000');
+    expect(cleanAmount(fmtVnd(1_500_000))).toBe(1_500_000);
     expect(cleanAmount('1.500.000')).toBe(1_500_000);
     expect(cleanAmount(-1)).toBeNull();
     expect(cleanAmount(1.5)).toBeNull();
@@ -94,7 +95,7 @@ describe('Referral – mức tiền', () => {
   it('cấu hình: thiếu / sai thì dùng mặc định; DC chuẩn hóa khoảng trắng', () => {
     expect(cleanReferralRates(null)).toEqual(R);
     const c = cleanReferralRates({ candidate: 600_000, referrerDefault: 'x', referrerByDc: { ' DC  Hải Phòng ': 2_000_000, Bad: -1 } });
-    expect(c).toEqual({ candidate: 600_000, referrerDefault: 1_000_000, referrerByDc: { 'DC Hải Phòng': 2_000_000 } });
+    expect(c).toEqual({ candidate: 600_000, referrerDefault: 1_000_000, referrerByDc: { 'Retail Hải Phòng': 2_000_000 } });
     expect(referralAmounts(src(1, { dc: 'DC Hải Phòng' }), c).referrer).toBe(2_000_000);
     expect(referralAmounts(src(1), c).referrer).toBe(1_000_000);
   });

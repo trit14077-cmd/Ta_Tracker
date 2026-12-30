@@ -1,15 +1,13 @@
 // Chọn CTV giới thiệu trong form hồ sơ (task 18, migration 0059). Hiện khi Sub_Source = Freelancer.
 // Popup: tìm CTV (TA chỉ thấy CTV của mình), hoặc thêm nhanh CTV mới (tên + SĐT) rồi chọn luôn.
 import React, { useEffect, useMemo, useState } from 'react';
-import { UserPlus, X } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import type { UserProfile } from '../services/authService.ts';
 import { ctvService } from '../services/ctvService.ts';
 import { emptyCtv, filterCtv, validateCtv, type Ctv } from '../../../shared/ctv.ts';
+import { Modal } from './overlay.tsx';
+import { BTN, FIELD_SM } from './ui.tsx';
 
-const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
-const btnGhost = `${btn} border-slate-300 text-slate-700 hover:bg-slate-50`;
-const btnPrimary = `${btn} border-[#10205E] bg-[#10205E] text-white hover:bg-[#1B2F7A]`;
-const input = 'w-full border border-slate-300 rounded-md px-2 py-1 text-xs';
 
 interface Props {
   user: UserProfile;
@@ -60,31 +58,26 @@ export function CtvPicker({ user, value, disabled, onChange }: Props) {
       <span className="text-xs text-slate-800">{current ? `${current.name}${current.phone ? ` · ${current.phone}` : ''}` : value ? `CTV #${value}` : 'Chưa chọn CTV'}</span>
       {!disabled && (
         <>
-          <button type="button" className={btnGhost} onClick={() => setOpen(true)}>{value ? 'Đổi CTV' : 'Chọn CTV'}</button>
-          {value != null && <button type="button" className={btnGhost} onClick={() => pick(null)}>Bỏ chọn</button>}
+          <button type="button" className={BTN.outlineSm} onClick={() => setOpen(true)}>{value ? 'Đổi CTV' : 'Chọn CTV'}</button>
+          {value != null && <button type="button" className={BTN.outlineSm} onClick={() => pick(null)}>Bỏ chọn</button>}
         </>
       )}
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setOpen(false)}>
-          <div className="w-full max-w-md rounded-lg bg-white p-4 space-y-3 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold text-slate-800">{adding ? 'Thêm CTV mới' : 'Chọn CTV giới thiệu'}</div>
-              <button type="button" className="p-1 text-slate-500 hover:text-slate-800" onClick={() => setOpen(false)}><X className="w-4 h-4" /></button>
-            </div>
-            {err && <p className="text-xs text-red-700">{err}</p>}
+        <Modal onClose={() => setOpen(false)} title={adding ? 'Thêm CTV mới' : 'Chọn CTV giới thiệu'} size="sm" bodyClassName="space-y-3 p-5">
+{err && <p className="text-xs text-red-700">{err}</p>}
             {adding ? (
               <div className="space-y-2">
-                <input className={input} placeholder="Tên CTV" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-                <input className={input} placeholder="Số điện thoại" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <input className={`${FIELD_SM} w-full`} placeholder="Tên CTV" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+                <input className={`${FIELD_SM} w-full`} placeholder="Số điện thoại" value={phone} onChange={(e) => setPhone(e.target.value)} />
                 <div className="flex gap-2">
-                  <button type="button" className={btnPrimary} disabled={busy} onClick={() => void create()}>Lưu và chọn</button>
-                  <button type="button" className={btnGhost} disabled={busy} onClick={() => { setAdding(false); setErr(''); }}>Quay lại</button>
+                  <button type="button" className={BTN.primarySm} disabled={busy} onClick={() => void create()}>Lưu và chọn</button>
+                  <button type="button" className={BTN.outlineSm} disabled={busy} onClick={() => { setAdding(false); setErr(''); }}>Quay lại</button>
                 </div>
               </div>
             ) : (
               <>
-                <input className={input} placeholder="Tìm tên hoặc SĐT" value={text} onChange={(e) => setText(e.target.value)} autoFocus />
+                <input className={`${FIELD_SM} w-full`} placeholder="Tìm tên hoặc SĐT" value={text} onChange={(e) => setText(e.target.value)} autoFocus />
                 <ul className="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-md text-xs">
                   {shown.length === 0 ? (
                     <li className="px-2 py-3 text-slate-500 italic">Không có CTV phù hợp.</li>
@@ -96,11 +89,10 @@ export function CtvPicker({ user, value, disabled, onChange }: Props) {
                     </li>
                   ))}
                 </ul>
-                <button type="button" className={btnGhost} onClick={() => { setAdding(true); setErr(''); }}><UserPlus className="w-3.5 h-3.5" /> Thêm CTV mới</button>
+                <button type="button" className={BTN.outlineSm} onClick={() => { setAdding(true); setErr(''); }}><UserPlus className="w-3.5 h-3.5" /> Thêm CTV mới</button>
               </>
             )}
-          </div>
-        </div>
+</Modal>
       )}
     </div>
   );

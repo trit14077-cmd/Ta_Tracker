@@ -150,7 +150,8 @@ export function validatePatch(actor: Actor, existing: Record<string, string>, ch
   if (!v.valid) return { ok: false, error: err(422, 'VALIDATION_FAILED', 'Dữ liệu chưa hợp lệ.', { fields: v.errors }) };
   const locked = lockedFieldKeys(v.sanitized);
   if (locked.length) {
-    const base = validateAndComputeCandidate(existing, cfg, { lenient: true }).sanitized;
+    // existingValues: thiếu thì file giấy tờ đã tải ("id|tên") bị đọc thành trống, tưởng là vừa sửa và chặn lưu oan.
+    const base = validateAndComputeCandidate(existing, cfg, { existingValues: existing, lenient: true }).sanitized;
     const at = failedStage(v.sanitized)!;
     const fields: Record<string, string> = {};
     for (const k of locked) {

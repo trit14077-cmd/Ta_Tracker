@@ -33,6 +33,7 @@ export const savedFiltersService = {
       supabase.from('user_preferences').select('filters').maybeSingle(),
       supabase.from('saved_views').select('id, name, config, is_active, sort_order').order('sort_order').order('name'),
     ]);
+    if (p.error) throw new ApiError('Không tải được bộ lọc dùng chung.', 500, p.error.code || 'LOAD_FAILED');
     if (s.error) throw new ApiError('Không tải được bộ lọc dùng chung.', 500, s.error.code || 'LOAD_FAILED');
     const shared = (s.data || []).map((r) => sharedFromRow(r as Record<string, unknown>)).filter((x): x is SavedFilter => x !== null);
     return { personal: parseStore(p.data?.filters), shared };

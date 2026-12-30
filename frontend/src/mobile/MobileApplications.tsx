@@ -120,7 +120,7 @@ export const MobileApplications: React.FC<Props> = ({ user, onBack, onOpenAccoun
     <>
       <TopBar title="Đơn ứng tuyển online" sub="Đơn gửi qua link ứng tuyển" user={user} onOpenAccount={onOpenAccount} onBack={onBack} />
       <div className="flex flex-col gap-3 p-4">
-        <div role="tablist" aria-label="Nhóm đơn" className="grid grid-cols-3 gap-1 rounded-xl bg-[#E2E8F0] p-1">
+        <div role="tablist" aria-label="Nhóm đơn" className="grid grid-cols-3 gap-1 rounded-xl bg-ice p-1">
           {TABS.map((x) => (
             <button
               key={x.key}
@@ -136,12 +136,12 @@ export const MobileApplications: React.FC<Props> = ({ user, onBack, onOpenAccoun
         </div>
 
         {link && (
-          <div className="flex items-center gap-2 rounded-[14px] border border-[#E2E8F0] bg-white py-2 pl-3.5 pr-2">
+          <div className="flex items-center gap-2 rounded-[14px] border border-line bg-white py-2 pl-3.5 pr-2">
             <div className="min-w-0 flex-1">
               <div className="text-xs text-slate-600">{user.role === 'admin' ? 'Link ứng tuyển chung' : 'Link ứng tuyển của bạn'}</div>
-              <div className="truncate text-[13px] font-medium text-[#2563EB]" data-no-i18n>{link.replace(/^https?:\/\//, '')}</div>
+              <div className="truncate text-[13px] font-medium text-brand" data-no-i18n>{link.replace(/^https?:\/\//, '')}</div>
             </div>
-            <button type="button" onClick={copy} className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-3 text-[13px] font-semibold">
+            <button type="button" onClick={copy} className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line px-3 text-[13px] font-semibold">
               {copied ? <Check className="h-4 w-4 text-green-700" /> : <Copy className="h-4 w-4" />}
               {copied ? 'Đã copy' : 'Copy'}
             </button>
@@ -162,7 +162,7 @@ export const MobileApplications: React.FC<Props> = ({ user, onBack, onOpenAccoun
           </div>
         ) : items.length === 0 ? (
           !error && (
-            <div className="rounded-[14px] border border-[#E2E8F0] bg-white">
+            <div className="rounded-[14px] border border-line bg-white">
               <EmptyState
                 icon={Inbox}
                 title={status === 'new' ? 'Chưa có đơn mới.' : status === 'done' ? 'Chưa nhận đơn nào thành hồ sơ.' : 'Chưa bỏ qua đơn nào.'}
@@ -185,7 +185,7 @@ export const MobileApplications: React.FC<Props> = ({ user, onBack, onOpenAccoun
 const AppCard: React.FC<{ a: ApplicationItem; busy: boolean; onTake: () => void; onSkip: () => void; onRestore: () => void }> = ({ a, busy, onTake, onSkip, onRestore }) => {
   const want = [a.position, a.area].map((s) => (s || '').trim()).filter(Boolean).join(' · ');
   return (
-    <li className="rounded-[14px] border border-[#E2E8F0] bg-white p-3.5">
+    <li className="rounded-[14px] border border-line bg-white p-3.5">
       <div className="flex items-baseline justify-between gap-2">
         <span className="min-w-0 truncate text-[15px] font-bold" data-no-i18n>{a.full_name}</span>
         <span className="shrink-0 text-xs text-slate-500">{timeAgo(a.created_at, new Date())}</span>
@@ -201,7 +201,8 @@ const AppCard: React.FC<{ a: ApplicationItem; busy: boolean; onTake: () => void;
           <span>{`Có trong danh sách không nên tuyển lại: ${a.rehire}. Kiểm tra trước khi tạo hồ sơ.`}</span>
         </p>
       )}
-      {a.dup && (
+      {/* Đã tạo hồ sơ thì SĐT luôn khớp chính hồ sơ đó, không báo trùng nữa. */}
+      {a.dup && a.status !== 'done' && (
         <p className="mt-2 flex gap-1.5 rounded-lg bg-orange-50 p-2 text-xs text-orange-900">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>{a.dup.codes.length ? `Trùng SĐT với ${a.dup.count} hồ sơ đã có: ${a.dup.codes.join(', ')}` : `Trùng SĐT với ${a.dup.count} hồ sơ đã có (của TA khác)`}</span>
@@ -209,15 +210,15 @@ const AppCard: React.FC<{ a: ApplicationItem; busy: boolean; onTake: () => void;
       )}
       {a.status === 'new' && (
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={onTake} disabled={busy} className="h-11 flex-1 rounded-xl bg-[#2563EB] text-sm font-semibold text-white disabled:opacity-60">Nhận thành hồ sơ</button>
-          <button type="button" onClick={onSkip} disabled={busy} className="h-11 rounded-xl border border-[#E2E8F0] px-4 text-sm font-semibold text-slate-700 disabled:opacity-60">Bỏ qua</button>
+          <button type="button" onClick={onTake} disabled={busy} className="h-11 flex-1 rounded-xl bg-brand text-sm font-semibold text-white disabled:opacity-60">Nhận thành hồ sơ</button>
+          <button type="button" onClick={onSkip} disabled={busy} className="h-11 rounded-xl border border-line px-4 text-sm font-semibold text-slate-700 disabled:opacity-60">Bỏ qua</button>
         </div>
       )}
       {a.status === 'done' && (
         <p className="mt-2 text-xs text-green-800">{a.candidate_code ? `Đã tạo hồ sơ ${a.candidate_code}` : 'Đã tạo hồ sơ'}</p>
       )}
       {a.status === 'skipped' && (
-        <button type="button" onClick={onRestore} disabled={busy} className="mt-2 flex h-11 items-center gap-1.5 text-sm font-semibold text-[#2563EB] disabled:opacity-60">
+        <button type="button" onClick={onRestore} disabled={busy} className="mt-2 flex h-11 items-center gap-1.5 text-sm font-semibold text-brand disabled:opacity-60">
           <RotateCcw className="h-4 w-4" />Đưa lại vào Mới
         </button>
       )}

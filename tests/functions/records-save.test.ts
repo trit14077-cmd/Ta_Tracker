@@ -4,6 +4,8 @@ import {
   buildConfig, mapRpcError, maskDuplicates, parseRequest, planMove, rowToStrings, toDbValues, validateCreate, validatePatch,
   type Actor,
 } from '../../supabase/functions/records-save/logic.ts';
+import { dropLockedAutofill } from '../../shared/formRules.ts';
+import { lockedFieldKeys } from '../../shared/pipelineRules.ts';
 import { seedConfig } from '../shared/seedConfig.ts';
 
 beforeAll(() => {
@@ -93,6 +95,32 @@ describe('sửa hồ sơ', () => {
     expect(!locked.ok && locked.error.fields).toHaveProperty('r2_status');
     const ok = validatePatch(ta, existing, { r1_note: 'Gọi lại sau' }, cfg);
     expect(ok.ok).toBe(true);
+  });
+  it('đã có file giấy tờ: vẫn đánh rớt và sửa bước trước được, bước sau vẫn khóa', () => {
+    const docs = { id_card: 'drv1|cccd.pdf', health_check: 'drv2|gksk.pdf', edu_certificate: 'drv3|bang.pdf', resume: 'drv4|cv.pdf', forklift_cert: 'drv5|xn.pdf' };
+    const open = { ...existing, ...docs, r1_status: 'Pending', r1_sub_status: '' };
+    const fail = validatePatch(ta, open, { ...open, r1_status: 'Failed', r1_sub_status: 'Độ tuổi không phù hợp' }, cfg);
+    expect(fail.ok && fail.values.id_card).toBe('drv1|cccd.pdf');
+    const r2 = validatePatch(ta, { ...open, r1_status: 'Passed' }, { r2_status: 'Canceled', r2_date: '18/11/2026', r2_sub_status: cfg.lists.r2_sub_status?.[0]?.value ?? '' }, cfg);
+    expect(!r2.ok && r2.error.code).not.toBe('STEP_LOCKED');
+    expect(validatePatch(ta, { ...existing, ...docs }, { r1_note: 'Gọi lại sau' }, cfg).ok).toBe(true);
+    const locked = validatePatch(ta, { ...existing, ...docs }, { ob_note: 'x' }, cfg);
+    expect(!locked.ok && Object.keys(locked.error.fields ?? {})).toEqual(['ob_note']);
+  });
+  it('Canceled / Noshow khi form đã tự điền ngày hợp đồng: vẫn lưu được, ngày TA tự gõ thì vẫn báo khóa', () => {
+    const open = { ...existing, id_card: 'drv1|cccd.pdf', health_check: 'drv2|gksk.pdf', r1_status: 'Passed', r1_sub_status: '', r2_status: 'Passed', r2_date: '18/11/2026', ob_status: 'Pending', ob_date: '25/11/2026', probation_period: '', contract_signed_date: '' };
+    for (const ob_status of ['Canceled', 'Noshow']) {
+      const save = (contract_signed_date: string) => {
+        const form = { ...open, ob_status, ob_sub_status: 'Không liên lạc được', probation_period: '30', contract_signed_date };
+        const drop = dropLockedAutofill(form, open, new Set(lockedFieldKeys(form)), '24/12/2026');
+        return validatePatch(ta, open, { ...form, ...drop }, cfg);
+      };
+      const ok = save('24/12/2026');
+      expect(ok.ok && [ok.values.ob_status, ok.values.contract_signed_date, ok.values.health_check]).toEqual([ob_status, '', 'drv2|gksk.pdf']);
+      const typed = save('01/12/2026');
+      expect(!typed.ok && Object.keys(typed.error.fields ?? {})).toEqual(['contract_signed_date']);
+    }
+    expect(dropLockedAutofill({ ...open, contract_signed_date: '24/12/2026' }, open, new Set(), '24/12/2026')).toEqual({});
   });
   it('mở lại vòng rớt (đổi R1 Failed -> Passed) rồi mới sửa bước sau', () => {
     const v = validatePatch(ta, existing, { r1_status: 'Passed', r1_sub_status: '', r2_status: 'Pending', r2_date: '20/11/2026' }, cfg);

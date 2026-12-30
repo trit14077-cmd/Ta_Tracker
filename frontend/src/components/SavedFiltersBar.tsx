@@ -6,6 +6,8 @@ import {
   addPersonal, countActive, expandFilters, MAX_PERSONAL_FILTERS, removePersonal, renamePersonal, savedFiltersService, toSaved,
   type FilterValues, type PersonalStore, type SavedFilter,
 } from '../services/savedFiltersService.ts';
+import { confirmDialog } from './overlay.tsx';
+import { ICON_BTN, ICON_BTN_DANGER, BTN, FIELD_SM, chipBtn } from './ui.tsx';
 
 interface Props {
   isAdmin: boolean;
@@ -16,6 +18,9 @@ interface Props {
   onApply: (filters: FilterValues, sortBy: string, sortDir: 'asc' | 'desc') => void;
   /** Không tự áp bộ lọc mặc định (VD mở bảng từ chuông "hồ sơ kẹt"). */
   skipDefault?: boolean;
+  /** Các trường tự thêm ô lọc, lưu theo tài khoản. null = chưa tải xong. */
+  fields: string[] | null;
+  onFields: (keys: string[]) => void;
 }
 
 type Mode = { kind: 'save' } | { kind: 'rename'; f: SavedFilter } | null;
@@ -24,7 +29,7 @@ function sameFilters(a: FilterValues, b: Partial<FilterValues>): boolean {
   return JSON.stringify(expandFilters(a)) === JSON.stringify(expandFilters(b));
 }
 
-export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sortDir, onApply, skipDefault }) => {
+export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sortDir, onApply, skipDefault, fields, onFields }) => {
   const [store, setStore] = useState<PersonalStore>({ items: [], default: null });
   const [shared, setShared] = useState<SavedFilter[]>([]);
   const [mode, setMode] = useState<Mode>(null);
@@ -39,6 +44,7 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
     try {
       const r = await savedFiltersService.load();
       setStore(r.personal);
+      if (applyDefault) onFields(r.personal.fields ?? []);
       setShared(r.shared);
       if (applyDefault && !appliedDefault.current && !skipDefault && r.personal.default) {
         const all = [...toSaved(r.personal), ...r.shared];
@@ -68,6 +74,11 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
       setErr(e instanceof Error ? e.message : 'Không lưu được bộ lọc.');
     }
   };
+
+  useEffect(() => {
+    // null = chưa tải được bộ lọc: không ghi, kẻo đè mất bộ đã lưu
+    if (fields && fields.join() !== (store.fields ?? []).join()) void persist({ ...store, fields });
+  }, [fields]);
 
   const submit = async () => {
     setErr('');
@@ -102,7 +113,7 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
   };
 
   const remove = async (f: SavedFilter) => {
-    if (!window.confirm(`Xóa bộ lọc "${f.name}"${f.shared ? ' (dùng chung cho cả team)' : ''}?`)) return;
+    if (!(await confirmDialog(`Xóa bộ lọc "${f.name}"${f.shared ? ' (dùng chung cho cả team)' : ''}?`))) return;
     setErr('');
     if (f.shared) {
       try {
@@ -142,9 +153,7 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
                 type="button"
                 onClick={() => onApply(expandFilters(f.filters), f.sortBy, f.sortDir)}
                 title={`${countActive(f.filters)} ô lọc${f.shared ? ' – dùng chung cho cả team' : ''}${store.default === f.key ? ' – mặc định khi mở bảng' : ''}`}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border transition-colors whitespace-nowrap ${on
-                  ? 'bg-[#10205E] text-white border-[#10205E]'
-                  : f.shared ? 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}`}
+                className={`${chipBtn(on)} inline-flex items-center gap-1 ${!on && f.shared ? '!border-polo !bg-tint' : ''}`}
               >
                 {f.shared && <Users className="w-3 h-3" />}
                 {store.default === f.key && <Star className="w-3 h-3 fill-current" />}
@@ -153,12 +162,12 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
               {manage && (
                 <span className="inline-flex items-center ml-0.5">
                   <button type="button" title={store.default === f.key ? 'Bỏ mặc định' : 'Đặt làm mặc định khi mở bảng'} onClick={() => toggleDefault(f)}
-                    className="p-1 text-amber-600 hover:bg-amber-50 rounded"><Star className={`w-3 h-3 ${store.default === f.key ? 'fill-current' : ''}`} /></button>
+                    className={`${ICON_BTN} !h-6 !w-6`}><Star className={`w-3 h-3 ${store.default === f.key ? 'fill-current' : ''}`} /></button>
                   {(!f.shared || isAdmin) && (<>
                     <button type="button" title="Đổi tên" onClick={() => { setErr(''); setName(f.name); setMode({ kind: 'rename', f }); }}
-                      className="p-1 text-slate-500 hover:bg-slate-100 rounded"><Pencil className="w-3 h-3" /></button>
+                      className={`${ICON_BTN} !h-6 !w-6`}><Pencil className="w-3 h-3" /></button>
                     <button type="button" title="Xóa" onClick={() => void remove(f)}
-                      className="p-1 text-red-600 hover:bg-red-50 rounded"><Trash2 className="w-3 h-3" /></button>
+                      className={`${ICON_BTN_DANGER} !h-6 !w-6`}><Trash2 className="w-3 h-3" /></button>
                   </>)}
                 </span>
               )}
@@ -170,7 +179,7 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
           onClick={openSave}
           disabled={!canSave}
           title={canSave ? 'Lưu các ô lọc và cách sắp xếp đang dùng (không lưu ô tìm kiếm)' : 'Chọn ít nhất 1 ô lọc rồi lưu'}
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-700 bg-white border border-blue-300 rounded hover:bg-blue-50 disabled:opacity-50"
+          className={BTN.outlineSm}
         >
           <Plus className="w-3 h-3" /> Lưu bộ lọc
         </button>
@@ -180,11 +189,11 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
             {manage ? 'Xong' : 'Quản lý'}
           </button>
         )}
-        <span className="text-[11px] text-slate-400 ml-1">{store.items.length}/{MAX_PERSONAL_FILTERS} bộ riêng</span>
+        <span className="text-2xs text-slate-400 ml-1">{store.items.length}/{MAX_PERSONAL_FILTERS} bộ riêng</span>
       </div>
 
       {mode && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 p-2 bg-slate-50 border border-slate-200 rounded">
+        <div className="mt-2 flex flex-wrap items-center gap-2 p-2 bg-slate-50 border border-slate-200 rounded-sm">
           <input
             autoFocus
             value={name}
@@ -192,7 +201,7 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') void submit(); if (e.key === 'Escape') setMode(null); }}
             placeholder='Tên bộ lọc, VD "R1 Pending miền Bắc"'
-            className="w-64 px-2 py-1 text-xs border border-slate-300 rounded bg-white"
+            className={`${FIELD_SM} w-64`}
           />
           {mode.kind === 'save' && isAdmin && (
             <label className="inline-flex items-center gap-1 text-xs text-slate-700 cursor-pointer">
@@ -201,10 +210,10 @@ export const SavedFiltersBar: React.FC<Props> = ({ isAdmin, filters, sortBy, sor
             </label>
           )}
           <button type="button" disabled={busy} onClick={() => void submit()}
-            className="px-3 py-1 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-60">
+            className={BTN.primarySm}>
             {mode.kind === 'save' ? 'Lưu' : 'Đổi tên'}
           </button>
-          <button type="button" onClick={() => setMode(null)} className="p-1 text-slate-500 hover:text-slate-800" title="Hủy">
+          <button type="button" onClick={() => setMode(null)} className={`${ICON_BTN} !h-6 !w-6`} title="Hủy">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>

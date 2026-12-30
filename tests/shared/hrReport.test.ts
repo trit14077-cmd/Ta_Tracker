@@ -3,6 +3,7 @@ import type { FfmChurnRow } from '../../shared/ffmChurn.ts';
 import {
   costOf, isBlueCollar, isInvoluntary, parseAttrition, parseCost, parseMonthCell, rankMap, reportPeriod,
   sitesOfDept, splitOf, torMonths, torMtd, torPeriod, unmappedSites,
+  churnWithRaw, countLeavers, weekLimit, type LeaverRow,
 } from '../../shared/hrReport.ts';
 
 const ch = (month: number, dc: string, begin: number, end: number, churn: number, dept = 'Ambient FMCG'): FfmChurnRow =>
@@ -114,5 +115,44 @@ describe('reportPeriod', () => {
   it('tới tháng đã trọn; tháng đang chạy tính riêng', () => {
     expect(reportPeriod('2026-12-22')).toEqual({ year: 2026, months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], cur: 12 });
     expect(reportPeriod('2027-01-05')).toEqual({ year: 2026, months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], cur: null });
+  });
+});
+
+describe('dùng chung nguồn với FFM › Attrition', () => {
+  const lv = (o: Partial<LeaverRow>): LeaverRow => ({ site: 'Retail A', job_title: 'Nhân viên kho', leave_date: '2026-03-10', leave_type: 'Tự nguyện', leave_reason: '', ...o });
+
+  it('đếm Data raw: bỏ thực tập, thiếu chức danh, khác năm; tên kho cũ gộp vào tên mới', () => {
+    const got = countLeavers([
+      lv({}), lv({ site: 'DC A' }), lv({ leave_type: 'Công ty cho nghỉ' }),
+      lv({ job_title: 'Thực tập sinh' }), lv({ job_title: '' }), lv({ leave_date: '2025-03-10' }),
+    ], 2026, new Map());
+    expect(got).toEqual([
+      { month: 3, site: 'Retail A', invol: false, blue: true, n: 2 },
+      { month: 3, site: 'Retail A', invol: true, blue: true, n: 1 },
+    ]);
+  });
+
+  const row = (dc: string, dept: string): FfmChurnRow => ({ month: 3, dept, region: 'Miền Bắc', dc, ord: 1, actual_begin: 100, actual_end: 100, ob: 0, churn: 9 });
+
+  it('có Data raw thì số nghỉ thay cột Churn, kho không khớp không tính', () => {
+    const c = (site: string, leavers: number) => ({ month: 3, site, leavers, voluntary: leavers, interns: 0, no_title: 0 });
+    const got = churnWithRaw([row('Retail A', 'Ambient Retail')], [c('DC A', 4), c('Kho lạ', 5)], 2026, '2026-12-30');
+    expect(got.map((r) => [r.dc, r.churn])).toEqual([['Retail A', 4]]);
+  });
+  it('không có Data raw thì giữ nguyên số đã dán', () => {
+    const rows = [row('Retail A', 'Ambient Retail')];
+    expect(churnWithRaw(rows, null, 2026, '2026-12-30')).toBe(rows);
+    expect(churnWithRaw(rows, [], 2026, '2026-12-30')).toBe(rows);
+  });
+
+  it('khối Coolchain nhận cả tên kho cũ "Cool Chain"', () => {
+    const sites = sitesOfDept([row('Coolchain HCM', 'Coolchain')], 'Coolchain');
+    expect(splitOf([{ month: 3, site: 'Cool Chain HCM', invol: false, blue: true, n: 2 }], [3], sites).total).toBe(2);
+  });
+
+  it('tuần cuối: tháng 1 xem trọn năm trước, cuối tháng 12 không tụt về tuần 1', () => {
+    expect(weekLimit('2026-12-20', 2026)).toBe(51);
+    expect(weekLimit('2027-01-05', 2026)).toBe(53);
+    expect(weekLimit('2025-12-30', 2025)).toBe(53);
   });
 });

@@ -28,7 +28,7 @@ begin
 
   -- cấu hình mặc định
   select config into j from public.bonus_settings where kind = 'referral';
-  assert (j ->> 'candidate')::int = 500000 and (j -> 'referrerByDc' ->> 'DC Hưng Yên')::int = 1500000, 'mức mặc định: ' || j::text; c := c + 1;
+  assert (j ->> 'candidate')::int = 500000 and (j -> 'referrerByDc' ->> 'Retail Hưng Yên')::int = 1500000, 'mức mặc định: ' || j::text; c := c + 1;
 
   -- ---------- TA ----------
   execute 'set local role authenticated';

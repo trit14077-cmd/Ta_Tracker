@@ -109,3 +109,12 @@ describe('tiếng Anh cho câu có số', () => {
     expect(translateAll('Hạn 04/12 09:00 · IT1')).toBe('Due 04/12 09:00 · IT1');
   });
 });
+
+describe('nhắc việc (0103)', () => {
+  it('lên đầu danh sách, có bản dịch', () => {
+    const [n] = buildNotices(base({ nudges: [{ id: 7, from: 'Thắng', overdue: 2, stuck: 3, created_at: new Date(2026, 11, 4, 9, 48).toISOString() }] }));
+    expect(n).toMatchObject({ key: 'nudge:7', title: 'Thắng nhắc bạn xử lý công việc', sub: 'Việc quá hạn: 2 · Hồ sơ kẹt: 3', time: '12 phút trước', action: { kind: 'stuck' } });
+    expect(translateAll(n.title)).toBe('Thắng reminds you to handle your work');
+    expect(translateAll(n.sub)).toBe('Overdue tasks: 2 · Stuck profiles: 3');
+  });
+});

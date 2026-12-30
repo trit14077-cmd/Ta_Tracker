@@ -14,16 +14,24 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { FIELD_CATALOG, SECTIONS, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
-import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
-import { obStatusForOffer, openedByR2Pass, valueLabel } from '../../../shared/formRules.ts';
+import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
+import { isRankLocked, lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
+import { positionChoices } from '../../../shared/sitePositions.ts';
+import { positionSearchText } from '../../../shared/positionCatalog.ts';
+import { keepLinked, linkedValues, roleOptions, siteCodeWarehouse } from '../../../shared/siteCodes.ts';
+import { autoContractDate, contractDateOnOpen, autoProbationPeriod, dropLockedAutofill, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
+import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
 import { sortWdSteps, wdStepGroup, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
-import { requiredDocuments, visibleDocumentKeys, docFolderName, docFileName } from '../../../shared/documentRules.ts';
+import { requiredDocuments, visibleDocumentKeys } from '../../../shared/documentRules.ts';
+import { StoredDocs, useDocFiles } from './StoredDocs.tsx';
 import { copyText, summaryPrompt } from '../../../shared/aiPrompts.ts';
 import { FAIL_LABEL, failedStage, lockedFieldKeys } from '../../../shared/pipelineRules.ts';
 
-/** Section that holds each round; every section after it is locked once that round failed. */
+/** Ngày hết thử việc (DD/MM/YYYY) theo OBD và Probation Period đang có trên form. */
+const probationEndOf = (v: Record<string, string>): string => probationEnd(parseDisplayDateToIso(v.ob_date).iso, v.probation_period);
+
+/** Phần (sectionId của trường) chứa mỗi vòng; rớt vòng nào thì mọi phần sau đó bị khóa. */
 const FAIL_SECTION = { r1: 4, r2: 5, ob: 6 } as const;
 
 // Position and Site come first; the fields below them are filled automatically (Hiring Operation).
@@ -43,10 +51,12 @@ import {
   type DropdownDataResponse,
   type FormInfo,
   ApiError,
+  type DupRow,
 } from '../services/candidateService.ts';
 import { canEditPic, type UserProfile } from '../services/authService.ts';
 import { SearchableSelect } from './SearchableSelect.tsx';
 import { DatePickButton } from './DatePickButton.tsx';
+import { MoneyField } from './MoneyField.tsx';
 import { ConflictResolutionModal } from './ConflictResolutionModal.tsx';
 import { ProposeDropdownModal } from './ProposeDropdownModal.tsx';
 import { HrInfoBanner } from './HrInfoBanner.tsx';
@@ -54,9 +64,13 @@ import { AttachmentsPanel } from './AttachmentsPanel.tsx';
 import { WdChecklistButton } from './WdChecklistButton.tsx';
 import { CtvPicker } from './CtvPicker.tsx';
 import { ctvService } from '../services/ctvService.ts';
+import { referrerService } from '../services/referrerService.ts';
 import { rehireService, type RehireMatch } from '../services/rehireService.ts';
 import { RehireWarningBox } from './RehireWarningBox.tsx';
 import type { WdSummary } from '../../../shared/wdFlow.ts';
+import { alertDialog, confirmDialog } from './overlay.tsx';
+import { DupList } from './DupProfiles.tsx';
+import { BTN, FIELD_SM, LINK_DANGER, LINK_BTN, CARD_PAD, H, CARD, Banner } from './ui.tsx';
 
 /** Các ô WD cũ do checklist tự tính (khoá khi hồ sơ đã có bước WD); khớp app.wd_refresh. */
 const WD_SUMMARY_KEYS = ['wd_status', 'wd_process', 'wd_step', 'pending_at'];
@@ -114,7 +128,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     return () => URL.revokeObjectURL(url);
   }, [cvFile]);
   // Section 9 documents picked but not yet uploaded (uploaded after the record is saved).
-  const [docFiles, setDocFiles] = useState<Record<string, File>>({});
+  const [docFiles, setDocFiles] = useState<Record<string, File[]>>({});
+  const [docList, reloadDocs] = useDocFiles(editingCandidate?.id);
   const docInputs = useRef<Record<string, HTMLInputElement | null>>({});
   const [autoCode, setAutoCode] = useState<string>('');
   const cvInputRef = useRef<HTMLInputElement>(null);
@@ -136,6 +151,29 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     catch (e) { return e instanceof Error ? e.message : 'lỗi không rõ'; }
   };
 
+  // Tên người giới thiệu (Sub_Source = Referrals): ghi vào Bonus Referral sau khi lưu hồ sơ (migration 0128).
+  const [refName, setRefName] = useState('');
+  /** Tên đang lưu trên server; null = chưa tải được, khóa ô để không ghi đè nhầm. */
+  const [refSaved, setRefSaved] = useState<string | null>(editingId ? null : '');
+  const [refErr, setRefErr] = useState('');
+  useEffect(() => {
+    if (!editingId) return;
+    let alive = true;
+    setRefSaved(null);
+    setRefName('');
+    setRefErr('');
+    referrerService.get(editingId).then(
+      (n) => { if (alive) { setRefName(n); setRefSaved(n); } },
+      (e: Error) => { if (alive) setRefErr(e.message); },
+    );
+    return () => { alive = false; };
+  }, [editingId]);
+  const saveReferrer = async (recordId: number): Promise<string> => {
+    if (values.sub_source !== 'Referrals' || refSaved === null || refName.trim() === refSaved) return '';
+    try { const n = await referrerService.save(recordId, refName); setRefName(n); setRefSaved(n); return ''; }
+    catch (e) { return e instanceof Error ? e.message : 'lỗi không rõ'; }
+  };
+
   const buildInitialValues = (cand?: CandidateRecord | null): Record<string, string> => {
     const base: Record<string, string> = {};
     for (const f of FIELD_CATALOG) {
@@ -154,11 +192,20 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       }
       if (prefill) for (const [k, v] of Object.entries(prefill.values)) if (k in base && v) base[k] = v;
     }
+    // Hồ sơ đã lưu còn trống #41: điền sẵn ngày hết thử việc, ghi khi TA bấm Lưu.
+    if (cand && (user.role === 'admin' || canEditPic(user, cand.pic)) && !lockedFieldKeys(base).includes('contract_signed_date')) {
+      base.contract_signed_date = contractDateOnOpen(base, probationEndOf(base));
+    }
     return base;
   };
 
   const [values, setValues] = useState<Record<string, string>>(() =>
     buildInitialValues(editingCandidate)
+  );
+  /** #41 đang là ngày web tự điền, hồ sơ trên server còn trống. */
+  const contractPrefilled = Boolean(
+    editingCandidate && !String(editingCandidate.contract_signed_date ?? '').trim()
+    && values.contract_signed_date && values.contract_signed_date === probationEndOf(values)
   );
   const [rowVersion, setRowVersion] = useState<number>(editingCandidate?.row_version || 1);
   // Checklist WD: khi đã có bước, server tự tính 4 ô WD cũ; form giữ giá trị mới để lần lưu sau không ghi đè bằng số cũ.
@@ -176,15 +223,15 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [fieldNotices, setFieldNotices] = useState<Record<string, string>>({});
   const [phoneDuplicates, setPhoneDuplicates] = useState<
-    { candidate_code: string; full_name: string; pic: string; position?: string }[]
+    DupRow[]
   >([]);
   const [phoneCheckFailed, setPhoneCheckFailed] = useState<boolean>(false);
   const [emailDuplicates, setEmailDuplicates] = useState<
-    { candidate_code: string; full_name: string; pic: string; position?: string }[]
+    DupRow[]
   >([]);
   const [emailCheckFailed, setEmailCheckFailed] = useState<boolean>(false);
   const [empIdDuplicates, setEmpIdDuplicates] = useState<
-    { candidate_code: string; full_name: string; pic: string; position?: string }[]
+    DupRow[]
   >([]);
   const [empIdCheckFailed, setEmpIdCheckFailed] = useState<boolean>(false);
   // Task 21: SĐT / email khớp danh sách không nên tuyển lại => khung đỏ + tick "Đã xem cảnh báo" mới lưu được
@@ -306,6 +353,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         }
       }
 
+      if (key === 'position') next.sub_position = keepLinked('sub_position', next);
+      if (key === 'site') next.site_code = keepLinked('site_code', next);
+
       // Hiring Operation: Position + Site fill Dept, Unit and Rank
       if (key === 'site' || key === 'position') {
         const info = lookupPositionInfo(next.site, next.position);
@@ -320,6 +370,13 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       if (key === 'offer_status') {
         const ob = obStatusForOffer(rawVal, next.ob_status);
         if (ob !== null) next.ob_status = ob;
+      }
+      // Có OBD thì điền Probation Period theo Rank (TA sửa tay được).
+      if (['ob_date', 'ob_status', 'offer_status', 'site', 'position', 'rank'].includes(key)) next.probation_period = autoProbationPeriod(prev, next);
+      // Ngày hết thử việc điền vào Employment Contract Signed Date.
+      const [prevEnd, nextEnd] = [probationEndOf(prev), probationEndOf(next)];
+      if (key !== 'contract_signed_date' && prevEnd !== nextEnd && !/^(Canceled|Noshow)$/.test(next.ob_status)) {
+        next.contract_signed_date = autoContractDate(next.contract_signed_date, prevEnd, nextEnd);
       }
       for (const round of Object.keys(REASON_FIELD) as ReasonRound[]) {
         const { status, sub } = REASON_FIELD[round];
@@ -462,6 +519,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       return withCurrent(allActive);
     }
 
+    if (field.key === 'sub_position') return withCurrent(roleOptions(values, allActive));
+
     if (field.key === 'rank') {
       const info = lookupPositionInfo(values.site, values.position);
       if (info) return withCurrent([...info.ranks, ...allActive.filter((v) => !info.ranks.includes(v))]);
@@ -475,7 +534,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       }
     }
 
-    if (field.key === 'position') return withCurrent(sortPositions(allActive));
+    if (field.key === 'position') return withCurrent(positionChoices(values.site, sortPositions(allActive)).options);
 
     if (field.key === 'wd_step') return withCurrent(sortWdSteps(values.wd_process, allActive));
 
@@ -504,9 +563,11 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     if (err) setFieldErrors((prev) => ({ ...prev, [key]: err }));
   };
 
-  const stepErrorKeys = (sectionId: number): string[] =>
-    FIELD_CATALOG.filter((f) => f.sectionId === sectionId && liveValidation.errors[f.key]).map((f) => f.key);
-  const stepComplete = (sectionId: number): boolean => stepErrorKeys(sectionId).length === 0;
+  // Mục (step, 1–8) gồm một hoặc nhiều phần (sectionId của trường, 1–11); luật mở / khóa tính theo phần.
+  const partsOf = (stepId: number): number[] => SECTIONS.find((s) => s.id === stepId)?.parts || [];
+  const stepErrorKeys = (stepId: number): string[] =>
+    FIELD_CATALOG.filter((f) => partsOf(stepId).includes(f.sectionId) && liveValidation.errors[f.key]).map((f) => f.key);
+  const stepComplete = (stepId: number): boolean => stepErrorKeys(stepId).length === 0;
 
   const reachableStep = useMemo(() => {
     for (const sec of SECTIONS) {
@@ -515,7 +576,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     return SECTIONS[SECTIONS.length - 1].id;
   }, [liveValidation]);
 
-  const stageMaxSection = useMemo(() => {
+  const stageMaxPart = useMemo(() => {
     const g = (k: string) => String(values[k] ?? '').trim();
     let m = 4;
     if (g('r1_status') === 'Passed' || g('r2_status') || g('r2_date')) m = 5;
@@ -524,16 +585,22 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     if (g('ob_status') === 'Joined') m = 11;
     return m;
   }, [values]);
-  const sectionHasData = (id: number) =>
-    FIELD_CATALOG.some((f) => f.sectionId === id && f.type !== 'readonly_computed' && f.type !== 'readonly_timestamp' && String(values[f.key] ?? '').trim() !== '');
-  const notReached = (id: number) => id > stageMaxSection && !openedByR2Pass(id, values.r2_status) && !sectionHasData(id);
+  const partHasData = (part: number) =>
+    FIELD_CATALOG.some((f) => f.sectionId === part && f.type !== 'readonly_computed' && f.type !== 'readonly_timestamp' && String(values[f.key] ?? '').trim() !== '');
+  const partNotReached = (part: number) => part > stageMaxPart && !openedByR2Pass(part, values.r2_status) && !partHasData(part);
+  const notReached = (stepId: number) => partsOf(stepId).every(partNotReached);
   const NEXT_ROUND_HINT: Record<number, string> = {
     5: 'Chọn R1 = Passed (hoặc nhập lịch R2) để mở Vòng 2.',
     6: 'Chọn R2 = Passed (hoặc nhập ngày Onboard) để mở Onboard.',
-    7: 'Chọn trạng thái Onboard để mở các mục lương, hợp đồng, giấy tờ.',
-    11: 'Follow WD mở khi Onboard = Joined.',
+    7: 'Chọn R2 = Passed (hoặc trạng thái Onboard) để mở lương, hợp đồng, giấy tờ.',
+    10: 'Chọn trạng thái Onboard để mở phần này.',
+    11: 'Follow WD mở khi R2 = Passed.',
   };
-  const hintFor = (id: number) => NEXT_ROUND_HINT[id] || NEXT_ROUND_HINT[id <= 10 && id >= 7 ? 7 : 11];
+  const partHint = (part: number) => NEXT_ROUND_HINT[part] || NEXT_ROUND_HINT[7];
+  const hintFor = (stepId: number) => partHint(partsOf(stepId)[0]);
+
+  const sectionOfField = (key: string) => sectionOfPart(FIELD_CATALOG.find((f) => f.key === key)?.sectionId || 1);
+  const errorSections = new Set(Object.keys(fieldErrors).map((k) => sectionOfField(k).id));
 
   const goToStep = (target: number) => {
     if (target > reachableStep || notReached(target)) return;
@@ -555,9 +622,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       });
       return;
     }
-    let next = Math.min(SECTIONS.length, step + 1);
-    // R2 đạt: mục 10 còn khóa nhưng mục 11 đã mở, nút Tiếp theo nhảy qua mục 10.
-    if (next === 10 && notReached(10) && !notReached(11)) next = 11;
+    const next = Math.min(SECTIONS.length, step + 1);
     if (next !== step && notReached(next)) {
       setBannerMessage({ type: 'error', text: `Ứng viên chưa tới bước tiếp theo. ${hintFor(next)}` });
       return;
@@ -569,13 +634,21 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   const uploadStagedDocs = async (cand: CandidateRecord): Promise<{ cand: CandidateRecord; failed: string[] }> => {
     let cur = cand;
     const failed: string[] = [];
-    for (const [key, file] of Object.entries(docFiles)) {
-      try {
-        cur = await candidateService.uploadDoc(cur.id, key, file);
-      } catch (e) {
-        failed.push(`${FIELD_CATALOG.find((f) => f.key === key)?.label || key}: ${e instanceof Error ? e.message : 'lỗi không rõ'}`);
+    // Máy chủ chưa hỗ trợ nhiều file thì file sau sẽ thay file trước: chỉ tải file đầu, báo các file còn lại.
+    const many = Object.values(docFiles).some((l) => l.length > 1);
+    const multi = many && (await candidateService.listDocs(cur.id).catch(() => undefined)) !== undefined;
+    for (const [key, files] of Object.entries(docFiles)) {
+      const label = FIELD_CATALOG.find((f) => f.key === key)?.label || key;
+      for (const [n, file] of files.entries()) {
+        try {
+          if (n > 0 && !multi) throw new Error('máy chủ chưa nhận nhiều file cho một loại');
+          cur = await candidateService.uploadDoc(cur.id, key, file);
+        } catch (e) {
+          failed.push(`${label} (${file.name}): ${e instanceof Error ? e.message : 'lỗi không rõ'}`);
+        }
       }
     }
+    reloadDocs();
     return { cand: cur, failed };
   };
 
@@ -588,7 +661,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     const info = lookupPositionInfo(values.site, values.position);
     if (info?.dept) s.add('dept');
     if (info?.unit) s.add('unit');
-    if (info && info.ranks.length === 1) s.add('rank');
+    if (isRankLocked(values.site, values.position)) s.add('rank');
     return s;
   }, [values.site, values.position, dropdowns.locationToSites]);
 
@@ -619,7 +692,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       setFieldErrors(clientValidation.errors);
       const errorKeys = Object.keys(clientValidation.errors);
       const firstBad = Math.min(
-        ...errorKeys.map((k) => FIELD_CATALOG.find((f) => f.key === k)?.sectionId || 1)
+        ...errorKeys.map((k) => sectionOfField(k).id)
       );
       setStep(firstBad);
       setBannerMessage({
@@ -635,6 +708,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       birth: clientValidation.sanitized.birth,
       cv_link: clientValidation.sanitized.cv_link,
     };
+    if (isEditMode && editingCandidate) Object.assign(payloadToSend, dropLockedAutofill(values, { ...editingCandidate }, lockedSet, probationEndOf(values)));
     if (!isEditMode) payloadToSend.candidate_code = '';
     if (!isEditMode && formLink) {
       payloadToSend.form_code = formLink.code;
@@ -670,12 +744,14 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
           }
         }
         const ctvErr = await saveCtvLink(res.candidate.id);
+        const referrerErr = await saveReferrer(res.candidate.id);
         setIsDirty(false);
         onDirtyChange(false);
         setRowVersion(res.candidate.row_version);
         setConflictRow(null);
         setBannerMessage(ctvErr
           ? { type: 'error', text: `Đã lưu hồ sơ nhưng chưa gán được CTV giới thiệu: ${ctvErr}` }
+          : referrerErr ? { type: 'error', text: `Đã lưu hồ sơ nhưng chưa lưu được tên người giới thiệu: ${referrerErr}` }
           : { type: 'success', text: `Đã lưu cập nhật hồ sơ "${res.candidate.candidate_code}" (Phiên bản v${res.candidate.row_version}).` });
         onSaved(res.candidate, stayForNext);
       } else {
@@ -684,20 +760,24 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
           const up = await uploadStagedDocs(res.candidate);
           res.candidate = up.cand;
           setDocFiles({});
-          if (up.failed.length) window.alert(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa tải được: ${up.failed.join('; ')}. Bạn mở hồ sơ để tải lại.`);
+          if (up.failed.length) void alertDialog(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa tải được: ${up.failed.join('; ')}. Bạn mở hồ sơ để tải lại.`);
         }
         if (cvFile) {
           try {
             res.candidate = await candidateService.uploadCv(res.candidate.id, cvFile);
           } catch (e) {
-            window.alert(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa tải được file CV: ${e instanceof Error ? e.message : 'lỗi không rõ'}. Bạn mở hồ sơ để tải lại.`);
+            void alertDialog(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa tải được file CV: ${e instanceof Error ? e.message : 'lỗi không rõ'}. Bạn mở hồ sơ để tải lại.`);
           }
         }
         setCvFile(null);
         const ctvErr = await saveCtvLink(res.candidate.id);
-        if (ctvErr) window.alert(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa gán được CTV giới thiệu: ${ctvErr}. Bạn mở hồ sơ để chọn lại.`);
+        if (ctvErr) void alertDialog(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa gán được CTV giới thiệu: ${ctvErr}. Bạn mở hồ sơ để chọn lại.`);
+        const referrerErr = await saveReferrer(res.candidate.id);
+        if (referrerErr) void alertDialog(`Đã lưu hồ sơ ${res.candidate.candidate_code} nhưng chưa lưu được tên người giới thiệu: ${referrerErr}. Bạn mở hồ sơ để nhập lại.`);
         setCtvId(null);
         setCtvInit(null);
+        setRefName('');
+        setRefSaved('');
         setIsDirty(false);
         onDirtyChange(false);
 
@@ -733,9 +813,12 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         }
         if (err.code === 'VALIDATION_FAILED' && err.fields) {
           setFieldErrors(err.fields);
+          const bad = Object.keys(err.fields).map((k) => sectionOfField(k).id);
+          if (bad.length) setStep(Math.min(...bad));
+          // Trình duyệt đã kiểm cùng bộ luật mà máy chủ vẫn từ chối: thường do danh mục vừa đổi, tab này còn giữ bản cũ.
           setBannerMessage({
             type: 'error',
-            text: 'Máy chủ từ chối dữ liệu do lỗi xác thực. Vui lòng xem chi tiết bên dưới các trường.',
+            text: 'Chưa lưu được vì các trường dưới đây chưa hợp lệ. Nếu giá trị trông vẫn đúng, danh mục có thể vừa đổi: hãy tải lại trang (Ctrl+F5) rồi nhập lại.',
           });
           return;
         }
@@ -754,29 +837,29 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Top Toolbar */}
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-4">
+      <div className={`${CARD_PAD} flex flex-wrap items-center justify-between gap-4`}>
         <div className="flex items-center gap-3">
           {onCancel && (
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-md hover:bg-slate-200 transition-colors"
+              className={BTN.outlineSm}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Quay lại danh sách</span>
             </button>
           )}
           <div>
-            <h2 data-tour="form-title" className="text-base font-bold text-slate-900">
+            <h2 data-tour="form-title" className={H.card}>
               {isEditMode
                 ? `Chỉnh sửa hồ sơ: ${editingCandidate?.candidate_code} — ${editingCandidate?.full_name}`
-                : 'Nhập mới hồ sơ ứng viên (76 trường / 11 mục)'}
+                : 'Nhập mới hồ sơ ứng viên (76 trường / 8 mục)'}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {isEditMode ? (
                 <>
                   Phiên bản hiện tại: <span className="font-mono-tabular font-semibold">v{rowVersion}</span> · Ngày tạo:{' '}
-                  <span className="font-mono-tabular">{values.created_at || '—'}</span>
+                  <span className="font-mono-tabular" data-no-i18n>{/T\d{2}:/.test(values.created_at) ? new Date(values.created_at).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : values.created_at || '—'}</span>
                 </>
               ) : (
                 'Điền đủ các trường đánh dấu (*) của mục hiện tại thì mới sang được mục tiếp theo. Mã ứng viên tự động.'
@@ -793,7 +876,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 disabled={saving}
                 data-tour="form-save"
                 onClick={() => handleSave(false)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50 transition-colors whitespace-nowrap"
+                className={BTN.primary}
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{saving ? 'Đang lưu...' : 'Lưu'}</span>
@@ -802,7 +885,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={() => handleSave(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 disabled:opacity-50 transition-colors whitespace-nowrap"
+                className={BTN.outlineOn}
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>Lưu và nhập tiếp</span>
@@ -814,23 +897,21 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
 
       {/* Read-only permission notice */}
       {!canEdit && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2.5 text-xs text-amber-900">
-          <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+        <Banner tone="warning" className="!text-xs">
           <span>
             <strong>Chế độ chỉ xem:</strong> Hồ sơ này thuộc quyền phụ trách của PIC{' '}
             <strong>{String(editingCandidate?.pic || 'Khác')}</strong>. Tài khoản của bạn ({user.username} —{' '}
             {user.pic_code || 'Chưa gán PIC'}) chỉ được phép chỉnh sửa hồ sơ có PIC trùng với mã PIC của mình.
           </span>
-        </div>
+        </Banner>
       )}
 
       {failedAt && (
-        <div className="p-3 rounded-lg border border-red-200 bg-red-50 text-red-900 text-xs flex items-start gap-2">
-          <Lock className="w-4 h-4 shrink-0 mt-0.5" />
+        <Banner tone="error" className="!text-xs">
           <span>
             Ứng viên đã rớt ở <strong>{FAIL_LABEL[failedAt]}</strong> nên mọi bước phía sau đã bị khóa và làm mờ. Nếu cần mở lại, hãy đổi trạng thái {FAIL_LABEL[failedAt]} (ví dụ về Pending).
           </span>
-        </div>
+        </Banner>
       )}
 
       {isEditMode && editingCandidate && (
@@ -839,8 +920,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         </div>
       )}
 
-      {/* Workday ở đầu form (hồ sơ đã Joined) để thấy ngay đang vướng đâu; hồ sơ chưa Joined vẫn mở ở mục 11 */}
-      {isEditMode && editingCandidate && String(editingCandidate.ob_status || '') === 'Joined' && (
+      {/* Workday ở đầu form từ lúc R2 = Passed để lấy thông tin sớm và thấy ngay đang vướng đâu */}
+      {isEditMode && editingCandidate && wdVisible(editingCandidate) && (
         <WdChecklistButton
           candidateId={Number(editingCandidate.id)}
           title={String(editingCandidate.full_name || '')}
@@ -849,23 +930,29 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
         />
       )}
 
+      {missingEmpId(values) && (
+        <Banner tone="warning" className="!text-xs">
+          <p className="font-semibold">Ứng viên đã Joined nhưng chưa có Emp_ID. Điền ở mục 6, phần Thử việc & hợp đồng.</p>
+        </Banner>
+      )}
+
       {!isEditMode && prefill && (
-        <div className="p-3 rounded-lg border border-blue-200 bg-blue-50 text-xs text-blue-900">{prefill.note}</div>
+        <Banner tone="info" className="!text-xs">{prefill.note}</Banner>
       )}
 
       {!isEditMode && !formLink && myForm && (
-        <div className="p-3 rounded-lg border border-slate-200 bg-white text-xs flex flex-wrap items-center gap-2">
+        <div className={`${CARD} p-3 text-xs flex flex-wrap items-center gap-2`}>
           <span className="text-slate-600">
             Link form của bạn (v{myForm.template_version}, {myForm.submissions} lần gửi, {myForm.status === 'active' ? 'đang bật' : 'đang tắt'}):
           </span>
-          <input readOnly value={myForm.link} onFocus={(e) => e.currentTarget.select()} className="flex-1 min-w-[200px] px-2 py-1 border border-slate-300 rounded bg-slate-50 text-xs" data-no-i18n />
+          <input readOnly value={myForm.link} onFocus={(e) => e.currentTarget.select()} className={`${FIELD_SM} flex-1 min-w-[200px]`} data-no-i18n />
           <button
             type="button"
             onClick={() => {
               navigator.clipboard?.writeText(myForm.link).then(() => setLinkCopied(true), () => setLinkCopied(false));
               setTimeout(() => setLinkCopied(false), 2000);
             }}
-            className="px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200 rounded hover:bg-blue-50"
+            className={BTN.outlineSm}
           >
             {linkCopied ? 'Đã sao chép' : 'Sao chép link'}
           </button>
@@ -886,75 +973,69 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
           ) : (
             <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
           )}
-          <span>{bannerMessage.text}</span>
+          <div className="min-w-0 space-y-1.5">
+            <p>{bannerMessage.text}</p>
+            {bannerMessage.type === 'error' && Object.keys(fieldErrors).length > 0 && (
+              <ul className="space-y-1">
+                {Object.entries(fieldErrors).map(([key, message]) => (
+                  <li key={key}>
+                    <button type="button" className="text-left underline underline-offset-2" onClick={() => setStep(sectionOfField(key).id)}>
+                      <b>{sectionOfField(key).shortTitle}</b> · <b>{FIELD_CATALOG.find((f) => f.key === key)?.label ?? key}</b>
+                    </button>
+                    {': '}<span>{message}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       )}
 
       {phoneCheckFailed && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <p className="font-semibold">Không kiểm tra được trùng số điện thoại — vui lòng kiểm tra thủ công trước khi lưu.</p>
-        </div>
+        </Banner>
       )}
 
       <RehireWarningBox matches={rehireMatches} ack={rehireAck} onAck={setRehireAck} />
 
       {/* Duplicate phone non-blocking warning */}
       {phoneDuplicates.length > 0 && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <div>
             <p className="font-semibold">
               Cảnh báo trùng số điện thoại ({values.phone}) — Hệ thống vẫn cho phép lưu nhưng vui lòng kiểm tra:
             </p>
-            <ul className="mt-1 space-y-0.5 list-disc list-inside text-amber-800">
-              {phoneDuplicates.map((d) => (
-                <li key={d.candidate_code}>
-                  Mã UV: <span className="font-mono-tabular font-semibold">{d.candidate_code}</span> —{' '}
-                  {d.full_name} (PIC: {d.pic})
-                </li>
-              ))}
-            </ul>
+            <DupList rows={phoneDuplicates} dupKey={{ phone: values.phone }} user={user} />
           </div>
-        </div>
+        </Banner>
       )}
 
       {emailCheckFailed && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <p className="font-semibold">Không kiểm tra được trùng email — vui lòng kiểm tra thủ công trước khi lưu.</p>
-        </div>
+        </Banner>
       )}
 
       {emailDuplicates.length > 0 && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <div>
             <p className="font-semibold">
               Cảnh báo trùng email ({values.email}) — Hệ thống vẫn cho phép lưu nhưng vui lòng kiểm tra:
             </p>
-            <ul className="mt-1 space-y-0.5 list-disc list-inside text-amber-800">
-              {emailDuplicates.map((d, i) => (
-                <li key={`${d.candidate_code}-${i}`}>
-                  Mã UV: <span className="font-mono-tabular font-semibold">{d.candidate_code}</span> —{' '}
-                  {d.full_name} (PIC: {d.pic})
-                </li>
-              ))}
-            </ul>
+            <DupList rows={emailDuplicates} dupKey={{ email: values.email }} user={user} />
           </div>
-        </div>
+        </Banner>
       )}
 
       {empIdCheckFailed && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <p className="font-semibold">Không kiểm tra được trùng mã nhân viên — vui lòng kiểm tra thủ công trước khi lưu.</p>
-        </div>
+        </Banner>
       )}
 
       {empIdDuplicates.length > 0 && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <Banner tone="warning" className="!text-xs">
           <div>
             <p className="font-semibold">
               Cảnh báo trùng mã nhân viên ({values.emp_id}) — Hệ thống vẫn cho phép lưu nhưng vui lòng kiểm tra:
@@ -968,7 +1049,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               ))}
             </ul>
           </div>
-        </div>
+        </Banner>
       )}
 
       <datalist id="suggest-pending_at">
@@ -978,13 +1059,14 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       </datalist>
 
       {/* Step tabs */}
-      <div data-tour="form-stepper" className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-2 flex flex-wrap gap-1.5">
+      <div data-tour="form-stepper" className={`${CARD} p-2 flex flex-wrap gap-1.5`}>
         {SECTIONS.map((section) => {
-          const failLocked = failedAt !== null && section.id > FAIL_SECTION[failedAt];
+          const failLocked = failedAt !== null && section.parts.every((p) => p > FAIL_SECTION[failedAt]);
           const notYet = !failLocked && notReached(section.id);
           const locked = section.id > reachableStep || notYet;
           const done = section.id < reachableStep && !failLocked && !notYet;
           const current = section.id === step;
+          const hasError = errorSections.has(section.id);
           return (
             <button
               key={section.id}
@@ -995,7 +1077,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               title={failLocked ? `Đã khóa vì ứng viên rớt ở ${FAIL_LABEL[failedAt!]} (vẫn mở xem được)` : notYet ? `Ứng viên chưa tới bước này. ${hintFor(section.id)}` : locked ? 'Điền đủ các mục phía trước để mở mục này' : section.title}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border transition-colors ${
                 current
-                  ? `bg-[#10205E] text-white border-[#10205E] shadow-sm ${failLocked ? 'opacity-50' : ''}`
+                  ? `bg-brand text-white border-brand shadow-sm ${failLocked ? 'opacity-50' : ''}`
+                  : hasError
+                  ? 'bg-red-50 text-red-800 border-red-300 hover:bg-red-100'
                   : failLocked
                   ? 'bg-slate-50 text-slate-500 border-slate-200 opacity-50 hover:opacity-70'
                   : locked
@@ -1005,7 +1089,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
               }`}
             >
-              {failLocked ? <Lock className="w-3 h-3 text-red-400" /> : done && !current ? <Check className="w-3.5 h-3.5" /> : locked ? <Lock className="w-3 h-3" /> : null}
+              {hasError ? <AlertTriangle className="w-3.5 h-3.5" aria-label="Có lỗi cần sửa" /> : failLocked ? <Lock className="w-3 h-3 text-red-400" /> : done && !current ? <Check className="w-3.5 h-3.5" /> : locked ? <Lock className="w-3 h-3" /> : null}
               <span>{section.shortTitle}</span>
             </button>
           );
@@ -1016,13 +1100,15 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       <div className="space-y-4">
         {SECTIONS.filter((sec) => sec.id === step).map((section) => {
           const shownDocs = visibleDocumentKeys(values.position);
+          const openParts = section.parts.filter((p) => !partNotReached(p));
           const sectionFields = FIELD_CATALOG.filter(
-            (f) => f.sectionId === section.id && isFieldApplicable(f, values) && (f.type !== 'document' || shownDocs.includes(f.key))
+            (f) => openParts.includes(f.sectionId) && isFieldApplicable(f, values) && (f.type !== 'document' || shownDocs.includes(f.key))
           ).sort(
             (a, b) =>
               (a.type === 'document' ? 1 : 0) - (b.type === 'document' ? 1 : 0) ||
               (FIRST_KEYS.includes(a.key) ? FIRST_KEYS.indexOf(a.key) : 99) -
-                (FIRST_KEYS.includes(b.key) ? FIRST_KEYS.indexOf(b.key) : 99)
+                (FIRST_KEYS.includes(b.key) ? FIRST_KEYS.indexOf(b.key) : 99) ||
+              byFormOrder(a, b)
           );
           const requiredDocKeys = requiredDocuments(values.position, values.rank);
           const sectionErrorCount = sectionFields.filter((f) => Boolean(fieldErrors[f.key])).length;
@@ -1048,8 +1134,19 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 )}
               </div>
 
+              {section.parts.map((part) => {
+                const partFields = sectionFields.filter((f) => f.sectionId === part);
+                return (
+              <div key={part} className="border-t border-blue-100 first:border-t-0">
+              {section.parts.length > 1 && (
+                <h4 className={`${H.card} px-5 pt-4`}>{PART_TITLES[part]}</h4>
+              )}
+              {!openParts.includes(part) && (
+                <p className="px-5 pt-1 pb-4 text-xs text-slate-500 flex items-center gap-1"><Lock className="w-3 h-3 shrink-0" /> <span>{partHint(part)}</span></p>
+              )}
+              {partFields.length > 0 && (
               <div className="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
-                {sectionFields.map((field, fieldIdx) => {
+                {partFields.map((field, fieldIdx) => {
                   const isReadonly =
                     field.type === 'readonly_timestamp' || field.type === 'readonly_computed';
                   const isPicLockedForPicUser =
@@ -1075,12 +1172,12 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                     displayValue = computedPreview.tenor;
                   }
 
-                  const firstDoc = field.type === 'document' && (fieldIdx === 0 || sectionFields[fieldIdx - 1].type !== 'document');
+                  const firstDoc = field.type === 'document' && (fieldIdx === 0 || partFields[fieldIdx - 1].type !== 'document');
                   return (
                     <React.Fragment key={field.key}>
                     {firstDoc && (
                       <div className="col-span-full pt-2 mt-1 border-t border-slate-200 text-xs font-bold text-slate-700">
-                        Giấy tờ <span className="font-normal text-slate-500">· bấm vào ô để tải file lên (PDF, Word hoặc ảnh, tối đa 10 MB)</span>
+                        Giấy tờ <span className="font-normal text-slate-500">· bấm vào ô để tải file lên, mỗi loại tải được nhiều file (PDF, Word hoặc ảnh, tối đa 10 MB mỗi file)</span>
                       </div>
                     )}
                     <div data-tour={`field-${field.key}`} className={`flex flex-col ${field.key === 'cv_file' ? 'md:col-span-2 lg:col-span-3' : ''} ${(isReadonly || isAutoFilled || isStepLocked) && field.key !== 'cv_file' ? 'opacity-50' : ''}`}>
@@ -1103,35 +1200,31 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
 
                       {field.type === 'document' ? (
                         (() => {
-                          const staged = docFiles[field.key];
+                          const staged = docFiles[field.key] ?? [];
                           const stored = values[field.key] || '';
                           const isFile = stored.includes('|');
-                          const storedName = isFile ? stored.split('|')[1] : '';
                           const isLegacy = Boolean(stored) && !isFile;
                           const needed = requiredDocKeys.includes(field.key);
-                          const missing = needed && !staged && !stored;
-                          const ownerCode = String((values.emp_id || '').trim() || (isEditMode ? editingCandidate?.candidate_code : autoCode) || '');
-                          const planned = staged
-                            ? `${docFolderName(values.emp_id || '', ownerCode, values.full_name)}/${docFileName(values.emp_id || '', ownerCode, values.full_name, field.docName || field.label, staged.name)}`
-                            : '';
+                          const missing = needed && !staged.length && !stored;
                           return (
                             <div
                               className={`rounded-md border p-3 text-xs flex-1 min-h-[118px] flex flex-col gap-1.5 ${
-                                missing ? 'border-red-300 bg-red-50' : staged || stored ? 'border-emerald-300 bg-emerald-50' : 'border-dashed border-slate-300 bg-slate-50'
+                                missing ? 'border-red-300 bg-red-50' : staged.length || stored ? 'border-emerald-300 bg-emerald-50' : 'border-dashed border-slate-300 bg-slate-50'
                               }`}
                             >
                               <input
                                 type="file"
+                                multiple
                                 accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
                                 className="hidden"
                                 ref={(el) => {
                                   docInputs.current[field.key] = el;
                                 }}
                                 onChange={(e) => {
-                                  const f = e.target.files?.[0];
+                                  const picked = [...(e.target.files ?? [])];
                                   e.target.value = '';
-                                  if (!f) return;
-                                  if (f.size > 10 * 1024 * 1024) {
+                                  if (!picked.length) return;
+                                  if (picked.some((f) => f.size > 10 * 1024 * 1024)) {
                                     setFieldErrors((p) => ({ ...p, [field.key]: 'File tối đa 10 MB.' }));
                                     return;
                                   }
@@ -1140,7 +1233,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                                     delete c[field.key];
                                     return c;
                                   });
-                                  setDocFiles((p) => ({ ...p, [field.key]: f }));
+                                  setDocFiles((p) => ({ ...p, [field.key]: [...(p[field.key] ?? []), ...picked] }));
                                   if (!isDirty) {
                                     setIsDirty(true);
                                     onDirtyChange(true);
@@ -1151,24 +1244,23 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                                 type="button"
                                 disabled={!canEdit}
                                 onClick={() => docInputs.current[field.key]?.click()}
-                                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-700 bg-white border border-blue-200 rounded-md hover:bg-blue-50 disabled:opacity-50"
+                                className={`${BTN.outline} w-full`}
                               >
                                 <Upload className="w-3.5 h-3.5" />
-                                {staged || stored ? 'Bấm để chọn file khác' : 'Bấm để tải file lên'}
+                                {staged.length || isFile ? 'Bấm để thêm file' : 'Bấm để tải file lên'}
                               </button>
                               {missing && <p className="mt-1.5 font-semibold text-red-700">Thiếu giấy tờ bắt buộc</p>}
-                              {staged && (
-                                <p className="mt-1.5 text-slate-800">
-                                  <strong>{staged.name}</strong> · tải lên khi bấm Lưu
-                                  <br />
-                                  <span className="text-slate-500">Sẽ lưu thành: {planned}</span>{' '}
+                              {staged.map((f, n) => (
+                                <p key={`${f.name}-${n}`} className="text-slate-800">
+                                  <strong className="break-all">{f.name}</strong> · tải lên khi bấm Lưu{' '}
                                   <button
                                     type="button"
-                                    className="text-red-600 underline"
+                                    className={LINK_DANGER}
                                     onClick={() =>
                                       setDocFiles((p) => {
-                                        const c = { ...p };
-                                        delete c[field.key];
+                                        const left = (p[field.key] ?? []).filter((x) => x !== f);
+                                        const c = { ...p, [field.key]: left };
+                                        if (!left.length) delete c[field.key];
                                         return c;
                                       })
                                     }
@@ -1176,45 +1268,23 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                                     bỏ
                                   </button>
                                 </p>
+                              ))}
+                              {editingCandidate && isFile && (
+                                <StoredDocs
+                                  candidateId={editingCandidate.id}
+                                  kind={field.key}
+                                  stored={stored}
+                                  files={docList}
+                                  onError={(text) => setBannerMessage({ type: 'error', text })}
+                                  onDeleted={canEdit ? (c) => {
+                                    setValues((p) => ({ ...p, [field.key]: String(c[field.key] ?? '') }));
+                                    setRowVersion(c.row_version);
+                                    reloadDocs();
+                                  } : undefined}
+                                />
                               )}
-                              {!staged && isFile && (
-                                <p className="mt-1.5 text-slate-800 flex flex-wrap items-center gap-2">
-                                  <span className="font-semibold break-all">{storedName}</span>
-                                  {editingCandidate && (
-                                    <button
-                                      type="button"
-                                      className="inline-flex items-center gap-1 text-blue-700 underline"
-                                      onClick={() =>
-                                        candidateService
-                                          .downloadDoc(editingCandidate.id, field.key, storedName)
-                                          .catch((e) => setBannerMessage({ type: 'error', text: e instanceof Error ? e.message : 'Không tải được file.' }))
-                                      }
-                                    >
-                                      <Download className="w-3 h-3" /> Tải xuống
-                                    </button>
-                                  )}
-                                  {editingCandidate && canEdit && (
-                                    <button
-                                      type="button"
-                                      className="inline-flex items-center gap-1 text-red-600 underline"
-                                      onClick={async () => {
-                                        if (!window.confirm(`Xóa file "${storedName}"?`)) return;
-                                        try {
-                                          const c = await candidateService.deleteDoc(editingCandidate.id, field.key);
-                                          setValues((p) => ({ ...p, [field.key]: '' }));
-                                          setRowVersion(c.row_version);
-                                        } catch (e) {
-                                          setBannerMessage({ type: 'error', text: e instanceof Error ? e.message : 'Không xóa được file.' });
-                                        }
-                                      }}
-                                    >
-                                      <Trash2 className="w-3 h-3" /> Xóa
-                                    </button>
-                                  )}
-                                </p>
-                              )}
-                              {!staged && isLegacy && <p className="mt-1.5 text-slate-600">Đã nộp (dữ liệu cũ, chưa có file). Bấm nút trên để tải file lên.</p>}
-                              {!staged && !stored && !missing && <p className="mt-1.5 text-slate-500">Chưa nộp</p>}
+                              {!staged.length && isLegacy && <p className="mt-1.5 text-slate-600">Đã nộp (dữ liệu cũ, chưa có file). Bấm nút trên để tải file lên.</p>}
+                              {!staged.length && !stored && !missing && <p className="mt-1.5 text-slate-500">Chưa nộp</p>}
                             </div>
                           );
                         })()
@@ -1249,7 +1319,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                             type="button"
                             disabled={!canEdit}
                             onClick={() => cvInputRef.current?.click()}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-white border border-blue-200 rounded-md hover:bg-blue-50 disabled:opacity-50"
+                            className={BTN.outlineSm}
                           >
                             <Upload className="w-3.5 h-3.5" />
                             {cvFile || values.cv_file ? 'Chọn file khác' : 'Tải file CV lên'}
@@ -1257,7 +1327,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           {cvFile && (
                             <span className="text-xs text-slate-800">
                               <strong>{cvFile.name}</strong> ({Math.round(cvFile.size / 1024)} KB) · sẽ được tải lên khi bấm Lưu{' '}
-                              <button type="button" className="text-red-600 underline ml-1" onClick={() => setCvFile(null)}>
+                              <button type="button" className={`${LINK_DANGER} ml-1`} onClick={() => setCvFile(null)}>
                                 bỏ
                               </button>
                             </span>
@@ -1267,7 +1337,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               Đã có: <strong>{values.cv_file.split('|')[1] || values.cv_file}</strong>
                               <button
                                 type="button"
-                                className="inline-flex items-center gap-1 text-blue-700 underline"
+                                className={`${LINK_BTN} inline-flex items-center gap-1`}
                                 onClick={() =>
                                   candidateService
                                     .downloadCv(editingCandidate.id, values.cv_file.split('|')[1] || 'cv')
@@ -1279,9 +1349,9 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               {canEdit && (
                                 <button
                                   type="button"
-                                  className="inline-flex items-center gap-1 text-red-600 underline"
+                                  className={`${LINK_DANGER} inline-flex items-center gap-1`}
                                   onClick={async () => {
-                                    if (!window.confirm('Xóa file CV đã tải lên của hồ sơ này?')) return;
+                                    if (!(await confirmDialog('Xóa file CV đã tải lên của hồ sơ này?'))) return;
                                     try {
                                       const c = await candidateService.deleteCv(editingCandidate.id);
                                       setValues((p) => ({ ...p, cv_file: '' }));
@@ -1302,16 +1372,16 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           {cvFile && (
                             <div className="w-full mt-1 space-y-2">
                               {/\.pdf$/i.test(cvFile.name) && cvPreviewUrl ? (
-                                <iframe src={cvPreviewUrl} title="Xem trước CV" className="w-full h-80 border border-slate-300 rounded bg-white" />
+                                <iframe src={cvPreviewUrl} title="Xem trước CV" className="w-full h-80 border border-slate-300 rounded-sm bg-white" />
                               ) : /\.(png|jpe?g)$/i.test(cvFile.name) && cvPreviewUrl ? (
-                                <img src={cvPreviewUrl} alt="Xem trước CV" className="max-h-80 border border-slate-300 rounded bg-white" />
+                                <img src={cvPreviewUrl} alt="Xem trước CV" className="max-h-80 border border-slate-300 rounded-sm bg-white" />
                               ) : (
                                 <p className="text-xs text-slate-600">
                                   Không xem trước được file Word trong app. Hãy mở file để kiểm tra nội dung.
                                   {cvPreviewUrl && (
                                     <>
                                       {' '}
-                                      <a href={cvPreviewUrl} download={cvFile.name} className="text-blue-700 underline">Mở file</a>
+                                      <a href={cvPreviewUrl} download={cvFile.name} className={LINK_BTN}>Mở file</a>
                                     </>
                                   )}
                                 </p>
@@ -1330,7 +1400,8 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           value={displayValue}
                           options={getDropdownOptionsForField(field)}
                           labelOf={(o: string) => valueLabel(field.key, o)}
-                          groupOf={field.key === 'position' ? positionGroupLabel : field.key === 'wd_step' && WD_STEPS_BY_PROCESS[values.wd_process] ? (o: string) => wdStepGroup(values.wd_process, o) : undefined}
+                          groupOf={field.key === 'position' ? positionChoices(values.site, getDropdownOptionsForField(field)).groupOf ?? positionGroupLabel : field.key === 'wd_step' && WD_STEPS_BY_PROCESS[values.wd_process] ? (o: string) => wdStepGroup(values.wd_process, o) : undefined}
+                          searchTextOf={field.key === 'position' ? positionSearchText : undefined}
                           onChange={(val) => updateField(field.key, val)}
                           disabled={
                             disabled ||
@@ -1359,14 +1430,27 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           className={`w-full px-3 py-2 text-sm rounded-md border transition-colors resize-y ${
                             disabled
                               ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
-                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
+                          }`}
+                        />
+                      ) : field.type === 'money' ? (
+                        <MoneyField
+                          value={String(displayValue ?? '')}
+                          disabled={disabled}
+                          onChange={(v) => updateField(field.key, v)}
+                          className={`w-full px-3 py-2 text-sm rounded-md border transition-colors font-mono-tabular ${
+                            disabled
+                              ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
+                              : errText
+                              ? 'bg-white border-red-500 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-200'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
                           }`}
                         />
                       ) : (
                         <div className="relative">
                         <input
                           type="text"
-                          list={field.key === 'pending_at' ? 'suggest-pending_at' : undefined}
+                          list={field.key === 'pending_at' ? 'suggest-pending_at' : field.key === 'site_code' ? 'site-code-list' : undefined}
                           value={displayValue}
                           disabled={disabled}
                           onChange={(e) => updateField(field.key, e.target.value)}
@@ -1383,15 +1467,13 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           }
                           placeholder={
                             field.key === 'birth'
-                              ? 'DD/MM/YYYY hoặc YYYY (VD: 15/08/1999 hoặc 1999)'
+                              ? 'DD/MM/YYYY hoặc YYYY'
                               : field.key === 'cv_link'
                               ? 'https://www.linkedin.com/in/... hoặc link Drive'
                               : field.type === 'date'
                               ? 'DD/MM/YYYY (VD: 15/11/2026)'
                               : field.type === 'phone'
                               ? '9 chữ số (VD: 854498989)'
-                              : field.type === 'money'
-                              ? 'Số nguyên VND (VD: 9500000)'
                               : field.type === 'percentage'
                               ? '0 - 100 (VD: 85)'
                               : isReadonly
@@ -1401,7 +1483,6 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           className={`w-full px-3 py-2 text-sm rounded-md border transition-colors ${
                             field.type === 'phone' ||
                             field.type === 'date' ||
-                            field.type === 'money' ||
                             field.type === 'percentage' ||
                             field.key === 'candidate_code' ||
                             field.key === 'birth' ||
@@ -1413,10 +1494,17 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
                               : errText
                               ? 'bg-white border-red-500 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-200'
-                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-[#10205E] focus:ring-2 focus:ring-blue-100'
-                          } ${field.type === 'date' && !disabled ? 'pr-9' : ''}`}
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
+                          } ${(field.type === 'date' || field.key === 'birth') && !disabled ? 'pr-9' : ''}`}
                         />
-                        {field.type === 'date' && (
+                        {field.key === 'site_code' && (
+                          <datalist id="site-code-list">
+                            {linkedValues('site_code', values).map((c) => (
+                              <option key={c} value={c}>{siteCodeWarehouse(c)}</option>
+                            ))}
+                          </datalist>
+                        )}
+                        {(field.type === 'date' || field.key === 'birth') && (
                           <DatePickButton value={String(displayValue ?? '')} disabled={disabled} onPick={(d) => updateField(field.key, d)} />
                         )}
                         </div>
@@ -1437,12 +1525,29 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                               const ok = await copyText(summaryPrompt({ position: values.position, experienceYears: values.experience_years }));
                               setPromptCopied(ok ? 'Đã sao chép prompt. Dán vào Claude cùng file CV, kiểm tra kết quả rồi dán vào ô này.' : 'Không sao chép được, hãy thử lại.');
                             }}
-                            className="px-2 py-1 font-semibold text-blue-700 border border-blue-200 rounded hover:bg-blue-50"
+                            className={BTN.outlineSm}
                           >
                             Sao chép prompt tóm tắt
                           </button>
                           <span>{promptCopied || 'Dán prompt vào Claude kèm file CV, kiểm tra kết quả rồi dán vào ô này.'}</span>
                         </div>
+                      )}
+
+                      {field.key === 'emp_id' && missingEmpId(values) && (
+                        <p className="mt-1 text-xs text-amber-700 flex items-start gap-1">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                          <span>Đã Joined nhưng chưa có Emp_ID.</span>
+                        </p>
+                      )}
+
+                      {field.key === 'contract_signed_date' && contractPrefilled && (
+                        <p className="mt-1 text-xs text-slate-500">Tự điền ngày hết thử việc, bấm Lưu để ghi vào hồ sơ.</p>
+                      )}
+                      {field.key === 'contract_signed_date' && !displayValue && !disabled && probationEndOf(values) && (
+                        <button type="button" className={`${LINK_BTN} mt-1 self-start text-xs`}
+                          onClick={() => updateField(field.key, probationEndOf(values))}>
+                          <span>Điền ngày hết thử việc</span> <span data-no-i18n>{probationEndOf(values)}</span>
+                        </button>
                       )}
 
                       {!errText && noticeText && (
@@ -1455,12 +1560,34 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                     {field.key === 'sub_source' && values.sub_source === 'Freelancer' && (
                       <CtvPicker user={user} value={ctvId} disabled={!canEdit} onChange={(id) => { setCtvId(id); setIsDirty(true); onDirtyChange(true); }} />
                     )}
+                    {field.key === 'sub_source' && values.sub_source === 'Referrals' && (
+                      <div className="flex flex-col">
+                        <label htmlFor="referrer-name" className="mb-1 text-xs font-semibold text-slate-700">Tên người giới thiệu</label>
+                        <input
+                          id="referrer-name"
+                          type="text"
+                          autoComplete="off"
+                          maxLength={200}
+                          placeholder="Họ tên nhân viên giới thiệu"
+                          value={refName}
+                          disabled={!canEdit || refSaved === null}
+                          onChange={(e) => { setRefName(e.target.value); setIsDirty(true); onDirtyChange(true); }}
+                          className={`w-full px-3 py-2 text-sm rounded-md border transition-colors ${
+                            !canEdit || refSaved === null
+                              ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
+                              : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-blue-100'
+                          }`}
+                        />
+                        {refErr && <p className="mt-1 text-xs text-red-600">{refErr}</p>}
+                      </div>
+                    )}
                     </React.Fragment>
                   );
                 })}
               </div>
+              )}
 
-              {section.id === 11 && !(isEditMode && editingCandidate && String(editingCandidate.ob_status || '') === 'Joined') && (
+              {part === 11 && !(isEditMode && editingCandidate && wdVisible(editingCandidate)) && (
                 <div className="px-5 pb-5">
                   {isEditMode && editingCandidate ? (
                     <WdChecklistButton
@@ -1477,7 +1604,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 </div>
               )}
 
-              {section.id === 7 && candidateService.supportsAttachments() && (
+              {part === 7 && openParts.includes(7) && candidateService.supportsAttachments() && (
                 <div className="px-5 pb-5">
                   {isEditMode && editingCandidate ? (
                     <AttachmentsPanel candidateId={Number(editingCandidate.id)} canEdit={canEdit && !lockedSet.has('basic_salary')} />
@@ -1489,12 +1616,16 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                 </div>
               )}
 
+              </div>
+                );
+              })}
+
               <div className="px-5 py-3 border-t border-blue-100 bg-slate-50 flex items-center justify-between">
                 <button
                   type="button"
                   disabled={step <= 1}
                   onClick={() => goToStep(step - 1)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-100 disabled:opacity-40"
+                  className={BTN.outlineSm}
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Mục trước
                 </button>
@@ -1506,7 +1637,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                   type="button"
                   disabled={step >= SECTIONS.length}
                   onClick={handleNext}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-40"
+                  className={BTN.primarySm}
                 >
                   Mục tiếp theo <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -1518,12 +1649,14 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
 
       {/* Bottom Sticky Action Bar */}
       {canEdit && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className={`${CARD_PAD} flex flex-wrap items-center justify-between gap-3`}>
           <div className="text-xs text-slate-600">
             {isDirty ? (
               <span className="text-amber-700 font-medium">
                 Bạn đang có thay đổi chưa lưu trên biểu mẫu.
               </span>
+            ) : contractPrefilled ? (
+              <span>Ngày hết thử việc ở #41 vừa được tự điền, chưa lưu.</span>
             ) : (
               <span>Tất cả thay đổi đã đồng bộ.</span>
             )}
@@ -1533,7 +1666,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               <button
                 type="button"
                 onClick={onCancel}
-                className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-md hover:bg-slate-200 transition-colors"
+                className={BTN.outline}
               >
                 Hủy
               </button>
@@ -1542,7 +1675,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               type="button"
               disabled={saving}
               onClick={() => handleSave(false)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-50 transition-colors"
+              className={BTN.primary}
             >
               <Save className="w-3.5 h-3.5" />
               <span>{saving ? 'Đang lưu...' : 'Lưu'}</span>
@@ -1551,7 +1684,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
               type="button"
               disabled={saving}
               onClick={() => handleSave(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 disabled:opacity-50 transition-colors whitespace-nowrap"
+              className={BTN.outlineOn}
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span>Lưu và nhập tiếp</span>

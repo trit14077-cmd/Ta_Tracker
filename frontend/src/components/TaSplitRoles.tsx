@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { EmptyRow } from './EmptyState.tsx';
-import { BTN } from './ui.tsx';
+import { BTN, ICON_BTN, FIELD_BASE, Loading, CARD_PAD, H } from './ui.tsx';
 import { taSplitService } from '../services/taSplitService.ts';
 import { userAdminService } from '../services/userAdminService.ts';
 import type { UserProfile } from '../services/authService.ts';
@@ -57,22 +57,22 @@ export const TaSplitRoles: React.FC = () => {
     }
   };
 
-  if (!people) return error ? <p className="text-xs text-red-700">{error}</p> : <p className="text-xs text-slate-500">Đang tải...</p>;
+  if (!people) return error ? <p className="text-xs text-red-700">{error}</p> : <Loading />;
 
   const taken = new Set(people.map((p) => norm(p.username)));
   const addable = users.filter((u) => u.active && u.role !== 'admin' && !taken.has(norm(u.username)));
   const nameOf = (username: string) => users.find((u) => norm(u.username) === norm(username))?.full_name ?? '';
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 space-y-3 max-w-3xl">
+    <div className={`${CARD_PAD} space-y-3 max-w-3xl`}>
       <div>
-        <h3 className="text-sm font-semibold text-slate-800">Ai được chia target miền nào</h3>
-        <p className="text-xs text-slate-500 mt-1">Tick miền để cho chia tay, bỏ tick để thu lại. Một người có thể chia nhiều miền. Admin luôn chia được mọi miền.</p>
+        <h3 className={H.card}>Ai được chia target miền nào</h3>
+        <p className="text-xs text-slate-500 mt-1">Tick miền để cho chia thủ công, bỏ tick để thu lại. Một người có thể chia nhiều miền. Admin luôn chia được mọi miền.</p>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="tbl w-full">
           <thead>
-            <tr className="text-xs text-slate-500 border-b border-[#E6EAF1]">
+            <tr className="text-xs text-slate-500 border-b border-line">
               <th className="text-left font-medium py-2">Người</th>
               {REGIONS.map((r) => <th key={r} className="font-medium py-2 px-2 whitespace-nowrap" data-no-i18n>{r}</th>)}
               <th className="w-9" />
@@ -80,7 +80,7 @@ export const TaSplitRoles: React.FC = () => {
           </thead>
           <tbody>
             {people.map((p, i) => (
-              <tr key={p.username} className="border-b border-[#F0F3F8]">
+              <tr key={p.username} className="border-b border-line">
                 <td className="py-1.5" data-no-i18n>
                   <span className="text-slate-800">{nameOf(p.username) || p.username}</span>
                   <span className="ml-2 text-xs text-slate-400">{p.username}</span>
@@ -88,12 +88,12 @@ export const TaSplitRoles: React.FC = () => {
                 {REGIONS.map((r) => (
                   <td key={r} className="text-center">
                     <label className="inline-flex items-center justify-center w-10 h-10 cursor-pointer">
-                      <input type="checkbox" className="w-4 h-4 accent-[#10205E]" aria-label={`${p.username} ${r}`} checked={p.regions.includes(r)} onChange={() => toggle(i, r)} />
+                      <input type="checkbox" className="w-4 h-4 accent-brand" aria-label={`${p.username} ${r}`} checked={p.regions.includes(r)} onChange={() => toggle(i, r)} />
                     </label>
                   </td>
                 ))}
                 <td>
-                  <button type="button" aria-label="Xóa dòng" className="p-2" onClick={() => change(people.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4 text-slate-400 hover:text-red-600" /></button>
+                  <button type="button" aria-label="Xóa dòng" className={ICON_BTN} onClick={() => change(people.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4 text-slate-400 hover:text-red-600" /></button>
                 </td>
               </tr>
             ))}
@@ -103,7 +103,7 @@ export const TaSplitRoles: React.FC = () => {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Plus className="w-4 h-4 text-slate-400" />
-        <select className="h-9 px-2.5 text-sm border border-[#D5DBE6] rounded-lg bg-white" value="" aria-label="Thêm người"
+        <select className={FIELD_BASE} value="" aria-label="Thêm người"
           onChange={(e) => { if (e.target.value) change([...people, { username: e.target.value, regions: [] }]); }}>
           <option value="">Thêm người...</option>
           {addable.map((u) => <option key={u.id} value={u.username} data-no-i18n>{u.full_name ? `${u.full_name} (${u.username})` : u.username}</option>)}

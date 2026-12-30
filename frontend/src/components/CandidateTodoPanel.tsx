@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ChevronRight, ClipboardList, FileWarning, Search, UserCog } from 'lucide-react';
 import { opsService as dataService, type AlertsData } from '../services/opsService.ts';
+import { FIELD_SM, Loading, CARD, H } from './ui.tsx';
 
 type SectionKey = 'missing_docs' | 'passed_no_hr';
 
@@ -58,14 +59,14 @@ export const CandidateTodoPanel: React.FC<{ onOpenCandidate: (id: number) => voi
   const sec = SECTIONS.find((s) => s.key === open)!;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-sm">
+    <div className={`${CARD} p-5 space-y-4`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+          <span className="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center">
             <ClipboardList className="w-4 h-4" />
           </span>
           <div>
-            <h3 className="text-sm font-bold text-slate-900 leading-tight">Hồ sơ cần xử lý</h3>
+            <h3 className={H.card}>Hồ sơ cần xử lý</h3>
             <p className="text-xs text-slate-500">Bấm vào một dòng để mở hồ sơ ứng viên.</p>
           </div>
         </div>
@@ -75,7 +76,7 @@ export const CandidateTodoPanel: React.FC<{ onOpenCandidate: (id: number) => voi
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Tìm mã hoặc tên ứng viên..."
-            className="w-64 pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-[#10205E]"
+            className={`${FIELD_SM} w-64 !h-9 pl-8 pr-3`}
           />
         </div>
       </div>
@@ -105,10 +106,10 @@ export const CandidateTodoPanel: React.FC<{ onOpenCandidate: (id: number) => voi
       </div>
 
       {error && <p className="text-xs text-red-700">{error}</p>}
-      {!data && !error && <p className="text-xs text-slate-500">Đang tải...</p>}
+      {!data && !error && <Loading />}
       {data && (
         <div className="max-h-[22rem] overflow-auto border border-slate-200 rounded-lg">
-          <table className="w-full min-w-[520px] text-xs">
+          <table className="tbl w-full min-w-[520px]">
             <thead className="bg-slate-50 text-slate-500 sticky top-0 z-10">
               <tr className="border-b border-slate-200">
                 <th className="text-left font-semibold px-2 md:px-4 py-2 md:w-28">Mã</th>

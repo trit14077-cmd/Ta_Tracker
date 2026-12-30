@@ -2,6 +2,7 @@
 // Workspace đã bỏ theo D-09), nay đặt dưới trang Drop-list. Lưu vào app_settings.hr_form (chỉ Admin).
 import React, { useEffect, useState } from 'react';
 import { adminService as dataService, type HrFormConfig } from '../services/adminService.ts';
+import { FIELD_SM, BTN, CARD_PAD, H } from './ui.tsx';
 
 export const HrFormConfigCard: React.FC = () => {
   const [hrCfg, setHrCfg] = useState<HrFormConfig | null>(null);
@@ -23,16 +24,16 @@ export const HrFormConfigCard: React.FC = () => {
   };
   if (!hrCfg) return null;
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 mt-4">
-      <h3 className="text-sm font-bold text-slate-900">Form thông tin nhân viên (Google Form của công ty)</h3>
+    <div className={`${CARD_PAD} mt-4`}>
+      <h3 className={H.card}>Form thông tin nhân viên (Google Form của công ty)</h3>
       <p className="text-xs text-slate-600 mt-1">
-        Nút “Link form” trong hồ sơ ứng viên đã đạt vòng 2 sao chép link này. Khi mở form thông tin nhân sự, hệ thống tự tìm câu trả lời của ứng viên trong sheet trả lời theo SĐT, rồi theo CCCD, và điền sẵn các ô còn trống. Sheet phải được chia sẻ (quyền xem) cho tài khoản Google chạy hệ thống.
+        Nút “Link form” trong hồ sơ nay tạo link riêng trên web cho từng ứng viên, không dùng Google Form. Phần dưới chỉ còn để đọc câu trả lời của người đã nhận link Google Form cũ (tìm theo SĐT, rồi CCCD). Sheet phải được chia sẻ (quyền xem) cho tài khoản Google chạy hệ thống.
       </p>
       <div className="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
-        <input value={hrCfg.form_url} onChange={(e) => setHrCfg({ ...hrCfg, form_url: e.target.value })} placeholder="Link Google Form" className="px-2 py-1.5 text-xs border border-slate-300 rounded" data-no-i18n />
-        <input value={hrCfg.sheet_id} onChange={(e) => setHrCfg({ ...hrCfg, sheet_id: e.target.value })} placeholder="ID hoặc link sheet trả lời" className="px-2 py-1.5 text-xs border border-slate-300 rounded" data-no-i18n />
+        <input value={hrCfg.form_url} onChange={(e) => setHrCfg({ ...hrCfg, form_url: e.target.value })} placeholder="Link Google Form" className={FIELD_SM} data-no-i18n />
+        <input value={hrCfg.sheet_id} onChange={(e) => setHrCfg({ ...hrCfg, sheet_id: e.target.value })} placeholder="ID hoặc link sheet trả lời" className={FIELD_SM} data-no-i18n />
         <div className="flex gap-2">
-          <input value={hrCfg.sheet_tab} onChange={(e) => setHrCfg({ ...hrCfg, sheet_tab: e.target.value })} placeholder="Tên tab" className="flex-1 px-2 py-1.5 text-xs border border-slate-300 rounded" data-no-i18n />
+          <input value={hrCfg.sheet_tab} onChange={(e) => setHrCfg({ ...hrCfg, sheet_tab: e.target.value })} placeholder="Tên tab" className={`${FIELD_SM} flex-1`} data-no-i18n />
           <button
             type="button"
             disabled={busy !== ''}
@@ -42,7 +43,7 @@ export const HrFormConfigCard: React.FC = () => {
                 return 'Đã lưu cấu hình form thông tin nhân viên.';
               })
             }
-            className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50"
+            className={BTN.primarySm}
           >
             Lưu
           </button>

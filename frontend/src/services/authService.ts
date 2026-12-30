@@ -13,6 +13,8 @@ export interface UserProfile {
   can_view_all_targets: boolean;
   /** PIC được ủy quyền xem/sửa (pic_delegations). Rỗng với tài khoản thường. */
   managed_pics?: string[];
+  /** Chỉ các PIC trong nhóm mình quản lý, không gồm PIC đang làm thay (0119). Dùng cho target và Tổng quan nhóm. */
+  group_pics?: string[];
   /** Được tạo/quản lý tài khoản Intern (chỉ nhóm TA quản lý). */
   can_create_interns?: boolean;
   /** Tab Admin cho phép xem (0083). NULL/thiếu = thấy hết. */
@@ -48,8 +50,9 @@ async function loadProfile(userId: string): Promise<UserProfile> {
   const profile = data as UserProfile;
   if (profile.role === 'pic' && profile.pic_code) {
     // RLS pd_read: chỉ thấy dòng của chính mình. Lỗi đọc => coi như không có ủy quyền (không chặn đăng nhập).
-    const { data: dg } = await supabase.from('pic_delegations').select('managed_pic, can_create_interns').eq('manager_pic', profile.pic_code);
+    const { data: dg } = await supabase.from('pic_delegations').select('*').eq('manager_pic', profile.pic_code);
     profile.managed_pics = (dg ?? []).map((d) => d.managed_pic as string);
+    profile.group_pics = (dg ?? []).filter((d) => !d.temp).map((d) => d.managed_pic as string);
     profile.can_create_interns = (dg ?? []).some((d) => d.can_create_interns);
   }
   return profile;

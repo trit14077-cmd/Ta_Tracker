@@ -1,6 +1,6 @@
 // Task #10 (3) – TA Onsite Allowance theo kỳ lương (ngày onsite của chính tháng N trả ở kỳ N). Thay sheet "Onsite Allowance"
 // của file TA_Credit_Bonus_<Mon><YY>.xlsx. Kỳ đang mở: bảng ngày × TA admin tick rồi Lưu; kỳ đã chốt: ảnh chụp đã lưu.
-import { BTN } from './ui.tsx';
+import { BTN, FIELD_SM, Loading, CARD, Banner } from './ui.tsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Lock, LockOpen, RefreshCw, Save } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod, type TaProfileRow } from '../services/bonusService.ts';
@@ -18,11 +18,11 @@ import {
   type OnsiteDay,
   type OnsiteResult,
 } from '../../../shared/bonus/onsite.ts';
+import { confirmDialog, promptDialog } from './overlay.tsx';
 
-const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className={`${CARD} px-3 py-2`}><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 function defaultCutoff(period: string, today: string): string {
@@ -119,19 +119,19 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
     for (const [pic, ds] of Object.entries(draft)) await bonusService.saveOnsiteDays(pic, period, ds);
     return `Đã lưu ngày onsite của ${dirty} TA.`;
   });
-  const lock = () => {
+  const lock = async () => {
     if (dirty) { setNotice({ ok: false, text: 'Còn thay đổi chưa lưu. Bấm Lưu trước khi chốt.' }); return; }
     if (!isIsoDate(asof)) { setNotice({ ok: false, text: 'Ngày chốt không hợp lệ.' }); return; }
     const missing = result.rows.filter((r) => r.problem).length;
-    if (missing && !window.confirm(`Có ${missing} PIC có ngày onsite nhưng chưa có hồ sơ bonus hợp lệ (không được trả). Vẫn chốt?`)) return;
-    if (!window.confirm(`Chốt ${periodLabel(period)}: ${result.totals.tas} TA, ${result.totals.days} ngày, tổng ${fmtVnd(result.totals.amount)} đ?`)) return;
+    if (missing && !(await confirmDialog(`Có ${missing} PIC có ngày onsite nhưng chưa có hồ sơ bonus hợp lệ (không được trả). Vẫn chốt?`))) return;
+    if (!(await confirmDialog(`Chốt ${periodLabel(period)}: ${result.totals.tas} TA, ${result.totals.days} ngày, tổng ${fmtVnd(result.totals.amount)} đ?`))) return;
     void run(async () => {
       const r = await bonusService.lock('onsite', period, asof, result.lines);
       return `Đã chốt kỳ: ${r.count} khoản, tổng ${fmtVnd(r.total)} đ.`;
     });
   };
-  const reopen = () => {
-    const reason = window.prompt('Lý do mở lại kỳ (bắt buộc):', '');
+  const reopen = async () => {
+    const reason = await promptDialog('Lý do mở lại kỳ (bắt buộc):', '', { type: 'multiline' });
     if (reason == null) return;
     void run(async () => { await bonusService.reopen('onsite', period, reason); return 'Đã mở lại kỳ.'; });
   };
@@ -139,32 +139,32 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
     await bonusService.exportOnsite(period, result.rows, rate);
     return 'Đã tải file Excel.';
   });
-  const changePeriod = (p: string) => {
-    if (dirty && !window.confirm('Còn thay đổi chưa lưu. Bỏ các thay đổi này?')) return;
+  const changePeriod = async (p: string) => {
+    if (dirty && !(await confirmDialog('Còn thay đổi chưa lưu. Bỏ các thay đổi này?'))) return;
     setPeriod(p);
     setAsof(defaultCutoff(p, today));
   };
 
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className={`${CARD} px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5`}>
         <label className="fl block min-w-[11rem]">
           <span>Kỳ lương</span>
-          <select className={input} value={period} onChange={(e) => changePeriod(e.target.value)}>
+          <select className={FIELD_SM} value={period} onChange={(e) => changePeriod(e.target.value)}>
             {periodOptions.map((k) => <option key={k} value={k}>{periodLabel(k)}</option>)}
           </select>
         </label>
         {!locked && (
           <label className="fl block min-w-[11rem]">
             <span>Ngày chốt</span>
-            <input type="date" className={input} value={asof} onChange={(e) => setAsof(e.target.value)} />
+            <input type="date" className={FIELD_SM} value={asof} onChange={(e) => setAsof(e.target.value)} />
           </label>
         )}
-        <span className={`text-xs px-2 py-1 rounded ${locked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+        <span className={`text-xs px-2 py-1 rounded-sm ${locked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
           {locked ? `Đã chốt ngày ${displayDateVn(cur?.asof_date)}` : 'Đang mở'}
         </span>
         <div className="flex-1" />
-        <button className={BTN.outline} disabled={loading || busy} onClick={() => { if (!dirty || window.confirm('Còn thay đổi chưa lưu. Bỏ các thay đổi này?')) void reload(); }}>
+        <button className={BTN.outline} disabled={loading || busy} onClick={async () => { if (!dirty || (await confirmDialog('Còn thay đổi chưa lưu. Bỏ các thay đổi này?'))) void reload(); }}>
           <RefreshCw className="w-3.5 h-3.5" /> Tải lại
         </button>
         <button className={BTN.excel} disabled={loading || busy || !result.lines.length} onClick={exportXlsx}><Download className="w-4 h-4" /> Xuất Excel</button>
@@ -177,7 +177,7 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
         {isAdmin && locked && <button className={BTN.outline} disabled={busy} onClick={reopen}><LockOpen className="w-4 h-4" /> Mở lại</button>}
       </div>
 
-      {notice && <div className={`text-xs px-3 py-2 rounded ${notice.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{notice.text}</div>}
+      {notice && <Banner tone={notice.ok ? 'success' : 'error'}>{notice.text}</Banner>}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         <Stat label="TA được trả" value={String(result.totals.tas)} />
@@ -190,18 +190,18 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
         Tick ngày TA đi onsite trong tháng của kỳ lương rồi bấm Lưu. Cột = TA có hồ sơ bonus bật cờ Onsite (tab Cấu hình). Kỳ đã chốt thì không sửa được ngày.
       </div>
 
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto max-h-[70vh]">
-        {loading && <div className="px-3 py-6 text-center text-xs text-slate-500">Đang tải…</div>}
+      <div className={`${CARD} overflow-auto max-h-[70vh]`}>
+        {loading && <Loading />}
         {!loading && !result.rows.length && (
           <div className="px-3 py-6 text-center text-xs text-slate-500">
             {locked ? 'Kỳ đã chốt không có khoản Onsite.' : 'Chưa có TA nào bật Onsite. Bật cờ Onsite trong hồ sơ bonus TA ở tab Cấu hình.'}
           </div>
         )}
         {!loading && result.rows.length > 0 && (
-          <table className="min-w-full text-xs">
+          <table className="tbl min-w-full">
             <thead className="bg-slate-50 text-slate-600 sticky top-0">
               <tr>
-                <th className="px-3 py-2 text-left font-medium">Onsite Date</th>
+                <th className="sticky left-0 z-10 bg-inherit px-3 py-2 text-left font-medium">Onsite Date</th>
                 <th className="px-2 py-2 text-left font-medium">Week day</th>
                 {result.rows.map((r) => (
                   <th key={r.pic} className="px-2 py-2 text-center font-medium whitespace-nowrap">
@@ -214,7 +214,7 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
             <tbody>
               {days.map((d) => (
                 <tr key={d} className={`border-t border-slate-100 ${isWeekend(d) ? 'bg-slate-50 text-slate-500' : ''}`}>
-                  <td className="px-3 py-1 tabular-nums">{displayDateVn(d)}</td>
+                  <td className={`sticky left-0 px-3 py-1 tabular-nums ${isWeekend(d) ? 'bg-slate-50' : 'bg-white'}`}>{displayDateVn(d)}</td>
                   <td className="px-2 py-1">{weekdayShort(d)}</td>
                   {result.rows.map((r, i) => (
                     <td key={r.pic} className={`px-2 py-1 text-center ${r.pic in draft ? 'bg-amber-50' : ''}`}>
@@ -226,15 +226,15 @@ export const BonusOnsitePanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) =>
             </tbody>
             <tfoot className="bg-slate-50 font-medium sticky bottom-0">
               <tr className="border-t border-slate-200">
-                <td className="px-3 py-1.5" colSpan={2}>Total Onsite Date</td>
+                <td className="sticky left-0 bg-slate-50 px-3 py-1.5" colSpan={2}>Total Onsite Date</td>
                 {result.rows.map((r) => <td key={r.pic} className="px-2 py-1.5 text-center tabular-nums">{r.count}</td>)}
               </tr>
               <tr>
-                <td className="px-3 py-1.5" colSpan={2}>Onsite Allowance per day</td>
+                <td className="sticky left-0 bg-slate-50 px-3 py-1.5" colSpan={2}>Onsite Allowance per day</td>
                 {result.rows.map((r) => <td key={r.pic} className="px-2 py-1.5 text-center tabular-nums">{fmtVnd(rate)}</td>)}
               </tr>
               <tr>
-                <td className="px-3 py-1.5" colSpan={2}>Total Onsite Allowance</td>
+                <td className="sticky left-0 bg-slate-50 px-3 py-1.5" colSpan={2}>Total Onsite Allowance</td>
                 {result.rows.map((r) => (
                   <td key={r.pic} className="px-2 py-1.5 text-center tabular-nums">
                     {r.problem ? <span className="text-amber-700 font-normal">{ONSITE_PROBLEM_LABELS[r.problem]}</span> : fmtVnd(r.amount)}

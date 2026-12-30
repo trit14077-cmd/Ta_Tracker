@@ -1,4 +1,4 @@
-// Task 37: đầu trang Trang chủ / Số tổng – ảnh tòa nhà phủ xanh đậm (#10205E) như Tổng quan bản máy tính, logo trắng, lời chào, ngày.
+// Task 37: đầu trang Trang chủ / Số tổng – ảnh tòa nhà phủ xanh đậm (#00447C) như Tổng quan bản máy tính, logo trắng, lời chào, ngày.
 import React from 'react';
 import { HelpCircle } from 'lucide-react';
 import { useOpenMobileGuide } from './guideContext.ts';
@@ -22,9 +22,9 @@ export const MobileHero: React.FC<Props> = ({ user, title, sub, today, onOpenAcc
   const openGuide = useOpenMobileGuide();
   return (
     <header
-      className="flex items-center gap-2.5 bg-[#10205E] bg-cover px-[18px] pb-5 text-white"
+      className="flex items-center gap-2.5 bg-brand bg-cover px-[18px] pb-5 text-white"
       style={{
-        backgroundImage: `linear-gradient(90deg, rgba(16,32,94,.92) 0%, rgba(16,32,94,.7) 50%, rgba(16,32,94,.35) 100%), url(${buildingUrl})`,
+        backgroundImage: `linear-gradient(90deg, rgba(0,68,124,.92) 0%, rgba(0,68,124,.7) 50%, rgba(0,68,124,.35) 100%), url(${buildingUrl})`,
         backgroundPosition: 'center 35%',
         paddingTop: 'max(20px, env(safe-area-inset-top))',
       }}
@@ -32,7 +32,7 @@ export const MobileHero: React.FC<Props> = ({ user, title, sub, today, onOpenAcc
       <img src={markUrl} alt="THE SUPRA" className="h-[30px] w-auto shrink-0 brightness-0 invert" />
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-lg font-bold leading-tight">{title}</h1>
-        <p className="mt-0.5 text-xs text-[#CBD5E1]">{sub ?? longDate(today, lang)}</p>
+        <p className="mt-0.5 text-xs text-line-strong">{sub ?? longDate(today, lang)}</p>
       </div>
       {openGuide && (
         <button type="button" onClick={openGuide} aria-label="Hướng dẫn" className="flex h-11 w-9 shrink-0 items-center justify-center">
@@ -45,7 +45,7 @@ export const MobileHero: React.FC<Props> = ({ user, title, sub, today, onOpenAcc
         aria-label="Tài khoản"
         className="flex h-11 w-11 shrink-0 items-center justify-center"
       >
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2563EB] font-bold" data-no-i18n>
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand font-bold" data-no-i18n>
           {initial(user.full_name || user.username)}
         </span>
       </button>

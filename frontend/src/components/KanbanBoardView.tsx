@@ -1,9 +1,10 @@
 // Chuyển từ OLD/src/components/KanbanBoardView.tsx (M5-4). Giữ giao diện, kéo thả, xác nhận, cập nhật tại chỗ.
 // Dữ liệu: RPC board_page / board_cards (0013) thay /api/board; lưu bằng Edge records-save (op move, kiểm row_version);
 // lịch sử chuyển vòng: RPC stage_history (status_history) thay audit log STAGE_MOVE của sheet.
+import { RoundStatus } from './StatusChip.tsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Briefcase, GripVertical, History, Hourglass, LoaderCircle, MapPin, Phone, RefreshCw, Search, ShieldAlert, UserRound } from 'lucide-react';
-import { BOARD_COLS, BoardCol, FAIL_LABEL, FailStage, boardPosition, boxStatuses } from '../../../shared/pipelineRules.ts';
+import { BOARD_COLS, BoardCol, FAIL_LABEL, FailStage, ROUND_COLS, RoundCol, boxStatuses, cardStatus, failedStage, roundCol } from '../../../shared/pipelineRules.ts';
 import {
   candidateService as dataService,
   type BoardCard,
@@ -17,9 +18,11 @@ import { CandidateDetailModal } from './CandidateDetailModal.tsx';
 import { STUCK_STATE_LABEL, stuckBadge } from '../services/stuckService.ts';
 import { MATCHED_BY_LABEL, rehireService } from '../services/rehireService.ts';
 import { EmptyState } from './EmptyState.tsx';
+import { Modal } from './overlay.tsx';
+import { LABEL, FIELD_SM, BTN, LINK_BTN, Loading, H, CARD, Banner } from './ui.tsx';
 
 /**
- * Kanban view of the recruitment pipeline (Lead, R1, LU/SU, R2, OB), next to the table view of the candidate page.
+ * Kanban view of the recruitment pipeline (Lead, R1, R2, OB: the rounds of the status diagram), next to the table view of the candidate page.
  *
  * Data: the same candidate rows as the table (no copy). The server sorts candidates into boxes with the shared rule
  * (src/shared/pipelineRules.ts) and sends the first 30 cards of every box with the total; more are loaded on demand.
@@ -27,11 +30,10 @@ import { EmptyState } from './EmptyState.tsx';
  * through the normal profile update (permission, version check, workspace + Master, audit log with a STAGE_MOVE line).
  */
 
-const ORDER: Record<BoardCol, number> = { lead: 0, r1: 1, lusu: 2, r2: 3, ob: 4 };
-const COL_STYLE: Record<BoardCol, { bar: string; head: string; count: string; drop: string }> = {
+const ORDER: Record<RoundCol, number> = { lead: 0, r1: 1, r2: 2, ob: 3 };
+const COL_STYLE: Record<RoundCol, { bar: string; head: string; count: string; drop: string }> = {
   lead: { bar: 'bg-slate-400', head: 'bg-slate-50', count: 'bg-slate-200 text-slate-800', drop: 'bg-slate-100' },
   r1: { bar: 'bg-sky-500', head: 'bg-sky-50', count: 'bg-sky-100 text-sky-800', drop: 'bg-sky-50' },
-  lusu: { bar: 'bg-indigo-500', head: 'bg-indigo-50', count: 'bg-indigo-100 text-indigo-800', drop: 'bg-indigo-50' },
   r2: { bar: 'bg-violet-500', head: 'bg-violet-50', count: 'bg-violet-100 text-violet-800', drop: 'bg-violet-50' },
   ob: { bar: 'bg-emerald-500', head: 'bg-emerald-50', count: 'bg-emerald-100 text-emerald-800', drop: 'bg-emerald-50' },
 };
@@ -41,10 +43,14 @@ type Counts = Record<string, { total: number; failed: number }>;
 type Columns = Record<string, BoardCard[]>;
 interface PendingMove {
   card: BoardCard;
-  from: BoardCol;
+  from: RoundCol;
+  /** 'lusu' = đạt R1 nhưng chưa hẹn R2: vẫn nằm ở cột R1, chỉ chọn được từ menu của thẻ. */
   to: BoardCol;
 }
+/** Cột mà thẻ sẽ nằm sau khi chuyển. */
+const landing = (to: BoardCol): RoundCol => (to === 'lusu' ? 'r1' : to);
 
+/** Lịch sử cũ có ô 'lusu' (Đạt R1), nên nhãn lấy theo BOARD_COLS. */
 const colLabel = (col: string) => BOARD_COLS.find((b) => b.key === col)?.label || col;
 const errText = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 /** "2026-11-17T09:05:00..." -> "17/11/2026 09:05"; anything else is shown as it is. */
@@ -103,7 +109,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
   // Task 21: cờ đỏ "không nên tuyển lại" cho các thẻ đang hiện (id -> nhóm lý do), như bảng danh sách
   const [rehireFlags, setRehireFlags] = useState<Record<string, { reason_group: string; matched_by: string[] }>>({});
   const cardIds = useMemo(
-    () => BOARD_COLS.flatMap((b) => (columns[b.key] || []).map((c) => c.id)).filter((n) => n > 0).sort((x, y) => x - y).join(','),
+    () => ROUND_COLS.flatMap((b) => (columns[b.key] || []).map((c) => c.id)).filter((n) => n > 0).sort((x, y) => x - y).join(','),
     [columns],
   );
   useEffect(() => {
@@ -159,7 +165,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
     load();
   }, [load]);
 
-  const loadMore = async (col: BoardCol) => {
+  const loadMore = async (col: RoundCol) => {
     const my = seq.current;
     setMoreBusy(col);
     try {
@@ -179,23 +185,23 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
   };
 
   // ---------- moving (drag & drop, or the card menu), always confirmed first
-  const [drag, setDrag] = useState<{ card: BoardCard; from: BoardCol } | null>(null);
-  const [over, setOver] = useState<BoardCol | ''>('');
+  const [drag, setDrag] = useState<{ card: BoardCard; from: RoundCol } | null>(null);
+  const [over, setOver] = useState<RoundCol | ''>('');
   const [pending, setPending] = useState<PendingMove | null>(null);
   const moving = false; // hệ cũ: state không bao giờ được đặt true (lưu chạy nền, thẻ khóa bằng `saving`)
   // Cards whose move is being saved (they moved on screen at once; they cannot be moved again until it is saved).
   const [saving, setSaving] = useState<Set<number>>(() => new Set());
 
-  const canDropOn = (to: BoardCol) => Boolean(drag) && !drag!.card.failed_at && ORDER[to] > ORDER[drag!.from];
+  const canDropOn = (to: RoundCol) => Boolean(drag) && !drag!.card.failed_at && ORDER[to] > ORDER[drag!.from];
 
-  const requestMove = (card: BoardCard, from: BoardCol, to: BoardCol) => {
+  const requestMove = (card: BoardCard, from: RoundCol, to: BoardCol) => {
     if (to === from) return;
     if (card.failed_at) {
       const f = card.failed_at as FailStage;
       flash('err', `${card.full_name} đã rớt ở ${FAIL_LABEL[f]} nên không chuyển tiếp được. Muốn mở lại, hãy đổi trạng thái ${FAIL_LABEL[f]} trong hồ sơ.`);
       return;
     }
-    if (ORDER[to] < ORDER[from]) {
+    if (ORDER[landing(to)] < ORDER[from]) {
       flash('err', 'Chỉ chuyển tiến lên. Muốn lùi lại, hãy sửa trạng thái trong hồ sơ.');
       return;
     }
@@ -207,7 +213,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
   };
 
   // Moves one card between two boxes on screen (and the two totals).
-  const placeCard = (card: BoardCard, from: BoardCol, to: BoardCol) => {
+  const placeCard = (card: BoardCard, from: RoundCol, to: RoundCol) => {
     setColumns((prev) => ({
       ...prev,
       [from]: (prev[from] || []).filter((c) => c.id !== card.id),
@@ -226,22 +232,22 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
   const confirmMove = async () => {
     if (!pending) return;
     const p = pending;
+    const dest = landing(p.to);
     setPending(null);
-    placeCard(p.card, p.from, p.to);
+    placeCard(p.card, p.from, dest);
     setSaving((prev) => new Set(prev).add(p.card.id));
     flash('ok', `Đang lưu: ${p.card.full_name} sang ${colLabel(p.to)}…`);
     try {
-      // records-save trả hồ sơ đã lưu; ô thật sự tính lại bằng boardPosition (hệ cũ: server trả kèm position).
+      // records-save trả hồ sơ đã lưu; cột thật sự tính lại bằng roundCol.
       const saved = await dataService.moveCandidate(p.card.id, p.to, p.card.row_version);
-      const sp = boardPosition(saved);
-      const res = { candidate: saved, position: { col: sp.col, failed_at: sp.failedAt || '' } };
-      const cand = (res.candidate || {}) as unknown as Record<string, unknown>;
-      const newCol = (BOARD_COLS.some((b) => b.key === res.position?.col) ? res.position.col : p.to) as BoardCol;
+      const cand = saved as unknown as Record<string, unknown>;
+      const newCol = roundCol(cand);
       const moved: BoardCard = {
         ...p.card,
         row_version: Number(cand.row_version) || p.card.row_version + 1,
         updated_at: String(cand.updated_at || p.card.updated_at),
-        failed_at: (res.position?.failed_at || '') as BoardCard['failed_at'],
+        failed_at: failedStage(cand) || '',
+        status: cardStatus(cand),
         // vừa đổi bước: số ngày tính lại từ hôm nay ở lần tải sau, nên bỏ cờ kẹt cũ
         stuck_state: null,
         stuck_days: null,
@@ -249,19 +255,19 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
         stuck_level: null,
       };
       // The server decides the final box (e.g. a failed status): put the saved card there.
-      setColumns((prev) => ({ ...prev, [p.to]: (prev[p.to] || []).filter((c) => c.id !== p.card.id) }));
-      setCounts((prev) => (prev && newCol !== p.to ? { ...prev, [p.to]: { ...prev[p.to], total: Math.max(0, (prev[p.to]?.total || 0) - 1) } } : prev));
+      setColumns((prev) => ({ ...prev, [dest]: (prev[dest] || []).filter((c) => c.id !== p.card.id) }));
+      setCounts((prev) => (prev && newCol !== dest ? { ...prev, [dest]: { ...prev[dest], total: Math.max(0, (prev[dest]?.total || 0) - 1) } } : prev));
       setColumns((prev) => ({ ...prev, [newCol]: [moved, ...(prev[newCol] || []).filter((c) => c.id !== p.card.id)] }));
       setCounts((prev) => {
         if (!prev) return prev;
         const next = { ...prev };
-        if (newCol !== p.to) next[newCol] = { ...next[newCol], total: (next[newCol]?.total || 0) + 1 };
+        if (newCol !== dest) next[newCol] = { ...next[newCol], total: (next[newCol]?.total || 0) + 1 };
         if (moved.failed_at) next[newCol] = { ...next[newCol], failed: (next[newCol]?.failed || 0) + 1 };
         return next;
       });
-      flash('ok', `Đã chuyển ${p.card.full_name} từ ${colLabel(p.from)} sang ${colLabel(newCol)} và đã lưu. Mở hồ sơ để nhập ngày, giờ, lý do nếu cần.`);
+      flash('ok', `Đã chuyển ${p.card.full_name} từ ${colLabel(p.from)} sang ${colLabel(newCol === dest ? p.to : newCol)} và đã lưu. Mở hồ sơ để nhập ngày, giờ, lý do nếu cần.`);
     } catch (e) {
-      placeCard(p.card, p.to, p.from);
+      placeCard(p.card, dest, p.from);
       flash('err', errText(e, 'Không chuyển được ứng viên.') + ' Đã đưa thẻ về chỗ cũ.');
       load();
     } finally {
@@ -273,14 +279,6 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
     }
   };
 
-  useEffect(() => {
-    if (!pending) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !moving) setPending(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [pending, moving]);
 
   // ---------- profile popup with the stage history
   const [opening, setOpening] = useState(0);
@@ -311,11 +309,11 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
 
   const historyBlock = (
     <section className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-      <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5 mb-2">
+      <h3 className={`${H.sub} flex items-center gap-1.5 mb-2`}>
         <History className="w-3.5 h-3.5" /> Lịch sử chuyển vòng
       </h3>
       {history === null ? (
-        <p className="text-xs text-slate-500">Đang tải...</p>
+        <Loading />
       ) : history.length === 0 ? (
         <p className="text-xs text-slate-500">Chưa có lần chuyển vòng nào bằng Kanban.</p>
       ) : (
@@ -325,9 +323,9 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
               <span className="font-mono-tabular text-slate-500">{fmtTime(h.created_at)}</span>
               <span className="font-semibold text-slate-900">{h.actor_username}</span>
               <span className="inline-flex items-center gap-1">
-                <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200">{h.from_box ? colLabel(h.from_box) : '—'}</span>
+                <span className="px-1.5 py-0.5 rounded-sm bg-white border border-slate-200">{h.from_box ? colLabel(h.from_box) : '—'}</span>
                 <ArrowRight className="w-3 h-3 text-slate-500" />
-                <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold">{h.to_box ? colLabel(h.to_box) : '—'}</span>
+                <span className="px-1.5 py-0.5 rounded-sm bg-white border border-slate-200 font-semibold">{h.to_box ? colLabel(h.to_box) : '—'}</span>
               </span>
             </li>
           ))}
@@ -336,17 +334,17 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
     </section>
   );
 
-  const totalAll = counts ? BOARD_COLS.reduce((s, b) => s + (counts[b.key]?.total || 0), 0) : 0;
+  const totalAll = counts ? ROUND_COLS.reduce((s, b) => s + (counts[b.key]?.total || 0), 0) : 0;
 
   // ---------- render
   return (
     <div className="space-y-3">
       {/* Filters */}
-      <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3 flex flex-wrap gap-2.5 items-end">
+      <div className={`${CARD} p-3 flex flex-wrap gap-2.5 items-end`}>
         {isAdmin && (
           <div className="flex-1 min-w-[160px]">
-            <label className="block text-xs font-semibold text-slate-600 mb-1">PIC phụ trách</label>
-            <select value={pic} onChange={(e) => setPic(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
+            <label className={LABEL}>PIC phụ trách</label>
+            <select value={pic} onChange={(e) => setPic(e.target.value)} className={`${FIELD_SM} w-full`}>
               <option value="">Tất cả PIC</option>
               {(dropdowns.lists.pic || []).filter((o) => o.active).map((o) => (
                 <option key={o.value} value={o.value}>{o.value}</option>
@@ -355,8 +353,8 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
           </div>
         )}
         <div className="flex-1 min-w-[160px]">
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Vị trí (Position)</label>
-          <select value={position} onChange={(e) => setPosition(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
+          <label className={LABEL}>Vị trí (Position)</label>
+          <select value={position} onChange={(e) => setPosition(e.target.value)} className={`${FIELD_SM} w-full`}>
             <option value="">Tất cả vị trí</option>
             {(dropdowns.lists.position || []).map((o) => (
               <option key={o.value} value={o.value}>{o.value}</option>
@@ -364,8 +362,8 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
           </select>
         </div>
         <div className="flex-1 min-w-[160px]">
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Khu vực (Region)</label>
-          <select value={region} onChange={(e) => setRegion(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
+          <label className={LABEL}>Khu vực (Region)</label>
+          <select value={region} onChange={(e) => setRegion(e.target.value)} className={`${FIELD_SM} w-full`}>
             <option value="">Tất cả khu vực</option>
             {(dropdowns.lists.region || []).map((o) => (
               <option key={o.value} value={o.value}>{o.value}</option>
@@ -373,8 +371,8 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
           </select>
         </div>
         <div className="flex-1 min-w-[160px]">
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Nguồn chính (Source)</label>
-          <select value={source} onChange={(e) => setSource(e.target.value)} className="w-full h-8 px-2.5 text-xs border border-slate-300 rounded bg-white">
+          <label className={LABEL}>Nguồn chính (Source)</label>
+          <select value={source} onChange={(e) => setSource(e.target.value)} className={`${FIELD_SM} w-full`}>
             <option value="">Tất cả Nguồn</option>
             {sources.map((s) => (
               <option key={s} value={s}>{s}</option>
@@ -399,7 +397,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                 setSource('');
                 setStuckOnly(false);
               }}
-              className="h-8 px-2.5 text-xs font-semibold text-slate-700 border border-slate-300 rounded bg-white hover:bg-slate-50 whitespace-nowrap"
+              className={BTN.outlineSm}
             >
               Xóa lọc
             </button>
@@ -408,7 +406,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
             type="button"
             onClick={() => load()}
             title="Tải lại"
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold text-blue-700 border border-blue-200 rounded bg-white hover:bg-blue-50 whitespace-nowrap"
+            className={BTN.outlineSm}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> {refreshing ? 'Đang cập nhật…' : 'Tải lại'}
           </button>
@@ -428,20 +426,18 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
       </div>
 
       {msg && (
-        <div role="status" className={`px-3 py-2 text-xs rounded border ${msg.type === 'ok' ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-red-700 bg-red-50 border-red-200'}`}>
-          {msg.text}
-        </div>
+        <Banner tone={msg.type === 'ok' ? 'success' : 'error'}>{msg.text}</Banner>
       )}
       {error && (
-        <div className="px-3 py-2 text-xs rounded border text-red-700 bg-red-50 border-red-200 flex items-center justify-between gap-2">
+        <div className="px-3 py-2 text-xs rounded-sm border text-red-700 bg-red-50 border-red-200 flex items-center justify-between gap-2">
           <span>{error}</span>
-          <button type="button" className="underline" onClick={() => load()}>Thử lại</button>
+          <button type="button" className={LINK_BTN} onClick={() => load()}>Thử lại</button>
         </div>
       )}
 
       {/* Board */}
       <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
-        {BOARD_COLS.map((col) => {
+        {ROUND_COLS.map((col) => {
           const st = COL_STYLE[col.key];
           const cards = columns[col.key] || [];
           const c = counts?.[col.key];
@@ -476,13 +472,13 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
               <div className={`${st.bar} h-1 rounded-t-lg`} />
               <header className={`${st.head} px-3 py-2 border-b border-slate-200`}>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-slate-900">{col.label}</h3>
+                  <h3 className={H.card}>{col.label}</h3>
                   <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${st.count}`} data-no-i18n>
                     {c ? c.total.toLocaleString('vi-VN') : '—'}
                   </span>
                 </div>
-                <div className="text-xs text-slate-600 leading-tight">{col.sub}</div>
-                {/* luôn chừa 1 dòng để đầu 5 cột cao bằng nhau, thẻ đầu tiên thẳng hàng */}
+                <div className="text-xs text-slate-600 leading-tight truncate" title={col.sub}>{col.sub}</div>
+                {/* luôn chừa 1 dòng để đầu 4 cột cao bằng nhau, thẻ đầu tiên thẳng hàng */}
                 <div className="text-xs font-semibold text-red-700 mt-0.5 min-h-4" aria-hidden={!(c && c.failed > 0)}>
                   {c && c.failed > 0 ? `${c.failed} đã rớt` : ' '}
                 </div>
@@ -497,7 +493,10 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                   cards.map((card) => {
                     const failed = card.failed_at as FailStage | '';
                     const movable = !failed && canMove(card) && !saving.has(card.id);
-                    const forward = BOARD_COLS.filter((b) => ORDER[b.key] > ORDER[col.key]);
+                    // Đạt R1 mà chưa hẹn R2 vẫn ở cột R1 nên không kéo được: chọn trong menu.
+                    const canPassR1 = ORDER[col.key] <= ORDER.r1 && card.status?.value !== 'Chưa lên lịch';
+                    const forward: { key: BoardCol; label: string }[] = ROUND_COLS.filter((b) => ORDER[b.key] > ORDER[col.key]);
+                    if (canPassR1) forward.splice(forward.findIndex((b) => b.key === 'r2'), 0, { key: 'lusu', label: 'Đạt R1 (chưa hẹn R2)' });
                     return (
                       <article
                         key={card.id}
@@ -524,17 +523,20 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                         <div className="flex items-start justify-between gap-1.5">
                           <span className="font-mono-tabular text-xs font-semibold text-slate-500" data-no-i18n>{card.candidate_code}</span>
                           <span className="flex items-center gap-1">
-                            {failed && <span className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded px-1">Rớt {FAIL_LABEL[failed]}</span>}
+                            {failed && <span className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-sm px-1">Rớt {FAIL_LABEL[failed]}</span>}
                             {opening === card.id && <LoaderCircle className="w-3.5 h-3.5 text-blue-600 animate-spin" />}
                             {movable && <GripVertical className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-500" />}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[13px] font-bold text-slate-900 leading-snug break-words" data-no-i18n>{card.full_name || '—'}</div>
+                        <div className="mt-0.5 text-sm font-bold text-slate-900 leading-snug break-words" data-no-i18n>{card.full_name || '—'}</div>
+                        {card.status && (
+                          <div className="mt-1 flex items-center"><RoundStatus status={card.status} /></div>
+                        )}
                         {(card.stuck_state || rehireFlags[String(card.id)]) && (
                           <div className="mt-1 flex flex-wrap items-center gap-1">
                             {card.stuck_state && card.stuck_days != null && (
                               <span
-                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-bold border ${
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xs font-bold border ${
                                   card.stuck_level === 'stuck'
                                     ? 'bg-amber-100 text-amber-800 border-amber-300'
                                     : card.stuck_level === 'treo'
@@ -553,7 +555,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                             )}
                             {rehireFlags[String(card.id)] && (
                               <span
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-bold bg-red-600 text-white"
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xs font-bold bg-red-600 text-white"
                                 title={`Không nên tuyển lại: ${rehireFlags[String(card.id)].reason_group} (khớp ${rehireFlags[String(card.id)].matched_by.map((k) => MATCHED_BY_LABEL[k] || k).join(', ')})`}
                               >
                                 <ShieldAlert className="w-3 h-3" /> Không tuyển lại
@@ -593,7 +595,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                               const to = e.target.value as BoardCol;
                               if (to) requestMove(card, col.key, to);
                             }}
-                            className="mt-2 w-full px-2 py-1 text-xs border border-slate-200 rounded bg-slate-50 text-slate-600 hover:border-slate-300"
+                            className={`${FIELD_SM} w-full mt-2`}
                           >
                             <option value="">Chuyển sang...</option>
                             {forward.map((b) => (
@@ -610,7 +612,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                     type="button"
                     disabled={moreBusy === col.key}
                     onClick={() => loadMore(col.key)}
-                    className="w-full py-1.5 text-xs font-semibold text-blue-700 border border-dashed border-blue-200 rounded hover:bg-blue-50 disabled:opacity-60"
+                    className="w-full py-1.5 text-xs font-semibold text-blue-700 border border-dashed border-blue-200 rounded-sm hover:bg-blue-50 disabled:opacity-60"
                   >
                     {moreBusy === col.key ? 'Đang tải...' : `Tải thêm (còn ${remaining.toLocaleString('vi-VN')})`}
                   </button>
@@ -623,25 +625,16 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
 
       {/* Confirmation before a move */}
       {pending && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !moving) setPending(null);
-          }}
-        >
-          <div role="dialog" aria-modal="true" aria-labelledby="kanban-confirm-title" className="bg-white rounded-lg border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-200 bg-slate-50">
-              <h2 id="kanban-confirm-title" className="text-sm font-bold text-slate-900">Xác nhận chuyển vòng</h2>
-            </div>
-            <div className="px-5 py-4 space-y-3 text-xs text-slate-700">
+        <Modal onClose={() => setPending(null)} title="Xác nhận chuyển vòng" size="sm" dismissable={!moving} bodyClassName="">
+<div className="px-5 py-4 space-y-3 text-xs text-slate-700">
               <p>
                 <strong className="text-slate-900" data-no-i18n>{pending.card.full_name}</strong>{' '}
                 <span className="font-mono-tabular text-slate-500" data-no-i18n>({pending.card.candidate_code})</span>
               </p>
               <div className="flex items-center gap-2">
-                <span className={`px-2 py-1 rounded font-semibold ${COL_STYLE[pending.from].count}`}>{colLabel(pending.from)}</span>
+                <span className={`px-2 py-1 rounded-sm font-semibold ${COL_STYLE[pending.from].count}`}>{colLabel(pending.from)}</span>
                 <ArrowRight className="w-4 h-4 text-slate-500" />
-                <span className={`px-2 py-1 rounded font-semibold ${COL_STYLE[pending.to].count}`}>{colLabel(pending.to)}</span>
+                <span className={`px-2 py-1 rounded-sm font-semibold ${COL_STYLE[landing(pending.to)].count}`}>{colLabel(pending.to)}</span>
               </div>
               <div>
                 <p className="mb-1">Hồ sơ sẽ được cập nhật (nếu chưa đúng):</p>
@@ -662,7 +655,7 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                 type="button"
                 disabled={moving}
                 onClick={() => setPending(null)}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-700 border border-slate-300 rounded-md bg-white hover:bg-slate-50 disabled:opacity-50"
+                className={BTN.outlineSm}
               >
                 Hủy
               </button>
@@ -671,14 +664,13 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
                 autoFocus
                 disabled={moving}
                 onClick={confirmMove}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded-md hover:bg-[#1B2F7A] disabled:opacity-60"
+                className={BTN.primarySm}
               >
                 {moving && <LoaderCircle className="w-3.5 h-3.5 animate-spin" />}
                 {moving ? 'Đang lưu...' : 'Xác nhận chuyển'}
               </button>
             </div>
-          </div>
-        </div>
+</Modal>
       )}
 
       {detail && (
@@ -689,6 +681,10 @@ export const KanbanBoardView: React.FC<Props> = ({ user, dropdowns, globalSearch
           error={detailError}
           extra={historyBlock}
           onClose={() => setDetail(null)}
+          onDeleted={() => {
+            setDetail(null);
+            void load();
+          }}
           onEdit={() => onEditCandidate(detail)}
         />
       )}

@@ -1,7 +1,7 @@
 // Báo cáo HR (migration 0101) – chỉ admin. Đọc thẳng bảng qua PostgREST (RLS: chỉ admin), ghi qua RPC.
 import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
-import type { HrAttritionCount, HrCost, HrNote } from '../../../shared/hrReport.ts';
+import type { HrAttritionCount, HrCost, HrNote, LeaverRow } from '../../../shared/hrReport.ts';
 
 function dbError(error: { code?: string } | null, fallback: string): ApiError {
   const code = error?.code || 'ERROR';
@@ -10,7 +10,21 @@ function dbError(error: { code?: string } | null, fallback: string): ApiError {
   return new ApiError(fallback, 500, code);
 }
 
+const PAGE = 1000;
+
 export const hrReportService = {
+  /** Data raw của tab Attrition (0130), chỉ các cột để đếm: không tải tên, mã nhân viên. */
+  async loadLeavers(year: number): Promise<LeaverRow[]> {
+    const out: LeaverRow[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase.from('attrition_cases').select('site,job_title,leave_date,leave_type,leave_reason')
+        .gte('leave_date', `${year}-01-01`).lte('leave_date', `${year}-12-31`).order('id').range(from, from + PAGE - 1);
+      if (error) throw dbError(error, 'Không tải được số người nghỉ.');
+      out.push(...((data ?? []) as LeaverRow[]));
+      if ((data ?? []).length < PAGE) return out;
+    }
+  },
+
   async loadAttrition(year: number): Promise<HrAttritionCount[]> {
     const { data, error } = await supabase.from('hr_attrition_counts').select('month,site,invol,blue,n').eq('year', year).limit(10000);
     if (error) throw dbError(error, 'Không tải được số người nghỉ.');

@@ -1,38 +1,68 @@
 // Tab FFM (migration 0060): 3 màn con — FFM (chi tiết theo tuần), FFM Summary (tổng theo dept/region + so tuần trước),
 // RPV2 (so theo tháng). Dữ liệu lấy từ sheet; admin dán lại mỗi năm qua "Nhập từ Sheets".
 import { totalNeeds } from '../../../shared/targetSplit.ts';
-import { TrendingUp } from 'lucide-react';
+import { Maximize2, Minimize2, TrendingUp } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { EmptyState } from './EmptyState.tsx';
-import { FIELD, FilterCard, FilterField, subTab } from './ui.tsx';
+import { Banner, LINK_BTN, FIELD, FilterCard, FilterField, subTab, Loading, BTN, CARD } from './ui.tsx';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { UserProfile } from '../services/authService.ts';
 import { ffmService } from '../services/ffmService.ts';
 import {
-  defaultWeek, distinctValues, ffmTone, filterPositions,
-  totalsForWeek, type FfmFilter, type FfmMonthly, type FfmMonthlyDc, type FfmPosition, type FfmTotals,
-  type FfmWeekField, type FfmWeekValues, weeklyDcAsPositions, summaryPositions, type FfmWeeklyDc,
+  defaultWeekOfYear, ffmTone, filterOptions, filterPositions, filterValue,
+  totalsForWeek, type FfmFilter, type FfmFilterKey, type FfmMonthly, type FfmMonthlyDc, type FfmPosition,
+  type FfmWeekField, weekLabel, weeklyDcAsPositions, withoutMovedWeek, isMovedWeek, MOVED_WEEK, summaryPositions, type FfmWeeklyDc,
 } from '../../../shared/ffm.ts';
-import { buildMonthly, buildMonthlyDc, buildSummary, byDeptRegion, isoWeekRange, regionEn, type MonthCell, type SummaryRow } from '../../../shared/ffmSummary.ts';
-import { FfmSheetTable, toneClass, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
+import { bySiteGroup, byDeptRegion, groupedSheetOrder, isoWeekRange } from '../../../shared/ffmSummary.ts';
+import { toneClass } from './FfmSheetTable.tsx';
+import { FfmWeekBoard } from './FfmWeekBoard.tsx';
+import { FfmMonthBoard } from './FfmMonthBoard.tsx';
 import {
-  applyPositionPatch, positionPatch, recalcPatch, STATUS_OPTIONS, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
+  applyPositionPatch, positionPatch, recalcPatch, weekPatch, type FfmPatch, type PositionField, type WeekEditField,
 } from '../../../shared/ffmEdit.ts';
 
+import { applyEdits, undoPatch } from '../../../shared/ffmClipboard.ts';
+import { applyAutoCounts, erByLine, FFM_AUTO_FROM, type FfmAutoCount, type FfmErCount } from '../../../shared/ffmAuto.ts';
 import { applyTransfers, applyTransfersMonthly, applyTransfersToSummary, type FfmTransfer } from '../../../shared/ffmTransfer.ts';
 import { FfmAttrition } from './FfmAttrition.tsx';
+import { canSeeTab } from '../lib/navTabs.ts';
+import { ffmQuery, NO_FFM_FILTER, parseFfmQuery, type FfmSub } from '../../../shared/routeFilters.ts';
+import { useFillHeight } from '../lib/useFillHeight.ts';
+import { readFfmView } from '../lib/ffmSheetView.ts';
+import { useRouteState } from '../lib/useRouteState.ts';
+import { picChoices, picNames, type PicNames } from '../../../shared/ffmPic.ts';
+import { confirmDialog, toast } from './overlay.tsx';
+import { EditCell, nv, numText, pctText, RowHead, StatusCell, tdBase, textOf } from './FfmCells.tsx';
+import { FfmSheetGrid } from './FfmSheetGrid.tsx';
+import { FfmReport } from './FfmReport.tsx';
+import type { ReportGroup } from '../../../shared/ffmReport.ts';
+import type { FfmNewRow } from './FfmAddRow.tsx';
+import { HeaderFilter } from './HeaderFilter.tsx';
+import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
 
-type Sub = 'ffm' | 'summary' | 'rpv2' | 'attrition';
+/** Năm mở mặc định: từ tuần 53/2026 số đang dùng nằm ở bảng 2027, nên không mở năm cũ hơn. */
+const thisYear = Math.max(new Date().getFullYear(), FFM_AUTO_FROM);
+
+/** Các ô lọc của từng màn, theo thứ tự cột trên Sheet. */
+const SUB_FILTERS: Record<FfmSub, FfmFilterKey[]> = {
+  ffm: ['region', 'location', 'dept', 'sub_dept', 'site', 'position', 'pic', 'rank', 'status'],
+  summary: ['region', 'location', 'dept', 'sub_dept', 'site'],
+  rpv2: ['region', 'dept'],
+  attrition: [],
+  report_week: ['region', 'location', 'dept', 'sub_dept', 'site', 'position', 'pic', 'rank', 'status'],
+  report_month: ['region', 'location', 'dept', 'sub_dept', 'site', 'position', 'pic', 'rank'],
+};
+const FILTER_LABELS: Record<Exclude<FfmFilterKey, 'dept'>, string> = {
+  region: 'Region', location: 'Location', sub_dept: 'Dept', site: 'Kho', position: 'Vị trí', pic: 'PIC', rank: 'Rank', status: 'Status',
+};
+/** Cách ghi số của Sheet: 0 là "-", số âm trong ngoặc. */
+const dashNum = (v: number | null) => (!v ? '-' : v < 0 ? `(${-v})` : v.toLocaleString('en-US'));
+const hasUnitCols = (list: FfmPosition[]) => list.some((p) => p.location || p.sub_dept);
+
 
 const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
 const num = (v: number | null | undefined) => (v === null || v === undefined ? '—' : String(v));
-/** Đọc một ô số của tuần; ô chữ hoặc trống thành null. */
-const nv = (v: FfmWeekValues, k: FfmWeekField): number | null => {
-  const x = v[k];
-  return typeof x === 'number' ? x : null;
-};
-const card = 'bg-white border border-[#E6EAF1] rounded-xl shadow-sm';
-// Ô có màu riêng dùng tdBase: hai lớp màu chữ cùng lúc thì lớp mặc định đè mất.
-const tdBase = 'px-2 py-1.5 text-xs border-b border-slate-100 whitespace-nowrap';
+const card = CARD;
 const td = `${tdBase} text-slate-800`;
 // 7 cột đầu (Dept…AP) cố định khi cuộn ngang, giống Sheet: left và độ rộng khai báo sẵn để Tailwind nhận ra.
 const FZ = [
@@ -48,8 +78,7 @@ const FZ = [
 /** Khung cuộn của bảng 4 tuần: thu bảng cho vừa (cột cố định + trọn tuần đang chọn) rồi cuộn sẵn tới tuần đó. */
 function WeekScroller({ week, children }: { week: string; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  // Mở ra là trượt tới bảng, dòng tiêu đề bảng nằm sát mép trên màn hình (như trên Sheet).
-  useEffect(() => { box.current?.scrollIntoView({ block: 'start' }); }, []);
+  useFillHeight(box);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -73,7 +102,7 @@ function WeekScroller({ week, children }: { week: string; children: React.ReactN
     ro.observe(el);
     return () => ro.disconnect();
   }, [week]);
-  return <div ref={box} className={`${card} overflow-auto max-h-[100dvh]`}>{children}</div>;
+  return <div ref={box} className={`${card} overflow-auto`}>{children}</div>;
 }
 
 function allWeeksOf(positions: FfmPosition[]): string[] {
@@ -82,22 +111,113 @@ function allWeeksOf(positions: FfmPosition[]): string[] {
   return [...s].sort((a, b) => Number(a) - Number(b));
 }
 
-export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../services/candidateService').DropdownDataResponse }> = ({ user, dropdowns }) => {
+export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../services/candidateService').DropdownDataResponse; onOpenList?: (f: { site: string; position: string }) => void }> = ({ user, dropdowns, onOpenList }) => {
   const isAdmin = user.role === 'admin';
+  // Cột PIC hiện tên đăng nhập. Admin và TA thấy tên mọi PIC (migration 0125); Intern chỉ thấy tên mình. Lỗi tải thì hiện mã.
+  const [pics, setPics] = useState<PicNames>(() => picNames([]));
+  useEffect(() => {
+    let live = true;
+    ffmService.listPicAccounts().then((list) => { if (live) setPics(picNames(list)); }, () => undefined);
+    return () => { live = false; };
+  }, []);
   const [years, setYears] = useState<number[]>([]);
-  const [year, setYear] = useState<number>(new Date().getFullYear());
+  // Năm, tuần, bộ lọc và tab con nằm trên địa chỉ.
+  const [route, put] = useRouteState('#/ffm', parseFfmQuery, ffmQuery);
+  const { sub } = route;
+  const [bar, setBar] = useState<HTMLDivElement | null>(null);
+  /** Toàn màn hình: bảng phủ kín cửa sổ, ẩn menu, đầu trang và hàng bộ lọc. Esc để thoát. */
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      // Esc trong ô đang sửa, ô chọn hoặc bộ lọc cột chỉ đóng phần đó.
+      const el = e.target as HTMLElement;
+      if (e.key !== 'Escape' || el.closest?.('input, select, textarea') || document.querySelector('[role="dialog"]')) return;
+      setFull(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey, true); document.body.style.overflow = before; };
+  }, [full]);
+  const year = route.year ?? (years.length && !years.includes(thisYear) ? years[0] : thisYear);
   // stored: số đã lưu. positions: đã cộng/trừ thuyên chuyển, dùng để hiển thị.
   const [stored, setPositions] = useState<FfmPosition[]>([]);
+  const [addedId, setAddedId] = useState<number | null>(null);
   const [transfers, setTransfers] = useState<FfmTransfer[]>([]);
-  const positions = useMemo(() => applyTransfers(stored, transfers), [stored, transfers]);
+  /** OB, Incoming tự đếm từ hồ sơ; null = năm cũ hoặc máy chủ chưa có, giữ số đã lưu. */
+  const [auto, setAuto] = useState<FfmAutoCount[] | null>(null);
+  const counted = useMemo(() => applyAutoCounts(stored, auto), [stored, auto]);
+  const [showMissed, setShowMissed] = useState(false);
+  const positions = useMemo(() => applyTransfers(counted.positions, transfers), [counted, transfers]);
   const [monthly, setMonthly] = useState<FfmMonthly[]>([]);
   const [monthlyDc, setMonthlyDc] = useState<FfmMonthlyDc[]>([]);
   const [weeklyDc, setWeeklyDc] = useState<FfmWeeklyDc[]>([]);
   const [loading, setLoading] = useState(true);
+  /** Lỗi tải số (có nút Thử lại) để riêng với lỗi khi sửa ô. */
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [sub, setSub] = useState<Sub>('ffm');
-  const [week, setWeek] = useState<string | null>(null);
-  const [filter, setFilter] = useState<FfmFilter>({});
+
+  // Bảng 2027 (admin): số đổi trên màn ngay, lưu lần lượt phía sau; dòng nào lưu lỗi thì trả về số cũ. live là bản mới nhất, không chờ React vẽ xong.
+  type RowSave = { id: number; patch: FfmPatch; undo: FfmPatch };
+  const live = useRef(stored);
+  useLayoutEffect(() => { live.current = stored; }, [stored]);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const undoList = useRef<RowSave[][]>([]);
+  const [canUndo, setCanUndo] = useState(false);
+  const [saving, setSaving] = useState(0);
+  useEffect(() => { undoList.current = []; setCanUndo(false); }, [year, reloadKey]);
+  useEffect(() => {
+    if (!saving) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [saving > 0]);
+  const patchRows = (patches: Map<number, FfmPatch>) => {
+    const apply = (list: FfmPosition[]) => list.map((x) => { const patch = x.id === undefined ? undefined : patches.get(x.id); return patch ? applyPositionPatch(x, patch) : x; });
+    live.current = apply(live.current);
+    setPositions(apply);
+  };
+  const saveRows = (jobs: RowSave[]) => {
+    patchRows(new Map(jobs.map((j) => [j.id, j.patch])));
+    setError(null);
+    setSaving((n) => n + jobs.length);
+    queue.current = queue.current.then(async () => {
+      const todo = [...jobs], failed: RowSave[] = [];
+      let reason = '';
+      // Bốn dòng một lúc: đủ nhanh cho vài trăm dòng mà không dồn máy chủ.
+      await Promise.all([1, 2, 3, 4].map(async () => {
+        for (let j = todo.shift(); j; j = todo.shift()) {
+          try { await ffmService.savePosition(j.id, j.patch); } catch (e) { failed.push(j); reason = (e as Error).message; }
+          setSaving((n) => n - 1);
+        }
+      }));
+      if (!failed.length) return;
+      patchRows(new Map(failed.map((j) => [j.id, j.undo])));
+      undoList.current = undoList.current.map((step) => step.filter((j) => !failed.some((f) => f === j))).filter((step) => step.length);
+      setCanUndo(undoList.current.length > 0);
+      setError(jobs.length === 1 ? reason : `${failed.length}/${jobs.length} dòng chưa lưu được, đã trả về số cũ. ${reason}`);
+    });
+  };
+  const editRows = (list: { p: FfmPosition; edits: FfmPatch[] }[]) => {
+    const byId = new Map(live.current.map((x) => [x.id, x]));
+    const jobs = list.flatMap(({ p, edits }): RowSave[] => {
+      const raw = p.id === undefined ? undefined : byId.get(p.id);
+      if (!raw || p.id === undefined) return [];
+      const { patch } = applyEdits(raw, edits);
+      return [{ id: p.id, patch, undo: undoPatch(raw, patch) }];
+    });
+    if (!jobs.length) return;
+    undoList.current = [...undoList.current.slice(-19), jobs];
+    setCanUndo(true);
+    saveRows(jobs);
+  };
+  const undoEdit = () => {
+    const last = undoList.current.pop();
+    setCanUndo(undoList.current.length > 0);
+    if (last) saveRows(last.map((j) => ({ id: j.id, patch: j.undo, undo: j.patch })));
+  };
 
   /** Sửa một vị trí (admin). Kết quả là patch hoặc thông báo lỗi nhập liệu. */
   const editPosition = async (p: FfmPosition, result: FfmPatch | string) => {
@@ -110,6 +230,38 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
       await ffmService.savePosition(p.id, patch);
       setError(null);
       setPositions((list) => list.map((x) => (x.id === p.id ? applyPositionPatch(x, patch) : x)));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  /** Thêm một dòng vị trí (admin): trả về câu báo lỗi để form hiện, null là xong. */
+  const addPosition = async (row: FfmNewRow): Promise<string | null> => {
+    try {
+      const saved = await ffmService.addPosition(year, row);
+      setError(null);
+      setPositions((list) => [...list, saved]);
+      setAddedId(saved.id ?? null);
+      toast('Đã thêm dòng FFM.');
+      return null;
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+
+  /** Xóa hẳn một dòng vị trí (admin): hỏi lại, kèm số người để khỏi xóa nhầm. */
+  const deletePosition = async (p: FfmPosition) => {
+    if (p.id === undefined) return;
+    const people = week ? nv(p.weeks[week] ?? {}, 'actual_end') : null;
+    const what = `${p.site} · ${p.position}${p.rank ? ` (${p.rank})` : ''}`;
+    if (!await confirmDialog(people
+      ? `Xóa dòng "${what}" khỏi FFM năm ${year}? Dòng này đang có ${people} người ở tuần ${weekLabel(week)}. Số của mọi tuần trên dòng sẽ mất theo.`
+      : `Xóa dòng "${what}" khỏi FFM năm ${year}? Số của mọi tuần trên dòng sẽ mất theo.`)) return;
+    try {
+      await ffmService.deletePosition(p);
+      setError(null);
+      setPositions((list) => list.filter((x) => x.id !== p.id));
+      toast('Đã xóa dòng FFM.');
     } catch (e) {
       setError((e as Error).message);
     }
@@ -136,97 +288,173 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
   useEffect(() => {
     ffmService.years().then((ys) => {
       setYears(ys);
-      if (ys.length && !ys.includes(year)) setYear(ys[0]);
-    }).catch((e: Error) => setError(e.message));
-  }, []);
+      if (route.year && ys.length && !ys.includes(route.year)) put({ year: null });
+    }).catch((e: Error) => setLoadError(e.message));
+  }, [reloadKey]);
 
   useEffect(() => {
+    let alive = true;
     setLoading(true);
     setError(null);
-    ffmService.load(year).then(({ positions: p, monthly: m, monthlyDc: d, weeklyDc: x, transfers: tr }) => {
+    setLoadError('');
+    ffmService.load(year).then(({ positions: p, monthly: m, monthlyDc: d, weeklyDc: x, transfers: tr, auto: au }) => {
+      if (!alive) return;
       setTransfers(tr);
+      setAuto(au);
       setMonthlyDc(d);
-      setWeeklyDc(x);
-      setPositions(p);
+      // Tuần 53/2026 đã chuyển sang bảng 2027: bảng 2026 dừng ở tuần 52.
+      setWeeklyDc(x.filter((r) => !isMovedWeek(year, Number(r.week))));
+      setPositions(year === MOVED_WEEK.year ? withoutMovedWeek(p) : p);
       setMonthly(m);
-      setWeek((prev) => {
-        const weeks = allWeeksOf(p);
-        if (prev && weeks.includes(prev)) return prev;
-        return defaultWeek(p) ?? weeks[weeks.length - 1] ?? null;
-      });
-    }).catch((e: Error) => setError(e.message)).finally(() => setLoading(false));
-  }, [year]);
+    }).catch((e: Error) => { if (alive) setLoadError(e.message); }).finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [year, reloadKey]);
 
   const weeks = useMemo(() => allWeeksOf(positions), [positions]);
-  // FFM Week cộng thêm Cool Chain và Head Office (từ tab FFM_summary); tab FFM (Tổng quan) chỉ có số tab FFM.
+  const week = useMemo(() => (route.week && weeks.includes(route.week) ? route.week : defaultWeekOfYear(stored, year) ?? weeks[weeks.length - 1] ?? null), [route.week, weeks, stored, year]);
+  // FFM Week cộng thêm Coolchain và Head Office (từ tab FFM_summary); tab FFM (Tổng quan) chỉ có số tab FFM.
   const extra = useMemo(() => applyTransfersToSummary(weeklyDcAsPositions(weeklyDc), transfers), [weeklyDc, transfers]);
   const weekPositions = useMemo(() => summaryPositions(positions, extra), [positions, extra]);
-  const depts = useMemo(
-    () => (sub === 'rpv2' && monthly.length ? [...new Set(monthly.map((m) => m.dept))] : distinctValues(sub === 'summary' ? weekPositions : positions, 'dept')),
-    [sub, monthly, weekPositions, positions],
+  const source = sub === 'summary' ? weekPositions : positions;
+  // Sheet từ 2027 có thêm Location và Dept trong khối; cột "Dept" cũ gọi là "Unit".
+  const hasUnit = useMemo(() => hasUnitCols(positions), [positions]);
+  const filterKeys = useMemo(
+    () => SUB_FILTERS[sub].filter((k) => hasUnit || (k !== 'location' && k !== 'sub_dept')),
+    [sub, hasUnit],
   );
-  // Dept đang chọn mà màn này không có thì coi như "Tất cả".
-  const shown = useMemo(
-    () => (filter.dept && !depts.includes(filter.dept) ? { ...filter, dept: undefined } : filter),
-    [filter, depts],
-  );
-  const filtered = useMemo(() => filterPositions(sub === 'summary' ? weekPositions : positions, shown), [sub, weekPositions, positions, shown]);
-  const regions = useMemo(() => distinctValues(positions, 'region'), [positions]);
-  const pics = useMemo(() => distinctValues(positions, 'pic'), [positions]);
+  const monthDepts = useMemo(() => (sub === 'rpv2' && monthly.length ? [...new Set(monthly.map((m) => m.dept))] : null), [sub, monthly]);
+  // Giá trị đang chọn mà màn này không có thì coi như "Tất cả" (riêng Status đổi theo tuần nên vẫn giữ).
+  const shown = useMemo(() => {
+    const out: FfmFilter = {};
+    for (const k of filterKeys) {
+      if (!route[k].length) continue;
+      const has = k === 'status' ? null : new Set(k === 'dept' && monthDepts ? monthDepts : source.map((p) => filterValue(p, k, week)));
+      const known = has ? route[k].filter((v) => has.has(v)) : route[k];
+      if (known.length) out[k] = known;
+    }
+    return out;
+  }, [filterKeys, route, monthDepts, source, week]);
+  const filtered = useMemo(() => filterPositions(source, shown, week), [source, shown, week]);
+  const options = (k: FfmFilterKey) => {
+    if (k === 'dept' && monthDepts) return monthDepts;
+    const list = filterOptions(source, shown, k, week);
+    return k === 'pic' ? list.filter((v) => !dropdowns?.lists.pic?.some((o) => o.value === v && !o.active)) : list;
+  };
+  // FFM Week: bảng từ 2027 theo thứ tự file Excel, Head Office cuối; năm cũ xếp theo tên DC, Coolchain / Head Office (position trống) giữ thứ tự dòng của Sheet.
+  const inOrder = (list: FfmPosition[]) => (hasUnit ? groupedSheetOrder(list) : [...list].sort((a, b) => byDeptRegion(a, b) || (a.position && b.position ? a.site.localeCompare(b.site, 'vi') : 0)));
+  const sorted = useMemo(() => (sub === 'summary' ? (hasUnit ? bySiteGroup(filtered) : inOrder(filtered)) : []), [sub, filtered, hasUnit]);
+  const boardWeeks = useMemo(() => allWeeksOf(weekPositions), [weekPositions]);
+  const current = useMemo(() => defaultWeekOfYear(stored, year), [stored, year]);
+  const missingWeeks = useMemo(() => {
+    const has = new Set(extra.flatMap((p) => Object.keys(p.weeks)));
+    return has.size && week !== null ? boardWeeks.filter((w) => Number(w) <= Number(week) && !has.has(w)) : [];
+  }, [extra, boardWeeks, week]);
+  // FFM Month: cột Hiện tại lấy số tuần hiện tại của FFM Week, cùng bộ lọc.
+  // Lọc theo Dept thì giữ Unit của bảng 2027 để khớp ô lọc; không lọc thì gom theo kho như FFM Week.
+  const monthNow = useMemo(() => {
+    if (sub !== 'rpv2') return [];
+    const list = filterPositions(weekPositions, shown, current);
+    return hasUnit && !shown.dept?.length ? bySiteGroup(list) : inOrder(list);
+  }, [sub, weekPositions, shown, current, hasUnit]);
+  const monthNet = useMemo(() => applyTransfersMonthly(monthly, transfers), [monthly, transfers]);
+  const monthDcNet = useMemo(() => applyTransfersMonthly(monthlyDc, transfers), [monthlyDc, transfers]);
+  // ER (migration 0129): chỉ bảng tự đếm từ 2027. Chưa có số thì cột ER hiện "-".
+  const [erCounts, setErCounts] = useState<{ year: number; list: FfmErCount[] | null } | null>(null);
+  useEffect(() => {
+    if (sub !== 'summary' || year < FFM_AUTO_FROM) return undefined;
+    let live = true;
+    ffmService.loadEr(year).then((list) => { if (live) setErCounts({ year, list }); }, () => undefined);
+    return () => { live = false; };
+  }, [sub, year, reloadKey]);
+  const er = useMemo(() => (erCounts?.year === year && erCounts.list ? erByLine(stored, erCounts.list) : null), [erCounts, stored, year]);
+  // Report Week, Report Month: số thực tế do máy chủ đếm từ hồ sơ (migration 0131).
+  const isReport = sub === 'report_week' || sub === 'report_month';
+  const [report, setReport] = useState<{ year: number; list: ReportGroup[] | null; error?: string } | null>(null);
+  useEffect(() => {
+    if (!isReport) return undefined;
+    let live = true;
+    ffmService.loadReport(year).then((list) => { if (live) setReport({ year, list }); }, (e: Error) => { if (live) setReport({ year, list: null, error: e.message }); });
+    return () => { live = false; };
+  }, [isReport, year, reloadKey]);
+  const reportRows = useMemo(() => (isReport && hasUnit ? groupedSheetOrder(filtered) : filtered), [isReport, hasUnit, filtered]);
+  const filterCount = Object.keys(shown).length;
+  // Mở bảng 2027 lần đầu mà địa chỉ chưa có bộ lọc thì dùng bộ lọc của view đã lưu.
+  const viewApplied = useRef(false);
+  useEffect(() => {
+    if (viewApplied.current || !hasUnit || sub !== 'ffm') return;
+    viewApplied.current = true;
+    const saved = readFfmView().filter;
+    if (Object.keys(saved).length && !SUB_FILTERS.ffm.some((k) => route[k].length)) put(saved);
+  }, [hasUnit, sub]);
 
   return (
-    <div className="space-y-3">
-      <div data-tour="ffm-filters">
+    <div data-fill-frame={full ? '' : undefined} className={full ? 'fixed inset-0 z-[45] space-y-1 overflow-auto bg-ice px-2 pb-2' : 'space-y-3'}>
+      <div data-tour="ffm-filters" className={full ? 'hidden' : undefined}>
       <FilterCard>
-        <FilterField label="Năm" className="w-28">
-          <select className={FIELD} value={year} onChange={(e) => setYear(Number(e.target.value))}>
+        <FilterField label="Năm" className="w-24">
+          <select className={FIELD} value={year} onChange={(e) => put({ year: Number(e.target.value) })}>
             {(years.length ? years : [year]).map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </FilterField>
-        {sub === 'summary' && (
+        {(sub === 'summary' || sub === 'report_week') && (
           <FilterField label="Tuần" className="w-32">
-            <select className={FIELD} value={week ?? ''} onChange={(e) => setWeek(e.target.value || null)}>
-              {weeks.map((w) => <option key={w} value={w}>Tuần {w}</option>)}
+            <select className={FIELD} value={week ?? ''} onChange={(e) => put({ week: e.target.value || null })}>
+              {weeks.map((w) => <option key={w} value={w}>Tuần {weekLabel(w)}</option>)}
             </select>
           </FilterField>
         )}
-        <FilterField label="Dept">
-          <select className={FIELD} value={shown.dept ?? ''} onChange={(e) => setFilter({ ...filter, dept: e.target.value || undefined })}>
-            <option value="">Tất cả Dept</option>
-            {depts.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
-        </FilterField>
-        <FilterField label="Region">
-          <select className={FIELD} value={filter.region ?? ''} onChange={(e) => setFilter({ ...filter, region: e.target.value || undefined })}>
-            <option value="">Tất cả Region</option>
-            {regions.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
-        </FilterField>
-        {sub === 'ffm' && (
-          <FilterField label="PIC">
-            <select className={FIELD} value={filter.pic ?? ''} onChange={(e) => setFilter({ ...filter, pic: e.target.value || undefined })}>
-              <option value="">Tất cả PIC</option>
-              {pics.filter((p) => !dropdowns?.lists.pic?.some((o) => o.value === p && !o.active)).map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
-          </FilterField>
-        )}
+        {filterKeys.map((k) => {
+          const label = k === 'dept' ? (hasUnit ? 'Unit' : 'Dept') : FILTER_LABELS[k];
+          return (
+            <FilterField key={k} label={k === 'status' && week ? `${label} W${weekLabel(week)}` : label} className={hasUnit ? 'min-w-26 flex-1' : k === 'position' ? 'w-60' : 'w-44'}>
+              <HeaderFilter label={label} all="Tất cả" className="h-9 w-full !rounded-lg !text-sm" options={() => options(k)} show={k === 'pic' ? pics.show : undefined} value={shown[k]} onChange={(v) => put({ [k]: v ?? [] })} />
+            </FilterField>
+          );
+        })}
       </FilterCard>
       </div>
 
-      <div data-tour="ffm-subs" className="flex gap-1 border-b border-slate-200">
-        {([['ffm', 'FFM (Tổng quan)'], ['summary', 'FFM Week'], ['rpv2', 'FFM Month'], ['attrition', 'Attrition']] as [Sub, string][]).map(([k, label]) => (
-          <button key={k} type="button" onClick={() => setSub(k)} className={subTab(sub === k)}>
+      <div data-tour="ffm-subs" className="flex flex-wrap items-center gap-1 border-b border-slate-200">
+        {([['ffm', 'FFM (Tổng quan)'], ['summary', 'FFM Week'], ['rpv2', 'FFM Month'], ['attrition', 'Attrition'], ['report_week', 'Report Week'], ['report_month', 'Report Month']] as [FfmSub, string][]).map(([k, label]) => (
+          <button key={k} type="button" onClick={() => put({ sub: k })} className={subTab(sub === k)}>
             {label}
           </button>
         ))}
+        <div className="ml-auto flex flex-wrap items-center gap-2 py-1 text-xs text-slate-600">
+          <div ref={setBar} className="contents" />
+          {sub === 'ffm' && isAdmin && <span className="order-first hidden text-slate-500 min-[1800px]:inline">Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.</span>}
+          {filterCount > 0 && (sub === 'ffm' || isReport) && <span>{`${filtered.length}/${source.length} vị trí`}</span>}
+          {filterCount > 0 && <button type="button" className={LINK_BTN} onClick={() => put(NO_FFM_FILTER)}>Bỏ lọc</button>}
+          {sub === 'ffm' && counted.missed.length > 0 && (
+            <button type="button" className={`${LINK_BTN} !text-warn`} aria-expanded={showMissed} onClick={() => setShowMissed(!showMissed)}>
+              <span>Chưa khớp dòng nào:</span> {counted.missed.reduce((s, m) => s + m.ob + m.incoming, 0)}
+            </button>
+          )}
+          <button type="button" className={`${BTN.outlineSm} inline-flex items-center gap-1`} aria-pressed={full} onClick={() => setFull(!full)}
+            title={full ? 'Thoát toàn màn hình (Esc)' : 'Phóng bảng ra toàn màn hình'}>
+            {full ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            <span>{full ? 'Thu nhỏ' : 'Toàn màn hình'}</span>
+          </button>
+        </div>
       </div>
 
-
-      {error && <div className="text-xs text-red-600">{error}</div>}
-      {loading ? (
-        <div className="text-xs text-slate-500">Đang tải FFM…</div>
-      ) : sub === 'attrition' ? (
-        <FfmAttrition year={year} isAdmin={isAdmin} />
+      {error && <Banner tone="error">{error}</Banner>}
+      {sub === 'ffm' && showMissed && counted.missed.length > 0 && (
+        <div className={`${CARD} max-h-48 overflow-auto p-3 text-xs text-slate-700`}>
+          <div className="mb-1.5 text-slate-600">Hồ sơ Joined hoặc Accepted chưa được tính vào OB, Incoming vì vùng, kho, vị trí không có trên bảng FFM. Sửa lại hồ sơ hoặc tên trên bảng cho khớp.</div>
+          <ul className="space-y-0.5" data-no-i18n>
+            {counted.missed.map((m) => (
+              <li key={[m.week, m.region, m.site, m.position, m.rank].join('|')}>{`W${m.week} · ${m.region || '(Trống)'} · ${m.site || '(Trống)'} · ${m.position || '(Trống)'}: OB ${m.ob}, Incoming ${m.incoming}`}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {sub === 'attrition' ? (
+        <FfmAttrition year={year} isAdmin={isAdmin} canRaw={canSeeTab(user, 'attrition_raw')} onYear={(y) => put({ year: y })} />
+      ) : loadError ? (
+        <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={() => setReloadKey((k) => k + 1)}>Thử lại</button>}><span>Không tải được số FFM.</span> <span data-no-i18n>{loadError}</span></Banner>
+      ) : loading ? (
+        <Loading>Đang tải FFM…</Loading>
       ) : positions.length === 0 && monthly.length === 0 ? (
         <div className={card}>
           <EmptyState
@@ -238,88 +466,72 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
         </div>
       ) : sub === 'ffm' ? (
         <>
-          {isAdmin && <div className="text-xs text-slate-500">Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.</div>}
-          <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={setWeek} editable={isAdmin} onEdit={editPosition} />
+          {hasUnit
+            ? <FfmSheetGrid positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} auto={auto !== null}
+              onEdit={(p, result) => (typeof result === 'string' ? setError(result) : editRows([{ p, edits: [result] }]))} onEditMany={editRows} onUndo={undoEdit} canUndo={canUndo} saving={saving} onDelete={deletePosition} onAdd={addPosition} addedId={addedId} source={positions} pics={pics} filter={shown} bar={bar} />
+            : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} onDelete={deletePosition} pics={pics} bar={bar} />}
         </>
+      ) : isReport ? (
+        report?.year !== year ? <Loading>Đang đếm hồ sơ…</Loading> : (
+          <>
+            {report.error
+              ? <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={() => setReloadKey((k) => k + 1)}>Thử lại</button>}>{report.error}</Banner>
+              : !report.list && <Banner tone="warning">Máy chủ chưa có số thực tế cho báo cáo này (cần áp migration 0131).</Banner>}
+            <FfmReport key={sub} mode={sub === 'report_week' ? 'week' : 'month'} positions={reportRows} all={positions} groups={report.list} year={year} week={week} weeks={weeks} hasUnit={hasUnit} pics={pics} bar={bar} />
+          </>
+        )
       ) : sub === 'summary' ? (
-        <FfmSummary positions={filtered} year={year} week={week}
-          extraWeeks={new Set(extra.flatMap((p) => Object.keys(p.weeks)))} />
+        week === null ? <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div> : (
+          <>
+            {missingWeeks.length > 0 && <div className="text-xs text-warn"><span>Các tuần chưa có số Coolchain và Head Office:</span> <span data-no-i18n>{missingWeeks.map((w) => `W${weekLabel(w)}`).join(', ')}</span></div>}
+            <FfmWeekBoard positions={sorted} year={year} week={week} weeks={boardWeeks} current={current} er={er} showPic={pics.show} onWeek={(w) => put({ week: w })} onOpenList={onOpenList} full={full} />
+          </>
+        )
       ) : (
-        <>
-          <Rpv2Table monthly={applyTransfersMonthly(monthly, transfers)} year={year} filter={shown} editable={isAdmin} onEdit={editMonthly} />
-          <Rpv2DcTable list={applyTransfersMonthly(monthlyDc, transfers)} year={year} filter={shown} />
-        </>
+        <FfmMonthBoard monthly={monthNet} monthlyDc={monthDcNet} positions={monthNow} year={year} week={current} filter={shown} editable={isAdmin} onEdit={editMonthly} er={er} showPic={pics.show} onOpenList={onOpenList} full={full} />
       )}
     </div>
   );
 };
 
-/* ---------- FFM: chi tiết theo vị trí, có dòng tổng cho từng dept × region ---------- */
-/* Ô sửa được (admin): bấm để nhập, Enter/rời ô để lưu, Esc để hủy. Ô không sửa được hiển thị như thường. */
-function EditCell({ display, initial, editable, onCommit, className, style }: {
-  display: React.ReactNode; initial: string; editable: boolean; onCommit: (raw: string) => void; className: string; style?: React.CSSProperties;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(initial);
-  if (!editable) return <td className={className} style={style}>{display}</td>;
-  if (!editing) {
-    return (
-      <td className={`${className} cursor-pointer hover:bg-amber-50`} style={style} title="Bấm để sửa"
-        onClick={() => { setDraft(initial); setEditing(true); }}>{display}</td>
-    );
-  }
-  const finish = (save: boolean) => {
-    setEditing(false);
-    if (save && draft.trim() !== initial.trim()) onCommit(draft);
-  };
-  return (
-    <td className={className} style={style}>
-      <input autoFocus className="w-full min-w-[56px] border border-slate-400 rounded px-1 py-0.5 text-xs text-black bg-white"
-        value={draft} onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => finish(true)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') { setDraft(initial); finish(false); }
-        }} />
-    </td>
-  );
-}
-
-const STATUS_TONE: Record<string, string> = { Critical: 'text-red-700 font-semibold', Urgent: 'text-orange-600 font-semibold', 'On-hold': 'text-slate-500', Closed: 'text-emerald-700' };
-
-/** Ô Status: admin chọn từ danh sách, chọn là lưu. Giá trị lạ đang có sẵn vẫn được giữ trong danh sách. */
-function StatusCell({ value, editable, onCommit }: { value: string; editable: boolean; onCommit: (raw: string) => void }) {
-  const tone = STATUS_TONE[value] ?? 'text-slate-800';
-  if (!editable) return <td className={`${tdBase} ${tone}`}>{value || '—'}</td>;
-  const known = (STATUS_OPTIONS as readonly string[]).includes(value);
-  return (
-    <td className={tdBase}>
-      <select aria-label="Status" value={value} onChange={(e) => onCommit(e.target.value)}
-        className={`w-[96px] text-xs bg-transparent border border-slate-200 rounded px-1 py-0.5 cursor-pointer hover:border-slate-400 ${tone}`}>
-        <option value="">—</option>
-        {value && !known && <option value={value}>{value}</option>}
-        {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-      </select>
-    </td>
-  );
-}
-
-const pctText = (v: number | null) => (v === null ? '' : String(Math.round(v * 1000) / 10).replace(/\.0$/, '') + '%');
-const numText = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
-const textOf = (x: unknown) => (typeof x === 'string' ? x : '');
 
 const moved = (list: FfmPosition[], week: string, field: 'transfer_in' | 'transfer_out') =>
   list.reduce((s, p) => s + Number(p.weeks[week]?.[field] ?? 0), 0);
 
-function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, onEdit }: {
+// Vạch đậm ở cột đầu mỗi tuần để thấy rõ ranh giới tuần.
+const EDGE = 'border-l-[3px] border-l-brand';
+const HEAD_EDGE = 'border-l-[3px] !border-l-white';
+const FIXED_COLS: [keyof FfmPosition, string][] = [['dept', 'Dept'], ['region', 'Region'], ['site', 'Site'], ['position', 'Position'], ['pic', 'PIC'], ['rank', 'Rank'], ['ap', 'AP']];
+const WEEK_COLS: [string, string][] = [
+  ['request', 'Request'], ['actual_begin', 'Actual Begin'], ['actual_end', 'Actual End'], ['ffm_ap', 'FFM/AP'], ['ffm_rq', 'FFM/RQ'], ['gap', 'GAP'],
+  ['attrition', 'Attrition'], ['transfer_in', 'Chuyển đến'], ['transfer_out', 'Chuyển đi'], ['status', 'Status'], ['needs', 'Needs'], ['ob', 'OB'],
+  ['incoming', 'Incoming'], ['gap_needs', 'GAP/Needs'], ['remark', 'Remark'],
+];
+
+function FfmDetail({ positions: allPositions, year, week, weeks: allWeeks, onWeek, editable, onEdit, onDelete, pics, bar }: {
+  pics: PicNames;
+  onDelete: (p: FfmPosition) => void;
+  /** Chỗ trống cùng hàng với các tab con để đặt thanh nút. */
+  bar: HTMLElement | null;
   positions: FfmPosition[]; year: number; week: string | null; weeks: string[]; onWeek: (w: string) => void; editable: boolean;
   onEdit: (p: FfmPosition, result: FfmPatch | string) => void;
 }) {
   const [groupTotals, setGroupTotals] = useState(false);
+  const [filters, setFilters] = useState<ColumnFilters>({});
   if (!week) return <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div>;
   // Bảng xem 4 tuần liền nhau, tuần đang chọn là tuần cuối; bấm mũi tên để kéo sang tuần trước / sau.
   const endIdx = Math.max(0, allWeeks.indexOf(week));
   const shownWeeks = allWeeks.slice(Math.max(0, endIdx - 3), endIdx + 1);
+  // Khóa dòng theo thứ tự gốc: hai dòng giống hệt nhau vẫn phân biệt được khi lọc.
+  const rowNo = new Map(allPositions.map((p, i) => [p, i]));
+  const active = activeFilters(filters, shownWeeks);
+  const positions = applyColumnFilters(allPositions, active);
+  const headFilter = (key: string, label: string) => (
+    <span className="flex items-center justify-between gap-0.5">
+      <span>{label}</span>
+      <HeaderFilter label={label} options={() => columnOptions(allPositions, active, key)} show={key === 'pic' ? pics.show : undefined} value={filters[key]} onChange={(v) => setFilters((f) => ({ ...f, [key]: v }))} />
+    </span>
+  );
   const canPrev = endIdx - 3 > 0;
   const canNext = endIdx < allWeeks.length - 1;
   // Giữ thứ tự dòng như trên Sheet; chỉ gom lại theo Dept, vùng và site (site mới thêm vẫn nằm đúng nhóm).
@@ -338,7 +550,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
     const weekCommit = (field: WeekEditField) => (raw: string) => onEdit(p, weekPatch(w, field, raw));
     return (
       <>
-        <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'request'))} initial={numText(nv(v, 'request'))} onCommit={weekCommit('request')} />
+        <EditCell className={`${td} ${EDGE} text-right`} editable={editable} display={num(nv(v, 'request'))} initial={numText(nv(v, 'request'))} onCommit={weekCommit('request')} />
         {/* Số đang hiển thị đã gồm thuyên chuyển tuần trước: trừ phần đó ra trước khi lưu. */}
         <EditCell className={`${td} text-right`} editable={editable} display={num(nv(v, 'actual_begin'))} initial={numText(nv(v, 'actual_begin'))}
           onCommit={(raw) => {
@@ -375,12 +587,12 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
     bucket.push(p);
     const posCommit = (field: PositionField) => (raw: string) => onEdit(p, positionPatch(field, raw));
     out.push(
-      <tr key={`${p.dept}|${p.region}|${p.site}|${p.position}|${p.pic}`} className={`hover:bg-slate-50 ${newGroup && !groupTotals ? '[&>td]:border-t-2 [&>td]:border-t-[#9FC5E8]' : ''}`}>
-        <td className={`${td} ${FZ[0]} bg-white z-[1]`}>{p.dept}</td>
+      <tr key={rowNo.get(p)} className={`hover:bg-slate-50 ${newGroup && !groupTotals ? '[&>td]:border-t-2 [&>td]:border-t-polo' : ''}`}>
+        <td className={`${td} ${FZ[0]} bg-white z-[1]`}><RowHead text={p.dept} name={`${p.site} · ${p.position}`} onDelete={editable ? () => onDelete(p) : undefined} /></td>
         <td className={`${td} ${FZ[1]} bg-white z-[1]`}>{p.region}</td>
         <EditCell className={`${td} ${FZ[2]} bg-white z-[1]`} editable={editable} display={p.site} initial={p.site} onCommit={posCommit('site')} />
         <EditCell className={`${td} ${FZ[3]} bg-white z-[1]`} editable={editable} display={p.position} initial={p.position} onCommit={posCommit('position')} />
-        <EditCell className={`${td} ${FZ[4]} bg-white z-[1]`} editable={editable} display={p.pic} initial={p.pic} onCommit={posCommit('pic')} />
+        <EditCell className={`${td} ${FZ[4]} bg-white z-[1]`} editable={editable} display={pics.show(p.pic)} initial={pics.show(p.pic)} options={() => picChoices(allPositions, pics)} onCommit={(raw) => posCommit('pic')(pics.code(raw))} />
         <EditCell className={`${td} ${FZ[5]} bg-white z-[1]`} editable={editable} display={p.rank} initial={p.rank} onCommit={posCommit('rank')} />
         <EditCell className={`${td} ${FZ[6]} text-right bg-white z-[1]`} editable={editable} display={p.ap} initial={numText(p.ap)} onCommit={posCommit('ap')} />
         {shownWeeks.map((w) => <React.Fragment key={w}>{weekCols(p, w)}</React.Fragment>)}
@@ -389,17 +601,15 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
   }
   if (bucket.length) flushTotal(lastKey, bucket);
 
-  // Phần đầu bảng như Sheet: dải tiêu đề, một dòng tổng toàn bảng, rồi tên cột.
   // Phần đầu bảng như Sheet: dải tiêu đề, một dòng tổng toàn bảng, rồi tên cột; mỗi tuần một khối cột.
   const first = totalsForWeek(rows, week);
   const pctCell = (v: number | null) => <th className={`${tdBase} text-right bg-white ${toneClass[ffmTone(v)]}`}>{pct(v)}</th>;
-  const totalCell = (v: React.ReactNode) => <th className={`${tdBase} text-right font-bold bg-[#CFE2F3] text-[#0000FF]`}>{v}</th>;
-  const heads = ['Request', 'Actual Begin', 'Actual End', 'FFM/AP', 'FFM/RQ', 'GAP', 'Attrition', 'Chuyển đến', 'Chuyển đi', 'Status', 'Needs', 'OB', 'Incoming', 'GAP/Needs', 'Remark'];
-  const headCls = 'px-1.5 py-1.5 text-left text-xs font-bold bg-[#0B5394] text-[#FFD966] border-b border-slate-200';
-  const navBtn = 'px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed';
+  const totalCell = (v: React.ReactNode, edge = '') => <th className={`${tdBase} ${edge} text-right font-bold bg-tint text-brand`}>{v}</th>;
+  const headCls = 'px-1.5 py-1.5 text-left text-xs font-bold bg-brand text-white border-b border-slate-200';
+  const navBtn = BTN.outlineSm;
   return (
     <div className="space-y-1">
-    <div className="flex flex-wrap items-center gap-3">
+    {bar && createPortal(<>
       <div className="flex items-center gap-1.5">
         <button type="button" className={navBtn} disabled={!canPrev} onClick={() => onWeek(allWeeks[endIdx - 1])} aria-label="Xem tuần trước">‹ Tuần trước</button>
         <span className="text-xs font-semibold text-slate-700 tabular-nums">Tuần {shownWeeks[0]}{shownWeeks.length > 1 ? `–${shownWeeks[shownWeeks.length - 1]}` : ''}</span>
@@ -409,17 +619,28 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
         <input type="checkbox" checked={groupTotals} onChange={(e) => setGroupTotals(e.target.checked)} />
         Hiện dòng tổng theo Dept và vùng
       </label>
-    </div>
+      {active.length > 0 && (
+        <span className="flex items-center gap-2 text-xs text-slate-600">
+          <span>{`Đang lọc ${active.length} cột: ${rows.length}/${allPositions.length} vị trí`}</span>
+          <button type="button" className={LINK_BTN} onClick={() => setFilters({})}>Bỏ lọc</button>
+        </span>
+      )}
+    </>, bar)}
     <WeekScroller week={week}>
       <table className="min-w-full border-separate border-spacing-0">
+        {/* Nền xen kẽ theo tuần */}
+        <colgroup>
+          <col span={7} />
+          {shownWeeks.map((w) => <col key={w} span={WEEK_COLS.length} className={Number(w) % 2 ? 'bg-tint/50' : ''} />)}
+        </colgroup>
         <thead className="sticky top-0 z-20">
           <tr>
-            <th className="sticky left-0 z-30 bg-[#3C78D8] text-[#FFE599] text-left text-base font-bold px-2 py-1.5 whitespace-nowrap" colSpan={6}>FULFILLMENT UPDATE</th>
-            <th data-frozen-end className={`${FZ[6]} z-30 bg-[#073763] text-[#FFD966] text-sm font-bold px-2 text-right`}>{first.ap}</th>
+            <th className="sticky left-0 z-30 bg-brand-dark text-white text-left text-base font-bold px-2 py-1.5 whitespace-nowrap" colSpan={6}>FULFILLMENT UPDATE</th>
+            <th data-frozen-end className={`${FZ[6]} z-30 bg-brand-dark text-white text-sm font-bold px-2 text-right`}>{first.ap}</th>
             {shownWeeks.map((w) => {
               const range = isoWeekRange(year, Number(w));
               return (
-                <th key={w} data-week-head={w} className="bg-[#0B5394] text-[#FFD966] text-xs font-bold px-2 text-left whitespace-nowrap border-l-2 border-l-white" colSpan={heads.length}>
+                <th key={w} data-week-head={w} className={`bg-brand text-white text-xs font-bold px-2 text-left whitespace-nowrap ${HEAD_EDGE}`} colSpan={WEEK_COLS.length}>
                   Week {w} · From {range.from} To {range.to}
                 </th>
               );
@@ -433,7 +654,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
               const sum = (field: FfmWeekField) => rows.reduce((s, p) => s + (nv(p.weeks[w] ?? {}, field) ?? 0), 0);
               return (
                 <React.Fragment key={w}>
-                  {totalCell(all.request)}
+                  {totalCell(all.request, HEAD_EDGE)}
                   {totalCell(sum('actual_begin'))}
                   {totalCell(all.actual)}
                   {pctCell(all.ffmAp)}
@@ -453,11 +674,11 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
             })}
           </tr>
           <tr>
-            {['Dept', 'Region', 'Site', 'Position', 'PIC', 'Rank', `AP${year}`].map((h, i) => <th key={h} className={`${headCls} ${FZ[i]} z-30`}>{h}</th>)}
-            {shownWeeks.flatMap((w) => heads.map((h) => <th key={`${w}-${h}`} className={headCls}>{h} W{w}</th>))}
+            {FIXED_COLS.map(([k, h], i) => <th key={k} className={`${headCls} ${FZ[i]} z-30`}>{headFilter(k, k === 'ap' ? `AP${year}` : h)}</th>)}
+            {shownWeeks.flatMap((w) => WEEK_COLS.map(([k, h], i) => <th key={`${w}-${k}`} className={`${headCls} ${i === 0 ? HEAD_EDGE : ''}`}>{headFilter(`${w}|${k}`, `${h} W${w}`)}</th>))}
           </tr>
         </thead>
-        <tbody>{out}</tbody>
+        <tbody>{out}{!rows.length && <tr><td colSpan={7 + shownWeeks.length * WEEK_COLS.length} className="px-3 py-6 text-xs text-muted">Không có vị trí nào khớp bộ lọc.</td></tr>}</tbody>
       </table>
     </WeekScroller>
     </div>
@@ -465,7 +686,7 @@ function FfmDetail({ positions, year, week, weeks: allWeeks, onWeek, editable, o
 }
 
 function TotalRow({ label, list, weeks }: { label: string; list: FfmPosition[]; weeks: string[] }) {
-  const c = `${tdBase} bg-[#CFE2F3] text-[#1C4587]`;
+  const c = `${tdBase} bg-tint text-brand`;
   const ap = totalsForWeek(list, weeks[weeks.length - 1]).ap;
   return (
     <tr className="font-bold">
@@ -476,7 +697,7 @@ function TotalRow({ label, list, weeks }: { label: string; list: FfmPosition[]; 
         const sumOf = (field: FfmWeekField) => list.reduce((s, p) => s + (nv(p.weeks[w] ?? {}, field) ?? 0), 0);
         return (
           <React.Fragment key={w}>
-            <td className={`${c} text-right`}>{t.request}</td>
+            <td className={`${c} ${EDGE} text-right`}>{t.request}</td>
             <td className={`${c} text-right`}>{sumOf('actual_begin')}</td>
             <td className={`${c} text-right`}>{t.actual}</td>
             <td className={`${tdBase} text-right bg-white ${toneClass[ffmTone(t.ffmAp)]}`}>{pct(t.ffmAp)}</td>
@@ -495,153 +716,5 @@ function TotalRow({ label, list, weeks }: { label: string; list: FfmPosition[]; 
         );
       })}
     </tr>
-  );
-}
-
-/* ---------- FFM Week: giống tab FFM_summary (các bảng Dept × vùng và theo DC, mỗi tuần một cụm cột) ---------- */
-function FfmSummary({ positions, year, week, extraWeeks }: {
-  positions: FfmPosition[]; year: number; week: string | null;
-  /** Các tuần đã có số Cool Chain / Head Office. */
-  extraWeeks: Set<string>;
-}) {
-  if (!week) return <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div>;
-  // Như Sheet: các tuần xếp cạnh nhau, tới tuần đang chọn.
-  const weeks = allWeeksOf(positions).filter((w) => Number(w) <= Number(week));
-  // Cool Chain / Head Office (position trống) giữ thứ tự dòng của Sheet, còn lại xếp theo tên DC.
-  const sorted = [...positions].sort((a, b) => byDeptRegion(a, b) || (a.position && b.position ? a.site.localeCompare(b.site, 'vi') : 0));
-  const missing = extraWeeks.size ? weeks.filter((w) => !extraWeeks.has(w)) : [];
-  return (
-    <div className="space-y-3">
-      {missing.length > 0 && (
-        <div className="text-xs text-amber-700"><span>Các tuần chưa có số Cool Chain và Head Office:</span> {missing.map((w) => `W${w}`).join(', ')}</div>
-      )}
-      <WeekTables positions={sorted} year={year} weeks={weeks} />
-    </div>
-  );
-}
-
-const SUM_COLS = ['Request', 'Actual', 'OB', 'Churn', 'GAP', 'FFM/AP', 'FFM/RQ'] as const;
-/** Cách ghi số của Sheet: 0 là "-", số âm trong ngoặc. */
-const dash = (n: number) => (n === 0 ? '-' : n < 0 ? `(${-n})` : n.toLocaleString('en-US'));
-const dashNum = (v: number | null) => (v === null ? '-' : dash(v));
-const pctOf = (v: number | null): SheetCell => ({ text: pct(v), tone: ffmTone(v) });
-const weekCells = (t: FfmTotals): SheetCell[] => [
-  { text: dash(t.request) }, { text: dash(t.actual) }, { text: dash(t.ob) }, { text: dash(t.attrition) }, { text: dash(t.gap) },
-  pctOf(t.ffmAp), pctOf(t.ffmRq),
-];
-const dcHead = (dept: string) => (dept === 'Head Office' ? 'Unit' : 'DC');
-
-/** Giống tab FFM_summary: bảng Dept × vùng, rồi mỗi Dept một bảng theo DC. positions đã sắp theo thứ tự Sheet. */
-function WeekTables({ positions, year, weeks }: { positions: FfmPosition[]; year: number; weeks: string[] }) {
-  const periods = weeks.map((w) => {
-    const r = isoWeekRange(year, Number(w));
-    return { key: w, band: `FULFILLMENT W${w} · From ${r.from} To ${r.to}` };
-  });
-  const row = (key: string, kind: 'data' | 'region' | 'dept' | 'grand', r: SummaryRow, lead: SheetLead[]): SheetRow => ({
-    key, kind, lead: [...lead, { text: r.ap.toLocaleString('en-US') }], periods: weeks.map((w) => weekCells(r.byWeek[w])),
-  });
-  const apHead = { head: `AP${year}`, width: 68 };
-
-  const top: SheetRow[] = [];
-  let lastDept = '';
-  buildSummary(positions, weeks, 'region').forEach((r, i) => {
-    if (r.kind === 'grand') top.push(row(`g${i}`, 'grand', r, [{ text: 'Total Nation Wide', span: 2 }]));
-    else if (r.kind === 'dept') top.push(row(`d${i}`, 'dept', r, [{ text: `Total ${r.dept}`, span: 2 }]), { key: `s${i}`, kind: 'gap' });
-    else {
-      // Như Sheet (ô Dept gộp): tên Dept chỉ hiện ở dòng đầu của nhóm.
-      top.push(row(`r${i}`, 'region', r, [{ text: r.dept === lastDept ? '' : r.dept }, { text: `Total ${regionEn(r.region)}` }]));
-      lastDept = r.dept;
-    }
-  });
-
-  return (
-    <>
-      <FfmSheetTable title="FULFILLMENT UPDATE_WoW" periods={periods} subCols={SUM_COLS}
-        cols={[{ head: 'Dept', width: 120 }, { head: 'Region', width: 130 }, apHead]} rows={top} />
-      {[...new Set(positions.map((p) => p.dept))].map((dept) => {
-        let lastRegion = '';
-        const rows = buildSummary(positions.filter((p) => p.dept === dept), weeks, 'site')
-          .filter((r) => r.kind !== 'grand')
-          .map((r, i): SheetRow => {
-            if (r.kind === 'dept') return row(`d${i}`, 'dept', r, [{ text: `Total ${dept}`, span: 2 }]);
-            if (r.kind === 'region') return row(`r${i}`, 'region', r, [{ text: `Total ${regionEn(r.region)}`, span: 2 }]);
-            const first = r.region !== lastRegion;
-            lastRegion = r.region;
-            return row(`s${i}`, 'data', r, [{ text: first ? regionEn(r.region) : '' }, { text: <b>{r.label}</b> }]);
-          });
-        return (
-          <FfmSheetTable key={dept} title={dept.toUpperCase()} periods={periods} subCols={SUM_COLS}
-            cols={[{ head: 'Region', width: 80 }, { head: dcHead(dept), width: 190 }, apHead]} rows={rows} />
-        );
-      })}
-    </>
-  );
-}
-
-/* ---------- FFM Month: giống tab rpv2, mỗi tháng Request, Actual, FFM/RQ ---------- */
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTH_COLS = ['Request', 'Actual', 'FFM/RQ'] as const;
-const monthPeriods = (months: number[], year: number) => months.map((m) => ({ key: m, band: `End ${MONTH_NAMES[m - 1]}'${String(year).slice(-2)}` }));
-const monthCells = (c: MonthCell | undefined): SheetCell[] => [
-  { text: dashNum(c?.request ?? null) }, { text: dashNum(c?.actual ?? null) }, pctOf(c?.ffmRq ?? null),
-];
-
-function Rpv2Table({ monthly, year, filter, editable, onEdit }: {
-  monthly: FfmMonthly[]; year: number; filter: FfmFilter; editable: boolean;
-  onEdit: (dept: string, region: string, month: number, field: 'ap' | 'ffm_rq', raw: string) => void;
-}) {
-  const { months, rows } = buildMonthly(monthly, filter);
-  const out: SheetRow[] = [];
-  let lastDept = '';
-  rows.forEach((r, i) => {
-    const periods = months.map((m) => monthCells(r.byMonth[m]));
-    const ap = { text: r.ap.toLocaleString('en-US') };
-    if (r.kind === 'grand') out.push({ key: `g${i}`, kind: 'grand', lead: [{ text: 'Total Nation Wide', span: 2 }, ap], periods });
-    else if (r.kind === 'dept') out.push({ key: `d${i}`, kind: 'dept', lead: [{ text: `Total ${r.dept}`, span: 2 }, ap], periods }, { key: `s${i}`, kind: 'gap' });
-    else {
-      const showDept = r.dept !== lastDept;
-      lastDept = r.dept;
-      out.push({
-        key: `r${i}`, kind: 'region', periods,
-        lead: [{ text: showDept ? r.dept : '' }, { text: `Total ${regionEn(r.region)}` }, {
-          render: (className, style) => (
-            <EditCell className={className} style={style} editable={editable} display={r.ap} initial={numText(r.ap)}
-              onCommit={(raw) => months.forEach((mo) => onEdit(r.dept, r.region, mo, 'ap', raw))} />
-          ),
-        }],
-      });
-    }
-  });
-  return (
-    <FfmSheetTable title="FULFILLMENT UPDATE_MoM" periods={monthPeriods(months, year)} subCols={MONTH_COLS}
-      cols={[{ head: 'Dept', width: 120 }, { head: 'Region', width: 130 }, { head: `AP${year}`, width: 68 }]} rows={out} />
-  );
-}
-
-/* ---------- Nửa dưới tab rpv2: mỗi Dept một bảng theo DC ---------- */
-function Rpv2DcTable({ list, year, filter }: { list: FfmMonthlyDc[]; year: number; filter: FfmFilter }) {
-  const { months, rows } = buildMonthlyDc(list, filter);
-  if (!rows.length) {
-    return <div className="text-xs text-slate-500 mt-3">Chưa có số RPV2 theo từng DC. Admin dán lại tab rpv2 (có cả phần theo DC ở nửa dưới) ở mục Nhập từ Sheets.</div>;
-  }
-  return (
-    <>
-      {[...new Set(rows.filter((r) => r.kind !== 'grand').map((r) => r.dept))].map((dept) => {
-        let lastRegion = '';
-        const out = rows.filter((r) => r.dept === dept && r.kind !== 'grand').map((r, i): SheetRow => {
-          const periods = months.map((m) => monthCells(r.byMonth[m]));
-          const ap = { text: r.ap.toLocaleString('en-US') };
-          if (r.kind === 'dept') return { key: `d${i}`, kind: 'dept', lead: [{ text: `Total ${dept}`, span: 2 }, ap], periods };
-          if (r.kind === 'region') return { key: `r${i}`, kind: 'region', lead: [{ text: `Total ${regionEn(r.region)}`, span: 2 }, ap], periods };
-          const first = r.region !== lastRegion;
-          lastRegion = r.region;
-          return { key: `s${i}`, kind: 'data', lead: [{ text: first ? regionEn(r.region) : '' }, { text: <b>{r.dc}</b> }, ap], periods };
-        });
-        return (
-          <FfmSheetTable key={dept} title={dept.toUpperCase()} periods={monthPeriods(months, year)} subCols={MONTH_COLS}
-            cols={[{ head: 'Region', width: 80 }, { head: dcHead(dept), width: 190 }, { head: `AP${year}`, width: 68 }]} rows={out} />
-        );
-      })}
-    </>
   );
 }

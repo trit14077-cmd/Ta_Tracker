@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  EMPTY_FEEDBACK_FILTER, filterFeedback, summarizeFeedback, validateFeedback, type FeedbackItem,
+  DEFAULT_FEEDBACK_FILTER, EMPTY_FEEDBACK_FILTER, filterFeedback, summarizeFeedback, validateFeedback, type FeedbackItem,
 } from '../../shared/feedback.ts';
 
 const mk = (o: Partial<FeedbackItem>): FeedbackItem => ({
@@ -28,6 +28,8 @@ describe('feedback (Help / Góp ý, 0074)', () => {
     expect(filterFeedback(items, EMPTY_FEEDBACK_FILTER)).toHaveLength(4);
     expect(filterFeedback(items, { ...EMPTY_FEEDBACK_FILTER, kind: 'bug' }).map((i) => i.id)).toEqual([1, 4]);
     expect(filterFeedback(items, { ...EMPTY_FEEDBACK_FILTER, status: 'done' }).map((i) => i.id)).toEqual([3]);
+    // mặc định của admin: ẩn Đã xong (id 3)
+    expect(filterFeedback(items, DEFAULT_FEEDBACK_FILTER).map((i) => i.id)).toEqual([1, 2, 4]);
     expect(filterFeedback(items, { ...EMPTY_FEEDBACK_FILTER, q: 'khong luu' }).map((i) => i.id)).toEqual([1]);
     expect(filterFeedback(items, { ...EMPTY_FEEDBACK_FILTER, q: 'nguyen van' }).map((i) => i.id)).toEqual([1]);
     expect(filterFeedback(items, { ...EMPTY_FEEDBACK_FILTER, q: 'tab bonus' }).map((i) => i.id)).toEqual([3]);

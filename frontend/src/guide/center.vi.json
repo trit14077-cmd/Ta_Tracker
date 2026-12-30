@@ -61,7 +61,7 @@
       "related": ["required", "edit-candidate"],
       "tour": "create",
       "blocks": [
-        { "type": "p", "text": "Hồ sơ mới được nhập ở tab Ứng viên. Form chia thành 11 mục. Mục sau chỉ mở khi mục trước điền đủ các ô có dấu *. Ba mục đầu đủ để tạo một hồ sơ." },
+        { "type": "p", "text": "Hồ sơ mới được nhập ở tab Ứng viên. Form chia thành 8 mục. Mục sau chỉ mở khi mục trước điền đủ các ô có dấu *. Ba mục đầu đủ để tạo một hồ sơ." },
         { "type": "h2", "text": "Các bước" },
         { "type": "steps", "items": [
           "Mở tab Ứng viên (nhóm Tuyển dụng).",
@@ -72,7 +72,7 @@
         { "type": "h2", "text": "Ô bắt buộc khi tạo mới" },
         { "type": "table", "rows": [
           ["Mục", "Ô"],
-          ["1. Định danh", "PIC, Họ và tên, Giới tính, Ngày/Năm sinh"],
+          ["1. Định danh", "PIC, Họ và tên, Số điện thoại, Giới tính"],
           ["2. Vị trí tuyển", "Vị trí (Position), Kho (Site)"],
           ["3. Nguồn", "Nguồn chi tiết (Sub_Source)"]
         ] },
@@ -121,7 +121,7 @@
       "id": "attachments",
       "cat": "cand",
       "title": "Đính kèm CV và giấy tờ",
-      "summary": "Tải CV, giấy tờ ở mục 9 và các quy định về file.",
+      "summary": "Tải CV, giấy tờ ở mục 7 và các quy định về file.",
       "related": ["required", "edit-candidate"],
       "tour": "upload",
       "blocks": [
@@ -133,8 +133,8 @@
           "Bấm “Lưu”. File được tải lên lúc này."
         ] },
         { "type": "note", "text": "Chưa tích ô xác nhận thì hệ thống báo lỗi và không đính kèm file. Bấm “bỏ” nếu không muốn đính kèm." },
-        { "type": "h2", "text": "Giấy tờ ở mục 9" },
-        { "type": "p", "text": "Mục “Hồ sơ & thủ tục” có Education Certificate, Health check, ID Card, Resume. Định dạng nhận: .pdf, .doc, .docx, .png, .jpg, .jpeg. Mục này mở khi hồ sơ đã có trạng thái Onboard." },
+        { "type": "h2", "text": "Giấy tờ ở mục 7" },
+        { "type": "p", "text": "Phần “Hồ sơ & thủ tục” có Education Certificate, Health check, ID Card, Resume. Định dạng nhận: .pdf, .doc, .docx, .png, .jpg, .jpeg. Mục này mở khi R2 là Passed hoặc hồ sơ đã có trạng thái Onboard." },
         { "type": "p", "text": "Vị trí Rank 6 cần Health check và ID Card. Vị trí lái xe nâng cần thêm giấy phép lái xe nâng. Thiếu giấy tờ chỉ bị cảnh báo." },
         { "type": "h2", "text": "Salary Proposal và Payslips" },
         { "type": "table", "rows": [
@@ -187,7 +187,7 @@
         { "type": "p", "text": "Các ô đích: R1 (Screening), Đạt R1 (chưa hẹn R2), LU (đã hẹn R2), OB (Onboard)." },
         { "type": "note", "text": "Chỉ chuyển tiến lên, không chuyển lùi. Khung “Chuyển bước” không hiện nếu hồ sơ đã rớt một vòng, đã lưu trữ, hoặc không thuộc quyền của bạn." },
         { "type": "h2", "text": "Chuyển bằng Kanban" },
-        { "type": "p", "text": "Ở dạng xem Kanban của tab Ứng viên, kéo thẻ sang ô phía sau để chuyển vòng. Ở dạng Bảng, kéo dòng ứng viên thả vào thẻ R1 / Đạt R1 / LU / OB ở đầu trang." }
+        { "type": "p", "text": "Ở dạng xem Kanban của tab Ứng viên, kéo thẻ sang ô phía sau để chuyển vòng. Ở dạng Bảng, nắm ⠿ cạnh ô tick đầu dòng rồi kéo thả vào thẻ R1 / Đạt R1 / LU / OB ở đầu trang. Muốn copy nhiều ô (bảng nào cũng được): kéo chuột qua các ô (hoặc bấm ô đầu, giữ Shift bấm ô cuối), Ctrl+C rồi dán vào Excel." }
       ]
     },
     {

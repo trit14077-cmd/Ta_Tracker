@@ -1,3 +1,6 @@
+import { parseExtra, type ExtraMap } from './extraFilters.ts';
+import { splitValues } from './savedFiltersLogic.ts';
+import { CARD_STATUS_FIELDS, cardStatus, type CardStatus } from '../../../shared/pipelineRules.ts';
 import { vnSearchPattern } from '../../../shared/vnSearch.ts';
 import { supabase } from '../lib/supabase.ts';
 import { assertDownloadAllowed } from '../lib/downloadGuard.ts';
@@ -10,8 +13,11 @@ import {
   type DropdownConfigBundle,
 } from '../../../shared/validation.ts';
 import { INITIAL_DROPDOWN_LISTS } from '../../../shared/seedData.ts';
+import { registerPositionEn } from '../../../shared/positionCatalog.ts';
+import { registerSitePositions } from '../../../shared/sitePositions.ts';
 import { buildConfig } from '../../../supabase/functions/records-save/logic.ts';
 import { downloadXlsx } from './xlsxDownload.ts';
+import { unexplainedError } from './fnErrorText.ts';
 import { translationHash } from '../../../shared/attachmentRules.ts';
 import type { DupInfo } from '../../../shared/dup.ts';
 import type { StuckLevel, StuckState } from '../../../shared/stuckRules.ts';
@@ -47,7 +53,20 @@ export interface CandidateListParams {
   tenor?: string;
   date_from?: string;
   date_to?: string;
+  /** Khoảng ngày riêng từng vòng, ISO (0109). */
+  r1_date_from?: string;
+  r1_date_to?: string;
+  r2_date_from?: string;
+  r2_date_to?: string;
+  ob_date_from?: string;
+  ob_date_to?: string;
   ob_month?: string;
+  /** Workday (0120): quy trình, bước khớp đúng; pending_at chứa chuỗi đã gõ. */
+  wd_process?: string;
+  wd_step?: string;
+  pending_at?: string;
+  /** Ô lọc tự thêm (0122), chuỗi JSON. */
+  extra?: string;
   region?: string;
   location?: string;
   archived?: boolean;
@@ -86,8 +105,12 @@ export interface DropdownDataResponse extends DropdownConfigBundle {
 }
 
 export interface ColumnPrefs {
+  /** Phiên bản cấu hình (COLS_VERSION); khác bản hiện tại thì coi như chưa cấu hình. */
+  v?: number;
   visible: string[] | null;
   order: string[];
+  /** Độ rộng cột đã kéo (px), theo mã cột. */
+  widths?: Record<string, number>;
 }
 
 export interface FormInfo {
@@ -120,6 +143,9 @@ export interface AttachmentInfo {
   uploaded_at: string;
 }
 
+/** Một file giấy tờ. id null = giấy tờ từ hệ cũ, chỉ có ở cột trên hồ sơ. */
+export interface DocFile { id: number | null; kind: string; file_name: string }
+
 /** Bản tiếng Anh của 1 ô chữ tự do (= TranslationInfo của hệ cũ; RPC 0023). */
 export interface TranslationInfo {
   field_key: string;
@@ -144,12 +170,20 @@ export interface BoardCard {
   row_version: number;
   updated_at: string;
   failed_at: '' | 'r1' | 'r2' | 'ob';
+  status?: CardStatus;
   /** Task 27 (0066): nguồn chính + số ngày ở bước chờ hiện tại (cách tính task 28); null khi không ở bước chờ. */
   source?: string;
   stuck_state?: StuckState | null;
   stuck_days?: number | null;
   stuck_limit?: number | null;
   stuck_level?: StuckLevel | null;
+}
+/** Trạng thái hiện trên thẻ: kết quả của vòng xa nhất đã có dữ liệu. */
+async function withCardStatus(cards: BoardCard[]): Promise<void> {
+  if (!cards.length) return;
+  const { data } = await supabase.from('recruitment_records').select(['id', ...CARD_STATUS_FIELDS].join(', ')).in('id', cards.map((c) => c.id));
+  const by = new Map(((data ?? []) as unknown as Record<string, unknown>[]).map((r) => [Number(r.id), r]));
+  for (const c of cards) c.status = by.has(c.id) ? cardStatus(by.get(c.id)!) : undefined; // lỗi tải thì thẻ chỉ thiếu chip, không chặn bảng
 }
 export interface BoardFilters {
   position?: string;
@@ -229,18 +263,28 @@ export function hydrateCandidate(raw: Record<string, unknown>): CandidateRecord 
   return out;
 }
 
-type DupRow = { id: number; candidate_code: string; full_name: string; pic: string; position?: string };
+/** Một hồ sơ trùng. mine: người đang đăng nhập quản lý hồ sơ; ta_off: TA phụ trách không còn tài khoản hoạt động (0118). */
+export type DupRow = { id: number; candidate_code: string; full_name: string; pic: string; position?: string; mine?: boolean; ta_off?: boolean };
+/** Căn cứ để mở hồ sơ trùng của TA khác: đúng SĐT / email, hoặc hồ sơ của mình đang trùng với nó. */
+export interface DupKey { phone?: string; email?: string; via?: number }
+export interface DupProfile {
+  candidate: CandidateRecord;
+  taOff: boolean;
+  history: { id: number; at: string; actor_username: string; from_box: string; to_box: string }[];
+  comments: { id: number; author: string; body: string; at: string }[];
+}
 
 /** Lỗi từ Edge Function ({error:{code,message,fields,details}}) -> ApiError mà các màn hình cũ hiểu.
  *  VERSION_CONFLICT đổi thành ROW_CONFLICT + currentRow như API cũ (ConflictResolutionModal). */
 export async function fnError(error: unknown, fallback: string): Promise<ApiError> {
   const ctx = (error as { context?: Response }).context;
   let status = 500;
+  let httpStatus: number | null = null;
   let body: { error?: { code?: string; message?: string; fields?: Record<string, string>; details?: { current?: Record<string, unknown>; [k: string]: unknown } } } = {};
   if (ctx && typeof ctx.json === 'function') {
-    status = ctx.status || 500;
+    status = httpStatus = ctx.status || 500;
     try {
-      body = await ctx.json();
+      body = (await ctx.json()) ?? {};
     } catch {
       body = {};
     }
@@ -250,7 +294,7 @@ export async function fnError(error: unknown, fallback: string): Promise<ApiErro
     const cur = e.details?.current;
     return new ApiError(e.message || 'Hồ sơ vừa được người khác cập nhật.', 409, 'ROW_CONFLICT', undefined, cur ? hydrateCandidate(cur) : undefined);
   }
-  const out = new ApiError(e.message || fallback, status, e.code || 'ERROR', e.fields);
+  const out = new ApiError(e.message || unexplainedError(fallback, httpStatus), status, e.code || 'ERROR', e.fields);
   if (e.details && typeof e.details === 'object') out.details = e.details;
   return out;
 }
@@ -293,6 +337,9 @@ async function filesDownload(body: Record<string, unknown>, fileName: string): P
 }
 
 const COLS_KEY = 'ta_col_prefs';
+// 23/12/2026: đưa mọi tài khoản về mặc định (mở hết cột) một lần. Cấu hình lưu trước đó không có v nên bị bỏ qua, không xóa khỏi DB.
+const COLS_VERSION = 2;
+const currentCols = (p: ColumnPrefs | null | undefined): ColumnPrefs | null => (p?.v === COLS_VERSION ? p : null);
 
 function toComment(c: Record<string, unknown>): CandidateComment {
   return {
@@ -327,11 +374,17 @@ export const candidateService = {
   },
 
   async listCandidates(params: CandidateListParams): Promise<CandidateListResponse> {
-    const filters: Record<string, string> = {};
-    const exactKeys = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'ob_month', 'region', 'location'] as const;
-    for (const k of exactKeys) if (params[k]) filters[k] = params[k]!;
+    const filters: Record<string, string | string[] | ExtraMap> = {};
+    // Ô chọn nhiều giá trị gửi mảng (0121); một giá trị vẫn gửi chuỗi như cũ
+    const put = (k: string, v?: string) => { const vs = splitValues(v); if (vs.length) filters[k] = vs.length > 1 ? vs : vs[0]; };
+    const manyTenor = splitValues(params.tenor).length > 1;
+    const exactKeys = ['pic', 'position', 'site', 'source', 'r1_status', 'r2_status', 'ob_status', 'emp_status', 'ob_month', 'region', 'location',
+      'r1_date_from', 'r1_date_to', 'r2_date_from', 'r2_date_to', 'ob_date_from', 'ob_date_to', 'wd_process', 'wd_step', 'pending_at'] as const;
+    for (const k of exactKeys) put(k, params[k]);
+    if (manyTenor) put('tenor', params.tenor);
     if (params.stuck) filters.stuck = params.stuck;
-    if (params.loss) filters.loss = params.loss;
+    put('loss', params.loss);
+    if (params.extra) filters.extra = parseExtra(params.extra);
     if (params.rehire) filters.rehire = '1';
     const { data, error } = await supabase.rpc('list_candidates', {
       p_page: params.page || 1,
@@ -342,7 +395,7 @@ export const candidateService = {
       p_filters: filters,
       p_box: params.box || '',
       p_sub: params.sub || '',
-      p_tenor: params.tenor || '',
+      p_tenor: manyTenor ? '' : params.tenor || '',
       p_dup: Boolean(params.dup),
       p_archived: Boolean(params.archived),
       p_date_from: params.date_from || '',
@@ -397,6 +450,14 @@ export const candidateService = {
     return r.candidate;
   },
 
+  /** Xóa hẳn (0110), không khôi phục được. Admin: mọi hồ sơ; TA: hồ sơ mình phụ trách, chưa Joined. */
+  async deleteCandidate(id: number, code: string): Promise<void> {
+    const { error } = await supabase.rpc('record_delete', { p_id: id, p_code: code });
+    if (!error) return;
+    const known = ['42501', 'PT404', 'PT409'].includes(error.code);
+    throw new ApiError((known && error.details) || 'Không xóa được hồ sơ.', known ? 400 : 500, error.code || 'ERROR');
+  },
+
   async moveCandidate(id: number, to: string, rowVersion: number): Promise<CandidateRecord> {
     const r = await callRecordsSave({ op: 'move', id, expected_version: rowVersion, target_box: to }, 'Không chuyển được hồ sơ.');
     return r.candidate;
@@ -416,16 +477,18 @@ export const candidateService = {
   },
 
   /** Xuất CSV theo bộ lọc đang xem (TA chỉ hồ sơ của mình nhờ RLS), chống formula injection như hệ cũ. */
-  async downloadCandidatesExport(params: CandidateListParams): Promise<void> {
-    const items: CandidateRecord[] = [];
-    for (let page = 1; ; page++) {
+  async downloadCandidatesExport(params: CandidateListParams, only: { keys?: string[]; rows?: CandidateRecord[] } = {}): Promise<void> {
+    const items: CandidateRecord[] = only.rows ? [...only.rows] : [];
+    for (let page = 1; !only.rows; page++) {
       const res = await this.listCandidates({ ...params, page, pageSize: 200 });
       items.push(...res.items);
       if (page >= res.totalPages) break;
     }
     // = hệ cũ: file .xlsx, mọi cột theo fieldCatalog (tên cột Excel), giá trị như trên màn hình, chặn công thức (sanitize)
-    const headers = FIELD_CATALOG.map((f) => f.excelHeader);
-    const rows = items.map((item) => FIELD_CATALOG.map((f) => sanitizeCellForSpreadsheet(item[f.key] ?? '')));
+    // only.keys: chỉ những cột đang hiện, đúng thứ tự trên bảng. only.rows: chỉ những dòng đã chọn.
+    const fields = only.keys ? only.keys.map((k) => FIELD_CATALOG.find((f) => f.key === k)).filter((f) => f !== undefined) : FIELD_CATALOG;
+    const headers = fields.map((f) => f.excelHeader);
+    const rows = items.map((item) => fields.map((f) => sanitizeCellForSpreadsheet(item[f.key] ?? '')));
     const stamp = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
     await downloadXlsx(`TA_TRACKER_UngVien_${stamp}.xlsx`, [headers, ...rows], 'TA_Tracker_Candidates');
   },
@@ -446,8 +509,13 @@ export const candidateService = {
   async downloadDoc(id: number, key: string, fileName: string): Promise<void> {
     await filesDownload({ record_id: id, kind: key }, fileName);
   },
-  async deleteDoc(id: number, key: string): Promise<CandidateRecord> {
-    return hydrateCandidate((await filesCall<{ record: Record<string, unknown> }>({ op: 'delete', record_id: id, kind: key }, 'Không xóa được file.')).record);
+  /** Mọi file giấy tờ của hồ sơ. undefined = máy chủ chưa hỗ trợ nhiều file (chưa có 0126): tải thêm sẽ thay file cũ. */
+  async listDocs(id: number): Promise<DocFile[] | undefined> {
+    return (await filesCall<{ documents?: DocFile[] }>({ op: 'list', record_id: id }, 'Không tải được danh sách tài liệu.')).documents;
+  },
+  /** Xóa một file. Không có fileId thì xóa file đang ghi ở cột của hồ sơ. */
+  async deleteDoc(id: number, key: string, fileId?: number | null): Promise<CandidateRecord> {
+    return hydrateCandidate((await filesCall<{ record: Record<string, unknown> }>({ op: 'delete', record_id: id, kind: key, ...(fileId ? { file_id: fileId } : {}) }, 'Không xóa được file.')).record);
   },
   async listAttachments(candidateId: number): Promise<{ kinds: AttachmentKindInfo[]; attachments: AttachmentInfo[]; max_per_kind: number }> {
     return filesCall({ op: 'list', record_id: candidateId }, 'Không tải được danh sách tài liệu.');
@@ -495,14 +563,20 @@ export const candidateService = {
   },
 
   async getDropdowns(): Promise<DropdownDataResponse> {
-    const [o, p, s, h] = await Promise.all([
+    const [o, p, s, h, en, ffm] = await Promise.all([
       supabase.from('dropdown_options').select('list_key, value, active').order('sort_order'),
       supabase.from('pics').select('code, active').order('sort_order').order('code'),
       supabase.from('sub_source_map').select('sub_source, source'),
       supabase.from('hierarchy').select('parent_type, parent_value, child_value'),
+      // Hai phần dưới chỉ để gợi ý: lỗi (máy chủ chưa có 0132, tài khoản không xem FFM) thì bỏ qua, form vẫn chạy như cũ.
+      supabase.from('dropdown_options').select('value, label_en').eq('list_key', 'position'),
+      supabase.from('ffm_positions').select('year, site, position, rank, dept').gte('year', 2027).order('year', { ascending: false }).order('id').limit(5000),
     ]);
     if (o.error || p.error || s.error || h.error) throw new ApiError('Không tải được danh mục Drop-list.', 500, 'DROPDOWNS_FAILED');
     const cfg = buildConfig(o.data!, p.data!, s.data!, h.data!);
+    registerPositionEn(en.error ? [] : en.data);
+    const board = ffm.error ? [] : ffm.data;
+    registerSitePositions(board.filter((r) => r.year === board[0].year), (cfg.lists.position || []).filter((x) => x.active).map((x) => x.value));
     // = hGetDropdowns_ của hệ cũ: mọi danh mục trong INITIAL_DROPDOWN_LISTS (có PIC – Admin quản lý ở trang Drop-list)
     const listMeta = INITIAL_DROPDOWN_LISTS.map((m) => ({ listKey: m.listKey, label: m.label }));
     return { ...cfg, pics: p.data!.filter((x) => x.active).map((x) => x.code), listMeta };
@@ -525,6 +599,23 @@ export const candidateService = {
     return { normalized: norm.normalized, wasNormalized: norm.wasNormalized, notice: norm.notice, duplicates: dups, checkFailed: !!error };
   },
 
+  /** Hồ sơ trùng SĐT / email / CCCD với một hồ sơ mình xem được (0118). */
+  async listDuplicatesOf(recordId: number): Promise<DupRow[]> {
+    const { data, error } = await supabase.rpc('dup_of_record', { p_record_id: recordId });
+    if (error) throw new ApiError('Không tải được danh sách hồ sơ trùng.', 500, error.code || 'DUP_FAILED');
+    return (data as { duplicates?: DupRow[] } | null)?.duplicates || [];
+  },
+
+  /** Mở hồ sơ trùng, chỉ xem, kể cả của TA khác (0118). Server tự ghi lượt xem. */
+  async openDuplicate(id: number, key: DupKey): Promise<DupProfile> {
+    const { data, error } = await supabase.rpc('dup_open', {
+      p_id: id, p_phone: key.phone ?? null, p_email: key.email ?? null, p_via: key.via ?? null,
+    });
+    if (error || !data) throw new ApiError('Không mở được hồ sơ trùng. Hồ sơ có thể đã đổi thông tin hoặc bị xóa.', 404, error?.code || 'NOT_FOUND');
+    const d = data as { record: Record<string, unknown>; ta_off: boolean; history: { id: number; at: string; actor_username: string; from_box: string; to_box: string }[]; comments: DupProfile['comments'] };
+    return { candidate: hydrateCandidate(d.record), taOff: d.ta_off, history: d.history, comments: d.comments };
+  },
+
   async checkEmailDuplicate(email: string, excludeId?: number | null): Promise<{ duplicates: DupRow[]; checkFailed: boolean }> {
     const { data, error } = await supabase.rpc('check_email', { p_email: email.trim(), p_exclude_id: excludeId ?? null });
     const dups = !error && data ? ((data as { duplicates?: DupRow[] }).duplicates || []) : [];
@@ -539,19 +630,25 @@ export const candidateService = {
   },
 
   // ===== thẻ KPI: đếm ở server (RPC board_counts), không tải dòng về trình duyệt =====
-  /** Số thẻ + 30 thẻ đầu mỗi ô. pic chỉ có tác dụng với Admin (server bỏ qua với TA, như hệ cũ). */
+  /** Số thẻ + 30 thẻ đầu mỗi cột, chia 4 vòng Lead / R1 / R2 / OB (0112). pic chỉ có tác dụng với Admin (server bỏ qua với TA, như hệ cũ). */
   async getBoard(pic: string, q: string, extra: BoardFilters = {}): Promise<BoardData> {
-    const { data, error } = await supabase.rpc('board_page', { p_filters: { pic, ...extra }, p_q: q });
+    const { data, error } = await supabase.rpc('board_page', { p_filters: { pic, ...extra, layout: 'round' }, p_q: q });
     if (error || !data) throw new ApiError('Không tải được Kanban.', 500, error?.code || 'BOARD_FAILED');
-    return data as BoardData;
+    const board = data as BoardData;
+    // Máy chủ chưa có 0112 thì vẫn chia 5 ô: báo rõ, không để người ở ô LU/SU biến mất khỏi bảng.
+    if (board.counts && 'lusu' in board.counts) throw new ApiError('Kanban 4 cột cần cập nhật cơ sở dữ liệu (0112). Vui lòng báo Admin.', 500, 'BOARD_OUTDATED');
+    await withCardStatus(Object.values(board.columns ?? {}).flat());
+    return board;
   },
   peekBoard(_pic: string, _q: string, _extra: BoardFilters = {}): BoardData | null {
     return null; // hệ cũ giữ bản sao trong bộ nhớ đệm trình duyệt; bản mới tải thẳng (RPC nhanh)
   },
   async getBoardCards(col: string, offset: number, pic: string, q: string, extra: BoardFilters = {}): Promise<{ cards: BoardCard[]; total: number }> {
-    const { data, error } = await supabase.rpc('board_cards', { p_col: col, p_offset: offset, p_filters: { pic, ...extra }, p_q: q });
+    const { data, error } = await supabase.rpc('board_cards', { p_col: col, p_offset: offset, p_filters: { pic, ...extra, layout: 'round' }, p_q: q });
     if (error || !data) throw new ApiError('Không tải thêm được thẻ.', 500, error?.code || 'BOARD_FAILED');
-    return data as { cards: BoardCard[]; total: number };
+    const page = data as { cards: BoardCard[]; total: number };
+    await withCardStatus(page.cards ?? []);
+    return page;
   },
   async getStageHistory(recordId: number): Promise<StageHistoryItem[]> {
     const { data, error } = await supabase.rpc('stage_history', { p_record_id: recordId });
@@ -578,31 +675,33 @@ export const candidateService = {
   peekColumnPrefs(): ColumnPrefs | null {
     try {
       const v = localStorage.getItem(COLS_KEY);
-      return v ? (JSON.parse(v) as ColumnPrefs) : null;
+      return currentCols(v ? (JSON.parse(v) as ColumnPrefs) : null);
     } catch {
       return null;
     }
   },
   async getColumnPrefs(): Promise<ColumnPrefs> {
-    const { data } = await supabase.from('user_preferences').select('columns').maybeSingle();
-    const prefs = (data?.columns as ColumnPrefs) || this.peekColumnPrefs() || { visible: null, order: [] };
+    const { data, error } = await supabase.from('user_preferences').select('columns').maybeSingle();
+    if (error) return this.peekColumnPrefs() || { visible: null, order: [] };
+    const prefs = currentCols(data?.columns as ColumnPrefs | undefined) || { v: COLS_VERSION, visible: null, order: [] };
+    this.cacheColumnPrefs(prefs);
+    return prefs;
+  },
+  cacheColumnPrefs(prefs: ColumnPrefs): void {
     try {
       localStorage.setItem(COLS_KEY, JSON.stringify(prefs));
     } catch {
       // trình duyệt chặn lưu trữ: chỉ không nhớ bản sao
     }
-    return prefs;
   },
-  /** Trả ngay (màn hình cũ gọi đồng bộ), ghi DB phía sau. */
-  setColumnPrefs(prefs: ColumnPrefs): ColumnPrefs {
-    try {
-      localStorage.setItem(COLS_KEY, JSON.stringify(prefs));
-    } catch {
-      // bỏ qua
-    }
-    void supabase.auth.getUser().then(({ data }) => {
-      if (data.user) void supabase.from('user_preferences').upsert({ user_id: data.user.id, columns: prefs });
-    });
+  /** Ghi vào tài khoản, chờ DB xác nhận; lỗi thì ném ra để màn hình báo. */
+  async saveColumnPrefs(next: ColumnPrefs): Promise<ColumnPrefs> {
+    const prefs: ColumnPrefs = { ...next, v: COLS_VERSION };
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw new ApiError('Chưa đăng nhập.', 401, 'UNAUTHENTICATED');
+    const { error } = await supabase.from('user_preferences').upsert({ user_id: data.user.id, columns: prefs });
+    if (error) throw new ApiError('Không lưu được view.', 500, error.code || 'SAVE_FAILED');
+    this.cacheColumnPrefs(prefs);
     return prefs;
   },
 

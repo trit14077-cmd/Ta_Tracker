@@ -5,6 +5,9 @@
 // "trung bình tháng" (trung bình %TOR các tháng có số).
 // Tách loại (tự nguyện / công ty cho nghỉ, khối) dùng số đã đếm từ tab Attrition: app chỉ giữ số đếm, không giữ tên.
 import { churnOf, type FfmChurnRow } from './ffmChurn.ts';
+import { torData, type LeaverCount } from './attrition.ts';
+import { isoWeek } from './ffm.ts';
+import { renameSite } from './siteNames.ts';
 
 /* ───────────────────────── %TOR ───────────────────────── */
 
@@ -40,6 +43,8 @@ export interface HrAttritionCount { month: number; site: string; invol: boolean;
 
 const norm = (s: string) => (s ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
 const low = (s: string) => norm(s).toLowerCase();
+/** Tên kho để so khớp: tên cũ (DC, TTPP, Cool Chain) coi như tên mới. */
+const siteKey = (s: string) => low(renameSite(norm(s)));
 
 /** Công ty cho nghỉ (không tự nguyện): giống TOR_isInvol_ của dashboard cũ. */
 export function isInvoluntary(kind: string, reason: string): boolean {
@@ -149,6 +154,31 @@ export function parseAttrition(rows: string[][], rankOf: Map<string, string>): A
   return { year, counts: [...agg.values()].sort((a, b) => a.month - b.month || a.site.localeCompare(b.site)), total, skipped };
 }
 
+/** Các cột của Data raw (0130) đủ để đếm, không gồm tên và mã nhân viên. */
+export interface LeaverRow { site: string; job_title: string; leave_date: string; leave_type: string; leave_reason: string }
+
+/** Đếm Data raw theo kho × tháng × loại, cùng luật với attrition_month_counts: bỏ thực tập và dòng thiếu chức danh. */
+export function countLeavers(rows: readonly LeaverRow[], year: number, rankOf: Map<string, string>): HrAttritionCount[] {
+  const agg = new Map<string, HrAttritionCount>();
+  for (const r of rows) {
+    const title = norm(r.job_title);
+    if (!title || low(title).includes('thực tập') || Number(r.leave_date.slice(0, 4)) !== year) continue;
+    const c = { month: Number(r.leave_date.slice(5, 7)), site: renameSite(norm(r.site)), invol: isInvoluntary(r.leave_type, r.leave_reason), blue: isBlueCollar(title, rankOf) };
+    const k = `${c.month}|${siteKey(c.site)}|${c.invol}|${c.blue}`;
+    const o = agg.get(k);
+    if (o) o.n += 1; else agg.set(k, { ...c, n: 1 });
+  }
+  return [...agg.values()];
+}
+
+/** Có Data raw thì số nghỉ lấy từ đó thay cột Churn, để %TOR khớp Chart của tab Attrition (torData). */
+export function churnWithRaw(rows: FfmChurnRow[], counts: readonly LeaverCount[] | null, year: number, today: string): FfmChurnRow[] {
+  const t = torData(rows, counts, year, new Date(`${today}T00:00:00`));
+  if (!t.hasRaw) return rows;
+  return t.sites.flatMap((s, ord) => s.m.map(([begin, end, ob, leavers], i): FfmChurnRow => (
+    { month: t.months[i], dept: s.dept, region: s.region, dc: s.name, ord, actual_begin: begin, actual_end: end, ob, churn: leavers })));
+}
+
 export interface AttritionSplit { total: number; vol: number; invol: number; blue: number; white: number }
 
 /** Cộng số đếm của các tháng đã chọn (và các kho đã chọn, nếu có). */
@@ -156,7 +186,7 @@ export function splitOf(counts: HrAttritionCount[], months: number[], sites?: Se
   const out: AttritionSplit = { total: 0, vol: 0, invol: 0, blue: 0, white: 0 };
   const ms = new Set(months);
   for (const c of counts) {
-    if (!ms.has(c.month) || (sites && !sites.has(low(c.site)))) continue;
+    if (!ms.has(c.month) || (sites && !sites.has(siteKey(c.site)))) continue;
     out.total += c.n;
     if (c.invol) out.invol += c.n; else out.vol += c.n;
     if (c.blue) out.blue += c.n; else out.white += c.n;
@@ -165,15 +195,15 @@ export function splitOf(counts: HrAttritionCount[], months: number[], sites?: Se
 }
 
 /** Tập tên kho (chữ thường) của một khối theo ffm_churn, để lọc số đếm theo khối. */
-export function sitesOfDept(churn: FfmChurnRow[], dept: string): Set<string> {
-  return new Set(churn.filter((r) => r.dept === dept).map((r) => low(r.dc)));
+export function sitesOfDept(churn: FfmChurnRow[], dept?: string): Set<string> {
+  return new Set(churn.filter((r) => dept === undefined || r.dept === dept).map((r) => siteKey(r.dc)));
 }
 
 /** Kho có trong tab Attrition nhưng không khớp DC nào của Rpv2(1): cần sửa tên cho khớp. */
 export function unmappedSites(counts: HrAttritionCount[], churn: FfmChurnRow[]): [string, number][] {
-  const known = new Set(churn.map((r) => low(r.dc)));
+  const known = sitesOfDept(churn);
   const m = new Map<string, number>();
-  for (const c of counts) if (!known.has(low(c.site))) m.set(c.site || '(trống)', (m.get(c.site || '(trống)') ?? 0) + c.n);
+  for (const c of counts) if (!known.has(siteKey(c.site))) m.set(c.site || '(trống)', (m.get(c.site || '(trống)') ?? 0) + c.n);
   return [...m].sort((a, b) => b[1] - a[1]);
 }
 
@@ -256,4 +286,10 @@ export function reportPeriod(today: string): { year: number; months: number[]; c
   const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
   if (m === 1) return { year: y - 1, months: Array.from({ length: 12 }, (_, i) => i + 1), cur: null };
   return { year: y, months: Array.from({ length: m - 1 }, (_, i) => i + 1), cur: m };
+}
+
+/** Tuần cuối được xem của năm báo cáo. Năm đã qua, hoặc cuối tháng 12 đã sang tuần 1 năm sau: xem hết năm. */
+export function weekLimit(today: string, year: number): number {
+  const w = isoWeek(new Date(`${today}T00:00:00`));
+  return Number(today.slice(0, 4)) > year || (w === 1 && today.slice(5, 7) === '12') ? 53 : w;
 }

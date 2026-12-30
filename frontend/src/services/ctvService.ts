@@ -7,7 +7,7 @@ import { bonusService } from './bonusService.ts';
 import { cleanFreelancerFlag } from '../../../shared/bonus/freelancer.ts';
 import { CTV_BUCKET, ctvStoragePath, type CtvFile } from '../../../shared/ctvFiles.ts';
 import { validateFile } from '../../../shared/interviewFiles.ts';
-import type { Ctv, CtvInput, CtvPayment, CtvRecord } from '../../../shared/ctv.ts';
+import type { Ctv, CtvCandidate, CtvInput, CtvPayment, CtvRecord } from '../../../shared/ctv.ts';
 
 function dbError(error: { code?: string; message?: string; details?: string } | null, fallback: string): ApiError {
   const code = error?.code || 'ERROR';
@@ -65,6 +65,31 @@ export const ctvService = {
         flag: cleanFreelancerFlag(l.flag),
       }];
     });
+  },
+
+  /** Ứng viên nguồn Freelancer (RLS lọc theo hồ sơ được xem) kèm CTV đang gán. */
+  async candidates(): Promise<CtvCandidate[]> {
+    const out: CtvCandidate[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from('recruitment_records')
+        .select('id, candidate_code, full_name, position, site, pic, ob_status, ob_date')
+        .eq('is_archived', false).eq('sub_source', 'Freelancer').order('id', { ascending: false }).range(from, from + 999);
+      if (error) throw dbError(error, 'Không tải được ứng viên nguồn CTV.');
+      const rs = (data ?? []) as Record<string, unknown>[];
+      for (const r of rs) {
+        out.push({ record_id: Number(r.id), candidate_code: s(r.candidate_code), full_name: s(r.full_name), position: s(r.position), site: s(r.site),
+          pic: s(r.pic), ob_status: s(r.ob_status), ob_date: (r.ob_date as string) ?? null, freelancer_id: null });
+      }
+      if (rs.length < 1000) break;
+    }
+    const link = new Map<number, number>();
+    for (let i = 0; i < out.length; i += 300) {
+      const { data, error } = await supabase.from('bonus_freelancer_records').select('record_id, freelancer_id')
+        .in('record_id', out.slice(i, i + 300).map((r) => r.record_id)).not('freelancer_id', 'is', null);
+      if (error) throw dbError(error, 'Không tải được CTV của ứng viên.');
+      for (const l of (data ?? []) as { record_id: number; freelancer_id: number }[]) link.set(Number(l.record_id), Number(l.freelancer_id));
+    }
+    return out.map((r) => ({ ...r, freelancer_id: link.get(r.record_id) ?? null }));
   },
 
   /** CTV đang gán cho hồ sơ (null = chưa gán, hoặc CTV của TA khác nên không thấy). */

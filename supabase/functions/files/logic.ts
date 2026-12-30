@@ -1,5 +1,5 @@
 // Kiểm tra file trước khi đưa lên Drive (Edge `files`, M7-1) – không gọi mạng, test được bằng vitest.
-import { DOC_ALLOWED_EXT, docFileName, docFolderName } from '../../../shared/documentRules.ts';
+import { DOC_ALLOWED_EXT, docFileName, docFolderName, safeName } from '../../../shared/documentRules.ts';
 import {
   ATTACHMENT_ALLOWED_EXT, ATTACHMENT_KINDS, ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_PER_KIND, attachmentKind, attachmentKindApplicable,
 } from '../../../shared/attachmentRules.ts';
@@ -83,17 +83,31 @@ export function cleanOriginalName(name: string): string {
   return String(name || '').split(/[\\/]/).pop()!.replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
 }
 
+const docNameOf = (kind: string) => { const f = FIELD_CATALOG.find((x) => x.key === kind); return f?.docName || f?.label || kind; };
+/** Số thứ tự trong tên file giấy tờ: "…_CCCD.pdf" = 1, "…_CCCD 3.pdf" = 3. Tên không theo mẫu cũng tính là 1. */
+export function docNumber(kind: string, fileName: string): number {
+  const base = String(fileName || '').replace(/\.[^.]*$/, ''), mark = `_${safeName(docNameOf(kind))} `;
+  const at = base.lastIndexOf(mark), n = at < 0 ? '' : base.slice(at + mark.length);
+  return /^\d{1,4}$/.test(n) ? Number(n) : 1;
+}
+/** Số cho file giấy tờ sắp thêm; file đầu tiên của loại đó không mang số (null). */
+export function nextDocNumber(kind: string, files: { kind: string; file_name: string }[]): number | null {
+  const mine = files.filter((f) => f.kind === kind);
+  return mine.length ? Math.max(...mine.map((f) => docNumber(kind, f.file_name))) + 1 : null;
+}
+
 /**
  * Chỗ đặt file trên Drive như hệ cũ:
  *  - CV: "TA Tracker CV/<tên file gốc>" (hUploadCv_);
  *  - giấy tờ: "TA Tracker Hồ sơ/<Mã NV hoặc mã UV>_<Họ tên>/<…>_<Tên giấy tờ>.<đuôi>" (hUploadDoc_);
+ *    loại đó đã có file thì thêm số: "<…>_CCCD 2.pdf" (attId = nextDocNumber);
  *  - Salary Proposal / Payslips: cùng thư mục, tên kèm số "<…>_Payslip 3.pdf" (attDriveName_).
  */
 export function drivePlacement(rec: { emp_id?: string; candidate_code?: string; full_name?: string; pic?: string }, kind: string, original: string, attId?: number | null) {
   if (kind === 'cv') return { path: underPic(rec.pic, [CV_ROOT]), file: cleanOriginalName(original) };
   const emp = String(rec.emp_id || ''), code = String(rec.candidate_code || ''), name = String(rec.full_name || '');
   const att = attachmentKind(kind);
-  const docName = att ? `${att.docName} ${attId ?? ''}`.trim() : FIELD_CATALOG.find((f) => f.key === kind)?.docName ?? kind;
+  const docName = `${att ? att.docName : docNameOf(kind)} ${attId ?? ''}`.trim();
   return { path: underPic(rec.pic, [DOCS_ROOT, docFolderName(emp, code, name)]), file: docFileName(emp, code, name, docName, original) };
 }
 
@@ -111,9 +125,13 @@ export function renamePlan(before: Record<string, unknown>, after: Record<string
   const emp = s(after, 'emp_id'), code = s(after, 'candidate_code'), name = s(after, 'full_name');
   for (const f of FIELD_CATALOG.filter((x) => x.type === 'document')) {
     const v = s(after, f.key);
-    if (!v.includes('|')) continue;
-    const [driveId, oldName] = [v.slice(0, v.indexOf('|')), v.slice(v.indexOf('|') + 1)];
-    const want = docFileName(emp, code, name, f.docName || f.label, oldName);
+    const renamed = (old: string) => { const n = docNumber(f.key, old); return docFileName(emp, code, name, `${f.docName || f.label}${n > 1 ? ` ${n}` : ''}`, old); };
+    const driveId = v.includes('|') ? v.slice(0, v.indexOf('|')) : '';
+    // các file khác cùng loại (cột chỉ giữ file mới nhất)
+    for (const x of files) if (x.kind === f.key && x.drive_file_id !== driveId) items.push({ id: x.id, drive_file_id: x.drive_file_id, file_name: renamed(x.file_name) });
+    if (!driveId) continue;
+    const oldName = v.slice(v.indexOf('|') + 1);
+    const want = renamed(oldName);
     if (want !== oldName) columns[f.key] = `${driveId}|${want}`;
     const row = files.find((x) => x.kind === f.key && x.drive_file_id === driveId);
     items.push({ id: row?.id ?? 0, drive_file_id: driveId, file_name: want });

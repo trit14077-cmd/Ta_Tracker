@@ -1,3 +1,5 @@
+import { linkedValues } from './siteCodes.ts';
+
 export type FieldType =
   | 'readonly_timestamp'
   | 'readonly_computed'
@@ -36,6 +38,10 @@ export interface FieldDefinition {
   multiline?: boolean;
   /** Only applies to ranks at this level or above: rank 3x and 4x are "up" of 4 (a smaller number = a higher rank). */
   maxRankNumber?: number;
+  /** Chỉ áp dụng cho kho FMCG (tên cũ: TTPP). */
+  fmcgSiteOnly?: boolean;
+  /** Chỉ hiện khi vị trí đang chọn có Role (shared/siteCodes.ts). */
+  linkedTo?: 'position';
 }
 
 export interface SectionDefinition {
@@ -43,21 +49,36 @@ export interface SectionDefinition {
   title: string;
   shortTitle: string;
   quickEntry: boolean; // Sections 1 to 3 are shown in "Nhập nhanh" mode
+  /** FieldDefinition.sectionId của các phần nằm trong mục này. */
+  parts: number[];
 }
 
+/**
+ * Mục hiển thị (24/12/2026): gộp 11 phần cũ thành 8 mục. `FieldDefinition.sectionId` vẫn là số phần 1–11, vì luật khóa khi
+ * rớt vòng (pipelineRules) và luật mở theo tiến độ (formRules) tính theo từng phần.
+ */
 export const SECTIONS: SectionDefinition[] = [
-  { id: 1, title: '1. Định danh', shortTitle: '1 Định danh', quickEntry: true },
-  { id: 2, title: '2. Vị trí tuyển', shortTitle: '2 Vị trí tuyển', quickEntry: true },
-  { id: 3, title: '3. Nguồn', shortTitle: '3 Nguồn', quickEntry: true },
-  { id: 4, title: '4. Vòng 1', shortTitle: '4 Vòng 1', quickEntry: false },
-  { id: 5, title: '5. Vòng 2', shortTitle: '5 Vòng 2', quickEntry: false },
-  { id: 6, title: '6. Onboard', shortTitle: '6 Onboard', quickEntry: false },
-  { id: 7, title: '7. Lương & phụ cấp', shortTitle: '7 Lương & phụ cấp', quickEntry: false },
-  { id: 8, title: '8. Thử việc & hợp đồng', shortTitle: '8 Thử việc & HĐ', quickEntry: false },
-  { id: 9, title: '9. Hồ sơ & thủ tục', shortTitle: '9 Hồ sơ & thủ tục', quickEntry: false },
-  { id: 10, title: '10. Tình trạng làm việc & nghỉ việc', shortTitle: '10 Làm việc & Nghỉ việc', quickEntry: false },
-  { id: 11, title: '11. Follow WD', shortTitle: '11 Follow WD', quickEntry: false },
+  { id: 1, title: '1. Định danh', shortTitle: '1 Định danh', quickEntry: true, parts: [1] },
+  { id: 2, title: '2. Vị trí tuyển', shortTitle: '2 Vị trí tuyển', quickEntry: true, parts: [2] },
+  { id: 3, title: '3. Nguồn', shortTitle: '3 Nguồn', quickEntry: true, parts: [3] },
+  { id: 4, title: '4. Vòng 1', shortTitle: '4 Vòng 1', quickEntry: false, parts: [4] },
+  { id: 5, title: '5. Vòng 2', shortTitle: '5 Vòng 2', quickEntry: false, parts: [5] },
+  { id: 6, title: '6. Onboard, lương & hợp đồng', shortTitle: '6 Onboard, lương & HĐ', quickEntry: false, parts: [6, 7, 8] },
+  { id: 7, title: '7. Hồ sơ & tình trạng làm việc', shortTitle: '7 Hồ sơ & Làm việc', quickEntry: false, parts: [9, 10] },
+  { id: 8, title: '8. Follow WD', shortTitle: '8 Follow WD', quickEntry: false, parts: [11] },
 ];
+
+/** Tên từng phần trong mục đã gộp. */
+export const PART_TITLES: Record<number, string> = {
+  6: 'Onboard',
+  7: 'Lương & phụ cấp',
+  8: 'Thử việc & hợp đồng',
+  9: 'Hồ sơ & thủ tục',
+  10: 'Tình trạng làm việc & nghỉ việc',
+};
+
+/** Mục hiển thị chứa phần này. */
+export const sectionOfPart = (part: number): SectionDefinition => SECTIONS.find((s) => s.parts.includes(part)) || SECTIONS[0];
 
 /**
  * Exact 61-field catalog, generated from the project documentation (05_FIELD_CATALOG_DROPDOWNS.md).
@@ -116,6 +137,7 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     aliases: ['SĐT', 'Số điện thoại'],
     sectionId: 1,
     type: 'phone',
+    requiredOnCreate: true,
     width: 135,
   },
   {
@@ -429,6 +451,7 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     excelHeader: 'FMCG',
     sectionId: 7,
     type: 'money',
+    fmcgSiteOnly: true,
     width: 130,
   },
   {
@@ -675,6 +698,7 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     type: 'dropdown',
     dropdownListKey: 'cutoff_mail',
     width: 160,
+    hidden: true,
   },
   {
     index: 61,
@@ -706,7 +730,6 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     aliases: ['Ngày sinh', 'Năm sinh', 'Ngày/Năm sinh', 'Date of Birth', 'DOB'],
     sectionId: 1,
     type: 'text',
-    requiredOnCreate: true,
     width: 130,
     description: 'Nhập ngày sinh DD/MM/YYYY hoặc chỉ năm sinh YYYY.',
   },
@@ -926,11 +949,43 @@ export const FIELD_CATALOG: FieldDefinition[] = [
     dropdownListKey: 'offer_status',
     width: 140,
   },
+  {
+    index: 84,
+    key: 'sub_position',
+    label: 'Role',
+    excelHeader: 'Role',
+    aliases: ['Sub', 'Sub Position'],
+    sectionId: 2,
+    type: 'dropdown',
+    dropdownListKey: 'sub_position',
+    linkedTo: 'position',
+    width: 120,
+  },
+  {
+    index: 85,
+    key: 'site_code',
+    label: 'Site (số)',
+    excelHeader: 'Site Code',
+    aliases: ['Site (số)'],
+    sectionId: 2,
+    type: 'text',
+    width: 110,
+  },
 ];
 
 export const FIELD_BY_KEY: Record<string, FieldDefinition> = Object.fromEntries(
   FIELD_CATALOG.map((f) => [f.key, f])
 );
+
+/**
+ * Thứ tự ô trên form và màn chi tiết: "Phản hồi thư mời" đứng ngay trước "OB Status", "Role" ngay sau Vị trí, "Site (số)" ngay sau Kho.
+ * Không đổi thứ tự trong FIELD_CATALOG, vì cột file xuất Excel theo thứ tự đó.
+ */
+const FORM_ORDER = FIELD_CATALOG.map((f) => f.key).filter((k) => !['offer_status', 'sub_position', 'site_code'].includes(k));
+FORM_ORDER.splice(FORM_ORDER.indexOf('position') + 1, 0, 'sub_position');
+FORM_ORDER.splice(FORM_ORDER.indexOf('site') + 1, 0, 'site_code');
+FORM_ORDER.splice(FORM_ORDER.indexOf('ob_status'), 0, 'offer_status');
+export const byFormOrder = (a: FieldDefinition, b: FieldDefinition): number => FORM_ORDER.indexOf(a.key) - FORM_ORDER.indexOf(b.key);
 
 // Sensitive fields that must NEVER be printed to server console logs
 export const SENSITIVE_LOG_FIELDS = new Set([
@@ -952,6 +1007,9 @@ export function rankNumber(rank: string | null | undefined): number {
   return m ? Number(m[1]) : NaN;
 }
 
+/** Kho FMCG, nhận cả tên cũ "TTPP ..." khi chưa đổi tên hết. */
+export const isFmcgSite = (site: unknown): boolean => /^\s*(FMCG|TTPP)(\s|$)/i.test(String(site ?? ''));
+
 /** False when the field is hidden or only applies to a higher rank than the candidate's. An unknown rank shows the field. */
 export function isFieldApplicable(f: FieldDefinition, values: Record<string, unknown>): boolean {
   if (f.hidden) return false;
@@ -959,5 +1017,8 @@ export function isFieldApplicable(f: FieldDefinition, values: Record<string, unk
     const n = rankNumber(String(values.rank ?? ''));
     if (!Number.isNaN(n) && n > f.maxRankNumber) return false;
   }
+  // Kho khác mà đã lưu số tiền thì vẫn hiện, để TA thấy và xóa được.
+  if (f.fmcgSiteOnly && !isFmcgSite(values.site) && !(Number(values[f.key]) > 0)) return false;
+  if (f.linkedTo && !values[f.key] && linkedValues('sub_position', values).length === 0) return false;
   return true;
 }

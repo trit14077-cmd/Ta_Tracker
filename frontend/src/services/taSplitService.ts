@@ -3,7 +3,9 @@ import { supabase } from '../lib/supabase.ts';
 import { ApiError } from './candidateService.ts';
 import { ffmService } from './ffmService.ts';
 import { DEFAULT_SETTINGS, type ActualCount, type ManualAssign, type SplitSettings } from '../../../shared/taSplit.ts';
+import type { FfmAutoCount } from '../../../shared/ffmAuto.ts';
 import type { FfmPosition } from '../../../shared/ffm.ts';
+import type { FfmTransfer } from '../../../shared/ffmTransfer.ts';
 import type { ObExtra } from '../../../shared/taTargetReport.ts';
 
 function fail(error: { code?: string; message: string }, fallback: string): never {
@@ -13,6 +15,8 @@ function fail(error: { code?: string; message: string }, fallback: string): neve
 
 export interface TaSplitData {
   positions: FfmPosition[];
+  transfers: FfmTransfer[];
+  auto: FfmAutoCount[] | null;
   settings: SplitSettings;
   manual: ManualAssign[];
   actuals: ActualCount[];
@@ -29,10 +33,12 @@ export const taSplitService = {
       supabase.rpc('ta_split_actuals', { p_from: from, p_to: to }),
     ]);
     if (set.error) fail(set.error, 'Không tải được cấu hình chia target.');
-    if (man.error) fail(man.error, 'Không tải được phần chia tay.');
+    if (man.error) fail(man.error, 'Không tải được phần chia thủ công.');
     if (act.error) fail(act.error, 'Không tải được số thực tế của tuần.');
     return {
       positions: ffm.positions,
+      transfers: ffm.transfers,
+      auto: ffm.auto,
       settings: { ...DEFAULT_SETTINGS, ...((set.data?.data ?? {}) as Partial<SplitSettings>) },
       manual: (man.data ?? []) as ManualAssign[],
       actuals: ((act.data ?? []) as ActualRow[]).map((r) => ({ pic: r.pic, site: r.site, position: r.position, counts: [r.leads, r.r1, r.lu, r.su, r.r2, r.ob] })),
@@ -56,10 +62,10 @@ export const taSplitService = {
     }
   },
 
-  /** Thay phần chia tay của một kho · vị trí trong tuần. rows rỗng = về chia tự động. */
+  /** Thay phần chia thủ công của một kho · vị trí trong tuần. rows rỗng = về chia tự động. */
   async setManual(year: number, week: number, site: string, position: string, rows: { pic: string; value: number }[]): Promise<void> {
     const { error } = await supabase.rpc('ta_split_set', { p_year: year, p_week: week, p_site: site, p_position: position, p_rows: rows });
-    if (error) fail(error, 'Không lưu được phần chia tay.');
+    if (error) fail(error, 'Không lưu được phần chia thủ công.');
   },
 
   async loadSettings(): Promise<SplitSettings> {

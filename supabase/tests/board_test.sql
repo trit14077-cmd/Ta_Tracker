@@ -119,6 +119,31 @@ begin
   n := (select sum((v ->> 'total')::int) from jsonb_each(public.board_page('{}', '%') -> 'counts') x(kx, v));
   assert n = 0, '% là ký tự thường: ' || n; c := c + 1;
 
+  -- ---------- 4b. layout = round (0112): 4 cột theo vòng = roundCol() ----------
+  nx := public.board_page('{"layout":"round"}', '');
+  assert (select array_agg(k order by k) from jsonb_object_keys(nx -> 'counts') k) = array['lead','ob','r1','r2'], 'layout round: đúng 4 cột'; c := c + 1;
+  assert (select sum((v ->> 'total')::int) from jsonb_each(nx -> 'counts') x(kx, v))
+       = (select sum((v ->> 'total')::int) from jsonb_each(pg -> 'counts') x(kx, v)), 'layout round: tổng không đổi'; c := c + 1;
+  assert (select bool_and(public.board_cards(k, 0, '{"layout":"round"}', '') -> 'cards' = nx -> 'columns' -> k
+                      and public.board_cards(k, 0, '{"layout":"round"}', '') -> 'total' = nx -> 'counts' -> k -> 'total')
+            from unnest(array['lead','r1','r2','ob']) k), 'layout round: board_cards = board_page'; c := c + 1;
+  begin
+    perform public.board_cards('lusu', 0, '{"layout":"round"}', '');
+    assert false, 'layout round không có ô lusu';
+  exception when invalid_parameter_value then c := c + 1;
+  end;
+  -- cùng các ca với tests/shared/colsObCtv.test.ts
+  execute format($q$
+    select string_agg(format('%%s: %%s', r.o, %s), '; ') from (values
+      (1, '', '', null::date, '', null::date, 'lead'), (2, 'Failed', '', null, 'Pending', null, 'r1'), (3, 'KIV', '', null, '', null, 'r1'),
+      (4, 'Passed', '', null, '', null, 'r1'), (5, 'Passed', '', '2026-12-30', '', null, 'r2'), (6, 'Passed', 'Pending', null, '', null, 'r2'),
+      (7, 'Passed', 'Noshow', null, '', null, 'r2'), (8, 'Passed', 'Canceled', null, '', null, 'r2'), (9, 'Passed', 'Passed', null, '', null, 'ob'),
+      (10, 'Passed', 'Passed', null, 'Pending', '2027-01-02', 'ob'), (11, 'Passed', 'Passed', null, 'Joined', null, 'ob'),
+      (12, 'Passed', 'Passed', null, 'Noshow', null, 'ob')
+    ) r(o, r1_status, r2_status, r2_date, ob_status, ob_date, want) where %s <> r.want
+  $q$, public.rr_board_round_sql(), public.rr_board_round_sql()) into bad;
+  assert bad is null, 'rr_board_round_sql lệch roundCol: ' || bad; c := c + 1;
+
   -- ---------- 5. quyền: Admin lọc pic; TA chỉ thấy mình, bộ lọc pic bị bỏ qua ----------
   insert into auth.users (id) values (ta), (ad);
   insert into public.profiles (id, username, role, pic_code, active) values

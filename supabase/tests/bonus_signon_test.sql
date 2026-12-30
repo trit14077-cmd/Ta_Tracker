@@ -48,7 +48,7 @@ begin
   -- ---------- admin: scheme ----------
   perform set_config('request.jwt.claim.sub', a::text, true);
   ss := public.bonus_signon_scheme_save('{"code":"TEST 01.12.2026","sites":["DC Test"," DC Test ",""],"effective_from":"2026-12-01","milestones":[{"days":6,"amount":null},{"days":29,"amount":2000000}]}');
-  assert ss.sites = array['DC Test'] and ss.active and (ss.milestones -> 1 ->> 'amount')::int = 2000000, 'tạo scheme: ' || to_jsonb(ss)::text; c := c + 1;
+  assert ss.sites = array['Retail Test'] and ss.active and (ss.milestones -> 1 ->> 'amount')::int = 2000000, 'tạo scheme: ' || to_jsonb(ss)::text; c := c + 1;
   ss := public.bonus_signon_scheme_save('{"code":"TEST 01.12.2026","sites":["DC Test"],"effective_from":"2026-12-01","milestones":[{"days":6,"amount":500000}],"active":false}');
   assert not ss.active and jsonb_array_length(ss.milestones) = 1, 'sửa scheme'; c := c + 1;
   begin

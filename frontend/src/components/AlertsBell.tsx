@@ -4,7 +4,9 @@ import { Bell } from 'lucide-react';
 import { opsService as dataService, type AlertsData } from '../services/opsService.ts';
 import { fmtIso } from './TasksView.tsx';
 import { rehireService, type RehireNotices } from '../services/rehireService.ts';
+import { overviewService, type Nudge } from '../services/overviewService.ts';
 import { markStuckSeen, stuckBellUnseen, stuckSeenDay, stuckService, type StuckSummary } from '../services/stuckService.ts';
+import { Loading } from './ui.tsx';
 
 /**
  * The bell in the top bar: overdue tasks, tasks due today or tomorrow, candidates who passed round 2 without verified
@@ -18,12 +20,15 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
   // Task 28: hồ sơ kẹt – 1 dòng tổng hợp; tính 1 vào số trên chuông tới khi mở chuông trong ngày
   const [stuck, setStuck] = useState<StuckSummary | null>(() => stuckService.peek());
   const [seenDay, setSeenDay] = useState<string | null>(() => stuckSeenDay());
+  // 0103: quản lý nhóm / Admin bấm "Nhắc việc" ở Tổng quan; tính vào chuông tới khi bấm vào dòng nhắc
+  const [nudges, setNudges] = useState<Nudge[]>([]);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   const load = useCallback(() => {
     rehireService.notices().then(setRehire, () => undefined);
     stuckService.summary().then(setStuck, () => undefined);
+    overviewService.myNudges().then(setNudges, () => undefined);
     return dataService.getAlerts().then(setData, () => undefined);
   }, []);
   useEffect(() => {
@@ -44,7 +49,7 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
   const rehireN = rehire ? rehire.pending + rehire.reviewed.length : 0;
   const stuckN = stuck?.stuck || 0;
   const stuckUnseen = stuckBellUnseen(stuckN, stuck?.today || '', seenDay);
-  const total = (c ? c.overdue + c.due_soon : 0) + rehireN + (stuckUnseen ? 1 : 0);
+  const total = (c ? c.overdue + c.due_soon : 0) + rehireN + (stuckUnseen ? 1 : 0) + nudges.length;
   // mở chuông = đã xem dòng kẹt hôm nay
   useEffect(() => {
     if (open && stuck?.today && stuckN > 0 && seenDay !== stuck.today) {
@@ -70,11 +75,22 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
         {total > 0 && <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center" data-no-i18n>{total > 99 ? '99+' : total}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-h-[70vh] overflow-y-auto bg-white border border-[#E6EAF1] rounded-xl shadow-sm shadow-lg z-50 p-1.5 text-xs">
-          {!data && <p className="p-3 text-slate-500">Đang tải...</p>}
+        <div className="absolute right-0 mt-2 w-80 max-h-[70vh] overflow-y-auto bg-white border border-line rounded-xl shadow-sm shadow-lg z-50 p-1.5 text-xs">
+          {!data && <Loading />}
           {data && total === 0 && todo === 0 && stuckN === 0 && <p className="p-3 text-slate-500">Không có cảnh báo nào.</p>}
+          {group('Nhắc việc', nudges.length, 'text-red-700', nudges.map((x) => (
+            <button key={x.id} type="button" onClick={() => {
+              setOpen(false);
+              setNudges((cur) => cur.filter((y) => y.id !== x.id));
+              overviewService.seen([x.id]).catch(() => undefined);
+              if (!x.overdue && x.stuck && onGoStuck) onGoStuck(); else onGoTasks();
+            }} className="block w-full text-left px-2 py-1 rounded-sm hover:bg-slate-50">
+              <span className="font-medium text-slate-900"><span data-no-i18n>{x.from}</span> <span>nhắc bạn xử lý công việc</span></span>
+              <span className="block text-xs text-slate-500"><span>Việc quá hạn</span>: <span data-no-i18n>{x.overdue}</span> · <span>Hồ sơ kẹt</span>: <span data-no-i18n>{x.stuck}</span></span>
+            </button>
+          )))}
           {stuckN > 0 && group('Hồ sơ kẹt bước', stuckN, 'text-amber-700', (
-            <button type="button" onClick={() => { setOpen(false); onGoStuck?.(); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50">
+            <button type="button" onClick={() => { setOpen(false); onGoStuck?.(); }} className="block w-full text-left px-2 py-1 rounded-sm hover:bg-slate-50">
               <span className="font-medium text-slate-900">{stuckN} hồ sơ chờ quá số ngày quy định</span>
               <span className="block text-xs text-slate-500">
                 Lâu nhất: <span data-no-i18n>{stuck!.items[0] ? `${stuck!.items[0].full_name || stuck!.items[0].candidate_code} · ${stuck!.items[0].days}` : ''}</span> ngày. Bấm để xem danh sách.
@@ -82,13 +98,13 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
             </button>
           ))}
           {rehire && rehire.pending > 0 && group('Không tuyển lại – chờ duyệt', rehire.pending, 'text-red-700', (
-            <button type="button" onClick={() => { setOpen(false); onGoRehire?.(); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50">
+            <button type="button" onClick={() => { setOpen(false); onGoRehire?.(); }} className="block w-full text-left px-2 py-1 rounded-sm hover:bg-slate-50">
               <span className="font-medium text-slate-900">{rehire.pending} đề xuất đang chờ Admin duyệt</span>
               <span className="block text-xs text-slate-500">Mở trang Không tuyển lại</span>
             </button>
           ))}
           {rehire && group('Đề xuất không tuyển lại của bạn', rehire.reviewed.length, 'text-slate-700', rehire.reviewed.map((r) => (
-            <button key={r.id} type="button" onClick={() => { setOpen(false); if (r.record_id) onOpenCandidate(r.record_id); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50">
+            <button key={r.id} type="button" onClick={() => { setOpen(false); if (r.record_id) onOpenCandidate(r.record_id); }} className="block w-full text-left px-2 py-1 rounded-sm hover:bg-slate-50">
               <span className="font-medium text-slate-900" data-no-i18n>{r.full_name}{r.candidate_code ? ` · ${r.candidate_code}` : ''}</span>
               <span className={`block text-xs ${r.status === 'active' ? 'text-red-700' : 'text-slate-500'}`}>
                 {r.status === 'active' ? 'Đã duyệt' : 'Bị từ chối'}
@@ -99,13 +115,13 @@ export const AlertsBell: React.FC<{ onOpenCandidate: (id: number) => void; onGoT
           {data && (
             <>
               {group('Quá hạn', c!.overdue, 'text-red-700', data.overdue.map((t) => (
-                <button key={t.id} type="button" onClick={() => { setOpen(false); if (t.candidate_id) onOpenCandidate(t.candidate_id); else onGoTasks(); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50" data-no-i18n>
+                <button key={t.id} type="button" onClick={() => { setOpen(false); if (t.candidate_id) onOpenCandidate(t.candidate_id); else onGoTasks(); }} className="block w-full text-left px-2 py-1 rounded-sm hover:bg-slate-50" data-no-i18n>
                   <span className="font-medium text-slate-900">{t.title}</span>
                   <span className="block text-xs text-red-600">Hạn {fmtIso(t.due)}{t.candidate_code ? ` · ${t.candidate_code}` : ''}</span>
                 </button>
               )))}
               {group('Sắp đến hạn', c!.due_soon, 'text-amber-700', data.due_soon.map((t) => (
-                <button key={t.id} type="button" onClick={() => { setOpen(false); if (t.candidate_id) onOpenCandidate(t.candidate_id); else onGoTasks(); }} className="block w-full text-left px-2 py-1 rounded hover:bg-slate-50" data-no-i18n>
+                <button key={t.id} type="button" onClick={() => { setOpen(false); if (t.candidate_id) onOpenCandidate(t.candidate_id); else onGoTasks(); }} className="block w-full text-left px-2 py-1 rounded-sm hover:bg-slate-50" data-no-i18n>
                   <span className="font-medium text-slate-900">{t.title}</span>
                   <span className="block text-xs text-slate-500">Hạn {fmtIso(t.due)} {t.due_time}{t.candidate_code ? ` · ${t.candidate_code}` : ''}</span>
                 </button>

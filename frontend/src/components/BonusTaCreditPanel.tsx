@@ -1,7 +1,8 @@
 // Task #10 (2) – TA Credit bonus theo kỳ lương (kết quả tháng N trả ở kỳ N+1). Thay file "TA_Credit_Bonus_<Mon><YY>.xlsx".
 // Kỳ đang mở: tính từ OB + hồ sơ bonus TA + cấu hình (shared/bonus/taCredit.ts). Kỳ đã chốt: ảnh chụp đã lưu.
-import { BTN } from './ui.tsx';
-import React, { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { BTN, FIELD_SM, CARD, Banner } from './ui.tsx';
+import { SortedTable, NUM, type DataColumn } from './DataTable.tsx';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Download, Lock, LockOpen, RefreshCw, Save } from 'lucide-react';
 import { bonusService, type BonusLine, type BonusPeriod, type TaProfileRow } from '../services/bonusService.ts';
 import { vnTodayIso } from '../../../shared/cnbRules.ts';
@@ -22,12 +23,11 @@ import {
   type TaCreditSource,
   type TierName,
 } from '../../../shared/bonus/taCredit.ts';
+import { confirmDialog, promptDialog } from './overlay.tsx';
 
-const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border disabled:opacity-40';
-const input = 'border border-slate-300 rounded px-2 py-1 text-xs';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
+  <div className={`${CARD} px-3 py-2`}><div className="text-xs text-slate-500">{label}</div><div className="text-sm font-semibold tabular-nums">{value}</div></div>
 );
 
 const TIER_NAMES = ['Base', 'Target', 'Outperformance', 'Outstanding'];
@@ -35,17 +35,16 @@ const TIER_STYLE: Record<TierName, string> = {
   Base: 'bg-slate-100 text-slate-600', Target: 'bg-sky-50 text-sky-700', Outperformance: 'bg-emerald-50 text-emerald-700', Outstanding: 'bg-violet-50 text-violet-700',
 };
 
-const ObDetail: React.FC<{ row: TaCreditRow; colSpan: number }> = ({ row, colSpan }) => (
-  <tr className="bg-slate-50">
-    <td colSpan={colSpan} className="px-6 py-2">
+const ObDetail: React.FC<{ row: TaCreditRow }> = ({ row }) => (
+  <>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-1">
         <span className="font-mono">{row.pic}</span>
         {row.profile?.level && <span>{row.profile.level}</span>}
-        {row.tier && <span className={`px-1.5 rounded ${TIER_STYLE[row.tier]}`}>{row.tier}</span>}
+        {row.tier && <span className={`px-1.5 rounded-sm ${TIER_STYLE[row.tier]}`}>{row.tier}</span>}
         {row.tiers.map((t, k) => (t.credits ? <span key={k} className="tabular-nums">{`${TIER_NAMES[k]}: ${t.credits} credit = ${fmtVnd(t.amount)}`}</span> : null))}
       </div>
       {!row.obs.length ? (!row.onboarded && <span className="text-slate-500">Không có OB trong tháng.</span>) : (
-        <table className="text-xs">
+        <table className="tbl">
           <tbody>
             {row.obs.map((o) => (
               <tr key={o.record_id}>
@@ -62,13 +61,25 @@ const ObDetail: React.FC<{ row: TaCreditRow; colSpan: number }> = ({ row, colSpa
           </tbody>
         </table>
       )}
-    </td>
-  </tr>
+  </>
 );
 
 function defaultCutoff(period: string, today: string): string {
   return periodOfDate(today) === period ? today : periodMonthRange(period).to;
 }
+
+type SkippedOb = ReturnType<typeof buildTaCreditPeriod>['skipped'][number];
+const SKIPPED_COLS: DataColumn<SkippedOb>[] = [
+  { key: 'code', header: 'Mã UV', sort: (o) => o.candidate_code, cell: (o) => o.candidate_code },
+  { key: 'name', header: 'Họ tên', pinned: true, sort: (o) => o.full_name, cell: (o) => <div className="whitespace-normal">{o.full_name}</div> },
+  { key: 'pic', header: 'PIC', sort: (o) => o.pic, cell: (o) => o.pic || '—', cellProps: () => ({ className: 'font-mono' }) },
+  { key: 'rank', header: 'Rank', sort: (o) => o.rank, cell: (o) => o.rank },
+  { key: 'site', header: 'Site', sort: (o) => o.site, cell: (o) => o.site },
+  { key: 'ob_date', header: 'OBD', sort: (o) => o.ob_date, cell: (o) => displayDateVn(o.ob_date), cellProps: () => ({ className: 'tabular-nums' }) },
+  { key: 'attrition_date', header: 'Ngày nghỉ', sort: (o) => o.attrition_date, cell: (o) => displayDateVn(o.attrition_date), cellProps: () => ({ className: 'tabular-nums' }) },
+  { key: 'days', header: 'Số ngày', ...NUM, sort: (o) => o.days, cell: (o) => o.days },
+  { key: 'skip', header: 'Lý do', sort: (o) => (o.skip ? OB_SKIP_LABELS[o.skip] : ''), cell: (o) => (o.skip ? OB_SKIP_LABELS[o.skip] : ''), cellProps: () => ({ className: 'text-amber-700' }) },
+];
 
 export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
   const today = vnTodayIso();
@@ -82,6 +93,7 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
   const [profiles, setProfiles] = useState<TaProfileRow[]>([]);
   const [cfg, setCfg] = useState<TaCreditConfig>(TA_CREDIT_DEFAULT_CONFIG);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [show, setShow] = useState<'tas' | 'skipped'>('tas');
@@ -90,6 +102,7 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
 
   const reload = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const [ps, c, pr, src] = await Promise.all([
         bonusService.periods('ta_credit'), bonusService.taCreditConfig(), bonusService.taProfiles(), bonusService.taCreditSources(perfMonth),
@@ -100,6 +113,7 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
       setSources(src);
       setLines(await bonusService.lines(ps.filter((p) => p.status === 'da_chot').map((p) => p.id)));
     } catch (e) {
+      setLoadFailed(true);
       setNotice({ ok: false, text: (e as Error).message });
     } finally {
       setLoading(false);
@@ -145,18 +159,18 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
       setBusy(false);
     }
   };
-  const lock = () => {
+  const lock = async () => {
     if (!result || !isIsoDate(asof)) { setNotice({ ok: false, text: 'Ngày chốt không hợp lệ.' }); return; }
     const missing = result.rows.filter((r) => r.problem && r.eligible > 0).length;
-    if (missing && !window.confirm(`Có ${missing} PIC có OB nhưng chưa có hồ sơ bonus hợp lệ (không được trả). Vẫn chốt?`)) return;
-    if (!window.confirm(`Chốt ${periodLabel(period)}: ${result.totals.tas} TA, tổng ${fmtVnd(result.totals.amount)} đ?`)) return;
+    if (missing && !(await confirmDialog(`Có ${missing} PIC có OB nhưng chưa có hồ sơ bonus hợp lệ (không được trả). Vẫn chốt?`))) return;
+    if (!(await confirmDialog(`Chốt ${periodLabel(period)}: ${result.totals.tas} TA, tổng ${fmtVnd(result.totals.amount)} đ?`))) return;
     void run(async () => {
       const r = await bonusService.lock('ta_credit', period, asof, result.lines);
       return `Đã chốt kỳ: ${r.count} khoản, tổng ${fmtVnd(r.total)} đ.`;
     });
   };
-  const reopen = () => {
-    const reason = window.prompt('Lý do mở lại kỳ (bắt buộc):', '');
+  const reopen = async () => {
+    const reason = await promptDialog('Lý do mở lại kỳ (bắt buộc):', '', { type: 'multiline' });
     if (reason == null) return;
     void run(async () => { await bonusService.reopen('ta_credit', period, reason); return 'Đã mở lại kỳ.'; });
   };
@@ -165,30 +179,56 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
     // File chỉ gồm TA được trả: không ai đủ hồ sơ thì file sẽ trống, nên báo lý do thay vì tải về.
     if (!result.rows.some((r) => !r.problem)) throw new Error('Chưa TA nào có hồ sơ bonus đủ Region và Level nên chưa xuất được file. Khai ở Bonus → Cấu hình.');
     const left = result.rows.filter((r) => r.problem && r.eligible > 0).length;
-    if (left && !window.confirm(`Còn ${left} PIC có OB nhưng chưa đủ hồ sơ bonus, sẽ không có trong file. Vẫn xuất?`)) return 'Đã hủy xuất file.';
+    if (left && !(await confirmDialog(`Còn ${left} PIC có OB nhưng chưa đủ hồ sơ bonus, sẽ không có trong file. Vẫn xuất?`))) return 'Đã hủy xuất file.';
     await bonusService.exportTaCredit(period, perfMonth, locked ? String(cur?.asof_date ?? asof) : asof, result.rows, cfg);
     return 'Đã tải file Excel.';
   });
   const toggle = (pic: string) => setOpen((o) => { const n = new Set(o); if (n.has(pic)) n.delete(pic); else n.add(pic); return n; });
 
-  const COLS = 9;
+  const sumOf = (g: (r: TaCreditRow) => number) => (result?.rows ?? []).reduce((s, r) => s + g(r), 0);
+  const taCols: DataColumn<TaCreditRow>[] = [
+    { key: 'no', header: 'No', cell: (_, i) => i + 1, cellProps: () => ({ className: 'tabular-nums text-slate-500' }) },
+    {
+      key: 'name', header: 'TA Name', pinned: true, sort: (r) => r.profile?.name || r.pic, total: 'Total',
+      cell: (r) => {
+        const streak = belowBaseStreak(r.pic, r.tier, history);
+        const notes = [r.problem ? TA_ROW_PROBLEM_LABELS[r.problem] : '', streak >= 3 ? `Dưới Base ${streak} kỳ liền – review performance` : ''].filter(Boolean);
+        return (
+          <div className={`whitespace-normal font-normal ${r.problem ? 'text-slate-500' : ''}`}>
+            <button className="inline-flex items-center gap-1 text-left" onClick={() => toggle(r.pic)} aria-expanded={open.has(r.pic)}>
+              {open.has(r.pic) ? <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-500" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-500" />}
+              {r.profile?.name || r.pic}
+            </button>
+            {notes.length > 0 && <div className="text-amber-700 pl-[18px]">{notes.join('; ')}</div>}
+          </div>
+        );
+      },
+    },
+    { key: 'region', header: 'Region', sort: (r) => r.profile?.region, cell: (r) => r.profile?.region ?? '' },
+    { key: 'title', header: 'Title/Scope', sort: (r) => r.profile?.title, cell: (r) => r.profile?.title ?? '' },
+    { key: 'emp_id', header: 'Employee ID', sort: (r) => r.profile?.emp_id, cell: (r) => r.profile?.emp_id ?? '', cellProps: () => ({ className: 'font-mono' }) },
+    { key: 'onboarded', header: 'Onboarding', ...NUM, sort: (r) => r.onboarded, cell: (r) => r.onboarded, total: sumOf((r) => r.onboarded) },
+    { key: 'eligible', header: 'Eligible for Bonus', ...NUM, sort: (r) => r.eligible, cell: (r) => r.eligible, total: sumOf((r) => r.eligible) },
+    { key: 'credits', header: 'Credits Achieved', ...NUM, sort: (r) => r.credits, cell: (r) => r.credits.toFixed(1), total: sumOf((r) => r.credits).toFixed(1) },
+    { key: 'amount', header: 'Bonus', align: 'right', sort: (r) => r.amount, cell: (r) => fmtVnd(r.amount), cellProps: () => ({ className: 'tabular-nums font-semibold bg-tint' }), total: fmtVnd(result?.totals.amount ?? 0) },
+  ];
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-xl border border-[#E6EAF1] shadow-sm px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5">
+      <div className={`${CARD} px-4 pt-5 pb-4 flex flex-wrap items-end gap-x-3 gap-y-5`}>
         <label className="fl block min-w-[11rem]">
           <span>Kỳ lương</span>
-          <select className={input} value={period} onChange={(e) => { setPeriod(e.target.value); setAsof(defaultCutoff(e.target.value, today)); }}>
+          <select className={FIELD_SM} value={period} onChange={(e) => { setPeriod(e.target.value); setAsof(defaultCutoff(e.target.value, today)); }}>
             {periodOptions.map((k) => <option key={k} value={k}>{periodLabel(k)}</option>)}
           </select>
         </label>
         {!locked && (
           <label className="fl block min-w-[11rem]">
             <span>Ngày chốt</span>
-            <input type="date" className={input} value={asof} onChange={(e) => setAsof(e.target.value)} />
+            <input type="date" className={FIELD_SM} value={asof} onChange={(e) => setAsof(e.target.value)} />
           </label>
         )}
         <span className="text-xs text-slate-600 pb-1">{`Kết quả tháng ${periodShort(perfMonth)}`}</span>
-        <span className={`text-xs px-2 py-1 rounded ${locked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+        <span className={`text-xs px-2 py-1 rounded-sm ${locked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
           {locked ? `Đã chốt ngày ${displayDateVn(cur?.asof_date)}` : 'Đang mở'}
         </span>
         <div className="flex-1" />
@@ -200,8 +240,8 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
         {isAdmin && locked && <button className={BTN.outline} disabled={busy} onClick={reopen}><LockOpen className="w-4 h-4" /> Mở lại</button>}
       </div>
 
-      {notice && <div className={`text-xs px-3 py-2 rounded ${notice.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{notice.text}</div>}
-      {!result && <div className="text-xs px-3 py-2 rounded bg-red-50 text-red-700">Ngày chốt không hợp lệ.</div>}
+      {notice && <Banner tone={notice.ok ? 'success' : 'error'}>{notice.text}</Banner>}
+      {!result && <div className="text-xs px-3 py-2 rounded-sm bg-red-50 text-red-700">Ngày chốt không hợp lệ.</div>}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         <Stat label="TA được tính" value={String(result?.totals.tas ?? 0)} />
@@ -212,88 +252,25 @@ export const BonusTaCreditPanel: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
 
       {!locked && (
         <div className="flex items-center gap-2">
-          <button className={`${btn} ${show === 'tas' ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setShow('tas')}>{`Theo TA (${result?.rows.length ?? 0})`}</button>
-          <button className={`${btn} ${show === 'skipped' ? 'border-[#10205E] text-[#10205E]' : 'border-slate-300'}`} onClick={() => setShow('skipped')}>{`OB không được tính (${result?.skipped.length ?? 0})`}</button>
+          <button className={show === 'tas' ? BTN.outlineOnSm : BTN.outlineSm} onClick={() => setShow('tas')}>{`Theo TA (${result?.rows.length ?? 0})`}</button>
+          <button className={show === 'skipped' ? BTN.outlineOnSm : BTN.outlineSm} onClick={() => setShow('skipped')}>{`OB không được tính (${result?.skipped.length ?? 0})`}</button>
         </div>
       )}
 
       {(locked || show === 'tas') && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
-          <table className="min-w-full text-xs">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>
-                {['No', 'TA Name', 'Region', 'Title/Scope', 'Employee ID', 'Onboarding', 'Eligible for Bonus', 'Credits Achieved', 'Bonus']
-                  .map((h, i) => <th key={h} className={`px-3 py-2 font-medium whitespace-nowrap ${i >= 5 ? 'text-right' : 'text-left'}`}>{h}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {loading && <tr><td colSpan={COLS} className="px-3 py-6 text-center text-slate-500">Đang tải…</td></tr>}
-              {!loading && !result?.rows.length && <tr><td colSpan={COLS} className="px-3 py-6 text-center text-slate-500">Không có dữ liệu.</td></tr>}
-              {!loading && result?.rows.map((r, idx) => {
-                const streak = belowBaseStreak(r.pic, r.tier, history);
-                const notes = [r.problem ? TA_ROW_PROBLEM_LABELS[r.problem] : '', streak >= 3 ? `Dưới Base ${streak} kỳ liền – review performance` : ''].filter(Boolean);
-                return (
-                  <Fragment key={r.pic}>
-                    <tr className={`border-t border-slate-100 ${r.problem ? 'text-slate-500' : ''}`}>
-                      <td className="px-3 py-1.5 tabular-nums text-slate-500">{idx + 1}</td>
-                      <td className="px-3 py-1.5">
-                        <button className="inline-flex items-center gap-1 text-left whitespace-nowrap" onClick={() => toggle(r.pic)} aria-expanded={open.has(r.pic)}>
-                          {open.has(r.pic) ? <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-500" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-500" />}
-                          {r.profile?.name || r.pic}
-                        </button>
-                        {notes.length > 0 && <div className="text-amber-700 pl-[18px]">{notes.join('; ')}</div>}
-                      </td>
-                      <td className="px-3 py-1.5">{r.profile?.region ?? ''}</td>
-                      <td className="px-3 py-1.5">{r.profile?.title ?? ''}</td>
-                      <td className="px-3 py-1.5 font-mono">{r.profile?.emp_id ?? ''}</td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">{r.onboarded}</td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">{r.eligible}</td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">{r.credits.toFixed(1)}</td>
-                      <td className="px-3 py-1.5 text-right tabular-nums font-semibold bg-[#EAF1FB]">{fmtVnd(r.amount)}</td>
-                    </tr>
-                    {open.has(r.pic) && <ObDetail row={r} colSpan={COLS} />}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-            {!loading && !!result?.rows.length && (
-              <tfoot className="bg-slate-50 font-semibold">
-                <tr className="border-t border-slate-200">
-                  <td className="px-3 py-1.5 text-right" colSpan={5}>Total</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{result.rows.reduce((s, r) => s + r.onboarded, 0)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{result.rows.reduce((s, r) => s + r.eligible, 0)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{result.rows.reduce((s, r) => s + r.credits, 0).toFixed(1)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmtVnd(result.totals.amount)}</td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
+        <div className={CARD}>
+          <SortedTable<TaCreditRow> id="bonus_ta_credit" rows={result?.rows ?? []} columns={taCols} rowKey={(r) => r.pic} totals="bottom" loading={loading}
+            failed={loadFailed ? { title: 'Không tải được dữ liệu bonus', onRetry: () => void reload() } : null}
+            empty={{ title: 'Không có dữ liệu.' }} detail={(r) => (open.has(r.pic) ? <ObDetail row={r} /> : null)}
+            rowProps={(r) => ({ className: r.problem ? 'text-slate-500' : '' })} maxHeight="max(360px, calc(100dvh - 140px))" />
         </div>
       )}
 
       {!locked && show === 'skipped' && (
-        <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm overflow-auto">
-          <table className="min-w-full text-xs">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>{['Mã UV', 'Họ tên', 'PIC', 'Rank', 'Site', 'OBD', 'Ngày nghỉ', 'Số ngày', 'Lý do'].map((h) => <th key={h} className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {!result?.skipped.length && <tr><td colSpan={9} className="px-3 py-6 text-center text-slate-500">Không có OB bị loại.</td></tr>}
-              {result?.skipped.map((o) => (
-                <tr key={o.record_id} className="border-t border-slate-100">
-                  <td className="px-3 py-1.5">{o.candidate_code}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">{o.full_name}</td>
-                  <td className="px-3 py-1.5 font-mono">{o.pic || '—'}</td>
-                  <td className="px-3 py-1.5">{o.rank}</td>
-                  <td className="px-3 py-1.5 whitespace-nowrap">{o.site}</td>
-                  <td className="px-3 py-1.5 tabular-nums">{displayDateVn(o.ob_date)}</td>
-                  <td className="px-3 py-1.5 tabular-nums">{displayDateVn(o.attrition_date)}</td>
-                  <td className="px-3 py-1.5 tabular-nums">{o.days}</td>
-                  <td className="px-3 py-1.5 text-amber-700">{o.skip ? OB_SKIP_LABELS[o.skip] : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className={CARD}>
+          <SortedTable<SkippedOb> id="bonus_ta_credit_skipped" rows={result?.skipped ?? []} columns={SKIPPED_COLS} rowKey={(o) => o.record_id} loading={loading}
+            failed={loadFailed ? { title: 'Không tải được dữ liệu bonus', onRetry: () => void reload() } : null}
+            empty={{ title: 'Không có OB bị loại.' }} maxHeight="max(360px, calc(100dvh - 140px))" />
         </div>
       )}
       <p className="text-xs text-slate-500">
@@ -327,23 +304,23 @@ const ProfileRow: React.FC<{ p: TaProfileRow; onSaved: () => void }> = ({ p, onS
     <tr className={`border-t border-slate-100 ${p.pic_active ? '' : 'text-slate-500'}`}>
       <td className="px-2 py-1 font-mono whitespace-nowrap">{p.pic}</td>
       <td className="px-2 py-1 whitespace-nowrap">{p.name}</td>
-      <td className="px-2 py-1"><input className={`${input} w-24`} value={f.emp_id} onChange={(e) => setF({ ...f, emp_id: e.target.value })} /></td>
+      <td className="px-2 py-1"><input className={`${FIELD_SM} w-24`} value={f.emp_id} onChange={(e) => setF({ ...f, emp_id: e.target.value })} /></td>
       <td className="px-2 py-1">
-        <select className={input} value={f.region} onChange={(e) => setF({ ...f, region: e.target.value as TaProfileRow['region'] })}>
+        <select className={FIELD_SM} value={f.region} onChange={(e) => setF({ ...f, region: e.target.value as TaProfileRow['region'] })}>
           <option value="">—</option>{TA_REGIONS.map((x) => <option key={x} value={x}>{x}</option>)}
         </select>
       </td>
       <td className="px-2 py-1">
-        <select className={input} value={f.level} onChange={(e) => setF({ ...f, level: e.target.value as TaProfileRow['level'] })}>
+        <select className={FIELD_SM} value={f.level} onChange={(e) => setF({ ...f, level: e.target.value as TaProfileRow['level'] })}>
           <option value="">—</option>{TA_LEVELS.map((x) => <option key={x} value={x}>{x}</option>)}
         </select>
       </td>
-      <td className="px-2 py-1"><input className={`${input} w-56`} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></td>
+      <td className="px-2 py-1"><input className={`${FIELD_SM} w-56`} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></td>
       <td className="px-2 py-1 text-center"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /></td>
       <td className="px-2 py-1 text-center"><input type="checkbox" checked={f.onsite} onChange={(e) => setF({ ...f, onsite: e.target.checked })} /></td>
       <td className="px-2 py-1 text-center"><input type="checkbox" checked={f.is_freelancer} onChange={(e) => setF({ ...f, is_freelancer: e.target.checked })} /></td>
       <td className="px-2 py-1 whitespace-nowrap">
-        <button className={`${btn} border-slate-300`} disabled={busy || (!dirty && p.has_profile)} onClick={save}><Save className="w-3.5 h-3.5" /> Lưu</button>
+        <button className={BTN.outlineSm} disabled={busy || (!dirty && p.has_profile)} onClick={save}><Save className="w-3.5 h-3.5" /> Lưu</button>
         {err && <span className="ml-2 text-red-600">{err}</span>}
       </td>
     </tr>
@@ -360,7 +337,7 @@ export const TaProfileSettings: React.FC = () => {
   useEffect(load, [load]);
   const list = rows.filter((r) => all || r.pic_active || r.has_profile);
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-6 space-y-5">
+    <div className={`${CARD} p-3 sm:p-6 space-y-5`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-lg font-semibold text-slate-900">Hồ sơ bonus của TA</div>
         <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /><span>Hiện cả PIC ngừng dùng</span></label>
@@ -368,7 +345,7 @@ export const TaProfileSettings: React.FC = () => {
       <div className="text-sm text-slate-600">Chỉ TA đang bật bonus, có Vùng và Cấp độ thì mới được tính TA Credit. Ô "Có phụ cấp onsite" quyết định TA có được tính ở tab Onsite hay không.</div>
       {err && <div className="text-xs text-red-600">{err}</div>}
       <div className="overflow-auto">
-        <table className="min-w-full text-xs">
+        <table className="tbl min-w-full">
           <thead className="text-slate-500">
             <tr>{['Mã PIC', 'Tên TA', 'Mã nhân viên', 'Vùng', 'Cấp độ', 'Chức danh / phạm vi', 'Đang tính bonus', 'Có phụ cấp onsite', 'Là Freelancer', ''].map((h, i) => <th key={i} className="px-2 py-1 text-left font-medium whitespace-nowrap">{h}</th>)}</tr>
           </thead>

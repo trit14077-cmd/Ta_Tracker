@@ -104,3 +104,16 @@ export function paymentTotals(rows: Pick<CtvPayment, 'amount' | 'paid'>[]): Paym
 
 /** Ẩn số tài khoản: giữ 4 số cuối. */
 export const maskAccount = (s: string): string => (s.length <= 4 ? s : `${'•'.repeat(s.length - 4)}${s.slice(-4)}`);
+
+/** Ứng viên nguồn Freelancer (hoặc đã gán CTV) để map thông tin CTV qua từng hồ sơ. */
+export interface CtvCandidate {
+  record_id: number;
+  candidate_code: string;
+  full_name: string;
+  position: string;
+  site: string;
+  pic: string;
+  ob_status: string;
+  ob_date: string | null;
+  freelancer_id: number | null;
+}

@@ -43,7 +43,7 @@ describe('parseFfmTable', () => {
   it('tách vị trí và các tuần theo tiêu đề', () => {
     const list = parseFfmTable(sampleSheet());
     expect(list).toHaveLength(3);
-    expect(list[0]).toMatchObject({ dept: 'Ambient FMCG', region: 'Miền Bắc', site: 'DC A', position: 'Thủ kho', pic: 'TA1', rank: '4A', ap: 20 });
+    expect(list[0]).toMatchObject({ dept: 'Ambient FMCG', region: 'Miền Bắc', site: 'Retail A', position: 'Thủ kho', pic: 'TA1', rank: '4A', ap: 20 });
     expect(Object.keys(list[0].weeks).sort()).toEqual(['15', '16']);
     expect(list[0].weeks['15']).toMatchObject({ request: 10, actual_end: 8, ffm_rq: 0.8, status: 'On-hold', ob: 1, attrition: 1, remark: 'ghi chú' });
     expect(list[0].weeks['15'].needs).toBeNull();
@@ -96,8 +96,8 @@ describe('tổng và nhóm', () => {
   });
 
   it('lọc theo dept và gợi ý PIC', () => {
-    expect(filterPositions(list, { dept: 'Ambient FMCG' })).toHaveLength(2);
-    expect(filterPositions(list, { pic: 'TA2' })).toHaveLength(1);
+    expect(filterPositions(list, { dept: ['Ambient FMCG'] })).toHaveLength(2);
+    expect(filterPositions(list, { pic: ['TA2'] })).toHaveLength(1);
     expect(distinctValues(list, 'pic')).toEqual(['TA1', 'TA2']);
   });
 
@@ -158,10 +158,10 @@ describe('parseRpv2DcTable', () => {
     const out = parseRpv2DcTable(rows);
     const jan = out.filter((r) => r.month === 1);
     expect(jan.map((r) => `${r.dept}|${r.region}|${r.dc}`)).toEqual([
-      'Ambient FMCG|North|TTPP Hải Dương', 'Ambient FMCG|North|TTPP Hải Phòng', 'Ambient FMCG|South|TTPP Hậu Giang', 'Cool Chain|North|Cool Chain Hà Nội',
+      'Ambient FMCG|North|FMCG Hải Dương', 'Ambient FMCG|North|FMCG Hải Phòng', 'Ambient FMCG|South|FMCG Hậu Giang', 'Coolchain|North|Coolchain Hà Nội',
     ]);
     expect(jan[1]).toMatchObject({ ap: 17, request: 12, actual: 9 });
-    expect(out.filter((r) => r.month === 2 && r.dc === 'TTPP Hải Phòng')[0]).toMatchObject({ request: 17, actual: 10 });
+    expect(out.filter((r) => r.month === 2 && r.dc === 'FMCG Hải Phòng')[0]).toMatchObject({ request: 17, actual: 10 });
   });
   it('tab không có khối theo DC thì trả về rỗng', () => {
     expect(parseRpv2DcTable(rows.slice(0, 5))).toEqual([]);

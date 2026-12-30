@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FileDown, ImagePlus, X } from 'lucide-react';
+import { FileDown, ImagePlus } from 'lucide-react';
 import logoUrl from '../assets/the-supra-logo.png';
 import type { CandidateRecord } from '../services/candidateService.ts';
 import { positionEn } from '../../../shared/positionCatalog.ts';
 import { CV_LABELS, type CvData, type CvLang, GENDER_EN, cvHtml, yearOf } from '../../../shared/cvTemplate.ts';
 
-import { BTN } from './ui.tsx';
+import { BTN, LINK_DANGER } from './ui.tsx';
+import { Modal } from './overlay.tsx';
 const asBullets = (s: string) =>
   String(s || '')
     .split('\n')
@@ -87,7 +88,7 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
     document.body.appendChild(frame);
   };
 
-  const input = 'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[#10205E]';
+  const input = 'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-brand';
   const area = (label: string, value: string, set: (v: string) => void, rows: number, hint?: string) => (
     <label className="block">
       <span className="text-slate-600">{label}</span>
@@ -97,30 +98,23 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
   );
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white rounded-lg border border-slate-200 shadow-xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-          <div className="text-sm font-bold text-slate-900">Tạo CV theo mẫu THE SUPRA</div>
-          <button type="button" onClick={onClose} className="p-1.5 text-slate-500 hover:text-slate-900" aria-label="Đóng">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="flex-1 overflow-hidden grid grid-cols-1 md:grid-cols-[340px_1fr]">
+    <Modal onClose={onClose} title="Tạo CV theo mẫu THE SUPRA" size="2xl" scroll={false}>
+<div className="flex-1 overflow-hidden grid grid-cols-1 md:grid-cols-[340px_1fr]">
           <div className="p-4 space-y-3 overflow-y-auto border-r border-slate-200 text-xs">
             <div className="flex items-center gap-2">
               <span className="font-semibold text-slate-700">Ngôn ngữ CV</span>
               {(['vi', 'en'] as CvLang[]).map((l) => (
-                <button key={l} type="button" onClick={() => setLang(l)} className={`px-2.5 py-1 rounded border ${lang === l ? 'bg-[#10205E] text-white border-[#10205E]' : 'border-slate-300 text-slate-700'}`}>
+                <button key={l} type="button" onClick={() => setLang(l)} className={lang === l ? BTN.primarySm : BTN.outlineSm}>
                   {l === 'vi' ? 'Tiếng Việt' : 'English'}
                 </button>
               ))}
             </div>
             <div className="flex items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 font-semibold text-blue-700 border border-blue-200 rounded cursor-pointer hover:bg-blue-50">
+              <label className={BTN.outlineSm}>
                 <ImagePlus className="w-3.5 h-3.5" /> {photo ? 'Đổi ảnh' : 'Thêm ảnh chân dung'}
                 <input type="file" accept="image/png,image/jpeg" className="hidden" onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
               </label>
-              {photo && <button type="button" onClick={() => setPhoto('')} className="text-red-600 underline">Bỏ ảnh</button>}
+              {photo && <button type="button" onClick={() => setPhoto('')} className={LINK_DANGER}>Bỏ ảnh</button>}
             </div>
             {photoErr && <p className="text-red-700">{photoErr}</p>}
             <p className="text-xs text-slate-500">Không có ảnh thì ô tròn hiện logo THE SUPRA. Ảnh chỉ dùng cho CV này, không lưu lên hệ thống.</p>
@@ -132,7 +126,7 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
               <span className="text-slate-600">Dòng dưới tên (vị trí)</span>
               <input value={title} onChange={(e) => setTitle(e.target.value)} className={input} data-no-i18n />
             </label>
-            <div className="rounded border border-slate-200 p-2 space-y-2">
+            <div className="rounded-sm border border-slate-200 p-2 space-y-2">
               <div className="font-semibold text-slate-700">Thông tin cá nhân (cột trái)</div>
               {(
                 [
@@ -167,7 +161,6 @@ export const CvBuilderModal: React.FC<{ candidate: CandidateRecord; onClose: () 
             <iframe title="Xem trước CV" srcDoc={html} className="block w-full h-[1180px] border-0" />
           </div>
         </div>
-      </div>
-    </div>
+</Modal>
   );
 };

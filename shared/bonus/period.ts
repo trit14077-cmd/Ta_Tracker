@@ -121,9 +121,9 @@ export function displayDateVn(dateIso: string | null | undefined): string {
   return s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '';
 }
 
-/** 17000000 → "17.000.000" */
+/** 17000000 → "17,000,000" */
 export function fmtVnd(n: number): string {
-  return Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 /** Tiền: số nguyên không âm; khác → null. */

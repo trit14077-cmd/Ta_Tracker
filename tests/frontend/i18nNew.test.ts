@@ -28,7 +28,7 @@ function literals(src: string): string[] {
   return out;
 }
 // Mảnh câu ghép với giá trị (dịch qua mẫu ở i18nNew.ts)
-const FRAGMENTS = new Set(['Dữ liệu chưa hợp lệ:', 'Không lưu được hồ sơ tài khoản:', 'Chưa xác nhận tuyển được, còn thiếu:', 'Giá trị "',
+const FRAGMENTS = new Set(['Dữ liệu chưa hợp lệ:', 'Không lưu được hồ sơ tài khoản:', 'Chưa xác nhận tuyển được, còn thiếu:', 'Giá trị "', 'Chức danh "',
   'Mỗi hồ sơ tối đa 20 file',
   // tên thư mục trên Drive như hệ cũ (dữ liệu, không hiện trên giao diện)
   'TA Tracker Hồ sơ', 'TA Tracker Nhật ký']);
@@ -37,7 +37,7 @@ const FRAGMENTS = new Set(['Dữ liệu chưa hợp lệ:', 'Không lưu đượ
 // Chỉ được bớt (khi dịch thêm), không thêm câu mới vào đây – câu mới phải có tiếng Anh ở frontend/src/i18nNew.ts.
 const LEGACY = new Set<string>(JSON.parse(readFileSync(join(ROOT, 'tests/frontend/i18n_old_untranslated.json'), 'utf8')));
 // Trang tuyển dụng công khai (M7-3): chỉ tiếng Việt như hệ cũ (apply-main không bọc LangProvider) – không cần bản dịch.
-const PUBLIC_VI_ONLY = /PublicApplyForm\.tsx$|ComboField\.tsx$|apply-main\.tsx$|functions[\\/]apply[\\/]/;
+const PUBLIC_VI_ONLY = /PublicApplyForm\.tsx$|PublicHrForm\.tsx$|ComboField\.tsx$|apply-main\.tsx$|functions[\\/]apply[\\/]/;
 const known = (v: string) => FRAGMENTS.has(v) || Boolean(NOUN_EN[v]) || translateAll(v) !== v || LEGACY.has(v);
 
 describe('câu mới của hệ mới đều có tiếng Anh', () => {

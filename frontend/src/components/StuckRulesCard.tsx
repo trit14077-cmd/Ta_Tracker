@@ -9,6 +9,7 @@ import {
   stuckService,
   type StuckRules,
 } from '../services/stuckService.ts';
+import { FIELD_SM, BTN, CARD_PAD, H } from './ui.tsx';
 
 export const StuckRulesCard: React.FC = () => {
   const [rules, setRules] = useState<StuckRules | null>(null);
@@ -43,7 +44,7 @@ export const StuckRulesCard: React.FC = () => {
           max={365}
           value={rules[k] || ''}
           onChange={(e) => set(k, e.target.value)}
-          className="w-20 px-2 py-1.5 text-xs border border-slate-300 rounded"
+          className={`${FIELD_SM} w-20`}
           data-no-i18n
         />
         <span>ngày</span>
@@ -52,8 +53,8 @@ export const StuckRulesCard: React.FC = () => {
   );
 
   return (
-    <div className="bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-4 mt-4">
-      <h3 className="text-sm font-bold text-slate-900">Ngưỡng hồ sơ kẹt</h3>
+    <div className={`${CARD_PAD} mt-4`}>
+      <h3 className={H.card}>Ngưỡng hồ sơ kẹt</h3>
       <p className="text-xs text-slate-600 mt-1">
         Hồ sơ nằm ở một bước chờ quá số ngày dưới đây thì hiện cờ cam "Kẹt", vào chuông và trang chủ. Chờ quá số ngày "treo" thì
         không cảnh báo nữa, chỉ nằm trong danh sách hồ sơ treo để dọn. KIV không tính là kẹt.
@@ -67,7 +68,7 @@ export const StuckRulesCard: React.FC = () => {
           type="button"
           disabled={busy || Boolean(err)}
           onClick={save}
-          className="px-3 py-1.5 text-xs font-semibold text-white bg-[#10205E] rounded hover:bg-[#1B2F7A] disabled:opacity-50"
+          className={BTN.primarySm}
         >
           Lưu
         </button>
@@ -75,7 +76,7 @@ export const StuckRulesCard: React.FC = () => {
           type="button"
           disabled={busy}
           onClick={() => setRules({ ...DEFAULT_STUCK_RULES })}
-          className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded hover:bg-slate-200"
+          className={BTN.outlineSm}
         >
           Về mặc định
         </button>

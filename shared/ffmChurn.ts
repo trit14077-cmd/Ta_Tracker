@@ -1,4 +1,5 @@
 // Tab Attrition: số theo tháng của từng DC (tab "Rpv2(1)" trên Sheet) và cách tính % Churn như tab Churn_QoQ.
+import { renameSite } from './siteNames.ts';
 
 export interface FfmChurnRow {
   month: number; // 1..12
@@ -14,7 +15,7 @@ export interface FfmChurnRow {
 }
 
 const BLOCKS: Record<string, string> = {
-  'AMBIENT FMCG': 'Ambient FMCG', 'AMBIENT RETAIL': 'Ambient Retail', COOLCHAIN: 'Cool Chain', 'COOL CHAIN': 'Cool Chain', 'HEAD OFFICE': 'Head Office',
+  'AMBIENT FMCG': 'Ambient FMCG', 'AMBIENT RETAIL': 'Ambient Retail', COOLCHAIN: 'Coolchain', 'COOL CHAIN': 'Coolchain', COLDCHAIN: 'Coolchain', 'COLD CHAIN': 'Coolchain', 'HEAD OFFICE': 'Head Office',
 };
 const REGIONS: Record<string, string> = { North: 'Miền Bắc', South: 'Miền Nam', Central: 'Miền Trung' };
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -30,7 +31,7 @@ const num = (s: string): number | null => {
 
 /**
  * Đọc các khối AMBIENT FMCG / AMBIENT RETAIL / COOLCHAIN / HEAD OFFICE của tab "Rpv2(1)". Mỗi khối: dòng tên khối
- * có nhãn tháng ("Jan'26"), dòng tiêu đề (Region, DC, ..., "Actual Begin", "Actual End", OB, Churn), rồi các dòng DC.
+ * có nhãn tháng ("Jan'26"; tab "TOR_bymonth" của file TOR_TSC cùng bố cục, cột tên "Begin"), dòng tiêu đề (Region, DC, ..., "Actual Begin", "Actual End", OB, Churn), rồi các dòng DC.
  * Dòng "Total ..." và bảng tổng theo vùng ở đầu tab bỏ qua: app tự cộng từ số DC.
  */
 export function parseChurnTable(rows: string[][]): { year: number; rows: FfmChurnRow[] } {
@@ -57,7 +58,7 @@ export function parseChurnTable(rows: string[][]): { year: number; rows: FfmChur
     if (!dept) continue;
     if (!months.length) {
       row.forEach((c, col) => {
-        if ((c ?? '').trim() !== 'Actual Begin') return;
+        if (!/^(Actual )?Begin$/.test((c ?? '').trim())) return;
         const m = MONTH_LABEL.exec(cell(title, col));
         const month = m ? MONTHS.indexOf(m[1].toLowerCase()) + 1 : 0;
         if (!m || !month) return;
@@ -69,7 +70,7 @@ export function parseChurnTable(rows: string[][]): { year: number; rows: FfmChur
     const first = cell(row, c0);
     if (/^Total\b/i.test(first)) continue;
     if (first !== '') region = REGIONS[first] ?? first;
-    const dc = cell(row, c0 + 1);
+    const dc = renameSite(cell(row, c0 + 1));
     if (dc === '' || region === '') continue;
     ord += 1;
     for (const m of months) {

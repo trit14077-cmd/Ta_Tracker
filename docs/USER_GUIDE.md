@@ -21,7 +21,8 @@ Dạng Bảng:
 - **Xuất Excel** theo bộ lọc đang chọn.
 
 Dạng Kanban:
-- 5 cột Lead / R1 / LU-SU / R2 / OB, mỗi cột 30 thẻ, bấm "Tải thêm" để xem tiếp.
+- 4 cột theo vòng: Lead / R1 / R2 / OB, mỗi cột 30 thẻ, bấm "Tải thêm" để xem tiếp. Đạt R1 mà chưa có lịch R2 vẫn ở cột R1 ("Chưa lên lịch"); đạt R2 thì sang cột OB ("Đang offer", đủ Accept và ngày OB thì "Đang chờ NV").
+- Đánh dấu đạt R1 mà chưa hẹn R2: chọn "Đạt R1 (chưa hẹn R2)" trong menu "Chuyển sang..." của thẻ.
 - **Chỉ kéo tiến** (không kéo lùi); có hộp xác nhận trước khi chuyển; mỗi lần chuyển được ghi nhật ký.
 
 ## 3. Tạo và sửa hồ sơ

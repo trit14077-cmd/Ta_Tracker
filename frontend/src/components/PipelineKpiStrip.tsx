@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { candidateService } from '../services/candidateService.ts';
 import { useHeroSlot } from './PageHero.tsx';
 import { BOARD_SUBS, type BoardCol, FAIL_LABEL, type FailStage } from '../../../shared/pipelineRules.ts';
+import { LINK_BTN, Banner } from './ui.tsx';
 
 const ORDER: Record<string, number> = { lead: 0, r1: 1, lusu: 2, r2: 3, ob: 4 };
 /** The three R2 results; clicking the R2 card lists all of them. */
@@ -168,10 +169,10 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
         aria-pressed={on}
         title={`${s.hint}. ${on ? 'Bấm lại để hiện tất cả.' : 'Bấm để xem danh sách.'}`}
         onClick={() => onSelectSub(key)}
-        className={`min-w-0 inline-flex items-center gap-1 rounded px-1 text-[11px] leading-5 whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${on ? 'bg-white text-[#10205E]' : 'text-[#E2E8F0] hover:bg-white/10'}`}
+        className={`inline-flex min-w-0 items-center gap-1 rounded-sm px-1 text-2xs leading-5 whitespace-nowrap transition-colors ${on ? 'bg-white text-brand' : 'text-line hover:bg-white/15 hover:text-white'}`}
       >
         <span className="truncate">{SHORT[key] ?? s.label}</span>
-        <span className={`font-bold tabular-nums ${on ? 'text-[#10205E]' : red ? 'text-[#FFB27A]' : 'text-white'}`} data-no-i18n>
+        <span className={`font-bold tabular-nums ${on ? 'text-brand' : red ? 'text-[#FFB27A]' : 'text-white'}`} data-no-i18n>
           {n.toLocaleString('vi-VN')}
         </span>
       </button>
@@ -198,19 +199,19 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
           e.preventDefault();
           drop(t);
         }}
-        className={`min-w-0 rounded-xl border backdrop-blur-md text-white px-3 py-2 transition flex flex-col h-full ${on ? 'border-white/80 bg-[#10205E]/70 ring-2 ring-white/60' : 'border-white/20 bg-[#10205E]/45 hover:bg-[#10205E]/60'} ${ok ? '!border-emerald-300 ring-2 ring-emerald-300' : ''} ${refused ? '!border-red-300 ring-2 ring-red-300' : ''} ${busy ? 'opacity-60' : ''}`}
+        className={`min-w-0 rounded-xl border backdrop-blur-md text-white px-3 py-2 transition flex flex-col h-full ${on ? 'border-white/80 bg-brand/70 ring-2 ring-white/60' : 'border-white/20 bg-brand/45 hover:bg-brand/60'} ${ok ? '!border-emerald-300 ring-2 ring-emerald-300' : ''} ${refused ? '!border-red-300 ring-2 ring-red-300' : ''} ${busy ? 'opacity-60' : ''}`}
       >
         <button
           type="button"
           aria-pressed={on}
           title={on ? 'Bấm lại để hiện tất cả ứng viên' : `Bấm để chỉ xem ứng viên ${t.label} (${t.hint.toLowerCase()})`}
           onClick={() => click(t)}
-          className="text-left w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded"
+          className="text-left w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded-sm"
         >
           <span className="flex items-center gap-1.5">
             <span className={`h-2 w-2 rounded-full shrink-0 ${t.cls}`} aria-hidden />
-            <span className="text-xs font-semibold whitespace-nowrap text-[#F1F5F9]">{t.label}</span>
-            {failed > 0 && <span className="min-w-0 truncate text-[11px] font-semibold text-[#FFB27A]">{`${failed} đã rớt`}</span>}
+            <span className="text-xs font-semibold whitespace-nowrap text-ice">{t.label}</span>
+            {failed > 0 && <span className="min-w-0 truncate text-2xs font-semibold text-[#FFB27A]">{`${failed} đã rớt`}</span>}
             <span className="ml-auto pl-1 text-2xl font-extrabold leading-none text-white tabular-nums" data-no-i18n>
               {n === null ? '–' : n.toLocaleString('vi-VN')}
             </span>
@@ -236,21 +237,21 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
     <div className="space-y-2">
       {heroSlot ? createPortal(grid, heroSlot) : grid}
       {filterLabel && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-xs leading-5 rounded border border-blue-200 bg-blue-50 text-blue-900">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-xs leading-5 rounded-sm border border-blue-200 bg-blue-50 text-blue-900">
           <span>
-            Đang xem: <strong>{filterLabel}</strong>. Kéo dòng sang thẻ khác khi ứng viên đạt yêu cầu.
+            Đang xem: <strong>{filterLabel}</strong>. Nắm ⠿ ở đầu dòng, kéo sang thẻ khác khi ứng viên đạt yêu cầu.
           </span>
           <button
             type="button"
             onClick={() => (activeSub ? onSelectSub(activeSub) : onSelectBox(activeBox as BoardCol))}
-            className="font-semibold underline"
+            className={LINK_BTN}
           >
             Hiện tất cả
           </button>
         </div>
       )}
       {msg && (
-        <div className={`px-3 py-1.5 text-xs leading-5 rounded border ${msg.type === 'ok' ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-red-700 bg-red-50 border-red-200'}`}>{msg.text}</div>
+        <Banner tone={msg.type === 'ok' ? 'success' : 'error'}>{msg.text}</Banner>
       )}
     </div>
   );

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { boardPosition, boardSub, lockedFieldKeys, moveChanges } from '../../shared/pipelineRules.ts';
 import { currentStage } from '../../shared/stage.ts';
 import { nextCandidateCode, picCodePrefix } from '../../shared/candidateCode.ts';
-import { lookupPositionInfo } from '../../shared/positionMap.ts';
+import { isRankLocked, lookupPositionInfo } from '../../shared/positionMap.ts';
 import { allowedReasons } from '../../shared/reasonRules.ts';
 import { addDays, isoWeekKey, periodKeyOf, periodRange } from '../../shared/opsRules.ts';
 
@@ -129,6 +129,13 @@ describe('tra vị trí theo kho (run.mjs:298-310)', () => {
   });
   it('Head Office: phòng ban theo vị trí', () => {
     expect(lookupPositionInfo('Head Office', 'Legal Manager')).toMatchObject({ dept: 'Legal', unit: 'Khối Văn phòng' });
+  });
+  it('ô Rank: văn phòng luôn mở, kho chỉ có một rank thì khóa', () => {
+    expect(lookupPositionInfo('Head Office', 'C&B Manager')?.ranks).toHaveLength(1);
+    expect(isRankLocked('Head Office', 'C&B Manager')).toBe(false);
+    expect(isRankLocked('', 'C&B Manager')).toBe(false);
+    expect(isRankLocked('Retail Hưng Yên', 'Trưởng kho')).toBe(true);
+    expect(isRankLocked('FMCG Hải Dương', 'Phó Trưởng Bộ Phận Kho Vận')).toBe(false);
   });
   it('kho và vị trí đều lạ → null', () => {
     expect(lookupPositionInfo('Kho lạ', 'Vị trí lạ')).toBeNull();

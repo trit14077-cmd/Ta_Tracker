@@ -1,5 +1,5 @@
 // Báo cáo HR (chỉ admin) – port tab "Báo cáo HR" của Dashboard Apps Script. Gộp số đã có trên app:
-// %TOR từ ffm_churn (Rpv2(1)), số nghỉ đã đếm từ tab Attrition (hr_attrition_counts), chi phí (hr_costs),
+// %TOR và số nghỉ cùng nguồn với FFM › Attrition (Rpv2(1) hoặc bảng FFM, Data raw 0130), chi phí (hr_costs),
 // FFM theo tuần, phễu tuyển và giữ chân (report RPC), yêu cầu tuyển HO/BO & Rank 5+ (hiring_requests), ghi chú theo tuần.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Upload } from 'lucide-react';
@@ -7,32 +7,35 @@ import { BTN, SEG, TH, TH_R, segBtn, subTab } from './ui.tsx';
 import { hrReportService } from '../services/hrReportService.ts';
 import { ffmService } from '../services/ffmService.ts';
 import { reportService } from '../services/reportService.ts';
+import { attritionService } from '../services/attritionService.ts';
+import { confirmDialog } from './overlay.tsx';
 import { hiringRequestService } from '../services/hiringRequestService.ts';
 import {
-  TOR_MODE_LABELS, costOf, noteKey, parseAttrition, parseCost, rankMap, reportPeriod, sitesOfDept, splitOf,
-  torMonths, torMtd, torPeriod, unmappedSites, type HrAttritionCount, type HrCost, type HrNote, type TorMode,
+  TOR_MODE_LABELS, churnWithRaw, costOf, countLeavers, noteKey, parseAttrition, parseCost, rankMap, reportPeriod, sitesOfDept, splitOf,
+  torMonths, torMtd, torPeriod, unmappedSites, weekLimit, type HrAttritionCount, type HrCost, type HrNote, type TorMode,
 } from '../../../shared/hrReport.ts';
 import type { FfmChurnRow } from '../../../shared/ffmChurn.ts';
 import {
-  isoWeek, parseFfmTsv, summaryPositions, totalsByDept, totalsForWeek, weeklyDcAsPositions, weeksWithActuals, type FfmPosition,
+  MOVED_WEEK, isMovedWeek, parseFfmTsv, summaryPositions, totalsByDept, totalsForWeek, weeklyDcAsPositions, weeksWithActuals, withoutMovedWeek, type FfmPosition,
 } from '../../../shared/ffm.ts';
+import { liveFfm } from '../../../shared/ffmAuto.ts';
+import { TOR_DEPTS as UNITS } from '../../../shared/torReport.ts';
 import { applyTransfersToSummary } from '../../../shared/ffmTransfer.ts';
 import { monthBounds, rates, retention, type PeriodTotals, type Totals } from '../../../shared/dashboardCalc.ts';
 import { buildViews, HR_STATUS_LABELS, summarize, type HrView } from '../../../shared/hiringRequests.ts';
 
-const UNITS = ['Ambient FMCG', 'Ambient Retail', 'Cool Chain', 'Head Office'] as const;
 const MON = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
 const pct = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? '–' : `${(v * 100).toFixed(d)}%`);
 const int = (v: number | null | undefined) => (v === null || v === undefined ? '–' : Math.round(v).toLocaleString('vi-VN'));
 const money = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${Math.round(v).toLocaleString('vi-VN')} đ`);
-const CARD = 'bg-white border border-[#E6EAF1] rounded-xl shadow-sm p-3';
-const H2 = 'text-sm font-semibold text-[#10205E] mb-2';
+const CARD = 'bg-white border border-line rounded-xl shadow-sm p-3';
+const H2 = 'text-sm font-semibold text-brand mb-2';
 const pad = (m: number) => String(m).padStart(2, '0');
 
 interface Data {
   today: string;
   churn: FfmChurnRow[];
-  att: HrAttritionCount[];
+  att: HrAttritionCount[]; raw: boolean;
   costs: HrCost[];
   positions: FfmPosition[];
   weekPositions: FfmPosition[];
@@ -45,7 +48,7 @@ function Kpi({ label, value, sub }: { label: string; value: string; sub?: string
   return (
     <div className={CARD}>
       <div className="text-[11px] text-slate-500">{label}</div>
-      <div className="text-xl font-bold text-[#10205E] tabular-nums">{value}</div>
+      <div className="text-xl font-bold text-brand tabular-nums">{value}</div>
       {sub && <div className="text-[11px] text-slate-500 mt-0.5">{sub}</div>}
     </div>
   );
@@ -75,7 +78,7 @@ function PasteBox({ title, hint, onSubmit }: { title: string; hint: string; onSu
       </label>
       <div className="flex items-center gap-2">
         <button type="button" className={BTN.primarySm} disabled={busy || !text.trim()} onClick={go}>{busy ? 'Đang nhập…' : 'Nhập'}</button>
-        {msg && <span className={`text-xs ${msg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{msg.text}</span>}
+        {msg && <span className={`text-xs ${msg.ok ? 'text-emerald-700' : 'text-bad'}`}>{msg.text}</span>}
       </div>
     </div>
   );
@@ -134,15 +137,22 @@ export function HrReportView() {
       const shownMonths = cur ? [...months, cur] : months;
       const ps = shownMonths.map((m) => { const [f, t] = monthBounds(`${year}-${pad(m)}`); return { key: `${year}-${pad(m)}`, label: MON[m - 1], from: f, to: t }; });
       const lastM = months[months.length - 1] ?? 1;
-      const [churn, att, costs, ffm, traffic, ytd, hrRows, hrStats] = await Promise.all([
-        ffmService.loadChurn(year), hrReportService.loadAttrition(year), hrReportService.loadCosts(year), ffmService.load(year),
+      const [pasted, counts, leavers, attPasted, costs, ffm, traffic, ytd, hrRows, hrStats] = await Promise.all([
+        ffmService.loadChurn(year), attritionService.counts(year), hrReportService.loadLeavers(year), hrReportService.loadAttrition(year), hrReportService.loadCosts(year), ffmService.load(year),
         reportService.getPeriodSeries(ps, {}, today),
         reportService.getTotals(`${year}-01-01`, monthBounds(`${year}-${pad(lastM)}`)[1], {}, today),
         hiringRequestService.list(), hiringRequestService.stats(),
       ]);
-      const extra = applyTransfersToSummary(weeklyDcAsPositions(ffm.weeklyDc), ffm.transfers);
+      // Headcount và số nghỉ: cùng cách chọn nguồn với FFM › Attrition.
+      const churn = churnWithRaw(pasted.length ? pasted : await ffmService.loadHeadcount(year, counts), counts, year, today);
+      const raw = Boolean(counts?.length);
+      const att = raw ? countLeavers(leavers, year, rankMap(ffm.positions)) : attPasted;
+      // Số tuần: như màn FFM Week (tuần 53/2026 nằm ở bảng 2027).
+      const live = liveFfm(ffm);
+      const positions = year === MOVED_WEEK.year ? withoutMovedWeek(live) : live;
+      const extra = applyTransfersToSummary(weeklyDcAsPositions(ffm.weeklyDc.filter((r) => !isMovedWeek(year, Number(r.week)))), ffm.transfers);
       setData({
-        today, churn, att, costs, positions: ffm.positions, weekPositions: summaryPositions(ffm.positions, extra),
+        today, churn, att, raw, costs, positions: ffm.positions, weekPositions: summaryPositions(positions, extra),
         traffic, ytd, hr: buildViews(hrRows, hrStats, today),
       });
     } catch (e) {
@@ -159,14 +169,16 @@ export function HrReportView() {
     const byUnit = (u: string) => data.churn.filter((r) => r.dept === u);
     const prevEnd = (rows: FfmChurnRow[]) => (cur ? rows.filter((r) => r.month === cur - 1).reduce((s, r) => s + r.actual_end, 0) : 0);
     const mtdOf = (rows: FfmChurnRow[], sites?: Set<string>) => (cur ? torMtd(splitOf(data.att, [cur], sites).total, prevEnd(rows)) : null);
-    const torRows = [...UNITS.map((u) => ({ name: u, rows: byUnit(u), sites: sitesOfDept(data.churn, u) })), { name: 'Toàn quốc', rows: data.churn, sites: undefined }]
+    // Data raw: kho không khớp thì không tính, như Chart của Attrition.
+    const all = data.raw ? sitesOfDept(data.churn) : undefined;
+    const torRows = [...UNITS.map((u) => ({ name: u, rows: byUnit(u), sites: sitesOfDept(data.churn, u) })), { name: 'Toàn quốc', rows: data.churn, sites: all }]
       .map((x) => ({ name: x.name, months: torMonths(x.rows, ms), ytd: torPeriod(x.rows, ms, mode), mtd: mtdOf(x.rows, x.sites), split: splitOf(data.att, ms, x.sites) }));
-    const split = splitOf(data.att, ms);
+    const split = splitOf(data.att, ms, all);
     const yearChurn = torMonths(data.churn, ms).reduce((s, m) => s + m.churn, 0);
     const cost = costOf(data.costs, months);
     const rt = retention(data.ytd);
     // FFM theo tuần: 4 tuần có số gần nhất, không vượt tuần hiện tại
-    const nowW = isoWeek(new Date(`${data.today}T00:00:00`));
+    const nowW = weekLimit(data.today, year);
     const weeks = weeksWithActuals(data.weekPositions).filter((w) => Number(w) <= nowW).slice(-4);
     const lastW = weeks[weeks.length - 1];
     const ffmByWeek = weeks.map((w) => ({ w, total: totalsForWeek(data.weekPositions, w), dept: totalsByDept(data.weekPositions, w) }));
@@ -191,7 +203,7 @@ export function HrReportView() {
     };
   }, [data, mode]);
 
-  if (error) return <div className={`${CARD} text-sm text-red-600`}>{error}</div>;
+  if (error) return <div className={`${CARD} text-sm text-bad`}>{error}</div>;
   if (!data || !view) return <div className="text-xs text-slate-500">Đang tải Báo cáo HR…</div>;
   const v = view;
   const ytdLabel = v.ms.length ? `T1–T${v.ms[v.ms.length - 1]}/${v.year}` : `${v.year}`;
@@ -200,7 +212,7 @@ export function HrReportView() {
     const r = parseAttrition(rows, rankMap(data.positions));
     if (!r.counts.length) throw new Error('Không đọc được dòng nào. Cần dòng tiêu đề có "Chức danh" và cột "Month" hoặc "Ngày nghỉ việc".');
     const s = r.skipped;
-    if (!window.confirm(`Năm ${r.year}: ${r.total} người nghỉ (bỏ qua ${s.intern} thực tập, ${s.noTitle} thiếu chức danh, ${s.noMonth} thiếu tháng, ${s.otherYear} khác năm).\nChỉ lưu số đếm theo kho × tháng, không lưu tên. Thay số cũ của năm ${r.year}?`)) return 'Đã hủy.';
+    if (!await confirmDialog(`Năm ${r.year}: ${r.total} người nghỉ (bỏ qua ${s.intern} thực tập, ${s.noTitle} thiếu chức danh, ${s.noMonth} thiếu tháng, ${s.otherYear} khác năm).\nChỉ lưu số đếm theo kho × tháng, không lưu tên. Thay số cũ của năm ${r.year}?`)) return 'Đã hủy.';
     await hrReportService.importAttrition(r.year, r.counts);
     await load();
     return `Đã nhập ${r.total} người nghỉ năm ${r.year}.`;
@@ -208,7 +220,7 @@ export function HrReportView() {
   const importCost = async (rows: string[][]) => {
     const r = parseCost(rows);
     if (r.error || !r.rows.length) throw new Error(r.error || 'Không đọc được chi phí.');
-    if (!window.confirm(`Thay chi phí năm ${r.year} (${r.rows.length} tháng) bằng dữ liệu vừa dán?`)) return 'Đã hủy.';
+    if (!await confirmDialog(`Thay chi phí năm ${r.year} (${r.rows.length} tháng) bằng dữ liệu vừa dán?`)) return 'Đã hủy.';
     await hrReportService.importCosts(r.year, r.rows);
     await load();
     return `Đã nhập chi phí ${r.rows.length} tháng năm ${r.year}.`;
@@ -217,7 +229,7 @@ export function HrReportView() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="text-base font-bold text-[#10205E]">Báo cáo tuyển dụng HR {v.year}</div>
+        <div className="text-base font-bold text-brand">Báo cáo tuyển dụng HR {v.year}</div>
         <span className="text-xs text-slate-500">Lũy kế {ytdLabel}{v.cur ? ` · T${v.cur} đang chạy tới ${data.today.split('-').reverse().join('/')}` : ''}</span>
         <div className="ml-auto flex items-center gap-2">
           <div className={SEG}>
@@ -232,14 +244,14 @@ export function HrReportView() {
 
       {importOpen && (
         <div className="grid md:grid-cols-2 gap-2">
-          <PasteBox title="Tab Attrition" hint="Ctrl+A, Ctrl+C trên tab rồi dán. App chỉ lưu số đếm, không lưu tên." onSubmit={importAtt} />
+          {!data.raw && <PasteBox title="Tab Attrition" hint="Ctrl+A, Ctrl+C trên tab rồi dán. App chỉ lưu số đếm, không lưu tên." onSubmit={importAtt} />}
           <PasteBox title="Tab Cost" hint="Ctrl+A, Ctrl+C trên tab rồi dán (cột Month, OB, Channel Cost, Proposed Cost)." onSubmit={importCost} />
         </div>
       )}
-      {!data.churn.length && <div className={`${CARD} text-xs text-amber-700`}>Chưa có số Attrition (Rpv2(1)). Vào FFM › Attrition để dán trước, %TOR mới tính được.</div>}
+      {!data.churn.length && <div className={`${CARD} text-xs text-warn`}>Chưa có số nhân sự của năm này ở FFM › Attrition nên chưa tính được %TOR.</div>}
       {v.unmapped.length > 0 && (
-        <div className={`${CARD} text-xs text-amber-700`}>
-          Tên kho ở tab Attrition không khớp DC nào trong Rpv2(1), nên không được tính vào số tách theo khối (vẫn có trong số toàn quốc):{' '}
+        <div className={`${CARD} text-xs text-warn`}>
+          {data.raw ? 'Tên kho ở Data raw không khớp kho nào trong bảng nhân sự nên không được tính:' : 'Tên kho ở tab Attrition không khớp kho nào trong bảng nhân sự, nên không được tính vào số tách theo khối (vẫn có trong số toàn quốc):'}{' '}
           {v.unmapped.slice(0, 8).map(([s, n]) => `${s} (${n})`).join(', ')}{v.unmapped.length > 8 ? '…' : ''}
         </div>
       )}
@@ -258,7 +270,7 @@ export function HrReportView() {
       <div className={`${CARD} overflow-x-auto`}>
         <div className={H2}>%TOR theo tháng</div>
         <table className="w-full text-xs">
-          <thead><tr className="border-b border-[#E6EAF1]">
+          <thead><tr className="border-b border-line">
             <th className={TH}>Khối</th>
             {v.ms.map((m) => <th key={m} className={TH_R}>{MON[m - 1]}</th>)}
             <th className={TH_R}>Lũy kế</th>
@@ -267,7 +279,7 @@ export function HrReportView() {
           </tr></thead>
           <tbody>
             {v.torRows.map((r) => (
-              <tr key={r.name} className={`border-b border-[#F0F2F7] ${r.name === 'Toàn quốc' ? 'font-semibold bg-slate-50' : ''}`}>
+              <tr key={r.name} className={`border-b border-slate-100 ${r.name === 'Toàn quốc' ? 'font-semibold bg-slate-50' : ''}`}>
                 <td className="px-1.5 py-1.5 whitespace-nowrap">{r.name}</td>
                 {r.months.map((m) => <td key={m.month} className="px-1.5 py-1.5 text-right tabular-nums" title={`Nghỉ ${m.churn} · đầu kỳ ${m.begin} · cuối kỳ ${m.end}`}>{pct(m.pct)}</td>)}
                 <td className="px-1.5 py-1.5 text-right tabular-nums font-semibold">{pct(r.ytd)}</td>
@@ -286,15 +298,15 @@ export function HrReportView() {
           <div className={H2}>Đáp ứng tuyển dụng theo tuần (%FFM theo Request)</div>
           {!v.weeks.length ? <div className="text-xs text-slate-500">Chưa có số FFM theo tuần.</div> : (
             <table className="w-full text-xs">
-              <thead><tr className="border-b border-[#E6EAF1]"><th className={TH}>Khối</th>{v.ffmByWeek.map((w) => <th key={w.w} className={TH_R}>W{w.w}</th>)}<th className={TH_R}>Gap W{v.lastW}</th></tr></thead>
+              <thead><tr className="border-b border-line"><th className={TH}>Khối</th>{v.ffmByWeek.map((w) => <th key={w.w} className={TH_R}>W{w.w}</th>)}<th className={TH_R}>Gap W{v.lastW}</th></tr></thead>
               <tbody>
                 {[...UNITS, 'Toàn quốc'].map((u) => {
                   const cell = (w: (typeof v.ffmByWeek)[number]) => (u === 'Toàn quốc' ? w.total : w.dept.get(u));
                   const last = v.ffmByWeek[v.ffmByWeek.length - 1];
                   return (
-                    <tr key={u} className={`border-b border-[#F0F2F7] ${u === 'Toàn quốc' ? 'font-semibold bg-slate-50' : ''}`}>
+                    <tr key={u} className={`border-b border-slate-100 ${u === 'Toàn quốc' ? 'font-semibold bg-slate-50' : ''}`}>
                       <td className="px-1.5 py-1.5 whitespace-nowrap">{u}</td>
-                      {v.ffmByWeek.map((w) => { const t = cell(w); return <td key={w.w} className={`px-1.5 py-1.5 text-right tabular-nums ${t?.ffmRq != null && t.ffmRq < 0.95 ? 'text-red-600' : ''}`}>{pct(t?.ffmRq, 0)}</td>; })}
+                      {v.ffmByWeek.map((w) => { const t = cell(w); return <td key={w.w} className={`px-1.5 py-1.5 text-right tabular-nums ${t?.ffmRq != null && t.ffmRq < 0.95 ? 'text-bad' : ''}`}>{pct(t?.ffmRq, 0)}</td>; })}
                       <td className="px-1.5 py-1.5 text-right tabular-nums">{int(cell(last)?.gap)}</td>
                     </tr>
                   );
@@ -307,12 +319,12 @@ export function HrReportView() {
           <div className={H2}>Kho dưới 95% · W{v.lastW}</div>
           {!v.low.length ? <div className="text-xs text-slate-500">Không có kho nào dưới 95%.</div> : (
             <table className="w-full text-xs">
-              <thead><tr className="border-b border-[#E6EAF1]"><th className={TH}>Kho</th><th className={TH_R}>Req</th><th className={TH_R}>Actual</th><th className={TH_R}>%</th></tr></thead>
+              <thead><tr className="border-b border-line"><th className={TH}>Kho</th><th className={TH_R}>Req</th><th className={TH_R}>Actual</th><th className={TH_R}>%</th></tr></thead>
               <tbody>{v.low.map((x) => (
-                <tr key={`${x.dept}|${x.site}`} className="border-b border-[#F0F2F7]">
+                <tr key={`${x.dept}|${x.site}`} className="border-b border-slate-100">
                   <td className="px-1.5 py-1"><div>{x.site || '–'}</div><div className="text-[10px] text-slate-500">{x.dept}</div></td>
                   <td className="px-1.5 py-1 text-right tabular-nums">{int(x.rq)}</td><td className="px-1.5 py-1 text-right tabular-nums">{int(x.act)}</td>
-                  <td className="px-1.5 py-1 text-right tabular-nums text-red-600">{pct(x.pct, 0)}</td>
+                  <td className="px-1.5 py-1 text-right tabular-nums text-bad">{pct(x.pct, 0)}</td>
                 </tr>
               ))}</tbody>
             </table>
@@ -324,10 +336,10 @@ export function HrReportView() {
       <div className={`${CARD} overflow-x-auto`}>
         <div className={H2}>Lưu lượng tuyển dụng theo tháng</div>
         <table className="w-full text-xs">
-          <thead><tr className="border-b border-[#E6EAF1]"><th className={TH}>Bước</th>{data.traffic.map((p) => <th key={p.p.key} className={TH_R}>{p.p.label}</th>)}</tr></thead>
+          <thead><tr className="border-b border-line"><th className={TH}>Bước</th>{data.traffic.map((p) => <th key={p.p.key} className={TH_R}>{p.p.label}</th>)}</tr></thead>
           <tbody>
             {([['Lead', 'leads'], ['R1 Passed', 'r1'], ['LU (lên R2)', 'lu'], ['SU (có kết quả R2)', 'su'], ['R2 Passed', 'r2'], ['OB', 'ob']] as [string, keyof Totals][]).map(([label, k]) => (
-              <tr key={k} className="border-b border-[#F0F2F7]">
+              <tr key={k} className="border-b border-slate-100">
                 <td className="px-1.5 py-1.5 whitespace-nowrap">{label}</td>
                 {data.traffic.map((p) => <td key={p.p.key} className="px-1.5 py-1.5 text-right tabular-nums">{int(p.t[k])}</td>)}
               </tr>
@@ -347,16 +359,16 @@ export function HrReportView() {
         </div>
         {!v.open.length ? <div className="text-xs text-slate-500">Không có yêu cầu HO/BO hay Rank 5+ đang mở (xem tab Yêu cầu tuyển).</div> : (
           <table className="w-full text-xs">
-            <thead><tr className="border-b border-[#E6EAF1]">
+            <thead><tr className="border-b border-line">
               <th className={TH}>Phòng ban</th><th className={TH}>Đơn vị</th><th className={TH}>Vị trí</th><th className={TH}>Rank</th>
               <th className={TH_R}>Cần</th><th className={TH_R}>Thiếu</th><th className={TH}>Trạng thái</th><th className={TH}>Hạn</th><th className={TH_R}>Đã mở (ngày)</th>
             </tr></thead>
             <tbody>{v.open.map((x) => (
-              <tr key={x.id} className="border-b border-[#F0F2F7]">
+              <tr key={x.id} className="border-b border-slate-100">
                 <td className="px-1.5 py-1">{x.dept}</td><td className="px-1.5 py-1">{x.site}</td><td className="px-1.5 py-1">{x.position}</td><td className="px-1.5 py-1">{x.rank}</td>
                 <td className="px-1.5 py-1 text-right tabular-nums">{x.hc}</td><td className="px-1.5 py-1 text-right tabular-nums">{x.gap}</td>
                 <td className="px-1.5 py-1">{HR_STATUS_LABELS[x.status]}</td>
-                <td className={`px-1.5 py-1 ${x.on_time === false ? 'text-red-600' : ''}`}>{x.need_by ? x.need_by.split('-').reverse().join('/') : '–'}</td>
+                <td className={`px-1.5 py-1 ${x.on_time === false ? 'text-bad' : ''}`}>{x.need_by ? x.need_by.split('-').reverse().join('/') : '–'}</td>
                 <td className="px-1.5 py-1 text-right tabular-nums">{x.days}</td>
               </tr>
             ))}</tbody>
@@ -376,7 +388,7 @@ export function ReportsTabs({ isAdmin, children }: { isAdmin: boolean; children:
   if (!isAdmin) return <>{children}</>;
   return (
     <div className="space-y-3">
-      <div className="flex gap-1 border-b border-[#E6EAF1]">
+      <div className="flex gap-1 border-b border-line">
         <button type="button" className={subTab(tab === 'ta')} onClick={() => setTab('ta')}>Báo cáo TA</button>
         <button type="button" className={subTab(tab === 'hr')} onClick={() => setTab('hr')}>Báo cáo HR</button>
       </div>

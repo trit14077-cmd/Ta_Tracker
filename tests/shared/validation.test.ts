@@ -185,15 +185,20 @@ describe('tạo mới bằng tay (isCreate) – run.mjs:331-341', () => {
   // Server cũ gán candidate_code (nextCandidateCode) và pic (PIC của TA) trước khi validate.
   const create: Record<string, string> = {
     candidate_code: 'TA10050', pic: 'TA1-Phat',
-    full_name: 'Nguyen Moi', gender: 'Nữ', birth: '1999', ethnicity: 'Kinh', position: 'Nhân viên Kho', site: 'DC Bình Dương 1',
+    full_name: 'Nguyen Moi', phone: '912345678', gender: 'Nữ', birth: '1999', ethnicity: 'Kinh', position: 'Nhân viên Kho', site: 'DC Bình Dương 1',
     region: 'Miền Nam', location: 'Bình Dương', unit: 'Chuỗi Cung ứng', dept: 'Ambient Retail', rank: '6A', sub_source: 'Zalo',
   };
   const c = (extra: Record<string, string> = {}) => validateAndComputeCandidate({ ...create, ...extra }, cfg, { isCreate: true });
   it('hồ sơ đủ trường bắt buộc hợp lệ', () => {
     expect(c().errors).toEqual({});
   });
-  it.each(['gender', 'birth', 'position', 'site', 'sub_source'])('thiếu %s bị từ chối', (k) => {
-    expect(c({ [k]: '' }).valid).toBe(false);
+  it.each(['phone', 'gender', 'position', 'site', 'sub_source'])('thiếu %s bị từ chối', (k) => {
+    expect(c({ [k]: '' }).errors[k]).toBeTruthy();
+  });
+  it('ngày/năm sinh không bắt buộc, nhưng có nhập thì phải đúng', () => {
+    expect(c({ birth: '' }).errors).toEqual({});
+    expect(c({ birth: '15/08/1999' }).errors).toEqual({});
+    expect(c({ birth: 'abc' }).errors.birth).toBeTruthy();
   });
   it('có ngày R1 mà không có trạng thái bị từ chối', () => {
     expect(c({ r1_date: '03/11/2026' }).valid).toBe(false);

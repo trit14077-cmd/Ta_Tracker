@@ -116,8 +116,8 @@ begin
   perform set_config('request.jwt.claim.sub', t1::text, true);
   res := public.check_phone('0900000001');
   assert jsonb_array_length(res -> 'duplicates') = 2, 'TA1 check_phone thấy 2 kết quả'; c := c + 1;
-  -- Dòng của TA2 bị che:
-  assert (res -> 'duplicates' -> 0 ->> 'candidate_code') = '(ẩn)' or (res -> 'duplicates' -> 1 ->> 'candidate_code') = '(ẩn)', 'Hồ sơ của TA khác bị che'; c := c + 1;
+  -- 0118: TA1 thấy mã hồ sơ của TA2, đánh dấu không phải của mình
+  assert res -> 'duplicates' @> '[{"candidate_code":"CLIST02","mine":false},{"candidate_code":"CLIST01","mine":true}]'::jsonb, 'Hồ sơ trùng của TA khác hiện mã: ' || res::text; c := c + 1;
 
   -- 7. Bảo mật / tương thích bổ sung khi tiếp quản (19/11):
   -- 7.1 TA hỏi thông tin trùng của hồ sơ PIC khác => null (không lộ)
@@ -125,6 +125,48 @@ begin
   -- 7.2 TA vẫn biết hồ sơ của mình trùng SĐT với hồ sơ PIC khác (has_phone_dup tính trên toàn bộ hồ sơ như hệ cũ)
   assert (select has_phone_dup from public.v_records where id = id1), 'has_phone_dup tính cả hồ sơ PIC khác'; c := c + 1;
   -- 7.3 tìm kiếm coi % và _ là ký tự thường (hệ cũ tìm chuỗi con)
+  -- 0109: khoảng ngày riêng từng vòng, tính cả hai đầu; hồ sơ trống ngày đó không khớp
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"r1_date_from":"2026-11-12","r1_date_to":"2026-11-12"}');
+  assert (res ->> 'total')::int = 1 and res -> 'items' -> 0 ->> 'candidate_code' = 'CLIST03', 'lọc ngày R1: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"ob_date_to":"2026-11-01"}');
+  assert (res ->> 'total')::int = 1 and res -> 'items' -> 0 ->> 'candidate_code' = 'CLIST04', 'lọc ngày OB: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"r2_date_from":"2026-11-01"}');
+  assert (res ->> 'total')::int = 0, 'lọc ngày R2, chưa ai có: ' || (res ->> 'total'); c := c + 1;
+
+  -- 0121: một ô lọc nhận nhiều giá trị (mảng), chuỗi đơn vẫn chạy như cũ
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"r1_status":["Passed","Failed"]}');
+  assert (res ->> 'total')::int = 1, 'TA1 lọc 2 trạng thái R1 vẫn chỉ thấy hồ sơ của mình: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"r1_status":["Failed",""]}');
+  assert (res ->> 'total')::int = 3, 'nhiều giá trị, có cả trống: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"r1_status":"Failed","pic":[]}');
+  assert (res ->> 'total')::int = 1, 'chuỗi đơn + mảng rỗng = bỏ qua: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"tenor":["<3D","<7D"]}');
+  assert (res ->> 'total')::int = 1 and res -> 'items' -> 0 ->> 'candidate_code' = 'CLIST04', 'nhiều tenor: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"loss":["company","candidate","contact","other"]}');
+  assert (res ->> 'total')::int = 1 and res -> 'items' -> 0 ->> 'candidate_code' = 'CLIST03', 'nhiều nhóm lý do: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"loss":"other"}');
+  assert (res ->> 'total')::int = 1, 'một nhóm lý do dạng chuỗi: ' || (res ->> 'total'); c := c + 1;
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"pic":["TEST-P1","TEST-P2"]}');
+  assert (res ->> 'total')::int = 4, 'Admin lọc 2 PIC: ' || (res ->> 'total'); c := c + 1;
+  assert (select sum((v ->> 'total')::int) from jsonb_each(public.board_counts('TEST-P1' || chr(31) || 'TEST-P2') -> 'counts') e(k, v)) = 4, 'KPI đếm 2 PIC'; c := c + 1;
+  perform set_config('request.jwt.claim.sub', t1::text, true);
+
+  -- 0122: ô lọc tự thêm; mọi cột trong danh sách đều chạy được, cột lạ bỏ qua, TA vẫn chỉ thấy hồ sơ của mình
+  for d in select jsonb_build_object('extra', jsonb_build_object(m[1], '{"in":["zz"],"like":"zz","from":"2099-01-01","to":"2099-01-01","has":true}'::jsonb))
+             from regexp_matches(pg_get_functiondef('public.rr_extra_filter_sql(jsonb)'::regprocedure), '''([a-z][a-z0-9_]+)''', 'g') m
+            where m[1] not in ('object','in','like','from','to','has','array','true','false') loop
+    perform public.list_candidates(p_search => 'CLIST', p_filters => d);
+  end loop; c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"extra":{"attrition_date":{"from":"2026-11-05","to":"2026-11-05"},"full_name":{"like":"LÊ"}}}');
+  assert (res ->> 'total')::int = 1 and res -> 'items' -> 0 ->> 'candidate_code' = 'CLIST04', '2 ô tự thêm: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"extra":{"attrition_date":{"has":false},"email":{"has":false},"rank":{"in":[""]}}}');
+  assert (res ->> 'total')::int = 2, 'chưa có ngày nghỉ, email, rank: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"extra":{"basic_salary":{"from":"1"}}}');
+  assert (res ->> 'total')::int = 0, 'lương từ 1: ' || (res ->> 'total'); c := c + 1;
+  res := public.list_candidates(p_search => 'CLIST', p_filters => '{"extra":{"id; drop table x":{"has":true},"deleted_by":{"has":true}}}');
+  assert (res ->> 'total')::int = 3, 'cột lạ bỏ qua: ' || (res ->> 'total'); c := c + 1;
+
   res := public.list_candidates(1, 25, 'id', 'desc', '%');
   assert (res ->> 'total')::int = 0, 'Tìm "%" không khớp mọi hồ sơ'; c := c + 1;
   -- 7.4 sắp xếp tăng dần theo mã + phân trang

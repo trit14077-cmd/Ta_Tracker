@@ -58,7 +58,7 @@ export const MobileCalendar: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
   return (
     <>
       <TopBar title="Lịch phỏng vấn" sub={weekTitle(day)} user={user} onOpenAccount={onOpenAccount} />
-      <div className="border-b border-[#E2E8F0] bg-white px-1 py-2">
+      <div className="border-b border-line bg-white px-1 py-2">
         <div className="flex items-center">
           <button type="button" onClick={() => setDay(addDaysIso(day, -7))} aria-label="Tuần trước" className="flex h-11 w-8 shrink-0 items-center justify-center text-slate-500"><ChevronLeft className="h-5 w-5" /></button>
           <div className="grid flex-1 grid-cols-7 gap-0.5">
@@ -71,11 +71,11 @@ export const MobileCalendar: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
                   type="button"
                   onClick={() => setDay(d.date)}
                   aria-pressed={sel}
-                  className={`flex h-14 flex-col items-center justify-center rounded-xl ${sel ? 'bg-[#2563EB] text-white' : isToday ? 'text-[#2563EB]' : 'text-slate-700'}`}
+                  className={`flex h-14 flex-col items-center justify-center rounded-xl ${sel ? 'bg-brand text-white' : isToday ? 'text-brand' : 'text-slate-700'}`}
                 >
                   <span className={`text-[11px] ${sel ? 'text-blue-100' : 'text-slate-500'}`}>{d.wd}</span>
                   <span className="text-[15px] font-bold">{d.day}</span>
-                  <span className={`mt-0.5 h-1 w-1 rounded-full ${counts[d.date] ? (sel ? 'bg-white' : 'bg-[#2563EB]') : 'bg-transparent'}`} />
+                  <span className={`mt-0.5 h-1 w-1 rounded-full ${counts[d.date] ? (sel ? 'bg-white' : 'bg-brand') : 'bg-transparent'}`} />
                 </button>
               );
             })}
@@ -84,7 +84,7 @@ export const MobileCalendar: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
         </div>
         {day !== today && (
           <div className="text-center">
-            <button type="button" onClick={() => setDay(today)} className="h-8 px-3 text-[13px] font-semibold text-[#2563EB]">Về hôm nay</button>
+            <button type="button" onClick={() => setDay(today)} className="h-8 px-3 text-[13px] font-semibold text-brand">Về hôm nay</button>
           </div>
         )}
       </div>
@@ -102,7 +102,7 @@ export const MobileCalendar: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
         {!events ? (
           <div className="flex flex-col gap-2" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="h-[64px] animate-pulse rounded-[14px] bg-white" />)}</div>
         ) : list.length === 0 ? (
-          !error && <div className="rounded-[14px] border border-[#E2E8F0] bg-white"><EmptyState compact icon={CalendarClock} title="Ngày này chưa có lịch." /></div>
+          !error && <div className="rounded-[14px] border border-line bg-white"><EmptyState compact icon={CalendarClock} title="Ngày này chưa có lịch." /></div>
         ) : (
           <ul className="flex flex-col gap-2">
             {list.map((e) => (
@@ -111,13 +111,13 @@ export const MobileCalendar: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
                   type="button"
                   onClick={() => e.candidate_id && onOpenCandidate(e.candidate_id)}
                   disabled={!e.candidate_id}
-                  className={`flex w-full items-center gap-3 rounded-[14px] border border-[#E2E8F0] bg-white px-3.5 py-3 text-left ${e.done ? 'opacity-60' : ''}`}
+                  className={`flex w-full items-center gap-3 rounded-[14px] border border-line bg-white px-3.5 py-3 text-left ${e.done ? 'opacity-60' : ''}`}
                 >
                   <span className="w-11 shrink-0 text-[13px] font-semibold" data-no-i18n>{(e.time || '').slice(0, 5) || '—'}</span>
                   <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2 text-[11.5px] font-bold ${KIND_CLASS[e.kind] || KIND_CLASS.event}`}>{KIND_SHORT[e.kind] || e.kind}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold" data-no-i18n>{e.full_name || e.title}</span>
-                    <span className="block truncate text-[12.5px] text-slate-600" data-no-i18n>{[e.candidate_code, e.full_name ? e.title : '', e.pic].filter(Boolean).join(' · ')}</span>
+                    <span className="block truncate text-[12.5px] text-slate-600" data-no-i18n>{[e.position, e.site, e.kind === 'task' && e.full_name ? e.title : '', e.pic].filter(Boolean).join(' · ')}</span>
                   </span>
                   {e.candidate_id ? <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-300" /> : null}
                 </button>

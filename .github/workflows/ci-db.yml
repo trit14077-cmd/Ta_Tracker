@@ -55,6 +55,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/candidate_list_test.sql 2>&1 | tee clist.log
           grep -q "CANDIDATE_LIST_TEST_PASSED" clist.log
+      - name: Test xóa hẳn hồ sơ (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/record_delete_test.sql 2>&1 | tee recdel.log
+          grep -q "RECORD_DELETE_TEST_PASSED" recdel.log
       - name: SQL khớp logic hệ cũ trên golden fixture (rr_board_col/sub, rr_tenor)
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/sql_parity_test.sql 2>&1 | tee parity.log
@@ -131,6 +135,22 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_onsite_test.sql 2>&1 | tee bonus_onsite.log
           grep -q "BONUS_ONSITE_TEST_PASSED" bonus_onsite.log
+      - name: Đăng ký Onsite (0102) – TA chỉ ghi ngày của mình, kỳ đã chốt thì chặn (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/onsite_register_test.sql 2>&1 | tee onsite_register.log
+          grep -q "ONSITE_REGISTER_TEST_PASSED" onsite_register.log
+      - name: Tổng quan theo vai trò (0103) – phạm vi nhóm, Nhắc việc một lần mỗi ngày (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/overview_roles_test.sql 2>&1 | tee overview_roles.log
+          grep -q "OVERVIEW_ROLES_TEST_PASSED" overview_roles.log
+      - name: Đổi tên kho (0104) – tên cũ tự thành tên mới, đồng bộ Sheet không lệch (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/rename_sites_test.sql 2>&1 | tee rename_sites.log
+          grep -q "RENAME_SITES_TEST_PASSED" rename_sites.log
+      - name: Đổi chức danh (0111) – Kiểm soát Dữ liệu thành Số liệu, gộp tên trùng (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/rename_position_test.sql 2>&1 | tee rename_position.log
+          grep -q "RENAME_POSITION_TEST_PASSED" rename_position.log
       - name: Bonus Freelancer (0049) – danh sách CTV, gán CTV cho hồ sơ, khóa khi đã chốt, chỉ admin đọc (tự rollback)
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/bonus_freelancer_test.sql 2>&1 | tee bonus_freelancer.log
@@ -143,6 +163,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/ctv_link_test.sql 2>&1 | tee ctv_link.log
           grep -q "CTV_LINK_TEST_PASSED" ctv_link.log
+      - name: Tên người giới thiệu từ form (0128) – quyền TA, giữ dữ liệu thưởng, khóa khi đã chốt, không chặn xóa hồ sơ (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/referrer_name_test.sql 2>&1 | tee referrer_name.log
+          grep -q "REFERRER_NAME_TEST_PASSED" referrer_name.log
       - name: Lý do mất ứng viên (0063) – danh mục mới, report_loss_reasons, danh sách hồ sơ, RLS (tự rollback)
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/loss_reasons_test.sql 2>&1 | tee loss_reasons.log
@@ -175,6 +199,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/hr_profiles_test.sql 2>&1 | tee hr_profiles.log
           grep -q "HR_PROFILES_TEST_PASSED" hr_profiles.log
+      - name: Link form nhân sự riêng (0107) – hết hạn, dùng một lần, không ghi đè hồ sơ đã xác nhận (tự rollback)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/hr_form_links_test.sql 2>&1 | tee hr_form_links.log
+          grep -q "HR_FORM_LINKS_TEST_PASSED" hr_form_links.log
       - name: Tự chọn chỉ số báo cáo (0073) – lưu mục ẩn, chặn sai kiểu, chỉ thấy / sửa của mình (tự rollback)
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/tests/report_prefs_test.sql 2>&1 | tee report_prefs.log
