@@ -150,7 +150,8 @@ export const PublicApplyForm: React.FC<{ code: string; jd?: JdContent }> = ({ co
     const digits = form.phone.replace(/\D/g, '');
     if (!form.phone.trim()) e.phone = 'Vui lòng nhập số điện thoại.';
     else if (digits.length < 9 || digits.length > 12) e.phone = 'Số điện thoại chưa đúng (VD: 0912345678).';
-    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Email chưa đúng định dạng.';
+    if (!form.email.trim()) e.email = 'Vui lòng nhập email.';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Email chưa đúng định dạng.';
     // Chưa tải được danh sách vị trí (mạng chậm) thì vị trí của JD vẫn hợp lệ; máy chủ kiểm lại khi nhận.
     if (!form.position || (!positions.includes(form.position) && !(jd && !positions.length))) e.position = 'Vui lòng chọn một vị trí trong danh sách.';
     else if (needsCv(form.position) && !file) e.cv = 'Vui lòng đính kèm CV cho vị trí này.';
@@ -258,7 +259,7 @@ export const PublicApplyForm: React.FC<{ code: string; jd?: JdContent }> = ({ co
                 {err('phone')}
               </div>
               <div className={jdPlace ? 'sm:col-span-2' : undefined}>
-                <label htmlFor="ap-email" className={label}>Email</label>
+                <label htmlFor="ap-email" className={label}>Email <span className="text-red-600">*</span></label>
                 <input id="ap-email" type="email" autoComplete="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="ten@gmail.com" className={`${input} ${border('email')}`} maxLength={120} aria-invalid={Boolean(errors.email)} />
                 {err('email')}
               </div>
