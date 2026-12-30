@@ -17,6 +17,7 @@ import type { DropdownDataResponse } from '../services/candidateService.ts';
 import { matchesKeywords } from '../../../shared/keywordSearch.ts';
 import { englishTitle, positionSearchText } from '../../../shared/positionCatalog.ts';
 import { sitesOfPosition } from '../../../shared/sitePositions.ts';
+import { planTitleEdit } from '../titleEdit.ts';
 import { PositionSiteModal } from './PositionSiteModal.tsx';
 import { BTN, ICON_BTN, LABEL, FIELD, FIELD_BASE, FIELD_SM, CARD, H, SEG, segBtn } from './ui.tsx';
 
@@ -41,7 +42,11 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
   const [renamingOption, setRenamingOption] = useState<{
     oldValue: string;
     newValue: string;
+    /** Tên tiếng Anh, chỉ dùng cho chức danh. */
+    en: string;
   } | null>(null);
+  const [renameError, setRenameError] = useState('');
+  const [renameBusy, setRenameBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string>('');
   /** Chức danh đang mở cửa sổ Site; null là đóng. */
   const [siteFor, setSiteFor] = useState<string | null>(null);
@@ -113,6 +118,33 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
     setRenamingOption(null);
     setStatusMsg(`Đã đổi tên "${oldVal}" thành "${newVal.trim()}" và đồng bộ dữ liệu ứng viên.`);
     onRefresh();
+  };
+
+  /** Chức danh: sửa cả tên tiếng Việt và tiếng Anh. Lưu tiếng Anh trước, đổi tên thì tên Anh đi theo. */
+  const handleRenameTitle = async (oldVal: string) => {
+    if (!renamingOption) return;
+    const plan = planTitleEdit(oldVal, englishTitle(oldVal) ?? '', renamingOption.newValue, renamingOption.en,
+      (dropdowns.lists.position || []).map((o) => o.value));
+    const active = dropdowns.lists.position?.find((o) => o.value === oldVal)?.active;
+    if (!plan.ok) { setRenameError(plan.error); return; }
+    // Hàm lưu tiếng Anh sẽ kích hoạt lại chức danh, nên chức danh đã tắt chỉ đổi tên tiếng Việt.
+    const saveEn = plan.saveEn && !!active;
+    if (!saveEn && !plan.rename) { setRenamingOption(null); return; }
+    setRenameBusy(true);
+    setRenameError('');
+    try {
+      if (saveEn) await dataService.addPosition({ value: oldVal, labelEn: plan.en, sites: [], rank: '', dept: '', subDept: '' });
+      if (plan.rename) await dataService.updateDropdownOption({ listKey: 'position', oldValue: oldVal, newValue: plan.vi });
+      setRenamingOption(null);
+      setStatusMsg(plan.rename
+        ? `Đã đổi tên "${oldVal}" thành "${plan.vi}" và đồng bộ dữ liệu ứng viên.`
+        : `Đã lưu chức danh "${oldVal}".`);
+      onRefresh();
+    } catch (err) {
+      setRenameError(err instanceof Error ? err.message : 'Không lưu được chức danh.');
+    } finally {
+      setRenameBusy(false);
+    }
   };
 
   const handleToggleActive = async (val: string, currentActive: boolean) => {
@@ -414,14 +446,40 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                     return (
                       <tr key={opt.value} className="hover:bg-slate-50">
                         <td className="py-2 px-3 font-medium text-slate-900">
-                          {isRenaming ? (
+                          {isRenaming && isPosition ? (
+                            <form
+                              className="flex items-end gap-1.5"
+                              onSubmit={(e) => { e.preventDefault(); handleRenameTitle(opt.value); }}
+                            >
+                              <div className="w-72 space-y-2">
+                                <div>
+                                  <label className={LABEL} htmlFor="rename-vi">Tên tiếng Việt</label>
+                                  <input id="rename-vi" autoFocus maxLength={200} disabled={renameBusy} value={renamingOption.newValue}
+                                    onChange={(e) => setRenamingOption({ ...renamingOption, newValue: e.target.value })} className={`${FIELD_SM} w-full`} />
+                                </div>
+                                <div>
+                                  <label className={LABEL} htmlFor="rename-en">Tên tiếng Anh</label>
+                                  <input id="rename-en" maxLength={200} disabled={renameBusy || !opt.active} value={renamingOption.en}
+                                    onChange={(e) => setRenamingOption({ ...renamingOption, en: e.target.value })} className={`${FIELD_SM} w-full`} />
+                                  {!opt.active && <p className="mt-1 text-xs font-normal text-muted">Kích hoạt lại chức danh để sửa tên tiếng Anh.</p>}
+                                </div>
+                                {renameError && <p role="alert" className="text-xs font-normal text-bad">{renameError}</p>}
+                              </div>
+                              <button type="submit" disabled={renameBusy} aria-label="Lưu" className={`${BTN.primarySm} !px-2`}>
+                                <Check className="w-3.5 h-3.5" />
+                              </button>
+                              <button type="button" disabled={renameBusy} onClick={() => setRenamingOption(null)} aria-label="Hủy" className={ICON_BTN}>
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </form>
+                          ) : isRenaming ? (
                             <div className="flex items-center gap-1.5">
                               <input
                                 type="text"
                                 value={renamingOption.newValue}
                                 onChange={(e) =>
                                   setRenamingOption({
-                                    oldValue: opt.value,
+                                    ...renamingOption,
                                     newValue: e.target.value,
                                   })
                                 }
@@ -450,7 +508,7 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                               {opt.value}
                             </span>
                           )}
-                          {en && en !== opt.value && <span translate="no" className="block text-xs font-normal text-muted">{en}</span>}
+                          {!isRenaming && en && en !== opt.value && <span translate="no" className="block text-xs font-normal text-muted">{en}</span>}
                         </td>
                         {isPosition && (
                           <td className="py-2 px-3">
@@ -469,9 +527,10 @@ export const DropdownAdminView: React.FC<DropdownAdminViewProps> = ({
                         <td className="py-2 px-3 text-right space-x-2">
                           <button
                             type="button"
-                            onClick={() =>
-                              setRenamingOption({ oldValue: opt.value, newValue: opt.value })
-                            }
+                            onClick={() => {
+                              setRenameError('');
+                              setRenamingOption({ oldValue: opt.value, newValue: opt.value, en: en ?? '' });
+                            }}
                             className={BTN.outlineSm}
                           >
                             <Edit2 className="w-3 h-3" />
