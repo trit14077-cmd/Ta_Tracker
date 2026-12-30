@@ -705,6 +705,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       </>
     );
   };
+  const columnTypes = new Map(FIELD_CATALOG.map((f) => [f.key as string, f.type]));
   const columns: DataColumn<CandidateRecord>[] = [...pinnedFields, ...scrollableFields].map((field) => ({
     key: field.key,
     pinned: field.pinned,
@@ -721,6 +722,16 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
       };
     },
   }));
+  const canDragRow = (row: CandidateRecord) => Boolean(kpiEnabled && canUserEditRow(row) && !row.is_archived);
+  /** Chữ của ô khi quét copy: như đang hiện, riêng tiền để số trơn cho Excel tính được. */
+  const copyCell = (row: CandidateRecord, key: string): string => {
+    const type = columnTypes.get(key), v = String(row[key] ?? '');
+    if (!v) return '';
+    if (type === 'readonly_timestamp') return fmtTimestamp(v);
+    if (type === 'percentage') return `${v}%`;
+    if (type === 'document') return v.includes('|') ? v.split('|')[1] : 'Đã nộp';
+    return valueLabel(key, v);
+  };
   const openDetail = (row: CandidateRecord) => {
     setDetailError('');
     setDetailRow(row);
@@ -1248,9 +1259,11 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
             { label: 'Bình luận nội bộ', icon: <MessageSquare className="w-3.5 h-3.5" />, onClick: () => setCommentRow(row), quick: true },
             { label: 'Xem toàn bộ thông tin', icon: <Eye className="w-3.5 h-3.5" />, onClick: () => openDetail(row) },
           ]}
+          copyText={copyCell}
+          grip={(row) => (canDragRow(row) ? 'Nắm vào đây, kéo vào thẻ R1 / Đạt R1 / LU / OB ở trên để chuyển bước' : null)}
           rowProps={(row, i) => {
             const pos = boardPosition(row as unknown as Record<string, unknown>);
-            const canDrag = kpiEnabled && canUserEditRow(row) && !row.is_archived;
+            const canDrag = canDragRow(row);
             return {
               'data-tour': i === 0 ? 'cand-row' : undefined,
               draggable: canDrag,
@@ -1267,7 +1280,7 @@ export const CandidateTableView: React.FC<CandidateTableViewProps> = ({
                 if ((e.target as HTMLElement).closest('button, a, input, select, textarea, label')) return;
                 openDetail(row);
               },
-              title: canDrag ? 'Kéo thả vào thẻ R1 / Đạt R1 / LU / OB ở trên để chuyển bước. Nhấp đúp để xem toàn bộ thông tin' : 'Nhấp đúp để xem toàn bộ thông tin',
+              title: 'Kéo chuột qua các ô rồi Ctrl+C để copy. Nhấp đúp để xem toàn bộ thông tin',
               className: `cursor-pointer ${row.is_archived ? 'bg-slate-100/70 text-slate-500' : ''}`,
             };
           }}

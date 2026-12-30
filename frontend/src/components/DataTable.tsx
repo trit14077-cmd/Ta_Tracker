@@ -2,11 +2,12 @@
 // trạng thái đang tải / trống / lỗi nằm ngay trong bảng. Kéo độ rộng, ẩn cột và sắp xếp do ColumnTools lo.
 // Màn hình tự giữ dữ liệu, bộ lọc và trang; bảng chỉ vẽ những dòng được đưa vào.
 import React, { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
-import { TriangleAlert, X } from 'lucide-react';
+import { GripVertical, TriangleAlert, X } from 'lucide-react';
 import { ColumnTools } from './ColumnTools.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { RowActionsMenu, type RowAction } from './RowActionsMenu.tsx';
 import { LINK_BTN, useSort } from './ui.tsx';
+import { useSheetSelection } from '../lib/useSheetSelection.ts';
 
 export interface DataColumn<T> {
   key: string;
@@ -66,6 +67,10 @@ interface Props<T> extends ToolProps {
   dense?: boolean;
   selection?: RowSelection<T>;
   rowProps?: (row: T, index: number) => React.HTMLAttributes<HTMLTableRowElement> & { 'data-tour'?: string };
+  /** Có hàm này thì kéo chuột chọn được vùng ô và Ctrl+C để copy (chỉ copy, không dán). Trả về chữ của ô. */
+  copyText?: (row: T, key: string) => string;
+  /** Dòng kéo thả được (rowProps.draggable): hiện tay nắm cạnh ô tick, vì kéo trên các ô là chọn vùng. Trả về lời nhắc, null là không có. */
+  grip?: (row: T) => string | null;
   /** Chiều cao tối đa của khung cuộn; bỏ trống thì bảng dài theo nội dung. */
   maxHeight?: string;
 }
@@ -83,7 +88,7 @@ const Check: React.FC<{ on: boolean; some?: boolean; disabled?: boolean; label: 
   return <input ref={ref} type="checkbox" checked={on} disabled={disabled} aria-label={label} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 cursor-pointer rounded-sm accent-brand align-middle" />;
 };
 
-export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, actions, actionsLabel, actionsKey = '#0', totals, sheet, dense, detail, selection, rowProps, maxHeight, ...tools }: Props<T>) {
+export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, actions, actionsLabel, actionsKey = '#0', totals, sheet, dense, detail, selection, rowProps, copyText, grip, maxHeight, ...tools }: Props<T>) {
   const box = useRef<HTMLDivElement>(null);
   // Vị trí đứng yên của cột Thao tác (--dt-act), cột tên (--dt-pin) và bề ngang khung nhìn (--dt-view): đo thật vì người dùng kéo được độ rộng.
   const pins = columns.filter((c) => c.pinned).map((c) => c.key);
@@ -110,6 +115,19 @@ export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, ac
     [el, ...heads].forEach((x) => ro.observe(x));
     return () => ro.disconnect();
   }, [Boolean(selection), Boolean(actions), pinKeys]);
+  const first = (selection ? 1 : 0) + (actions ? 1 : 0);
+  const sheetSel = useSheetSelection({
+    box, rows: copyText ? rows.length : 0, cols: columns.length, isRow: () => true, editable: false, onChange: () => {}, onUndo: () => {},
+    text: (r, c) => (rows[r] && columns[c] ? copyText?.(rows[r], columns[c].key) ?? '' : ''),
+    first, measured: true, html: true, lead: columns.length, skipped: 0, left: () => 0, width: () => 0, rowH: 0, zoom: 1,
+    frozen: (c) => Boolean(columns[c]?.pinned),
+    // Mép phải của cột đứng yên cuối cùng; điện thoại không ghim cột tên nhưng cũng không có chọn vùng.
+    get frozenW() {
+      const el = box.current, pin = [...(el?.querySelectorAll<HTMLElement>('thead th') ?? [])][first + pins.length - 1];
+      return el && pin ? pin.getBoundingClientRect().right - el.getBoundingClientRect().left : 0;
+    },
+    resetKey: copyText ? `${rows.map(rowKey).join(',')}|${columns.map((c) => c.key).join(',')}` : '',
+  });
   const span = columns.length + (actions ? 1 : 0) + (selection ? 1 : 0);
   const pickable = selection ? (selection.can ? rows.filter(selection.can) : rows) : [];
   const picked = selection ? pickable.filter(selection.has).length : 0;
@@ -124,7 +142,7 @@ export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, ac
   );
   const locked = ['_sel', ...(actions ? [actionsKey] : []), ...columns.filter((c) => c.pinned === true).map((c) => c.key)];
   return (
-    <div ref={box} className="relative overflow-auto" style={maxHeight ? { maxHeight } : undefined}>
+    <div ref={box} {...(copyText ? sheetSel : {})} className={`relative overflow-auto ${copyText ? 'outline-none' : ''}`} style={maxHeight ? { maxHeight } : undefined}>
       <ColumnTools {...tools} locked={locked}>
         <table className={sheet ? (dense ? DENSE : SHEET) : 'tbl w-full'} data-sheet={sheet || undefined} aria-busy={loading || undefined}>
           {sheet && (
@@ -173,11 +191,13 @@ export function DataTable<T>({ rows, columns, rowKey, loading, failed, empty, ac
               const on = selection?.has(row) ?? false;
               const bg = on ? 'bg-tint' : 'bg-white group-hover:bg-slate-50';
               const more = detail?.(row);
+              const hold = grip?.(row);
               return (
                 <Fragment key={rowKey(row)}>
-                <tr {...rest} aria-selected={selection ? on : undefined} className={`group ${dense ? 'hover:bg-slate-50' : sheet ? '' : 'h-11'} transition-colors ${on ? 'bg-tint' : ''} ${className}`}>
+                <tr {...rest} data-l={copyText ? i : undefined} aria-selected={selection ? on : undefined} className={`group ${dense ? 'hover:bg-slate-50' : sheet ? '' : 'h-11'} transition-colors ${on ? 'bg-tint' : ''} ${className}`}>
                   {selection && (
-                    <td className={`sticky left-0 z-10 text-center ${sheet ? (dense ? 'px-1 [&>input]:h-3.5 [&>input]:w-3.5' : 'px-1 py-1') : 'border-r border-line px-2 py-2'} ${bg}`} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+                    <td className={`sticky left-0 z-10 text-center ${sheet ? (dense ? 'px-1 [&>input]:h-3.5 [&>input]:w-3.5' : 'px-1 py-1') : `whitespace-nowrap border-r border-line py-2 ${hold ? 'px-0.5' : 'px-2'}`} ${bg}`} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+                      {hold && <span title={hold} className="inline-flex cursor-grab align-middle text-slate-400 hover:text-brand active:cursor-grabbing [@media(hover:none)]:hidden"><GripVertical className="h-4 w-3.5" aria-hidden="true" /></span>}
                       {(selection.can?.(row) ?? true) && <Check on={on} label={selection.label(row)} onChange={(v) => selection.set([row], v)} />}
                     </td>
                   )}

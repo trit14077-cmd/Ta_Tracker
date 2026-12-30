@@ -239,7 +239,7 @@ export const PipelineKpiStrip: React.FC<Props> = ({ pic, refreshKey, dragRef, on
       {filterLabel && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-xs leading-5 rounded-sm border border-blue-200 bg-blue-50 text-blue-900">
           <span>
-            Đang xem: <strong>{filterLabel}</strong>. Kéo dòng sang thẻ khác khi ứng viên đạt yêu cầu.
+            Đang xem: <strong>{filterLabel}</strong>. Nắm ⠿ ở đầu dòng, kéo sang thẻ khác khi ứng viên đạt yêu cầu.
           </span>
           <button
             type="button"
