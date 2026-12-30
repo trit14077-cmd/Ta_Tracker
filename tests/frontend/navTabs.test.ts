@@ -25,3 +25,12 @@ describe('navTabs', () => {
     for (const adminOnly of ['import_excel', 'dc_hub', 'droplist', 'users', 'rehire']) expect(ids).not.toContain(adminOnly);
   });
 });
+
+describe('quyền xem Data raw của Attrition', () => {
+  it('mặc định TA không thấy, phải tick riêng; Admin luôn thấy', () => {
+    expect(canSeeTab({ role: 'pic', allowed_tabs: null }, 'attrition_raw')).toBe(false);
+    expect(canSeeTab({ role: 'pic', allowed_tabs: ['ffm'] }, 'attrition_raw')).toBe(false);
+    expect(canSeeTab({ role: 'pic', allowed_tabs: ['ffm', 'attrition_raw'] }, 'attrition_raw')).toBe(true);
+    expect(canSeeTab({ role: 'admin', allowed_tabs: null }, 'attrition_raw')).toBe(true);
+  });
+});

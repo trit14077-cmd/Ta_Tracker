@@ -1,11 +1,15 @@
 // Tab FFM > Attrition: % Churn theo quý / tháng như tab Churn_QoQ, kèm biểu đồ. Admin dán tab "Rpv2(1)" để nạp số.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ffmService } from '../services/ffmService.ts';
+import { attritionService } from '../services/attritionService.ts';
+import { torData, type LeaverCount } from '../../../shared/attrition.ts';
+import { AttritionTor } from './AttritionTor.tsx';
+import { AttritionRaw } from './AttritionRaw.tsx';
 import { churnMonths, churnOf, parseChurnTable, type FfmChurnRow } from '../../../shared/ffmChurn.ts';
 import { parseFfmTsv } from '../../../shared/ffm.ts';
 import { regionEn } from '../../../shared/ffmSummary.ts';
 import { FfmSheetTable, type SheetCell, type SheetLead, type SheetRow } from './FfmSheetTable.tsx';
-import { Banner, BTN, AREA, LINK_BTN, Loading, CARD } from './ui.tsx';
+import { Banner, BTN, AREA, LINK_BTN, Loading, CARD, H, subTab } from './ui.tsx';
 import { confirmDialog } from './overlay.tsx';
 import { TrendingDown } from 'lucide-react';
 import { EmptyState } from './EmptyState.tsx';
@@ -118,7 +122,25 @@ function ImportBox({ onDone }: { onDone: (year: number) => void }) {
   );
 }
 
-export function FfmAttrition({ year, isAdmin }: { year: number; isAdmin: boolean }) {
+/** Hai tab con: Chart (%TOR, % Churn) và Data raw (danh sách người nghỉ, chỉ ai được cấp quyền). */
+export function FfmAttrition({ year, isAdmin, canRaw, onYear }: { year: number; isAdmin: boolean; canRaw: boolean; onYear: (y: number) => void }) {
+  const [tab, setTab] = useState<'chart' | 'raw'>('chart');
+  return (
+    <div className="space-y-3">
+      {canRaw && (
+        <div className="flex gap-4 border-b border-line">
+          {([['chart', 'Chart'], ['raw', 'Data raw']] as const).map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={tab === k} className={subTab(tab === k)} onClick={() => setTab(k)}>{label}</button>
+          ))}
+        </div>
+      )}
+      {tab === 'raw' && canRaw ? <AttritionRaw isAdmin={isAdmin} /> : <AttritionChart year={year} isAdmin={isAdmin} onYear={onYear} />}
+    </div>
+  );
+}
+
+function AttritionChart({ year, isAdmin, onYear }: { year: number; isAdmin: boolean; onYear: (y: number) => void }) {
+  const [counts, setCounts] = useState<LeaverCount[] | null>(null);
   const [rows, setRows] = useState<FfmChurnRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'quarter' | 'month'>('quarter');
@@ -127,9 +149,11 @@ export function FfmAttrition({ year, isAdmin }: { year: number; isAdmin: boolean
   const load = useCallback(() => {
     setRows(null);
     setError(null);
-    ffmService.loadChurn(year).then(setRows).catch((e: Error) => { setError(e.message); setRows([]); });
+    Promise.all([ffmService.loadChurn(year), attritionService.counts(year)]).then(([r, c]) => { setCounts(c); setRows(r); }).catch((e: Error) => { setError(e.message); setRows([]); });
   }, [year]);
   useEffect(load, [load]);
+
+  const tor = useMemo(() => (rows?.length ? torData(rows, counts, year) : null), [rows, counts, year]);
 
   if (rows === null) return <Loading>Đang tải Attrition…</Loading>;
 
@@ -157,9 +181,6 @@ export function FfmAttrition({ year, isAdmin }: { year: number; isAdmin: boolean
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {([['quarter', 'Theo quý'], ['month', 'Theo tháng']] as const).map(([k, label]) => (
-          <button key={k} type="button" className={mode === k ? BTN.outlineOn : BTN.outline} onClick={() => setMode(k)}>{label}</button>
-        ))}
         {isAdmin && (
           <button type="button" className={importOpen ? BTN.outlineOn : BTN.primary} onClick={() => setImportOpen((v) => !v)}>
             {importOpen ? 'Đóng nhập liệu' : 'Dán từ Sheets'}
@@ -170,9 +191,17 @@ export function FfmAttrition({ year, isAdmin }: { year: number; isAdmin: boolean
       {error ? (
         <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={load}>Thử lại</button>}><span>Không tải được số Attrition.</span> <span data-no-i18n>{error}</span></Banner>
       ) : !rows.length ? (
-        <div className={CARD}><EmptyState icon={TrendingDown} title={`Chưa có số Attrition năm ${year}.`} hint={isAdmin ? 'Bấm "Dán từ Sheets" để nạp số.' : 'Liên hệ admin để nạp dữ liệu.'} /></div>
+        <div className={CARD}><EmptyState icon={TrendingDown} title={`Chưa có số Attrition năm ${year}.`} hint={isAdmin ? 'Bấm "Dán từ Sheets" để nạp số.' : 'Liên hệ admin để nạp dữ liệu.'} />
+          <div className="pb-4 text-center"><button type="button" className={BTN.outline} onClick={() => onYear(year - 1)}>{`Xem năm ${year - 1}`}</button></div></div>
       ) : (
         <>
+          {tor && tor.months.length > 0 && <AttritionTor data={tor} />}
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            <h3 className={`${H.card} mr-2`}>% Churn theo Rpv2(1)</h3>
+            {([['quarter', 'Theo quý'], ['month', 'Theo tháng']] as const).map(([k, label]) => (
+              <button key={k} type="button" className={mode === k ? BTN.outlineOn : BTN.outline} onClick={() => setMode(k)}>{label}</button>
+            ))}
+          </div>
           <Chart rows={rows} periods={periods.filter((p) => p.key !== 'ytd')} />
           <FfmSheetTable title="% CHURN" periods={shown} subCols={SUB_COLS}
             cols={[{ head: 'Dept', width: 120 }, { head: 'Region', width: 130 }]} rows={top} />

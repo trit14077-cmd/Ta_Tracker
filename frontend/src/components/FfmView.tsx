@@ -25,6 +25,7 @@ import { applyEdits, undoPatch } from '../../../shared/ffmClipboard.ts';
 import { applyAutoCounts, erByLine, FFM_AUTO_FROM, type FfmAutoCount, type FfmErCount } from '../../../shared/ffmAuto.ts';
 import { applyTransfers, applyTransfersMonthly, applyTransfersToSummary, type FfmTransfer } from '../../../shared/ffmTransfer.ts';
 import { FfmAttrition } from './FfmAttrition.tsx';
+import { canSeeTab } from '../lib/navTabs.ts';
 import { ffmQuery, NO_FFM_FILTER, parseFfmQuery, type FfmSub } from '../../../shared/routeFilters.ts';
 import { useFillHeight } from '../lib/useFillHeight.ts';
 import { readFfmView } from '../lib/ffmSheetView.ts';
@@ -435,7 +436,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
         </div>
       )}
       {sub === 'attrition' ? (
-        <FfmAttrition year={year} isAdmin={isAdmin} />
+        <FfmAttrition year={year} isAdmin={isAdmin} canRaw={canSeeTab(user, 'attrition_raw')} onYear={(y) => put({ year: y })} />
       ) : loadError ? (
         <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={() => setReloadKey((k) => k + 1)}>Thử lại</button>}><span>Không tải được số FFM.</span> <span data-no-i18n>{loadError}</span></Banner>
       ) : loading ? (

@@ -64,7 +64,7 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 | 39 | FFM | FFM (Tổng quan) | `#/ffm` | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmView.tsx` |
 | 40 | FFM | FFM Week | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmWeekBoard.tsx`, `components/FfmTreeTable.tsx`, `components/FfmReview.tsx` |
 | 41 | FFM | FFM Month | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmMonthBoard.tsx`, `components/FfmTreeTable.tsx` |
-| 42 | FFM | Attrition | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmAttrition.tsx` |
+| 42 | FFM | Attrition | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu. Có 2 tab con: Chart (%TOR + % Churn), Data raw (Admin; TA phải được tick quyền) | `components/FfmAttrition.tsx`, `AttritionTor.tsx`, `AttritionRaw.tsx` |
 | 43 | Cài đặt | Nhập Excel | `#/import_excel` | Admin | 4B | Chưa làm | `components/ImportExcelView.tsx` |
 | 44 | Cài đặt | Drop-list | `#/droplist` | Admin | 4A | Chưa làm | `components/DropdownAdminView.tsx` |
 | 45 | Cài đặt | Không tuyển lại | `#/rehire` | Admin | 5 | Chưa làm | `components/RehireAdminView.tsx` |

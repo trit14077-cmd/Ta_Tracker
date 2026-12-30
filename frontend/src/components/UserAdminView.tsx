@@ -6,7 +6,7 @@ import { ToneChip } from './StatusChip.tsx';
 import { Users, UserPlus, KeyRound, CheckCircle2, AlertTriangle, Trash2, LayoutList } from 'lucide-react';
 import { userAdminService } from '../services/userAdminService.ts';
 import type { UserProfile } from '../services/authService.ts';
-import { defaultTabs, SELECTABLE_TABS, STAFF_LABEL, staffKind } from '../lib/navTabs.ts';
+import { defaultTabs, EXTRA_RIGHTS, SELECTABLE_TABS, STAFF_LABEL, staffKind } from '../lib/navTabs.ts';
 import { confirmDialog } from './overlay.tsx';
 import { TaCoverCard } from './TaCoverCard.tsx';
 import { BTN, LABEL, FIELD, FIELD_SM, CARD_PAD, CARD, H, SortTh, useSort, LoadingRows } from './ui.tsx';
@@ -324,7 +324,7 @@ export const UserAdminView: React.FC<UserAdminViewProps> = ({ currentUserId, lim
           </label>
           {!tabsTarget.useDefault && (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-1.5">
-              {SELECTABLE_TABS.map((t) => (
+              {[...SELECTABLE_TABS, ...EXTRA_RIGHTS].map((t) => (
                 <label key={t.id} className="inline-flex items-center gap-1.5 text-xs cursor-pointer">
                   <input
                     type="checkbox"
