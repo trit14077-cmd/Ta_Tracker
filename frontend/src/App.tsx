@@ -27,6 +27,7 @@ import { setDownloadsBlocked } from './lib/downloadGuard.ts';
 import { UserAdminView } from './components/UserAdminView.tsx';
 import { CandidateTableView } from './components/CandidateTableView.tsx';
 import { OverviewDashboard } from './components/OverviewDashboard.tsx';
+import { ReportsTabs } from './components/HrReportView.tsx';
 import { FollowWdView } from './components/FollowWdView.tsx';
 import { KanbanBoardView } from './components/KanbanBoardView.tsx';
 import { CandidateFormView } from './components/CandidateFormView.tsx';
@@ -691,7 +692,7 @@ export default function App() {
               {user.role === 'admin' && <AuditPurgeCard />}
             </div>
           ) : activeTab === 'reports' ? (
-            <OverviewDashboard user={user} dropdowns={dropdowns} onOpenCandidate={openCandidateById} />
+            <ReportsTabs isAdmin={user.role === 'admin'}><OverviewDashboard user={user} dropdowns={dropdowns} onOpenCandidate={openCandidateById} /></ReportsTabs>
           ) : activeTab === 'follow_wd' ? (
             <FollowWdView user={user} dropdowns={dropdowns} />
           ) : activeTab === 'seat_codes' ? (

@@ -62,6 +62,7 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 | 36 | CTV | Sheet quản lý | `#/ctv` (tab trong trang) | Admin, TA | 4A | Chưa làm | `components/CtvSheet.tsx` |
 | 37 | CTV | Ứng viên của CTV | `#/ctv` (tab trong trang) | Admin, TA | 4A | Chưa làm | `components/CtvView.tsx` |
 | 38 | Báo cáo | Báo cáo | `#/reports` | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/OverviewDashboard.tsx` |
+| 38b | Báo cáo HR (mục con) | Báo cáo | `#/reports` | Admin | 3 | Xong, chờ nghiệm thu | `components/HrReportView.tsx` |
 | 39 | FFM | FFM (Tổng quan) | `#/ffm` | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmView.tsx` |
 | 40 | FFM | FFM Week | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmWeekBoard.tsx`, `components/FfmTreeTable.tsx`, `components/FfmReview.tsx` |
 | 41 | FFM | FFM Month | `#/ffm` (tab trong trang) | Admin, TA | 3 | Xong, chờ nghiệm thu | `components/FfmMonthBoard.tsx`, `components/FfmTreeTable.tsx` |
