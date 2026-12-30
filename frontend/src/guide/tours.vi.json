@@ -490,8 +490,8 @@
         },
         {
           "target": "ffm-subs",
-          "title": "Ba màn xem",
-          "body": "FFM (Tổng quan) (chi tiết từng vị trí; Admin bấm vào ô để sửa, Enter để lưu, Esc để hủy), FFM Week (tổng theo vùng và DC, theo tuần) và FFM Month (theo tháng).",
+          "title": "Các màn xem",
+          "body": "FFM (Tổng quan) (chi tiết từng vị trí; Admin bấm vào ô để sửa, Enter để lưu, Esc để hủy), FFM Week (tổng theo vùng và DC, theo tuần) và FFM Month (theo tháng). Report Week và Report Month là phễu tuyển dụng của từng kho, vị trí theo tuần và theo tháng.",
           "needs": "Mở tab FFM.",
           "place": "bottom"
         }

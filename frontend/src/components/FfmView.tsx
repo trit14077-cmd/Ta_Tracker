@@ -34,6 +34,8 @@ import { picChoices, picNames, type PicNames } from '../../../shared/ffmPic.ts';
 import { confirmDialog, toast } from './overlay.tsx';
 import { EditCell, nv, numText, pctText, RowHead, StatusCell, tdBase, textOf } from './FfmCells.tsx';
 import { FfmSheetGrid } from './FfmSheetGrid.tsx';
+import { FfmReport } from './FfmReport.tsx';
+import type { ReportGroup } from '../../../shared/ffmReport.ts';
 import type { FfmNewRow } from './FfmAddRow.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
 import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
@@ -47,6 +49,8 @@ const SUB_FILTERS: Record<FfmSub, FfmFilterKey[]> = {
   summary: ['region', 'location', 'dept', 'sub_dept', 'site'],
   rpv2: ['region', 'dept'],
   attrition: [],
+  report_week: ['region', 'location', 'dept', 'sub_dept', 'site', 'position', 'pic', 'rank', 'status'],
+  report_month: ['region', 'location', 'dept', 'sub_dept', 'site', 'position', 'pic', 'rank'],
 };
 const FILTER_LABELS: Record<Exclude<FfmFilterKey, 'dept'>, string> = {
   region: 'Region', location: 'Location', sub_dept: 'Dept', site: 'Kho', position: 'Vị trí', pic: 'PIC', rank: 'Rank', status: 'Status',
@@ -363,6 +367,16 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
     return () => { live = false; };
   }, [sub, year, reloadKey]);
   const er = useMemo(() => (erCounts?.year === year && erCounts.list ? erByLine(stored, erCounts.list) : null), [erCounts, stored, year]);
+  // Report Week, Report Month: số thực tế do máy chủ đếm từ hồ sơ (migration 0131).
+  const isReport = sub === 'report_week' || sub === 'report_month';
+  const [report, setReport] = useState<{ year: number; list: ReportGroup[] | null; error?: string } | null>(null);
+  useEffect(() => {
+    if (!isReport) return undefined;
+    let live = true;
+    ffmService.loadReport(year).then((list) => { if (live) setReport({ year, list }); }, (e: Error) => { if (live) setReport({ year, list: null, error: e.message }); });
+    return () => { live = false; };
+  }, [isReport, year, reloadKey]);
+  const reportRows = useMemo(() => (isReport && hasUnit ? groupedSheetOrder(filtered) : filtered), [isReport, hasUnit, filtered]);
   const filterCount = Object.keys(shown).length;
   // Mở bảng 2027 lần đầu mà địa chỉ chưa có bộ lọc thì dùng bộ lọc của view đã lưu.
   const viewApplied = useRef(false);
@@ -382,7 +396,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
             {(years.length ? years : [year]).map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </FilterField>
-        {sub === 'summary' && (
+        {(sub === 'summary' || sub === 'report_week') && (
           <FilterField label="Tuần" className="w-32">
             <select className={FIELD} value={week ?? ''} onChange={(e) => put({ week: e.target.value || null })}>
               {weeks.map((w) => <option key={w} value={w}>Tuần {weekLabel(w)}</option>)}
@@ -401,7 +415,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
       </div>
 
       <div data-tour="ffm-subs" className="flex flex-wrap items-center gap-1 border-b border-slate-200">
-        {([['ffm', 'FFM (Tổng quan)'], ['summary', 'FFM Week'], ['rpv2', 'FFM Month'], ['attrition', 'Attrition']] as [FfmSub, string][]).map(([k, label]) => (
+        {([['ffm', 'FFM (Tổng quan)'], ['summary', 'FFM Week'], ['rpv2', 'FFM Month'], ['attrition', 'Attrition'], ['report_week', 'Report Week'], ['report_month', 'Report Month']] as [FfmSub, string][]).map(([k, label]) => (
           <button key={k} type="button" onClick={() => put({ sub: k })} className={subTab(sub === k)}>
             {label}
           </button>
@@ -409,7 +423,7 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
         <div className="ml-auto flex flex-wrap items-center gap-2 py-1 text-xs text-slate-600">
           <div ref={setBar} className="contents" />
           {sub === 'ffm' && isAdmin && <span className="order-first hidden text-slate-500 min-[1800px]:inline">Admin: bấm vào ô để sửa, Enter để lưu, Esc để hủy.</span>}
-          {filterCount > 0 && sub === 'ffm' && <span>{`${filtered.length}/${source.length} vị trí`}</span>}
+          {filterCount > 0 && (sub === 'ffm' || isReport) && <span>{`${filtered.length}/${source.length} vị trí`}</span>}
           {filterCount > 0 && <button type="button" className={LINK_BTN} onClick={() => put(NO_FFM_FILTER)}>Bỏ lọc</button>}
           {sub === 'ffm' && counted.missed.length > 0 && (
             <button type="button" className={`${LINK_BTN} !text-warn`} aria-expanded={showMissed} onClick={() => setShowMissed(!showMissed)}>
@@ -457,6 +471,15 @@ export const FfmView: React.FC<{ user: UserProfile; dropdowns?: import('../servi
               onEdit={(p, result) => (typeof result === 'string' ? setError(result) : editRows([{ p, edits: [result] }]))} onEditMany={editRows} onUndo={undoEdit} canUndo={canUndo} saving={saving} onDelete={deletePosition} onAdd={addPosition} addedId={addedId} source={positions} pics={pics} filter={shown} bar={bar} />
             : <FfmDetail positions={filtered} year={year} week={week} weeks={weeks} onWeek={(w) => put({ week: w })} editable={isAdmin} onEdit={editPosition} onDelete={deletePosition} pics={pics} bar={bar} />}
         </>
+      ) : isReport ? (
+        report?.year !== year ? <Loading>Đang đếm hồ sơ…</Loading> : (
+          <>
+            {report.error
+              ? <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={() => setReloadKey((k) => k + 1)}>Thử lại</button>}>{report.error}</Banner>
+              : !report.list && <Banner tone="warning">Máy chủ chưa có số thực tế cho báo cáo này (cần áp migration 0131).</Banner>}
+            <FfmReport key={sub} mode={sub === 'report_week' ? 'week' : 'month'} positions={reportRows} all={positions} groups={report.list} year={year} week={week} weeks={weeks} hasUnit={hasUnit} pics={pics} bar={bar} />
+          </>
+        )
       ) : sub === 'summary' ? (
         week === null ? <div className="text-xs text-slate-500">Chưa có tuần nào có số thực tế.</div> : (
           <>
