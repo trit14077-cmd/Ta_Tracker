@@ -1,5 +1,6 @@
 // Edge Function apply (M7-3, API_SPEC §4.3) – trang tuyển dụng công khai, KHÔNG đăng nhập (chỉ khóa anon của trang).
 //   JSON {op:"info", code}          -> {valid:true, regions} | 404 BAD_LINK          (= hApplyInfo_)
+//   JSON {op:"jd", code, jd}      -> {page} | 404 BAD_LINK | 404 JD_CLOSED         (trang tuyển dụng theo JD, migration 0134)
 //   multipart op=submit, code, full_name, phone, email, area, position (phải thuộc positions), note, consent, website (honeypot), cv (≤5 MB)
 //                                   -> {received:true[, repeated:true]}               (= hApplySubmit_)
 // Chống spam như hệ cũ: honeypot (giả vờ thành công), 1 lần/SĐT/10 phút (báo đã nhận, không lưu lần 2),
@@ -60,7 +61,12 @@ Deno.serve(async (req) => {
     const positions = link.positions ?? [];
 
     if (body.op === 'info') return json(200, { valid: true, regions: link.regions ?? [], positions });
-    if (body.op !== 'submit') return fail(422, 'INVALID_OP', 'op phải là info hoặc submit.');
+    if (body.op === 'jd') {
+      const { data: page, error } = await db.rpc('jd_public', { p_code: String(body.jd ?? '') });
+      if (error) throw new Error(error.message);
+      return page ? json(200, { page }) : fail(404, 'JD_CLOSED', 'Tin tuyển dụng này đã đóng.');
+    }
+    if (body.op !== 'submit') return fail(422, 'INVALID_OP', 'op phải là info, jd hoặc submit.');
 
     // Honeypot: ô người dùng không thấy, máy tự điền => giả vờ thành công
     if (String(body.website ?? '').trim()) return json(200, { received: true });

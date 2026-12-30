@@ -41,6 +41,7 @@ Con số 79 trong bộ prompt không khớp cách đếm này. Ở đây mỗi t
 | 16 | Hiring Operation | Tổng quát | `#/hiring_operation` | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/HiringOverview.tsx` |
 | 17 | Hiring Operation | Chi tiết | `#/hiring_operation` (tab trong trang) | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/HiringLookup.tsx` |
 | 18 | Hiring Operation | Bảng | `#/hiring_operation` (tab trong trang) | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/HiringOperationView.tsx` |
+| 18a | Trang tuyển dụng (JD) | Danh sách, soạn trang | `#/jd_pages` | Admin, tài khoản được cấp quyền `jd_pages` | Ngoài phase | Xong, chờ nghiệm thu | `components/JdPagesView.tsx` |
 | 19 | Mã ghế | Mã ghế | `#/seat_codes` | Admin, TA | 4A | Xong, chờ nghiệm thu | `components/SeatRequestsView.tsx` |
 | 20 | Chốt OB / CnB | Xem trước | `#/cnb_ob` | Admin, TA | 4B | Chưa làm | `components/CnbObView.tsx` |
 | 21 | Chốt OB / CnB | Đã chốt | `#/cnb_ob` (tab trong trang) | Admin, TA | 4B | Chưa làm | `components/CnbObView.tsx` |

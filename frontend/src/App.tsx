@@ -5,7 +5,7 @@ import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react'
 import {
   Users, FileSpreadsheet, BarChart3, ListFilter, History, ShieldCheck, ShieldAlert,
   ClipboardCheck, ListTodo, CalendarDays, Target, Construction, Table2, SquareKanban, Search, Inbox,
-  Armchair, ClipboardList, Gift, Workflow, Building2, Handshake, Warehouse, TrendingUp, LayoutDashboard, BriefcaseBusiness, LifeBuoy, BookOpen,
+  Armchair, ClipboardList, Gift, Workflow, Building2, Megaphone, Handshake, Warehouse, TrendingUp, LayoutDashboard, BriefcaseBusiness, LifeBuoy, BookOpen,
 } from 'lucide-react';
 import { OverviewHome } from './components/OverviewHome.tsx';
 import { BTN, Loading, SEG, segBtn, CARD } from './components/ui.tsx';
@@ -22,7 +22,7 @@ import { MobileShell } from './mobile/MobileShell.tsx';
 import { MOBILE_AUTO, NARROW_QUERY, UI_PREF_KEY, normalizePref, pickUi, prefFromSearch, type UiPref } from './mobile/mobileLogic.ts';
 import { authService, canEditPic, type UserProfile } from './services/authService.ts';
 import { configError } from './lib/supabase.ts';
-import { canSeeTab, SELECTABLE_TABS, staffKind } from './lib/navTabs.ts';
+import { canSeeTab, EXTRA_RIGHTS, SELECTABLE_TABS, staffKind } from './lib/navTabs.ts';
 import { setDownloadsBlocked } from './lib/downloadGuard.ts';
 import { UserAdminView } from './components/UserAdminView.tsx';
 import { CandidateTableView } from './components/CandidateTableView.tsx';
@@ -49,6 +49,7 @@ import { SeatRequestsView } from './components/SeatRequestsView.tsx';
 import { CnbObView } from './components/CnbObView.tsx';
 import { BonusView, bonusTabs, type BonusTab } from './components/BonusView.tsx';
 import { InterviewFlowView } from './components/InterviewFlowView.tsx';
+import { JdPagesView } from './components/JdPagesView.tsx';
 import { HiringOperationView } from './components/HiringOperationView.tsx';
 import { HiringRequestsView } from './components/HiringRequestsView.tsx';
 import { FeedbackView } from './components/FeedbackView.tsx';
@@ -66,7 +67,7 @@ import { ControlCenter } from './components/ControlCenter.tsx';
 import type { FilterValues } from './services/savedFiltersService.ts';
 import { clearQuery, withQuery } from './lib/routeQuery.ts';
 
-type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'hiring_requests' | 'hr_profiles' | 'ctv' | 'ffm' | 'dc_hub' | 'rehire' | 'help' | 'guide';
+type NavTab = 'overview' | 'candidates' | 'tasks' | 'calendar' | 'targets' | 'import_excel' | 'reports' | 'follow_wd' | 'droplist' | 'audit' | 'users' | 'seat_codes' | 'cnb_ob' | 'bonus' | 'interview_flow' | 'hiring_operation' | 'jd_pages' | 'hiring_requests' | 'hr_profiles' | 'ctv' | 'ffm' | 'dc_hub' | 'rehire' | 'help' | 'guide';
 
 const SIDEBAR_MIN = 68; // icons only
 const SIDEBAR_DEFAULT = 240;
@@ -92,6 +93,7 @@ const TITLES: Record<NavTab, string> = {
   bonus: 'Bonus hàng tháng (Referral, Sign-on, TA)',
   interview_flow: 'Interview Flow: quy trình tuyển dụng và ma trận phỏng vấn',
   hiring_operation: 'Hiring Operation: JD và điều kiện từng vị trí theo site',
+  jd_pages: 'Trang tuyển dụng theo JD',
   hiring_requests: 'Yêu cầu tuyển dụng theo phòng ban (khối văn phòng / quản lý)',
   hr_profiles: 'Hồ sơ nhân sự: thông tin nhân sự và checklist WD của người đã Joined',
   ctv: 'CTV: danh sách, hồ sơ, hiệu quả và trả tiền cho cộng tác viên',
@@ -291,7 +293,7 @@ export default function App() {
     setDownloadsBlocked(staffKind(user) === 'intern');
     // Tab chỉ dành cho Admin mở bằng địa chỉ dán vào thì cũng đưa về màn đầu tiên được xem.
     const adminOnly = ADMIN_TABS.includes(activeTab) && user.role !== 'admin' && !(activeTab === 'users' && user.can_create_interns);
-    if (adminOnly || (SELECTABLE_TABS.some((t) => t.id === activeTab) && !canSeeTab(user, activeTab))) {
+    if (adminOnly || ([...SELECTABLE_TABS, ...EXTRA_RIGHTS].some((t) => t.id === activeTab) && !canSeeTab(user, activeTab))) {
       setActiveTab((SELECTABLE_TABS.find((t) => canSeeTab(user, t.id))?.id ?? 'guide') as NavTab);
     }
   }, [user, activeTab]);
@@ -468,6 +470,7 @@ export default function App() {
     { id: 'bonus', label: 'Bonus', icon: Gift },
     { id: 'interview_flow', label: 'Interview Flow', icon: Workflow },
     { id: 'hiring_operation', label: 'Hiring Operation', icon: Building2 },
+    { id: 'jd_pages', label: 'Trang tuyển dụng', icon: Megaphone },
     { id: 'ctv', label: 'CTV', icon: Handshake },
     { id: 'ffm', label: 'FFM', icon: TrendingUp },
     { id: 'dc_hub', label: 'DC Hub', icon: Warehouse, adminOnly: true },
@@ -483,7 +486,7 @@ export default function App() {
   // 5 nhóm theo mockup task 32 (menu gom nhóm, thay cho danh sách phẳng 17 mục).
   const NAV_GROUPS: { title: string; ids: NavTab[] }[] = [
     { title: 'Tuyển dụng', ids: ['overview', 'candidates', 'tasks', 'calendar', 'follow_wd', 'targets', 'hiring_requests', 'hr_profiles'] },
-    { title: 'Vận hành', ids: ['interview_flow', 'hiring_operation', 'seat_codes', 'cnb_ob', 'dc_hub'] },
+    { title: 'Vận hành', ids: ['interview_flow', 'hiring_operation', 'jd_pages', 'seat_codes', 'cnb_ob', 'dc_hub'] },
     { title: 'Tiền thưởng và CTV', ids: ['bonus', 'ctv'] },
     { title: 'Báo cáo', ids: ['reports', 'ffm'] },
     { title: 'Cài đặt', ids: ['import_excel', 'droplist', 'rehire', 'audit', 'users'] },
@@ -701,6 +704,8 @@ export default function App() {
             <InterviewFlowView user={user} />
           ) : activeTab === 'hiring_operation' ? (
             <HiringOperationView user={user} dropdowns={dropdowns} />
+          ) : activeTab === 'jd_pages' ? (
+            canSeeTab(user, 'jd_pages') ? <JdPagesView user={user} dropdowns={dropdowns} /> : null
           ) : activeTab === 'hiring_requests' ? (
             <HiringRequestsView user={user} />
           ) : activeTab === 'hr_profiles' ? (
@@ -712,7 +717,7 @@ export default function App() {
           ) : activeTab === 'dc_hub' && user.role === 'admin' ? (
             <DcHubView />
           ) : activeTab === 'guide' ? (
-            <GuideView user={user} labels={Object.fromEntries(navItems.map((n) => [n.id, n.label]))} onOpenTab={(id) => setActiveTab(id as NavTab)} />
+            <GuideView user={user} labels={Object.fromEntries(navItems.filter((n) => n.id !== 'jd_pages' || canSeeTab(user, 'jd_pages')).map((n) => [n.id, n.label]))} onOpenTab={(id) => setActiveTab(id as NavTab)} />
           ) : activeTab === 'help' ? (
             <FeedbackView user={user} />
           ) : (

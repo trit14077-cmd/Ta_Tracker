@@ -26,6 +26,15 @@ describe('navTabs', () => {
   });
 });
 
+describe('quyền Trang tuyển dụng', () => {
+  it('chỉ Admin và người được tick mới thấy', () => {
+    expect(canSeeTab({ role: 'pic', allowed_tabs: null }, 'jd_pages')).toBe(false);
+    expect(canSeeTab({ role: 'pic', pic_code: 'Intern23-NM.Linh', allowed_tabs: null }, 'jd_pages')).toBe(false);
+    expect(canSeeTab({ role: 'pic', allowed_tabs: ['jd_pages'] }, 'jd_pages')).toBe(true);
+    expect(canSeeTab({ role: 'admin', allowed_tabs: null }, 'jd_pages')).toBe(true);
+  });
+});
+
 describe('quyền xem Data raw của Attrition', () => {
   it('mặc định TA không thấy, phải tick riêng; Admin luôn thấy', () => {
     expect(canSeeTab({ role: 'pic', allowed_tabs: null }, 'attrition_raw')).toBe(false);

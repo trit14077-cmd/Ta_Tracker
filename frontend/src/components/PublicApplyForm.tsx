@@ -18,6 +18,8 @@ import {
 import { ComboField } from './ComboField.tsx';
 import { ApiError } from '../services/candidateService.ts';
 import { applicationsService as dataService, type ApplicationForm } from '../services/applicationsService.ts';
+import type { JdContent } from '../../../shared/jdPage.ts';
+import { JdLanding } from './JdLanding.tsx';
 import markUrl from '../assets/supra-mark.png';
 import truckUrl from '../assets/apply-hero.jpg';
 import workerUrl from '../assets/apply-worker.jpg';
@@ -82,7 +84,8 @@ const FAQ = [
   { q: 'Tôi gửi nhầm thông tin thì làm thế nào?', a: 'Bạn có thể gửi lại form sau ít phút với thông tin đúng, hoặc báo lại khi chuyên viên tuyển dụng gọi cho bạn.' },
 ];
 
-export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
+/** `jd`: trang tuyển dụng của một JD (0134); phần form giữ nguyên, vị trí lấy theo JD. */
+export const PublicApplyForm: React.FC<{ code: string; jd?: JdContent }> = ({ code, jd }) => {
   const [linkState, setLinkState] = useState<'checking' | 'ok' | 'bad'>('checking');
   const [linkError, setLinkError] = useState('');
   const [regions, setRegions] = useState<Region[]>([]);
@@ -92,6 +95,8 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
       (r) => {
         setRegions(r.regions);
         setPositions(r.positions);
+        // Vị trí của JD đã đổi tên hoặc bị tắt trong Drop-list: để ứng viên tự chọn, không thì đơn bị máy chủ từ chối.
+        if (jd && !r.positions.includes(jd.position)) setForm((f) => (f.position === jd.position ? { ...f, position: '' } : f));
         setLinkState('ok');
       },
       (e) => {
@@ -102,9 +107,9 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
         } else setLinkState('ok');
       }
     );
-  }, [code]);
+  }, [code, jd]);
 
-  const [form, setForm] = useState<ApplicationForm>({ full_name: '', phone: '', email: '', area: '', position: '', note: '', consent: false, website: '' });
+  const [form, setForm] = useState<ApplicationForm>({ full_name: '', phone: '', email: '', area: '', position: jd?.position ?? '', note: '', consent: false, website: '' });
   const [file, setFile] = useState<File | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
@@ -144,7 +149,8 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
     if (!form.phone.trim()) e.phone = 'Vui lòng nhập số điện thoại.';
     else if (digits.length < 9 || digits.length > 12) e.phone = 'Số điện thoại chưa đúng (VD: 0912345678).';
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Email chưa đúng định dạng.';
-    if (!form.position || !positions.includes(form.position)) e.position = 'Vui lòng chọn một vị trí trong danh sách.';
+    // Chưa tải được danh sách vị trí (mạng chậm) thì vị trí của JD vẫn hợp lệ; máy chủ kiểm lại khi nhận.
+    if (!form.position || (!positions.includes(form.position) && !(jd && !positions.length))) e.position = 'Vui lòng chọn một vị trí trong danh sách.';
     else if (needsCv(form.position) && !file) e.cv = 'Vui lòng đính kèm CV cho vị trí này.';
     if (!form.consent) e.consent = 'Vui lòng đồng ý để chúng tôi lưu và sử dụng thông tin.';
     return e;
@@ -231,8 +237,12 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
           <form onSubmit={submit} noValidate className="px-6 py-4 space-y-3">
             <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
+                {jd && form.position === jd.position && jd.position ? (
+                  <p className="text-[15px] font-semibold text-slate-900"><span className={label}>Vị trí ứng tuyển</span>{jd.position}</p>
+                ) : (<>
                 <label htmlFor="ap-position" className={label}>Vị trí ứng tuyển <span className="text-red-600">*</span></label>
                 <ComboField id="ap-position" value={form.position} options={positions} onChange={(v: string) => set('position', v)} className={`${input} ${border('position')}`} invalid={Boolean(errors.position)} placeholder="Gõ hoặc chọn vị trí..." listLabel="Mở danh sách vị trí" />
+                </>)}
                 {err('position')}
               </div>
               <div>
@@ -338,6 +348,14 @@ export const PublicApplyForm: React.FC<{ code: string }> = ({ code }) => {
   );
 
   // ---------------------------------------------------------------- page
+  if (jd) return (
+    <div className="min-h-screen bg-white antialiased">
+      <JdLanding page={jd} form={card} onApply={linkState !== 'bad' && !done ? goToForm : undefined} />
+      <footer className="border-t border-line px-5 py-6 text-center text-xs text-muted">
+        THE SUPRA không thu phí tuyển dụng dưới bất kỳ hình thức nào. Hãy cảnh giác với các lời mời nộp tiền để được nhận việc.
+      </footer>
+    </div>
+  );
   return (
     <div className="min-h-screen bg-ice text-ink antialiased">
       {/* Màn đầu: cùng nền, vòng tròn như trang đăng nhập, ảnh xe container ở góc */}
