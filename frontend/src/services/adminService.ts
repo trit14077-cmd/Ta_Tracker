@@ -38,6 +38,12 @@ export const adminService = {
   async addDropdownOption(params: { listKey: string; value: string; mappedSource?: string; parentValue?: string }): Promise<void> {
     await rpc('dd_add_option', { p_list: params.listKey, p_value: params.value, p_mapped_source: params.mappedSource || '', p_parent: params.parentValue || '' }, 'Không thêm được tùy chọn.');
   },
+  /** Thêm chức danh Việt – Anh kèm Site, hoặc gắn thêm Site cho chức danh đã có (0132). */
+  async addPosition(p: { value: string; labelEn: string; sites: string[]; rank: string; dept: string; subDept: string }): Promise<{ value: string; created: boolean; sites_added: string[] }> {
+    return (await rpc('dd_add_position', {
+      p_value: p.value, p_label_en: p.labelEn, p_sites: p.sites, p_rank: p.rank, p_dept: p.dept, p_sub_dept: p.subDept,
+    }, 'Không lưu được chức danh.')) as { value: string; created: boolean; sites_added: string[] };
+  },
   /** Đổi tên (đổi luôn trên mọi hồ sơ đang dùng giá trị cũ) và/hoặc bật-tắt. */
   async updateDropdownOption(params: { listKey: string; oldValue: string; newValue?: string; active?: boolean }): Promise<void> {
     await rpc('dd_update_option', {

@@ -1,6 +1,7 @@
 // Form thêm một dòng vị trí vào bảng FFM 2027 (admin, migration 0124). Ô nào cũng chọn từ danh sách đang dùng hoặc gõ giá trị mới.
 import React, { useMemo, useState } from 'react';
 import { DROP_UNITS, dropOptions, isDropKey } from '../../../shared/ffmDropList.ts';
+import { ffmPositionOptions } from '../../../shared/sitePositions.ts';
 import { picChoices, type PicNames } from '../../../shared/ffmPic.ts';
 import type { FfmPosition } from '../../../shared/ffm.ts';
 import { ComboField } from './ComboField.tsx';
@@ -30,6 +31,7 @@ export function FfmAddRow({ positions, pics, onAdd, onClose }: {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const options = useMemo(() => Object.fromEntries(FIELDS.map(({ key }) => [key, isDropKey(key) ? dropOptions(key, positions, row.dept) : key === 'pic' ? picChoices(positions, pics)
+    : key === 'position' ? ffmPositionOptions([...new Set(positions.map((p) => p.position.trim()).filter(Boolean))])
     : [...new Set(positions.map((p) => (p[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'))])) as Record<TextKey, string[]>, [positions, pics, row.dept]);
 
   // Chọn kho đang có thì điền luôn vùng và địa điểm của kho đó. Đổi Unit thì bỏ Dept của Unit cũ; Unit chỉ có một Dept thì điền luôn.

@@ -10,6 +10,7 @@ import { useLang } from '../i18n.tsx';
 import { localIso } from '../components/overviewCalc.ts';
 import { activeValues, EMPTY_QUICK_ADD, quickAddErrors, quickAddPayload, siteOptions, type QuickAddValues } from './quickAddLogic.ts';
 import { DupProfileModal } from '../components/DupProfiles.tsx';
+import { AT_SITE_LABEL, OTHER_LABEL, positionsAtSite } from '../../../shared/sitePositions.ts';
 import { TopBar } from './MobileShell.tsx';
 import { applicationPrefill, type AppPrefillIn } from './noticesLogic.ts';
 
@@ -79,6 +80,7 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
 
   const sites = useMemo(() => (cfg ? siteOptions(cfg) : []), [cfg]);
   const positions = useMemo(() => (cfg ? activeValues(cfg, 'position') : []), [cfg]);
+  const atSite = useMemo(() => positionsAtSite(v.site, positions), [v.site, positions]);
   const subSources = useMemo(() => (cfg ? activeValues(cfg, 'sub_source') : []), [cfg]);
   const genders = useMemo(() => (cfg ? activeValues(cfg, 'gender') : []), [cfg]);
   const pics = useMemo(() => (cfg && choosePic ? activeValues(cfg, 'pic') : []), [cfg, choosePic]);
@@ -197,7 +199,12 @@ export const MobileQuickAdd: React.FC<Props> = ({ user, onOpenAccount, onOpenCan
           <Field label="Vị trí" required error={shown('position')}>
             <select value={v.position} onChange={(e) => set('position')(e.target.value)} className={`${FIELD} ${shown('position') ? 'border-red-400' : 'border-line'}`}>
               <option value="">Chọn vị trí</option>
-              {positions.map((p) => <option key={p} value={p}>{p}</option>)}
+              {atSite.length > 0 ? (
+                <>
+                  <optgroup label={t(AT_SITE_LABEL)}>{atSite.map((p) => <option key={p} value={p}>{p}</option>)}</optgroup>
+                  <optgroup label={t(OTHER_LABEL)}>{positions.filter((p) => !atSite.includes(p)).map((p) => <option key={p} value={p}>{p}</option>)}</optgroup>
+                </>
+              ) : positions.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
           </Field>
           <Field label="Site" required error={shown('site')}>

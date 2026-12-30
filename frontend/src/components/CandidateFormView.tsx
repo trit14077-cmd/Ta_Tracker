@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
 import { isRankLocked, lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
+import { positionChoices } from '../../../shared/sitePositions.ts';
 import { positionSearchText } from '../../../shared/positionCatalog.ts';
 import { keepLinked, linkedValues, roleOptions, siteCodeWarehouse } from '../../../shared/siteCodes.ts';
 import { autoContractDate, contractDateOnOpen, autoProbationPeriod, dropLockedAutofill, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
@@ -533,7 +534,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       }
     }
 
-    if (field.key === 'position') return withCurrent(sortPositions(allActive));
+    if (field.key === 'position') return withCurrent(positionChoices(values.site, sortPositions(allActive)).options);
 
     if (field.key === 'wd_step') return withCurrent(sortWdSteps(values.wd_process, allActive));
 
@@ -1399,7 +1400,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
                           value={displayValue}
                           options={getDropdownOptionsForField(field)}
                           labelOf={(o: string) => valueLabel(field.key, o)}
-                          groupOf={field.key === 'position' ? positionGroupLabel : field.key === 'wd_step' && WD_STEPS_BY_PROCESS[values.wd_process] ? (o: string) => wdStepGroup(values.wd_process, o) : undefined}
+                          groupOf={field.key === 'position' ? positionChoices(values.site, getDropdownOptionsForField(field)).groupOf ?? positionGroupLabel : field.key === 'wd_step' && WD_STEPS_BY_PROCESS[values.wd_process] ? (o: string) => wdStepGroup(values.wd_process, o) : undefined}
                           searchTextOf={field.key === 'position' ? positionSearchText : undefined}
                           onChange={(val) => updateField(field.key, val)}
                           disabled={

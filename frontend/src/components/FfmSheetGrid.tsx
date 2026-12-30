@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Check, Columns3, Plus, Save, Undo2 } from 'lucide-react';
 import { ffmTone, PREV_YEAR_WEEK, totalsForWeek, weekLabel, type FfmFilter, type FfmPosition, type FfmWeekField, type FfmWeekValues } from '../../../shared/ffm.ts';
 import { clusterOrder, groupedSheetOrder, isHeadOffice, isoWeekRange } from '../../../shared/ffmSummary.ts';
+import { ffmPositionOptions } from '../../../shared/sitePositions.ts';
 import { dropOptions, isDropKey } from '../../../shared/ffmDropList.ts';
 import { positionPatch, STATUS_OPTIONS, weekPatch, type FfmPatch, type WeekEditField } from '../../../shared/ffmEdit.ts';
 import { picChoices, type PicNames } from '../../../shared/ffmPic.ts';
@@ -229,7 +230,11 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     }
     if (c.key !== 'ap') {
       const key = c.key, now = p[key] ?? '';
-      const used = () => (isDropKey(key) ? dropOptions(key, source, p.dept) : [...new Set(source.map((x) => (x[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')));
+      const used = () => {
+        if (isDropKey(key)) return dropOptions(key, source, p.dept);
+        const list = [...new Set(source.map((x) => (x[key] ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+        return key === 'position' ? ffmPositionOptions(list) : list;
+      };
       return <EditCell sheet key={key} className={cls} style={stick(i)} editable={editable} display={i === 0 ? head(now) : now} initial={now} options={used} onCommit={(raw) => onEdit(p, positionPatch(key, raw))} />;
     }
     return <EditCell sheet key={c.key} className={cls} style={stick(i)} editable={editable} display={dashZero(String(p.ap ?? 0))} initial={p.ap ? String(p.ap) : ''} onCommit={(raw) => onEdit(p, positionPatch('ap', raw.trim() ? raw : '0'))} />;
