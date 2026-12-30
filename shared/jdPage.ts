@@ -21,7 +21,7 @@ export const JD_CODE_RE = /^[a-f0-9]{16}$/;
 const BULLET = /^(?:[-–—•*+●▪■◦‣✓✔➢➤\uf0b7\uf0a7\uf0fc\uf076]|o(?=\s))\s*/u;
 const NUMBER = /^(?:\d{1,2}(?:\.\d{1,2})*|[IVX]{1,4}|[A-Ha-h])[.)/]\s*/;
 export const jdLines = (text: string): string[] =>
-  text.split('\n').map((l) => l.trim().replace(BULLET, '').trim()).filter(Boolean);
+  text.split('\n').map((l) => l.trim().replace(BULLET, '').replace(/^\d{1,2}[.)]\s+/, '').trim()).filter(Boolean);
 
 type Text = 'title' | 'place' | 'pay';
 type Section = 'descr' | 'req' | 'ben';
@@ -45,6 +45,7 @@ export function parseJd(text: string): Pick<JdContent, Text | Section> {
   let cur: Section | null = null;
   let waiting: Text | null = null; // JD dạng bảng: nhãn một ô, giá trị ở ô sau
   let bulleted = false;
+  let heading = ''; // dòng tên file "MÔ TẢ CÔNG VIỆC: NHÂN VIÊN KHO": là tên vị trí, không phải một ý
   for (const raw0 of text.normalize('NFC').split('\n')) {
     const raw = raw0.replace(/\s+/g, ' ').trim();
     if (!raw) continue;
@@ -64,7 +65,9 @@ export function parseJd(text: string): Pick<JdContent, Text | Section> {
     const head = !isBullet && label.length <= 50 && (colon >= 0 || !/[.;,]$/.test(label)) ? HEADS.find(([, re]) => re.test(label)) : undefined;
     // "Chế độ ăn ca", "Yêu cầu nhân viên ..." viết thường trong mục là một ý, không phải tiêu đề mới: chỉ nhận khi có dấu ":" hoặc ngắn.
     if (head && (colon >= 0 || label.split(' ').length <= 6)) {
+      const first = !cur && !sec.descr.length && !sec.req.length;
       cur = head[0]; waiting = null; bulleted = false;
+      if (first && cur === 'descr' && rest && rest === rest.toUpperCase()) { heading = rest; continue; }
       if (cur && rest) sec[cur].push(rest);
       continue;
     }
@@ -78,7 +81,7 @@ export function parseJd(text: string): Pick<JdContent, Text | Section> {
   }
   const cut = (s: string, n: number) => s.slice(0, n);
   return {
-    title: cut(out.title, JD_MAX.title), place: cut(out.place, JD_MAX.place), pay: cut(out.pay, JD_MAX.pay),
+    title: cut(out.title || heading, JD_MAX.title), place: cut(out.place, JD_MAX.place), pay: cut(out.pay, JD_MAX.pay),
     descr: cut(sec.descr.join('\n'), JD_MAX.section), req: cut(sec.req.join('\n'), JD_MAX.section), ben: cut(sec.ben.join('\n'), JD_MAX.section),
   };
 }

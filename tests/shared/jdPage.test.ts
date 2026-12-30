@@ -11,6 +11,11 @@ describe('parseJd', () => {
     const r = parseJd('Vị trí\nTrưởng kho\nMức lương\nThỏa thuận\nMô tả công việc\nQuản lý kho');
     expect([r.title, r.pay, r.descr]).toEqual(['Trưởng kho', 'Thỏa thuận', 'Quản lý kho']);
   });
+  it('dòng tên file viết hoa là tên vị trí, không lọt vào mô tả', () => {
+    const r = parseJd('MÔ TẢ CÔNG VIỆC: NHÂN VIÊN KHO\nI. Mô tả công việc\n- Nhận hàng');
+    expect([r.title, r.descr]).toEqual(['NHÂN VIÊN KHO', 'Nhận hàng']);
+    expect(parseJd('MÔ TẢ CÔNG VIỆC: KẾ TOÁN\nVị trí: Kế toán kho').title).toBe('Kế toán kho');
+  });
   it('PDF ngắt dòng giữa câu thì nối lại', () => {
     expect(parseJd('Mô tả công việc\n• Soạn hàng theo đơn,\nkiểm đếm số lượng\n• Sắp xếp').descr).toBe('Soạn hàng theo đơn, kiểm đếm số lượng\nSắp xếp');
   });
@@ -27,4 +32,5 @@ describe('matchPosition', () => {
     expect(matchPosition('Bảo vệ', list)).toBe('');
   });
 });
-it('jdLines bỏ dòng trống và dấu đầu dòng', () => expect(jdLines('- A\n\n• B\nC')).toEqual(['A', 'B', 'C']));
+it('jdLines bỏ dòng trống, dấu đầu dòng và số thứ tự; giữ số trong câu', () =>
+  expect(jdLines('- A\n\n• B\n1. C\n10) D\n1.5 năm kinh nghiệm')).toEqual(['A', 'B', 'C', 'D', '1.5 năm kinh nghiệm']));
