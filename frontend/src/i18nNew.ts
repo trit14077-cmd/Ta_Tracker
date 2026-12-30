@@ -41,6 +41,7 @@ export const NEW_EN: Record<string, string> = {
   'Chưa đặt target tháng.': 'No monthly target set.',
   'Mở tab Chỉ tiêu': 'Open the Targets tab',
   'OB theo khu vực': 'OB by area',
+  'Target khu vực: Needs tuần đầu tháng cộng phần phát sinh thêm ở các tuần sau. Tổng có thể khác target cả team.': 'Area target: Needs of the first week of the month plus new Needs in later weeks. The total may differ from the team target.',
   'Nhận việc trong tuần và đã nghỉ.': 'Joined this week and already left.',
   // chức danh và Site (0132)
   'Có ở Site này (theo FFM)': 'At this site (from FFM)',

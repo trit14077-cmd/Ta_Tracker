@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  activeJobs, dropRounds, fulfilRows, groupOf, hcPeriod, lossesIn, mainDrop, monthTargets, nowSpans, pctOf, weekRef, weeksOfMonth, yearsOf, type EventRow,
+  activeJobs, dropRounds, fulfilRows, groupOf, hcPeriod, lossesIn, mainDrop, monthTargets, nowSpans, pctOf, regionTargets, weekRef, weeksOfMonth, yearsOf, type EventRow,
 } from '../../shared/controlNow.ts';
 import type { FfmPosition } from '../../shared/ffm.ts';
 import type { SplitRow } from '../../shared/taSplit.ts';
@@ -99,6 +99,33 @@ describe('% thực đạt', () => {
     expect(monthTargets([t('TA1', 10), t('TA2', 5)]).team).toBe(15);
     expect(monthTargets([t('', 50), t('TA1', 10)], '', 'TA1').team).toBe(10);
     expect(monthTargets([]).team).toBeNull();
+  });
+  describe('target tháng theo khu vực', () => {
+    const weeks = [49, 50, 51].map((week) => ({ year: 2026, week }));
+    const p = (site: string, region: string, w: Record<string, [number, number, string?]>, position = 'NV') => ({
+      site, region, position, dept: 'D', rank: '6A', pic: 'TA1',
+      weeks: Object.fromEntries(Object.entries(w).map(([k, [needs, ob, status]]) => [k, { needs, ob, status: status ?? 'Urgent' }])),
+    }) as unknown as FfmPosition;
+    const run = (list: FfmPosition[], f = {}) => Object.fromEntries(regionTargets(new Map([[2026, list]]), weeks, f));
+    it('phần chưa tuyển được không cộng lại, chỉ cộng phần phát sinh', () => {
+      expect(run([p('A', 'Miền Bắc', { 49: [10, 0], 50: [10, 0], 51: [10, 0] })])).toEqual({ 'Miền Bắc': 10 });
+      expect(run([p('A', 'Miền Bắc', { 49: [10, 3], 50: [9, 0], 51: [9, 0] })])).toEqual({ 'Miền Bắc': 12 });
+    });
+    it('tính theo từng vị trí, tách HOBO, bỏ vị trí không đang tuyển', () => {
+      expect(run([
+        p('A', 'Miền Bắc', { 49: [5, 0], 50: [0, 0] }), p('A', 'Miền Bắc', { 49: [0, 0], 50: [5, 0] }, 'TK'),
+        p('Head Office', 'Miền Nam', { 49: [2, 0] }), p('B', 'Miền Nam', { 49: [7, 0, 'On-hold'] }),
+      ])).toEqual({ 'Miền Bắc': 10, HOBO: 2 });
+    });
+    it('tuần chưa nhập Needs thì bỏ qua; theo ô lọc Kho', () => {
+      const list = [p('A', 'Miền Bắc', { 49: [10, 0], 50: [0, 2], 51: [8, 0] }), p('B', 'Miền Nam', { 49: [4, 0], 51: [4, 0] })];
+      expect(run(list)).toEqual({ 'Miền Bắc': 10, 'Miền Nam': 4 });
+      expect(run(list, { site: 'B' })).toEqual({ 'Miền Nam': 4 });
+    });
+    it('vào đúng dòng khu vực', () => {
+      const rows = fulfilRows([], [], monthTargets([]), nowSpans(TODAY), new Map([['Miền Bắc', 12]]));
+      expect(rows.map((r) => [r.name, r.month.target])).toEqual([['Cả team', null], ['Miền Bắc', 12]]);
+    });
   });
   it('tuần và tháng đếm riêng theo ngày OB, chỉ tính Joined', () => {
     const obs = [

@@ -6,7 +6,7 @@ import { isMovedWeek, MOVED_WEEK, PREV_YEAR_WEEK, type FfmPosition } from './ffm
 import { isHeadOffice, regionEn } from './ffmSummary.ts';
 import { isoWeekKey } from './opsRules.ts';
 import { MISSING_REASON, NO_CONTACT_REASON, type ReasonRound } from './reasonRules.ts';
-import { STAGES, type SplitRow } from './taSplit.ts';
+import { needsOfWeek, STAGES, type SplitRow } from './taSplit.ts';
 import { weekNumberOf } from './targetSplit.ts';
 
 /* ---------- kỳ ---------- */
@@ -161,8 +161,33 @@ export function monthTargets(list: readonly { pic: string; position: string; dep
   return { team: common || sum || null, byPic };
 }
 
-/** obs: hồ sơ Joined có ngày OB trong tuần hoặc trong tháng. Tab Chỉ tiêu không đặt target theo miền nên target tháng của nhóm là null. */
-export function fulfilRows(obs: readonly EventRow[], split: readonly SplitRow[], month: MonthTargets, spans: Pick<NowSpans, 'week' | 'month'>): FulfilRow[] {
+/**
+ * Target tháng theo khu vực: Needs của tuần đầu cộng phần Needs phát sinh thêm ở các tuần sau, tính theo từng kho · vị trí.
+ * Needs là số còn thiếu nên người chưa tuyển được sẽ nằm lại ở tuần sau: cộng thẳng các tuần sẽ đếm trùng.
+ * Needs tuần 53/2026 lấy ở bảng 2026, giống phần chia target. Tuần chưa nhập Needs thì bỏ qua, phần còn thiếu chuyển sang tuần kế.
+ */
+export function regionTargets(tables: FfmTables, weeks: readonly WeekRef[], filters: { site?: string; dept?: string } = {}): Map<TeamGroup, number> {
+  const open = new Map<string, number>(), out = new Map<TeamGroup, number>();
+  for (const w of weeks) {
+    const key = String(w.week), all = tables.get(w.year) ?? [];
+    const list = all.filter((p) => (!filters.site || norm(p.site) === norm(filters.site)) && (!filters.dept || p.dept === filters.dept));
+    if (all.some((p) => Number(p.weeks[key]?.needs) > 0)) {
+      for (const n of needsOfWeek(list, w.week)) {
+        const k = jobKey(n.site, n.position), g = groupOf(n), added = Math.max(0, n.needs - (open.get(k) ?? 0));
+        open.set(k, n.needs);
+        if (g && added) out.set(g, (out.get(g) ?? 0) + added);
+      }
+    }
+    for (const p of list) {
+      const k = jobKey(p.site, p.position), left = open.get(k);
+      if (left) open.set(k, Math.max(0, left - (Number(p.weeks[key]?.ob) || 0)));
+    }
+  }
+  return out;
+}
+
+/** obs: hồ sơ Joined có ngày OB trong tuần hoặc trong tháng. areas: target tháng theo khu vực (regionTargets); không có thì để trống. */
+export function fulfilRows(obs: readonly EventRow[], split: readonly SplitRow[], month: MonthTargets, spans: Pick<NowSpans, 'week' | 'month'>, areas?: ReadonlyMap<TeamGroup, number>): FulfilRow[] {
   const joined = obs.filter((r) => r.ob_status === 'Joined' && r.ob_date);
   const within = (r: EventRow, [a, b]: Span) => r.ob_date! >= a && r.ob_date! <= b;
   const line = (name: string, kind: FulfilRow['kind'], hit: (r: EventRow) => boolean, mine: (r: SplitRow) => boolean, monthTarget: number | null): FulfilRow => ({
@@ -174,7 +199,7 @@ export function fulfilRows(obs: readonly EventRow[], split: readonly SplitRow[],
   const pics = [...new Set([...split.map((r) => r.pic), ...joined.map((r) => r.pic ?? ''), ...month.byPic.keys()].filter(Boolean))];
   return [
     line('Cả team', 'team', () => true, () => true, month.team),
-    ...TEAM_GROUPS.map((g) => line(g, 'group', (r) => groupOf(r) === g, (r) => groupOf(r) === g, null)).filter(some),
+    ...TEAM_GROUPS.map((g) => line(g, 'group', (r) => groupOf(r) === g, (r) => groupOf(r) === g, areas?.get(g) ?? null)).filter(some),
     ...pics.map((p) => line(p, 'pic', (r) => r.pic === p, (r) => r.pic === p, month.byPic.get(p) ?? null)).filter(some)
       .sort((a, b) => Number(/^intern/i.test(a.name)) - Number(/^intern/i.test(b.name)) || a.name.localeCompare(b.name, 'vi', { numeric: true })),
   ];

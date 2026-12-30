@@ -8,7 +8,7 @@ import { controlNowService, type NowFilters, type NowLoader } from '../services/
 import { MIN_SAMPLE, THRESH, blank, monthLabel, monthOf, rates, type Totals } from '../../../shared/dashboardCalc.ts';
 import { behind, funnelSteps, type DrillMetric, type DrillRow, type FfmBlock, type FunnelStep } from '../../../shared/controlCenter.ts';
 import {
-  activeJobs, dropRounds, fulfilRows, hcPeriod, lossesIn, mainDrop, monthTargets, nowSpans, pctOf, weekRef, weeksOfMonth, yearsOf,
+  activeJobs, dropRounds, fulfilRows, hcPeriod, lossesIn, mainDrop, monthTargets, nowSpans, pctOf, regionTargets, weekRef, weeksOfMonth, yearsOf,
   type DropRound, type Fulfil, type FulfilRow, type HcPeriod, type Job, type Loss, type Span, type WeekRef,
 } from '../../../shared/controlNow.ts';
 import { ffmTone } from '../../../shared/ffm.ts';
@@ -94,7 +94,9 @@ export const ControlNow: React.FC<NowProps> = ({ username, isAdmin, members, tod
   const jobs = useMemo(() => activeJobs(rows, split.data?.funnel ?? [], lost.week), [rows, split.data, lost.week]);
   // Chỉ tiêu tháng không chia theo kho: đang lọc kho thì không có target tháng.
   const monthGoal = useMemo(() => monthTargets(filters.site ? [] : goals.data?.targets ?? [], filters.dept, filters.pic), [goals.data, filters]);
-  const fulfil = useMemo(() => fulfilRows(events.data?.obs ?? [], rows, monthGoal, spans), [events.data, rows, monthGoal, spans]);
+  // Needs là của cả kho: người chỉ thấy hồ sơ của mình, hoặc đang lọc một TA, thì không so với target khu vực.
+  const areas = useMemo(() => (isAdmin && !filters.pic && tables.data ? regionTargets(tables.data, weeks.month, filters) : undefined), [isAdmin, filters, tables.data, weeks.month]);
+  const fulfil = useMemo(() => fulfilRows(events.data?.obs ?? [], rows, monthGoal, spans, areas), [events.data, rows, monthGoal, spans, areas]);
 
   const people = (s: Span) => {
     const [a, b] = s;
@@ -110,7 +112,7 @@ export const ControlNow: React.FC<NowProps> = ({ username, isAdmin, members, tod
         onStage={(k, label) => onDrill(k, label, {}, ...s)} onRows={(title, metric, list) => onRecords(title, metric, s, list)} />
     );
   };
-  const flowBlock = join(totals, events), goalBlock = join(split, join(events, goals));
+  const flowBlock = join(totals, events), goalBlock = join(join(split, tables), join(events, goals));
   const T = totals.data;
 
   return (
@@ -366,7 +368,11 @@ const FulfilBig: React.FC<{ f: Fulfil; groups: FulfilRow[]; onTargets: () => voi
       {f.target === null && <p className="mt-2 text-xs text-muted"><span>Chưa đặt target tháng.</span> <button type="button" className={LINK_BTN} onClick={onTargets}>Mở tab Chỉ tiêu</button></p>}
       {groups.length > 0 && (
         <div className="mt-4 border-t border-line pt-3"><h4 className="mb-1 text-xs font-semibold text-ink-soft">OB theo khu vực</h4>
-          <ul className="text-sm">{groups.map((g) => <li key={g.name} className="flex justify-between py-0.5"><span>{g.name}</span><b className="tabular-nums" data-no-i18n>{fmt(g.month.ob)}</b></li>)}</ul></div>
+          {groups.some((g) => g.month.target !== null) && <p className="mb-1 text-xs text-muted">Target khu vực: Needs tuần đầu tháng cộng phần phát sinh thêm ở các tuần sau. Tổng có thể khác target cả team.</p>}
+          <ul className="text-sm">{groups.map((g) => {
+            const p = pctOf(g.month);
+            return <li key={g.name} className="flex justify-between py-0.5"><span>{g.name}</span><span className="tabular-nums" data-no-i18n>{fmt(g.month.ob)}{g.month.target !== null && <> / {fmt(g.month.target)} <b className={`ml-1 ${TONE_TEXT[doneTone(p)]}`}>{pct0(p)}</b></>}</span></li>;
+          })}</ul></div>
       )}
     </>
   );
