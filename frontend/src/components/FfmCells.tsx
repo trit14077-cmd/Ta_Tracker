@@ -140,7 +140,7 @@ export function RowHead({ text, name, onDelete }: { text: string; name: string; 
   );
 }
 
-const STATUS_TONE: Record<string, string> = { Critical: 'text-bad font-semibold', Urgent: 'text-warn font-semibold', 'On-hold': 'text-slate-500', Closed: 'text-good' };
+export const STATUS_TONE: Record<string, string> = { Critical: 'text-bad font-semibold', Urgent: 'text-warn font-semibold', 'On-hold': 'text-slate-500', Closed: 'text-good' };
 
 /** Ô Status: admin chọn từ danh sách, chọn là lưu. Giá trị lạ đang có sẵn vẫn được giữ trong danh sách. */
 export function StatusCell({ value, editable, onCommit, className = tdBase }: { value: string; editable: boolean; onCommit: (raw: string) => void; className?: string }) {
