@@ -43,9 +43,9 @@ export function periodKind(from: string, to: string): 'week' | 'month' | null {
 }
 
 /* ---------- FFM ---------- */
-export interface FfmScope { site?: string; dept?: string; pic?: string; regions?: readonly string[] | null }
+export interface FfmScope { site?: string; dept?: string; pic?: string; regions?: readonly string[] | null; sites?: readonly string[] | null }
 export const inScope = (p: FfmPosition, s: FfmScope) =>
-  (!s.site || p.site === s.site) && (!s.dept || p.dept === s.dept) && (!s.pic || p.pic === s.pic) && (!s.regions || s.regions.includes(p.region));
+  (!s.site || p.site === s.site) && (!s.dept || p.dept === s.dept) && (!s.pic || p.pic === s.pic) && (!s.regions || s.regions.includes(p.region)) && (!s.sites || s.sites.includes(p.site));
 
 /** Tuần FFM của một kỳ: tuần có số mới nhất tính tới ngày cuối kỳ (hoặc hôm nay nếu kỳ chưa hết). */
 export function ffmWeekAt(positions: FfmPosition[], to: string, today: string): string | null {

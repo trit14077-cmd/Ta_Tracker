@@ -232,7 +232,7 @@ export const ControlCenter: React.FC<Props> = ({ user, dropdowns, onNavigate, on
 
       {today && (
         <ControlNow username={user.username} isAdmin={isAdmin} members={members} today={today} filters={filters} loads={loads} refresh={refresh}
-          onDrill={drill} onFfm={(block, site) => openFfm(site, block)} onTargets={openTargets}
+          onDrill={drill} onFfm={(block, site) => openFfm(site, block)} onTargets={openTargets} onJob={(site, position) => onOpenList({ site, position })}
           onRecords={(title, metric, [a, b], rows) => setOpen({ kind: 'records', title, metric, note: [`${dmy(a)} – ${dmy(b)}`, scopeText(filters)].filter(Boolean).join(' · '), load: async () => rows })} />
       )}
 
