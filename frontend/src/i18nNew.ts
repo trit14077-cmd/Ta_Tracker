@@ -2976,6 +2976,7 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^Xóa dòng "(.+)" khỏi FFM năm (\d+)\?(?: Dòng này đang có (\d+) người ở tuần (\d+)\.)? Số của mọi tuần trên dòng sẽ mất theo\.$/, (_, n, y, c, w) => `Delete the row "${n}" from FFM ${y}?${c ? ` It has ${c} people in week ${w}.` : ''} Its numbers for every week will be lost.`],
   [/^Xóa dòng (.+ · .+)$/, (_, n) => `Delete row ${n}`],
   [/^Xóa hẳn hồ sơ (.+)\? Lịch hẹn, ghi chú và thông tin nhân sự của hồ sơ này cũng bị xóa\. Không khôi phục được\.$/, (_, who) => `Permanently delete ${who}? Its interviews, notes and HR information will also be deleted. This cannot be undone.`],
+  [/^Đã copy (\d+) ô\.$/, (_, n) => `${n} cells copied.`],
   [/^Đã điền (\d+) ô\.$/, (_, n) => `${n} cells filled.`],
   [/^Đã điền (\d+) ô\. (\d+) ô có giá trị không hợp lệ nên giữ số cũ\.$/, (_, n, m) => `${n} cells filled. ${m} cells had an invalid value and keep the old one.`],
   [/^Đã điền (\d+) ô\. (\d+) ô chỉ xem hoặc không xóa được nên giữ nguyên\.$/, (_, n, m) => `${n} cells filled. ${m} cells are view-only or cannot be cleared, so they were left as is.`],

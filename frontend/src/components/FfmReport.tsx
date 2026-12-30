@@ -13,6 +13,8 @@ import { STATUS_TONE } from './FfmCells.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
 import { CARD } from './ui.tsx';
 import { useFillHeight } from '../lib/useFillHeight.ts';
+import { useSheetSelection } from '../lib/useSheetSelection.ts';
+import { copyValue } from '../../../shared/ffmClipboard.ts';
 
 const ROW_H = 30;
 /** Vị trí cuộn làm tròn theo bước này (px) để không vẽ lại ở từng điểm ảnh. */
@@ -165,6 +167,19 @@ export const FfmReport: React.FC<{
       {after > 0 && <Tag aria-hidden colSpan={after} className={Tag === 'th' ? '!bg-white' : undefined} />}
     </>
   );
+  // Quét chọn và copy: lấy số từ dữ liệu nên copy đủ cả dòng, cột đang nằm ngoài màn hình.
+  const flat = useMemo(() => blocks.flatMap((b) => b.cols.map((c, i) => ({ b, c, left: b.left + b.cols.slice(0, i).reduce((s, x) => s + x.w, 0) }))), [blocks]);
+  const leadText = (p: FfmPosition, key: Lead['key']) => (key === 'pic' ? pics.show(p.pic) : String(p[key] ?? ''));
+  const cellsAt = (p: FfmPosition, b: Block) => cellsOf(b, countOf(p, b), b.kind === 'week' ? needsOf(p, b.key) : 0, b.kind === 'week' ? String(p.weeks[b.key]?.status ?? '') : null);
+  const sheet = useSheetSelection({
+    box, rows: positions.length, cols: colCount, isRow: () => true, editable: false, onChange: () => {}, onUndo: () => {}, html: true,
+    text: (r, c) => copyValue(c < leads.length ? leadText(positions[r], leads[c].key) : cellsAt(positions[r], flat[c - leads.length].b)[flat[c - leads.length].c.key]?.text ?? ''),
+    lead: leads.length, skipped: before,
+    left: (c) => (c < leads.length ? leads.slice(0, c).reduce((s, x) => s + x.w, 0) : flat[c - leads.length].left),
+    width: (c) => (c < leads.length ? leads[c].w : flat[c - leads.length].c.w),
+    frozen: (c) => c < leads.length && offsets[c] !== null, frozenW, rowH: ROW_H, zoom,
+    resetKey: `${positions.map((p) => p.id).join(',')}|${leads.map((c) => c.key).join(',')}|${blocks.map((b) => `${b.key}:${b.cols.length}`).join(',')}`,
+  });
   const stick = (i: number): React.CSSProperties | undefined => (offsets[i] === null ? undefined : { position: 'sticky', left: offsets[i]! });
   const front = (i: number, z: string) => (offsets[i] === null ? '' : z);
 
@@ -215,7 +230,7 @@ export const FfmReport: React.FC<{
         {toggle('PIC, Rank', showPic, setShowPic)}
         {mode === 'week' && toggle('Plan', showPlan, setShowPlan)}
       </>, bar)}
-      <div ref={box} className={`${CARD} overflow-auto`}>
+      <div ref={box} {...sheet} className={`${CARD} overflow-auto outline-none`}>
         <table data-sheet className="table-fixed border-separate border-spacing-0" style={{ width, zoom }}>
           <colgroup>
             {leads.map((c) => <col key={c.key} style={{ width: c.w }} />)}
@@ -261,13 +276,13 @@ export const FfmReport: React.FC<{
           <tbody>
             {win.before > 0 && <tr aria-hidden style={{ height: win.before }}><td colSpan={colCount} /></tr>}
             {positions.slice(win.from, win.to).map((p, i) => (
-              <tr key={p.id ?? win.from + i} style={{ height: ROW_H }} className={newGroup(win.from + i) ? GROUP_LINE : undefined}>
+              <tr key={p.id ?? win.from + i} data-l={win.from + i} style={{ height: ROW_H }} className={newGroup(win.from + i) ? GROUP_LINE : undefined}>
                 {leads.map((c, j) => {
-                  const text = c.key === 'pic' ? pics.show(p.pic) : String(p[c.key] ?? '');
+                  const text = leadText(p, c.key);
                   return <td key={c.key} style={stick(j)} title={text} className={`${cell} bg-white ${front(j, 'z-[1]')}`} data-no-i18n>{text}</td>;
                 })}
                 {across('td', (b) => {
-                  const cells = cellsOf(b, countOf(p, b), b.kind === 'week' ? needsOf(p, b.key) : 0, b.kind === 'week' ? String(p.weeks[b.key]?.status ?? '') : null);
+                  const cells = cellsAt(p, b);
                   const bg = blockBg(blocks.indexOf(b) % 2 === 0);
                   return b.cols.map((c, j) => {
                     const x = cells[c.key];

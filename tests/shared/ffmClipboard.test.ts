@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEdits, clipHtml, clipText, fillArea, parseClip, pasteSize, tile, undoPatch } from '../../shared/ffmClipboard.ts';
+import { applyEdits, clipHtml, clipText, copyValue, fillArea, parseClip, pasteSize, tile, undoPatch } from '../../shared/ffmClipboard.ts';
 import { applyPositionPatch, recalcPatch, type FfmPatch } from '../../shared/ffmEdit.ts';
 import type { FfmPosition } from '../../shared/ffm.ts';
 
@@ -57,5 +57,17 @@ describe('clipHtml', () => {
   });
   it('thoát ký tự HTML, đúng số dòng và cột', () => {
     expect(clipHtml([['a<b', 'c&d'], ['x', 'y']])).toContain('<tr><td>a&lt;b</td><td>c&amp;d</td></tr><tr><td>x</td><td>y</td></tr>');
+  });
+});
+
+describe('copyValue', () => {
+  it('số có dấu ngăn hàng nghìn và tiền thành số trơn', () => {
+    expect(['1.234', '1,234,567', '12.000.000 ₫', '(1,200)'].map(copyValue)).toEqual(['1234', '1234567', '12000000', '(1200)']);
+  });
+  it('số lẻ, ngày, SĐT, phần trăm, chữ giữ nguyên', () => {
+    for (const v of ['12,5', '85%', '01/05/2026', '0901234567', 'W53.2026', 'Kho Yên Mỹ - Hưng Yên', '50% (3/6)']) expect(copyValue(v)).toBe(v);
+  });
+  it('dấu gạch của ô trống thành trống, dòng trống thừa bị bỏ', () => {
+    expect(['—', '–', '-', ' A \n\n  B '].map(copyValue)).toEqual(['', '', '', 'A\nB']);
   });
 });

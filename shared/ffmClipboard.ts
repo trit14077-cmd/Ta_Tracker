@@ -30,6 +30,13 @@ export const clipHtml = (rows: readonly (readonly string[])[]): string => {
   return `<meta charset="utf-8"><table>${rows.map((r) => `<tr>${r.map((v) => `<td${asText(v) ? ` style="mso-number-format:'\\@'"` : ''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`;
 };
 
+/** Chữ đang hiện trên bảng → chữ để copy: số có dấu ngăn hàng nghìn và tiền thành số trơn cho Excel tính được, dấu gạch của ô trống thành trống. */
+export function copyValue(shown: string): string {
+  const v = shown.replace(/\u00a0/g, ' ').replace(/[ \t]*\n\s*/g, '\n').trim();
+  if (/^[—–-]$/.test(v)) return '';
+  return /^\(?-?[1-9]\d{0,2}([.,]\d{3})+\)?( ?[₫đ])?$/.test(v) ? v.replace(/[.,₫đ ]/g, '') : v;
+}
+
 /** Vùng dán: vùng đang chọn chia hết cho phần đã copy thì lặp lại cho đầy, không thì dán đúng cỡ đã copy. */
 export function pasteSize(clip: readonly (readonly string[])[], rows: number, cols: number): { rows: number; cols: number } {
   const h = clip.length, w = Math.max(...clip.map((r) => r.length));

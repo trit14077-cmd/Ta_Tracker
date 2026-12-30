@@ -2,6 +2,7 @@
 // Vùng chọn không nằm trong state: chọn và kéo chỉ đổi thuộc tính data-* của các ô đang vẽ, không vẽ lại bảng.
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
+import { toast } from '../components/overlay.tsx';
 import { clipHtml, clipText, fillArea, parseClip, pasteSize, rectOf, tile, type Rect } from '../../../shared/ffmClipboard.ts';
 
 export interface SheetChange { r: number; c: number; raw: string }
@@ -167,6 +168,7 @@ export function useSheetSelection(options: Options) {
       for (const r of list.length ? list : [a.r0]) { const line: string[] = []; for (let c = a.c0; c <= a.c1; c += 1) line.push(o.current.text(r, c)); out.push(line); }
       e.clipboardData.setData('text/plain', clipText(out));
       if (o.current.html) e.clipboardData.setData('text/html', clipHtml(out));
+      toast(`Đã copy ${out.length * out[0].length} ô.`);
       e.preventDefault();
     };
     const paste = (e: ClipboardEvent) => {
