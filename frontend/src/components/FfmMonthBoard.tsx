@@ -140,7 +140,7 @@ export const FfmMonthBoard: React.FC<Props> = ({ monthly, monthlyDc, positions, 
         <span className="lg:ml-auto"><FoldSwitch folds={folds} /></span>
       </div>
       {failed && <Banner tone="warning">Không tải được OB và Churn theo tháng, hai cột này đang để trống.</Banner>}
-      <FfmTreeTable nodes={nodes} folds={folds} nameOf={nameOf} onOpen={setOpenId} full={full}
+      <FfmTreeTable nodes={nodes} folds={folds} nameOf={nameOf} onOpen={setOpenId}
         groups={<><th rowSpan={2} className={`${TH} text-right align-bottom`} data-no-i18n>AP{year}</th>
           {shown.map((m) => <th key={m} colSpan={5} className={`${TH} ${SPLIT} text-left !text-brand-dark ${m === NOW ? '!bg-tint' : ''}`}>{m === NOW ? nowText : <span data-no-i18n>End {tag(year, m)}</span>}</th>)}</>}
         heads={shown.map((m) => [...COLS, 'FFM/RQ'].map((h, i) => <th key={m + h} className={`${TH} text-right ${i ? '' : SPLIT} ${m === NOW ? '!bg-tint' : ''}`} data-no-i18n>{h}</th>))}

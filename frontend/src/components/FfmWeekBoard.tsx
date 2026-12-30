@@ -67,6 +67,9 @@ const RowDrawer: React.FC<{
 };
 
 /* ---------- Cả tab ---------- */
+/** Bề rộng cột số khi xem một tuần: vừa đủ đọc, phần dư nhường cho khung nhận xét. */
+const ONE_W = '2xl:min-w-14 min-[112rem]:min-w-20';
+
 export const FfmWeekBoard: React.FC<{
   /** Đã sắp theo thứ tự hiện. */
   positions: FfmPosition[]; year: number; week: string; weeks: string[]; current: string | null;
@@ -104,7 +107,7 @@ export const FfmWeekBoard: React.FC<{
   const section = board.sections.find((s) => s.dept === about);
   const cols = wide ? allCols : win.weeks;
   const table = multi ? (
-    <FfmTreeTable key="multi" box={box} nodes={nodes} folds={folds} nameOf={nameOf} onOpen={setOpenId} full={full}
+    <FfmTreeTable key="multi" box={box} nodes={nodes} folds={folds} nameOf={nameOf} onOpen={setOpenId}
       groups={cols.map((w) => (
         <th key={w} data-week={w} colSpan={MULTI.length} className={`${TH} ${SPLIT} text-left !text-brand-dark ${w === week ? '!bg-tint' : ''}`}>
           <span data-no-i18n>{weekTitle(year, w)}</span>{w === current ? <span> · hiện tại</span> : w === week ? <span> · đang chọn</span> : w === next ? <span> · kế tiếp</span> : null}
@@ -113,10 +116,10 @@ export const FfmWeekBoard: React.FC<{
       heads={cols.map((w) => MULTI.map((h, i) => <th key={w + h} className={`${TH} text-right ${i ? '' : SPLIT} ${w === week ? '!bg-tint' : ''}`} data-no-i18n>{h}</th>))}
       cells={(r) => cols.map((w) => <WeekCells key={w} r={r} w={w} on={w === week} />)} />
   ) : (
-    <FfmTreeTable key="one" nodes={nodes} folds={folds} nameOf={nameOf} onOpen={setOpenId} full={full}
+    <FfmTreeTable key="one" nodes={nodes} folds={folds} nameOf={nameOf} onOpen={setOpenId}
       heads={<>
-        {[`AP${year}`, 'Request', 'Actual', 'OB', 'ER', 'Churn', 'GAP', 'FFM/AP', 'FFM/RQ'].map((h) => <th key={h} className={`${TH} text-right`} data-no-i18n title={h === 'ER' ? 'OB trong tuần và hiện vẫn Active' : undefined}>{h}</th>)}
-        {back.map((w) => <th key={w} className={`${TH} text-right`}><span>so với</span> <span data-no-i18n>W{weekNo(w)}</span></th>)}
+        {[`AP${year}`, 'Request', 'Actual', 'OB', 'ER', 'Churn', 'GAP', 'FFM/AP', 'FFM/RQ'].map((h) => <th key={h} className={`${TH} ${ONE_W} text-right`} data-no-i18n title={h === 'ER' ? 'OB trong tuần và hiện vẫn Active' : undefined}>{h}</th>)}
+        {back.map((w) => <th key={w} className={`${TH} ${ONE_W} text-right`}><span>so với</span> <span data-no-i18n>W{weekNo(w)}</span></th>)}
       </>}
       cells={(r) => { const t = r.byWeek[week]; return <>
         <NumTd v={r.ap} /><NumTd v={t.request} /><NumTd v={t.actual} /><NumTd v={t.ob} /><NumTd v={erOf(er, r.list, week)} /><NumTd v={t.attrition} />
@@ -145,10 +148,10 @@ export const FfmWeekBoard: React.FC<{
           <button type="button" className={BTN.outline} aria-pressed={note} onClick={() => setNote(!note)}>{note ? 'Ẩn nhận xét' : 'Hiện nhận xét'}</button>
         </span>
       </div>
-      <div className={`grid gap-3 ${note ? 'xl:grid-cols-[minmax(0,1fr)_300px]' : 'grid-cols-[minmax(0,1fr)]'}`}>
+      <div className={`grid gap-3 ${note ? 'xl:grid-cols-[minmax(0,max-content)_minmax(300px,1fr)] 2xl:grid-cols-[minmax(0,max-content)_minmax(340px,1fr)]' : 'grid-cols-[minmax(0,max-content)]'}`}>
         {table}
         {note && (
-          <aside className="relative xl:min-h-96">
+          <aside className="relative xl:min-h-80">
             <div className="flex max-h-[28rem] flex-col overflow-hidden rounded-xl border border-line bg-white xl:absolute xl:inset-0 xl:max-h-none">
               <label className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs text-muted"><span className="shrink-0">Nhận xét cho</span>
                 <select value={section ? about : ''} onChange={(e) => setAbout(e.target.value)} className="h-8 min-w-0 flex-1 rounded-md border border-line-strong bg-white px-2 text-sm font-semibold text-ink">

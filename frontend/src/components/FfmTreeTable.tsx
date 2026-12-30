@@ -1,7 +1,8 @@
 // Bảng cây Dept > Region > DC dùng chung cho FFM Week và FFM Month: mở, thu gọn tại chỗ và bấm tên để xem chi tiết.
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { visibleNodes, type TreeKind, type TreeNode } from '../../../shared/ffmTree.ts';
+import { useFillHeight } from '../lib/useFillHeight.ts';
 import { SEG, segBtn } from './ui.tsx';
 import { ROW_BG, TD, TH } from './FfmBoardParts.tsx';
 
@@ -30,12 +31,15 @@ interface Props<T> {
   nodes: TreeNode<T>[]; folds: Folds; nameOf: (r: T) => string; onOpen: (id: string) => void;
   /** Các ô tiêu đề sau cột tên; groups là hàng trên khi có nhiều kỳ. */
   heads: React.ReactNode; groups?: React.ReactNode; cells: (r: T) => React.ReactNode;
-  full: boolean; box?: React.Ref<HTMLDivElement>;
+  box?: React.RefObject<HTMLDivElement | null>;
 }
-export function FfmTreeTable<T extends { kind: TreeKind }>({ nodes, folds, nameOf, onOpen, heads, groups, cells, full, box }: Props<T>) {
+export function FfmTreeTable<T extends { kind: TreeKind }>({ nodes, folds, nameOf, onOpen, heads, groups, cells, box }: Props<T>) {
+  // Khung vừa phần màn hình còn lại: cuộn trong bảng nên hàng tiêu đề và cột tên luôn đứng yên.
+  const own = useRef<HTMLDivElement>(null), ref = box ?? own;
+  useFillHeight(ref);
   const corner = <th rowSpan={groups ? 2 : 1} className={`${TH} ${NAME_W} sticky left-0 z-[1] border-r text-left align-bottom`} data-no-i18n>Dept / Region / DC</th>;
   return (
-    <div ref={box} className={`min-w-0 overflow-auto rounded-xl border border-line bg-white ${full ? 'max-h-[calc(100dvh-8.5rem)]' : 'max-h-[85dvh]'}`}>
+    <div ref={ref} className="min-w-0 self-start overflow-auto rounded-xl border border-line bg-white [scrollbar-gutter:stable]">
       <table className="head-light w-full border-separate border-spacing-0">
         <thead className="sticky top-0 z-[3]">
           {groups && <tr>{corner}{groups}</tr>}
