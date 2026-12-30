@@ -1,5 +1,5 @@
 // Report Week (sheet report-ver2) và Report Month (sheet report_bymonth) của tab FFM: phễu tuyển dụng theo kho và vị trí,
-// các tuần hoặc các tháng xếp cạnh nhau, cột thông tin bên trái đứng yên. Chỉ đọc.
+// các tuần hoặc các tháng xếp cạnh nhau, cột thông tin bên trái đứng yên. Chỉ đọc. Trình bày như bảng FFM (FfmSheetGrid.tsx).
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { frozenOffsets, windowRange } from '../../../shared/ffmGrid.ts';
@@ -7,9 +7,13 @@ import { isoWeekRange } from '../../../shared/ffmSummary.ts';
 import { weekLabel, type FfmPosition } from '../../../shared/ffm.ts';
 import type { PicNames } from '../../../shared/ffmPic.ts';
 import { addCounts, CONV_RATES, convOf, ER_RATE, erRate, needsOf, noCounts, planOf, reportByLine, STAGES, yearCounts, type Counts, type ReportGroup } from '../../../shared/ffmReport.ts';
+import { activeFilters, applyColumnFilters, columnOptions, type ColumnFilters } from '../../../shared/ffmColumnFilter.ts';
+import { STATUS_TONE } from './FfmCells.tsx';
+import { HeaderFilter } from './HeaderFilter.tsx';
+import { CARD } from './ui.tsx';
 import { useFillHeight } from '../lib/useFillHeight.ts';
 
-const ROW_H = 28;
+const ROW_H = 30;
 /** Vị trí cuộn làm tròn theo bước này (px) để không vẽ lại ở từng điểm ảnh. */
 const STEP = 120;
 const snap = (n: number) => Math.max(0, Math.floor(n / STEP) * STEP);
@@ -17,12 +21,11 @@ const MONTHS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
 const STAGE_LABELS = ['Leads', 'R1', 'LU', 'SU', 'R2', 'OB'];
 
 type Tone = 'plan' | 'actual' | 'rate';
-const HEAD: Record<Tone, string> = { plan: '!bg-brand', actual: '!bg-steel-dark', rate: '!bg-brand-hover' };
 interface Col { key: string; label: string; w: number; tone: Tone; hint?: string }
 /** Một tuần, một tháng hoặc cả năm. */
 interface Block { key: string; kind: 'week' | 'month' | 'year'; left: number; w: number; cols: Col[] }
 interface Cell { text: string; cls?: string }
-interface Lead { key: 'dept' | 'region' | 'site' | 'position' | 'pic' | 'rank'; label: string; w: number }
+interface Lead { key: 'region' | 'location' | 'dept' | 'sub_dept' | 'site' | 'position' | 'pic' | 'rank'; label: string; w: number }
 
 const HINT: Record<string, string> = {
   leads: 'Hồ sơ tạo trong kỳ', r1: 'Ngày R1 trong kỳ và Passed', lu: 'Có ngày R2 trong kỳ', su: 'Ngày R2 trong kỳ, Passed hoặc Failed',
@@ -43,16 +46,16 @@ const colsOf = (kind: Block['kind'], plan: boolean): Col[] => [
   ...CONV_RATES.map((_, i) => ({ key: `conv_${i}`, label: STAGE_LABELS[i + 1], w: 50, tone: 'rate' as const, hint: CONV_HINT[i] })),
 ];
 
-const n0 = (v: number | null) => (!v ? '-' : v < 0 ? `(${Math.round(-v).toLocaleString('en-US')})` : Math.round(v).toLocaleString('en-US'));
-const p0 = (v: number | null) => (!v ? '-' : `${Math.round(v * 100)}%`);
+const n0 = (v: number | null) => (!v ? '—' : v < 0 ? `(${Math.round(-v).toLocaleString('en-US')})` : Math.round(v).toLocaleString('en-US'));
+const p0 = (v: number | null) => (!v ? '—' : `${Math.round(v * 100)}%`);
 const rate = (v: number | null, min: number): Cell => ({ text: p0(v), cls: v && v < min ? '!text-bad font-semibold' : '' });
 
 /** Các ô của một dòng trong một kỳ. counts = null: máy chủ chưa đếm được. */
 function cellsOf(b: Block, counts: Counts | null, needs: number, status: string | null): Record<string, Cell> {
   const out: Record<string, Cell> = {};
   if (b.kind === 'week') {
-    out.status = { text: status || '-', cls: /critical/i.test(status ?? '') ? '!text-bad font-semibold' : /urgent/i.test(status ?? '') ? '!text-warn font-semibold' : '!text-muted' };
-    out.needs = { text: n0(needs), cls: 'bg-ice font-semibold' };
+    out.status = { text: status || '—', cls: STATUS_TONE[status ?? ''] ?? '' };
+    out.needs = { text: n0(needs), cls: 'font-semibold' };
     const gap = counts && needs - counts.ob;
     out.gap = { text: n0(gap), cls: gap && gap > 0 ? '!text-bad font-semibold' : '' };
     planOf(needs).forEach((v, i) => { out[`plan_${STAGES[i]}`] = { text: n0(v), cls: '!text-muted' }; });
@@ -64,37 +67,42 @@ function cellsOf(b: Block, counts: Counts | null, needs: number, status: string 
   out.er_p = rate(erRate(counts), ER_RATE);
   for (const k of ['er30', 'er60'] as const) {
     const v = erRate(counts, k);
-    out[k] = v === null ? { text: '-' } : { text: `${Math.round(v * 100)}% (${counts[k]}/${counts.ob})`, cls: v < ER_RATE ? '!text-bad font-semibold' : '' };
+    out[k] = v === null ? { text: '—' } : { text: `${Math.round(v * 100)}% (${counts[k]}/${counts.ob})`, cls: v < ER_RATE ? '!text-bad font-semibold' : '' };
   }
   // Như Sheet: tuần không có Needs thì không xét tỉ lệ chuyển đổi.
   if (b.kind !== 'week' || needs > 0) convOf(counts).forEach((v, i) => { out[`conv_${i}`] = rate(v, CONV_RATES[i]); });
   return out;
 }
 
-const td = 'px-1.5 text-xs tabular-nums whitespace-nowrap overflow-hidden text-ellipsis border-b border-r border-line';
-const th = 'px-1 text-xs text-white whitespace-normal leading-tight border-b border-r !border-line-strong';
-const totalTh = '!bg-white text-xs font-bold tabular-nums whitespace-nowrap border-b border-r !border-line-strong px-1.5 text-right';
-const FIRST = 'border-l-2 !border-l-steel';
+const cell = 'px-1.5 text-xs text-left tabular-nums border-b border-r border-slate-200 whitespace-nowrap overflow-hidden text-ellipsis';
+const head = 'px-1.5 py-1 text-left text-xs text-white leading-tight border-b border-r border-slate-200';
+const totalCell = 'px-1.5 text-xs text-left tabular-nums whitespace-nowrap overflow-hidden border-b border-r font-bold';
+const EDGE = 'border-l-[3px] border-l-brand';
+const HEAD_EDGE = 'border-l-[3px]';
+const GROUP_LINE = '[&>td]:border-t-2 [&>td]:border-t-polo';
+const FROZEN = new Set(['region', 'location', 'dept', 'sub_dept', 'site', 'position']);
 
 export const FfmReport: React.FC<{
   mode: 'week' | 'month'; positions: FfmPosition[]; all: FfmPosition[]; groups: ReportGroup[] | null;
   year: number; week: string | null; weeks: string[]; hasUnit: boolean; pics: PicNames; bar: HTMLElement | null;
-}> = ({ mode, positions, all, groups, year, week, weeks, hasUnit, pics, bar }) => {
+}> = ({ mode, positions: list, all, groups, year, week, weeks, hasUnit, pics, bar }) => {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ top: 0, left: 0, height: 600, width: 1200 });
+  const [filters, setFilters] = useState<ColumnFilters>({});
+  const active = useMemo(() => activeFilters(filters, weeks), [filters, weeks]);
+  const positions = useMemo(() => applyColumnFilters(list, active), [list, active]);
   const [showPic, setShowPic] = useState(true);
   const [showPlan, setShowPlan] = useState(true);
 
   const leads = useMemo<Lead[]>(() => [
-    { key: 'dept', label: hasUnit ? 'Unit' : 'Dept', w: 104 }, { key: 'region', label: 'Region', w: 80 },
-    { key: 'site', label: hasUnit ? 'Site' : 'Unit', w: 148 }, { key: 'position', label: 'Position', w: 216 },
-    ...(showPic ? [{ key: 'pic' as const, label: 'PIC', w: 92 }, { key: 'rank' as const, label: 'Rank', w: 52 }] : []),
+    ...(hasUnit
+      ? [{ key: 'region' as const, label: 'Region', w: 96 }, { key: 'location' as const, label: 'Location', w: 82 }, { key: 'dept' as const, label: 'Unit', w: 104 },
+        { key: 'sub_dept' as const, label: 'Dept', w: 130 }, { key: 'site' as const, label: 'Site', w: 140 }]
+      : [{ key: 'dept' as const, label: 'Dept', w: 110 }, { key: 'region' as const, label: 'Region', w: 96 }, { key: 'site' as const, label: 'Unit', w: 150 }]),
+    { key: 'position', label: 'Position', w: 200 },
+    ...(showPic ? [{ key: 'pic' as const, label: 'PIC', w: 96 }, { key: 'rank' as const, label: 'Rank', w: 60 }] : []),
   ], [hasUnit, showPic]);
   const leadW = leads.reduce((s, c) => s + c.w, 0);
-  // Đủ chỗ thì cố định cả PIC, Rank; chật thì tới Position; rất hẹp thì frozenOffsets chỉ giữ Position.
-  const offsets = frozenOffsets(leads, new Set((leadW <= view.width * 0.6 ? leads : leads.slice(0, 4)).map((c) => c.key)), view.width);
-  const frozenW = leads.reduce((s, c, i) => s + (offsets[i] === null ? 0 : c.w), 0);
-
   const blocks = useMemo<Block[]>(() => {
     let left = leadW;
     const add = (key: string, kind: Block['kind']): Block => {
@@ -106,6 +114,14 @@ export const FfmReport: React.FC<{
     return mode === 'week' ? weeks.map((w) => add(w, 'week')) : [add('year', 'year'), ...MONTHS.map((m) => add(m, 'month'))];
   }, [mode, weeks, showPlan, leadW]);
   const width = blocks.reduce((s, b) => s + b.w, leadW);
+  // Thu bảng như bảng FFM: cố cho trọn một tuần (hoặc cột cả năm) nằm trong khung, không dưới 65%; điện thoại giữ cỡ thật.
+  const firstW = blocks[0]?.w ?? 0;
+  const stuckW = leads.reduce((s, c) => s + (FROZEN.has(c.key) ? c.w : 0), 0);
+  const fitAll = view.width / (leadW + firstW + 4);
+  const zoom = view.width < 768 ? 1 : Math.min(1, fitAll >= 0.7 ? fitAll : Math.max(0.65, view.width / (stuckW + firstW + 4)));
+  const seen = { top: view.top / zoom, left: view.left / zoom, height: (view.height + STEP) / zoom, width: (view.width + STEP) / zoom };
+  const offsets = frozenOffsets(leads, FROZEN, view.width / zoom);
+  const frozenW = leads.reduce((s, c, i) => s + (offsets[i] === null ? 0 : c.w), 0);
 
   // Ghép trên toàn bộ bảng trước khi lọc, để lọc Rank hay PIC không dồn số của dòng khác vào.
   const counted = useMemo(() => (groups ? reportByLine(all, groups) : null), [all, groups]);
@@ -138,21 +154,21 @@ export const FfmReport: React.FC<{
   // Report Week: cuộn tới tuần đang chọn.
   useEffect(() => {
     const b = mode === 'week' ? blocks.find((x) => x.key === week) : undefined;
-    if (b) box.current?.scrollTo({ left: b.left - frozenW });
-  }, [mode, week, blocks, frozenW]);
+    if (b) box.current?.scrollTo({ left: b === blocks[0] && (view.width < 768 || fitAll >= 0.7) ? 0 : (b.left - frozenW) * zoom });
+  }, [mode, week, blocks, frozenW, zoom]);
 
   // Chỉ vẽ các dòng và các kỳ đang nhìn thấy: 52 tuần x 23 cột x hơn 200 dòng thì vẽ hết sẽ rất chậm.
-  const win = windowRange(view.top, view.height + STEP, ROW_H, positions.length);
-  const drawn = blocks.filter((b) => b.left + b.w > view.left + frozenW - STEP && b.left < view.left + view.width + STEP * 2);
+  const win = windowRange(seen.top, seen.height, ROW_H, positions.length);
+  const drawn = blocks.filter((b) => b.left + b.w > seen.left + frozenW - STEP && b.left < seen.left + seen.width + STEP);
   const from = drawn.length ? blocks.indexOf(drawn[0]) : 0;
   const before = blocks.slice(0, from).reduce((s, b) => s + b.cols.length, 0);
   const after = blocks.slice(from + drawn.length).reduce((s, b) => s + b.cols.length, 0);
   const colCount = blocks.reduce((s, b) => s + b.cols.length, leads.length);
   const across = (Tag: 'th' | 'td', draw: (b: Block) => React.ReactNode) => (
     <>
-      {before > 0 && <Tag aria-hidden colSpan={before} className={Tag === 'th' ? '!bg-white' : undefined} />}
+      {before > 0 && <Tag aria-hidden colSpan={before} className={Tag === 'th' ? '!bg-steel-dark' : undefined} />}
       {drawn.map((b) => <React.Fragment key={b.key}>{draw(b)}</React.Fragment>)}
-      {after > 0 && <Tag aria-hidden colSpan={after} className={Tag === 'th' ? '!bg-white' : undefined} />}
+      {after > 0 && <Tag aria-hidden colSpan={after} className={Tag === 'th' ? '!bg-steel-dark' : undefined} />}
     </>
   );
   const stick = (i: number): React.CSSProperties | undefined => (offsets[i] === null ? undefined : { position: 'sticky', left: offsets[i]! });
@@ -162,13 +178,25 @@ export const FfmReport: React.FC<{
     const planCols = b.cols.filter((c) => c.tone === 'plan').length;
     const r = b.kind === 'week' ? (b.key === '0' ? isoWeekRange(year - 1, 53) : isoWeekRange(year, Number(b.key))) : null;
     const name = b.kind === 'year' ? `Actual ${year}` : b.kind === 'month' ? `Actual ${b.key.padStart(2, '0')}/${year}` : `Actual Week ${weekLabel(b.key)}`;
+    const cls = '!bg-steel-dark text-white text-xs font-medium px-1.5 !text-left whitespace-nowrap overflow-clip border-b border-r';
+    const text = (t: string) => <span className="sticky" style={{ left: frozenW + 6 }}>{t}</span>;
     return (
       <>
-        {r && <th colSpan={planCols} className={`${th} ${HEAD.plan} !text-left font-bold ${FIRST}`} data-no-i18n>{`Week ${weekLabel(b.key)} (${r.from}–${r.to})`}</th>}
-        <th colSpan={b.cols.length - planCols} className={`${th} ${HEAD.actual} !text-left font-bold ${r ? '' : FIRST}`} data-no-i18n>{name}</th>
+        {r && <th colSpan={planCols} className={`${cls} ${HEAD_EDGE}`} data-no-i18n>{text(`Week ${weekLabel(b.key)} · From ${r.from} To ${r.to}`)}</th>}
+        <th colSpan={b.cols.length - planCols} className={`${cls} ${r ? '' : HEAD_EDGE}`} data-no-i18n>{text(name)}</th>
       </>
     );
   };
+  // Các cột thông tin gộp thành một ô cao qua dòng Tổng; phần cố định và phần cuộn phải tách riêng để cuộn ngang không lệch.
+  const leadRuns: { at: number; span: number }[] = [];
+  leads.forEach((_, i) => {
+    const last = leadRuns[leadRuns.length - 1];
+    if (last && (offsets[i] === null) === (offsets[i - 1] === null)) last.span += 1;
+    else leadRuns.push({ at: i, span: 1 });
+  });
+  const titleAt = (leadRuns.find((r) => offsets[r.at] !== null) ?? leadRuns[0]).at;
+  const blockBg = (b: Block) => (blocks.indexOf(b) % 2 ? 'bg-white' : 'bg-tint/50');
+  const newGroup = (i: number) => i > 0 && (positions[i].dept !== positions[i - 1].dept || positions[i].region !== positions[i - 1].region);
   /** Dòng % của Report Week: tỉ lệ chuẩn dưới Plan, tỉ lệ thực tế dưới Actual. */
   const percent = (b: Block, c: Col): Cell => {
     const plan = STAGES.findIndex((k) => c.key === `plan_${k}`), act = STAGES.findIndex((k) => c.key === k);
@@ -193,50 +221,60 @@ export const FfmReport: React.FC<{
         {toggle('PIC, Rank', showPic, setShowPic)}
         {mode === 'week' && toggle('Plan', showPlan, setShowPlan)}
       </>, bar)}
-      <div ref={box} className="overflow-auto rounded-lg border border-line-strong bg-white">
-        <table data-sheet className="table-fixed border-separate border-spacing-0" style={{ width }}>
+      <div ref={box} className={`${CARD} overflow-auto`}>
+        <table data-sheet className="table-fixed border-separate border-spacing-0" style={{ width, zoom }}>
           <colgroup>
             {leads.map((c) => <col key={c.key} style={{ width: c.w }} />)}
             {blocks.map((b) => b.cols.map((c) => <col key={`${b.key}-${c.key}`} style={{ width: c.w }} />))}
           </colgroup>
-          <thead className="sticky top-0 z-20">
-            <tr className="h-7">
-              {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${th} !bg-brand !border-r-brand ${front(i, 'z-30')}`} />)}
+          <thead className="sticky top-0 z-20 [&_th:not([data-lead])]:!border-line-strong">
+            <tr style={{ height: ROW_H }}>
+              {leadRuns.map((r) => (
+                <th key={r.at} data-lead rowSpan={mode === 'week' ? 3 : 2} colSpan={r.span} style={stick(r.at)} data-no-i18n
+                  className={`${front(r.at, 'z-30')} !bg-brand text-white text-sm font-bold px-1.5 border-b border-r ${leads[r.at + r.span] ? '!border-r-brand' : ''} !text-center whitespace-nowrap overflow-hidden`}>
+                  {r.at === titleAt ? (mode === 'week' ? 'REPORT WEEK' : 'REPORT MONTH') : ''}
+                </th>
+              ))}
               {across('th', title)}
             </tr>
-            <tr className="h-7">
-              {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${totalTh} !text-brand-dark !text-left ${front(i, 'z-30')}`}>{i === 0 ? 'Total' : ''}</th>)}
+            <tr style={{ height: ROW_H }}>
               {across('th', (b) => b.cols.map((c, i) => {
                 const x = totalCells.get(b.key)?.[c.key];
-                return <th key={c.key} className={`${totalTh} ${i === 0 ? FIRST : ''} ${x?.cls?.includes('text-bad') ? '!text-bad' : '!text-brand-dark'}`} data-no-i18n>{x?.text ?? '-'}</th>;
+                return <th key={c.key} className={`${totalCell} ${i === 0 ? HEAD_EDGE : ''} ${x?.cls?.includes('text-bad') ? '!bg-white !text-bad' : '!bg-tint !text-brand'}`} data-no-i18n>{x?.text ?? '—'}</th>;
               }))}
             </tr>
             {mode === 'week' && (
-              <tr className="h-6">
-                {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${totalTh} !text-brand-dark !text-left ${front(i, 'z-30')}`}>{i === 0 ? '%' : ''}</th>)}
+              <tr style={{ height: ROW_H }}>
                 {across('th', (b) => b.cols.map((c, i) => {
                   const x = percent(b, c);
-                  return <th key={c.key} className={`${totalTh} !font-medium ${i === 0 ? FIRST : ''} ${x.cls ? '!text-bad' : '!text-brand-dark'}`} data-no-i18n>{x.text}</th>;
+                  return <th key={c.key} className={`${totalCell} ${i === 0 ? HEAD_EDGE : ''} !bg-white ${x.cls ? '!text-bad' : '!text-brand'}`} data-no-i18n>{x.text}</th>;
                 }))}
               </tr>
             )}
-            <tr className="h-9">
-              {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${th} !bg-brand font-bold text-center ${front(i, 'z-30')}`}>{c.label}</th>)}
-              {across('th', (b) => b.cols.map((c, i) => <th key={c.key} title={c.hint} className={`${th} ${HEAD[c.tone]} font-semibold text-center ${i === 0 ? FIRST : ''}`}>{c.label}</th>))}
+            <tr>
+              {leads.map((c, i) => (
+                <th key={c.key} data-lead style={stick(i)} className={`${head} !bg-brand font-bold ${front(i, 'z-30')}`}>
+                  <span className="flex items-center justify-between gap-0.5">
+                    <span className="flex-1 whitespace-normal text-center">{c.label}</span>
+                    <HeaderFilter label={c.label} options={() => columnOptions(list, active, c.key)} show={c.key === 'pic' ? pics.show : undefined} value={filters[c.key]} onChange={(v) => setFilters((f) => ({ ...f, [c.key]: v }))} />
+                  </span>
+                </th>
+              ))}
+              {across('th', (b) => b.cols.map((c, i) => <th key={c.key} title={c.hint} className={`${head} !bg-steel-dark font-medium ${i === 0 ? HEAD_EDGE : ''}`}>{c.label}</th>))}
             </tr>
           </thead>
           <tbody>
             {win.before > 0 && <tr aria-hidden style={{ height: win.before }}><td colSpan={colCount} /></tr>}
             {positions.slice(win.from, win.to).map((p, i) => (
-              <tr key={p.id ?? win.from + i} style={{ height: ROW_H }} className="group">
+              <tr key={p.id ?? win.from + i} style={{ height: ROW_H }} className={newGroup(win.from + i) ? GROUP_LINE : undefined}>
                 {leads.map((c, j) => {
                   const text = c.key === 'pic' ? pics.show(p.pic) : String(p[c.key] ?? '');
-                  return <td key={c.key} style={stick(j)} title={text} className={`${td} bg-white text-ink group-hover:bg-ice ${front(j, 'z-10')}`} data-no-i18n>{text}</td>;
+                  return <td key={c.key} style={stick(j)} title={text} className={`${cell} bg-white text-slate-800 ${front(j, 'z-[1]')}`} data-no-i18n>{text}</td>;
                 })}
                 {across('td', (b) => {
                   const cells = cellsOf(b, countOf(p, b), b.kind === 'week' ? needsOf(p, b.key) : 0, b.kind === 'week' ? String(p.weeks[b.key]?.status ?? '') : null);
                   return b.cols.map((c, j) => (
-                    <td key={c.key} className={`${td} text-ink group-hover:bg-ice ${c.key === 'status' ? '' : 'text-right'} ${j === 0 ? FIRST : ''} ${cells[c.key]?.cls ?? ''}`} data-no-i18n>{cells[c.key]?.text ?? '-'}</td>
+                    <td key={c.key} className={`${cell} ${blockBg(b)} ${j === 0 ? EDGE : ''} ${cells[c.key]?.cls || 'text-slate-800'}`} data-no-i18n>{cells[c.key]?.text ?? '—'}</td>
                   ));
                 })}
               </tr>
@@ -244,7 +282,7 @@ export const FfmReport: React.FC<{
             {win.after > 0 && <tr aria-hidden style={{ height: win.after }}><td colSpan={colCount} /></tr>}
           </tbody>
         </table>
-        {!positions.length && <div className="p-4 text-sm text-muted">Không có vị trí nào khớp bộ lọc.</div>}
+        {!positions.length && <div className="px-3 py-6 text-xs text-muted">Không có vị trí nào khớp bộ lọc.</div>}
       </div>
     </>
   );
