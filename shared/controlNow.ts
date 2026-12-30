@@ -153,20 +153,19 @@ export const pctOf = (f: Fulfil): number | null => (f.target ? f.ob / f.target :
 export interface FulfilRow { name: string; kind: 'team' | 'group' | 'pic'; week: Fulfil; month: Fulfil }
 export interface MonthTargets { team: number | null; byPic: ReadonlyMap<string, number> }
 
-/** Mức OB mỗi tuần của một TA, một Intern (user chốt 30/12/2026). Hai người chung target (groupName) cùng gánh một mức. */
-export const WEEK_OB = { ta: 5, intern: 2 } as const;
-/** Target tuần theo người, khóa là tên nhóm (groupName). */
-export const personTargets = (pics: readonly string[]): Map<string, number> => new Map(pics.filter(Boolean).map((p) => [groupName(p), isInternPic(p) ? WEEK_OB.intern : WEEK_OB.ta]));
-/** Số tuần của cả tháng, gồm tuần chưa tới. */
-export const weekCount = (ym: string): number => weeksOfMonth(ym, monthBounds(ym)[1]).length;
+/** Mức OB của một TA, một Intern (user chốt 30/12/2026). Mức tháng cố định, không theo số tuần. Hai người chung target (groupName) cùng gánh một mức. */
+export const PERSON_OB = { week: { ta: 5, intern: 2 }, month: { ta: 20, intern: 5 } } as const;
+/** Target theo người, khóa là tên nhóm (groupName). */
+export const personTargets = (pics: readonly string[], per: keyof typeof PERSON_OB): Map<string, number> =>
+  new Map(pics.filter(Boolean).map((p) => [groupName(p), PERSON_OB[per][isInternPic(p) ? 'intern' : 'ta']]));
 
 /**
- * Target tháng: số đặt riêng ở tab Chỉ tiêu trước, chưa đặt thì lấy mức tuần (base) nhân số tuần của tháng.
+ * Target tháng: số đặt riêng ở tab Chỉ tiêu trước, chưa đặt thì lấy mức tháng theo người (base).
  * Cả team: dòng chung trước, không có thì cộng theo người. Người chung target gộp một dòng.
  */
-export function monthTargets(list: readonly { pic: string; position: string; dept: string; value: number }[], dept = '', pic = '', base: ReadonlyMap<string, number> = new Map(), weeks = 0): MonthTargets {
+export function monthTargets(list: readonly { pic: string; position: string; dept: string; value: number }[], dept = '', pic = '', base: ReadonlyMap<string, number> = new Map()): MonthTargets {
   const rows = list.filter((x) => !x.position && x.dept === dept), only = pic && groupName(pic);
-  const byPic = new Map([...base].filter(([k]) => !only || k === only).map(([k, n]) => [k, n * weeks]));
+  const byPic = new Map([...base].filter(([k]) => !only || k === only));
   const typed = new Map<string, number>();
   for (const x of rows) { const k = groupName(x.pic); if (x.pic && (!only || k === only)) typed.set(k, (typed.get(k) ?? 0) + x.value); }
   for (const [k, v] of typed) byPic.set(k, v);

@@ -6,7 +6,7 @@ import { opsService } from '../services/opsService.ts';
 import { controlNowService } from '../services/controlNowService.ts';
 import { MIN_SAMPLE, THRESH, monthLabel, monthOf, rates, type Totals } from '../../../shared/dashboardCalc.ts';
 import {
-  activeJobs, fulfilRows, hcPeriod, lossesIn, monthTargets, nowSpans, pctOf, regionTargets, personTargets, weekCount, weekRef, weeksOfMonth, yearsOf,
+  activeJobs, fulfilRows, hcPeriod, lossesIn, monthTargets, nowSpans, pctOf, regionTargets, personTargets, weekRef, weeksOfMonth, yearsOf,
   type HcPeriod, type Loss, type Span, type WeekRef,
 } from '../../../shared/controlNow.ts';
 import { needsOfWeek, splitWeek, withActuals, type ActualCount, type SplitRow } from '../../../shared/taSplit.ts';
@@ -91,16 +91,18 @@ export const ControlNow: React.FC<NowProps> = ({ username, isAdmin, members, tod
   const partnerWeek = useMemo(() => (split.data?.actuals ?? []).filter((a) => partners.includes(a.pic) && inScope(a)), [split.data, partners, inScope]);
   const lost = useMemo(() => ({ week: lossesIn(events.data?.losses ?? [], spans.week), month: lossesIn(events.data?.losses ?? [], spans.month) }), [events.data, spans]);
   const jobs = useMemo(() => activeJobs(rows, split.data?.funnel ?? [], lost.week), [rows, split.data, lost.week]);
-  // Mức 5 (TA), 2 (Intern) là của cả người, không chia theo kho hay phòng ban: đang lọc thì tuần lấy phần chia theo kho, tháng để trống.
-  const base = useMemo(() => {
+  // Mức theo người (PERSON_OB) là của cả người, không chia theo kho hay phòng ban: đang lọc thì tuần lấy phần chia theo kho, tháng để trống.
+  const bases = useMemo(() => {
     if (!staff.data || filters.site || filters.dept) return undefined;
-    return personTargets(filters.pic ? staff.data.filter((p) => groupName(p) === groupName(filters.pic)) : staff.data);
+    const pics = filters.pic ? staff.data.filter((p) => groupName(p) === groupName(filters.pic)) : staff.data;
+    return { week: personTargets(pics, 'week'), month: personTargets(pics, 'month') };
   }, [staff.data, filters]);
+  const base = bases?.week;
   // TA chỉ thấy hồ sơ của mình nên không so với target chung cả team.
   const monthGoal = useMemo(() => {
     const own = (goals.data?.targets ?? []).filter((x) => isAdmin || members.includes(x.pic) || partners.includes(x.pic));
-    return monthTargets(filters.site ? [] : own, filters.dept, filters.pic, base, weekCount(monthOf(today)));
-  }, [goals.data, filters, isAdmin, members, partners, base, today]);
+    return monthTargets(filters.site ? [] : own, filters.dept, filters.pic, bases?.month);
+  }, [goals.data, filters, isAdmin, members, partners, bases]);
   // Needs là của cả kho: người chỉ thấy hồ sơ của mình, hoặc đang lọc một TA, thì không so với target khu vực.
   const areas = useMemo(() => (isAdmin && !filters.pic && tables.data ? regionTargets(tables.data, weeks.month, filters) : undefined), [isAdmin, filters, tables.data, weeks.month]);
   const extra = useMemo(() => {
@@ -188,7 +190,7 @@ export const ControlNow: React.FC<NowProps> = ({ username, isAdmin, members, tod
     const actual = counts.map((n, i) => n + partnerWeek.reduce((s, a) => s + (a.counts[i] ?? 0), 0));
     /** Hai người chung target: mỗi người góp mấy OB. */
     const share = (k: 'week' | 'month') => <span data-no-i18n>{[[me, fulfil[0][k].ob - extra.reduce((s, x) => s + x[k], 0)] as const, ...partners.map((p) => [p, extra.filter((x) => x.pic === p).reduce((s, x) => s + x[k], 0)] as const)].map(([p, n]) => `${shortPic(p)} ${n}`).join(' · ')}</span>;
-    const n = weekCount(monthOf(today)), g = fulfil[0].month;
+    const g = fulfil[0].month;
     return (
       <>
         <section className="space-y-4" aria-label="Target của tôi" data-tour="ov-mine">
@@ -196,7 +198,7 @@ export const ControlNow: React.FC<NowProps> = ({ username, isAdmin, members, tod
           <BlockBody block={join(goalBlock, totals)} empty={false} emptyText="">
             <MineCard target={target} plan={(split.data?.funnel ?? []).map((x) => x * target)} actual={actual} onTargets={() => onTargets(groupName(me))} goals={[
               { label: 'Tuần này', f: fulfil[0].week, note: pair ? share('week') : <span data-no-i18n>{weekNote}</span> },
-              { label: 'Tháng này', f: g, note: pair ? share('month') : base && g.target === target * n ? <><span data-no-i18n>{target} OB × {n}</span> <span>tuần</span></> : <span>Số đặt riêng ở tab Chỉ tiêu</span> },
+              { label: 'Tháng này', f: g, note: pair ? share('month') : bases && g.target === bases.month.get(groupName(me)) ? <span data-no-i18n>{`${dm(spans.month[0])} – ${dm(spans.month[1])}`}</span> : <span>Số đặt riêng ở tab Chỉ tiêu</span> },
             ]} />
           </BlockBody>
           <Panel title="Kho, vị trí tôi được chia" hint={<><span>Theo tab Chỉ tiêu, tuần này. Mỗi ô: thực tế / kế hoạch. Tổng số chỗ được chia:</span> <b data-no-i18n>{fmt(rows.reduce((s, r) => s + r.target, 0))}</b></>}>
@@ -216,7 +218,7 @@ export const ControlNow: React.FC<NowProps> = ({ username, isAdmin, members, tod
       <section className="space-y-4" aria-label="Tuần này" data-tour="ov-week">
         <LineHead title="Tuần này" note={weekNote} />
         {period(week)}
-        <Panel title="Thực đạt và performance theo TA" hint="Mỗi tuần TA 5, Intern 2 OB; tháng nhân số tuần, có số đặt riêng ở tab Chỉ tiêu thì lấy số đó. Bấm mũi tên để xem theo Site và Sub source. Số nhỏ là tỷ lệ từ bước trước, đỏ khi dưới ngưỡng.">
+        <Panel title="Thực đạt và performance theo TA" hint="Tuần: TA 5, Intern 2 OB. Tháng: TA 20, Intern 5 OB, có số đặt riêng ở tab Chỉ tiêu thì lấy số đó. Bấm mũi tên để xem theo Site và Sub source. Số nhỏ là tỷ lệ từ bước trước, đỏ khi dưới ngưỡng.">
           <BlockBody block={join(join(byPic, totals), goalBlock)} empty={!byPic.data?.length && !rows.length && fulfil.length < 2} emptyText="Chưa có hồ sơ nào trong kỳ này.">
             {T && <TaTable fulfil={fulfil} team={T.week} teamLabel="Cả team" groups={byPic.data ?? []} rows={rows} shared={shared} base={base} staff={(staff.data ?? []).filter((p) => !filters.pic || p === filters.pic)} partnerActuals={partnerWeek} funnel={split.data?.funnel ?? []} waiting={people(spans.week).waiting} span={spans.week} filters={filters} today={today}
               onDrill={onDrill} onRows={(title, list) => onRecords(title, 'ob', spans.week, list)} onTargets={onTargets} />}
