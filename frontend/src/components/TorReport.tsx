@@ -15,14 +15,14 @@ const NOTE: Record<TorView, string> = {
   month: '%TOR tháng = Số người nghỉ ÷ trung bình (nhân sự đầu kỳ, cuối kỳ).',
 };
 
-export function TorExport({ data, year, canRaw }: { data: TorData; year: number; canRaw: boolean }) {
+export function TorExport({ data, year, canRaw, source }: { data: TorData; year: number; canRaw: boolean; source?: string }) {
   const [names, setNames] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = async () => {
     setBusy(true);
     setError(null);
-    try { await attritionService.exportTor(data, year, canRaw && names); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    try { await attritionService.exportTor(data, year, canRaw && names, source); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   return (
     <>

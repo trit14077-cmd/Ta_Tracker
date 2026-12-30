@@ -7,6 +7,8 @@ import type { FfmPatch } from '../../../shared/ffmEdit.ts';
 import type { FfmChurnRow } from '../../../shared/ffmChurn.ts';
 import { FFM_AUTO_FROM, liveFfm, type FfmAutoCount, type FfmErCount } from '../../../shared/ffmAuto.ts';
 import type { ReportGroup } from '../../../shared/ffmReport.ts';
+import type { LeaverCount } from '../../../shared/attrition.ts';
+import { headcountFromFfm } from '../../../shared/attritionHeadcount.ts';
 import type { FfmPosKey, FfmTransfer } from '../../../shared/ffmTransfer.ts';
 import type { PicAccount } from '../../../shared/ffmPic.ts';
 import { userAdminService } from './userAdminService.ts';
@@ -117,6 +119,12 @@ export const ffmService = {
       .select('month,dept,region,dc,ord,actual_begin,actual_end,ob,churn').eq('year', year).limit(10000);
     if (error) throw dbError(error, 'Không tải được số Attrition.');
     return (data || []) as unknown as FfmChurnRow[];
+  },
+
+  /** Headcount cho Attrition tính từ bảng FFM của năm, khi chưa dán Rpv2(1). */
+  async loadHeadcount(year: number, counts: LeaverCount[] | null): Promise<FfmChurnRow[]> {
+    const [d, report] = await Promise.all([ffmService.load(year), ffmService.loadReport(year).catch(() => null)]);
+    return headcountFromFfm({ year, monthlyDc: d.monthlyDc, positions: liveFfm(d), weeklyDc: d.weeklyDc, counts, report });
   },
 
   async importChurn(year: number, rows: FfmChurnRow[]): Promise<void> {

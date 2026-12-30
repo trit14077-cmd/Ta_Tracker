@@ -497,7 +497,8 @@ export const NEW_EN: Record<string, string> = {
   '-- Chọn ô đích --': '-- Choose target stage --',
   'Đạt R1 (chưa hẹn R2)': 'Passed R1 (R2 not scheduled)',
   'LU (đã hẹn R2)': 'LU (R2 scheduled)',
-  'Kéo thả vào thẻ R1 / Đạt R1 / LU / OB ở trên để chuyển bước. Nhấp đúp để xem toàn bộ thông tin': 'Drag onto the R1 / Passed R1 / LU / OB card above to move the step. Double-click to see all details',
+  'Nắm vào đây, kéo vào thẻ R1 / Đạt R1 / LU / OB ở trên để chuyển bước': 'Grab here and drag onto the R1 / Passed R1 / LU / OB card above to move the step',
+  'Kéo chuột qua các ô rồi Ctrl+C để copy. Nhấp đúp để xem toàn bộ thông tin': 'Drag across cells, then Ctrl+C to copy. Double-click to see all details',
   'Chuyển': 'Move',
   'Đang chuyển...': 'Moving...',
   // ---- Brief ứng viên gửi Hiring Manager (CandidateBriefModal, task #13)
@@ -1638,6 +1639,8 @@ export const NEW_EN: Record<string, string> = {
   // ---- Tab Attrition: %TOR và Data raw (migration 0130)
   'Chưa có headcount của năm này nên chưa tính được %TOR.': 'No headcount for this year yet, so %TOR cannot be calculated.',
   'Để có %TOR: mở tab Rpv2(1) trên Google Sheet, chép cả tab, bấm "Dán từ Sheets" rồi dán vào.': 'To get %TOR: open the Rpv2(1) tab in Google Sheets, copy the whole tab, click "Dán từ Sheets" and paste it.',
+  'Headcount tự lấy từ bảng FFM của năm: số cuối tháng từng kho, tháng chưa chốt thì lấy tuần cuối. OB đếm từ hồ sơ ứng viên.': 'Headcount comes from the FFM table of the year: month-end headcount per site, or the last week for months not closed yet. OB is counted from candidate records.',
+  '% Churn theo bảng FFM': '% Churn from the FFM table',
   'Kèm danh sách người nghỉ': 'Include the leaver list',
   'Đang xuất…': 'Exporting…',
   'Không xuất được file Excel.': 'Could not export the Excel file.',

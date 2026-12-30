@@ -1,4 +1,4 @@
-// Tab FFM > Attrition: % Churn theo quý / tháng như tab Churn_QoQ, kèm biểu đồ. Admin dán tab "Rpv2(1)" để nạp số.
+// Tab FFM > Attrition: % Churn theo quý / tháng như tab Churn_QoQ, kèm biểu đồ. Headcount tự lấy từ bảng FFM của năm; năm nào admin đã dán tab "Rpv2(1)" thì dùng số đã dán.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ffmService } from '../services/ffmService.ts';
 import { attritionService } from '../services/attritionService.ts';
@@ -142,11 +142,13 @@ export function FfmAttrition({ year, isAdmin, canRaw, onYear }: { year: number; 
   );
 }
 
+const AUTO_NOTE = 'Headcount tự lấy từ bảng FFM của năm: số cuối tháng từng kho, tháng chưa chốt thì lấy tuần cuối. OB đếm từ hồ sơ ứng viên.';
 const VIEWS: readonly (readonly [TorView | 'all', string])[] = [['quarter', 'TOR theo quý'], ['quarter_avg', 'TOR theo quý (TB tháng)'], ['month', 'TOR theo tháng'], ['all', 'Tổng quan']];
 
 function AttritionChart({ year, isAdmin, canRaw, onYear }: { year: number; isAdmin: boolean; canRaw: boolean; onYear: (y: number) => void }) {
   const [counts, setCounts] = useState<LeaverCount[] | null>(null);
   const [rows, setRows] = useState<FfmChurnRow[] | null>(null);
+  const [auto, setAuto] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'quarter' | 'month'>('quarter');
   const [view, setView] = useState<TorView | 'all'>('quarter');
@@ -155,7 +157,16 @@ function AttritionChart({ year, isAdmin, canRaw, onYear }: { year: number; isAdm
   const load = useCallback(() => {
     setRows(null);
     setError(null);
-    Promise.all([ffmService.loadChurn(year), attritionService.counts(year)]).then(([r, c]) => { setCounts(c); setRows(r); }).catch((e: Error) => { setError(e.message); setRows([]); });
+    let live = true;
+    (async () => {
+      const [pasted, c] = await Promise.all([ffmService.loadChurn(year), attritionService.counts(year)]);
+      const r = pasted.length ? pasted : await ffmService.loadHeadcount(year, c);
+      if (!live) return;
+      setCounts(c);
+      setAuto(!pasted.length);
+      setRows(r);
+    })().catch((e: Error) => { if (live) { setError(e.message); setRows([]); } });
+    return () => { live = false; };
   }, [year]);
   useEffect(load, [load]);
 
@@ -199,10 +210,11 @@ function AttritionChart({ year, isAdmin, canRaw, onYear }: { year: number; isAdm
           <>
             <span className={SEG}>{VIEWS.map(([k, label]) => <button key={k} type="button" aria-pressed={view === k} className={segBtn(view === k)} onClick={() => setView(k)}>{label}</button>)}</span>
             <span className="grow" />
-            <TorExport data={report} year={year} canRaw={canRaw} />
+            <TorExport data={report} year={year} canRaw={canRaw} source={auto ? AUTO_NOTE : undefined} />
           </>
         )}
       </div>
+      {report && auto && <p className="text-xs text-muted">{AUTO_NOTE}</p>}
       {importOpen && isAdmin && <ImportBox onDone={() => { setImportOpen(false); load(); }} />}
       {error ? (
         <Banner tone="error" action={<button type="button" className={LINK_BTN} onClick={load}>Thử lại</button>}><span>Không tải được số Attrition.</span> <span data-no-i18n>{error}</span></Banner>
@@ -217,7 +229,7 @@ function AttritionChart({ year, isAdmin, canRaw, onYear }: { year: number; isAdm
         <>
           {tor && tor.months.length > 0 && <AttritionTor data={tor} />}
           <div className="flex flex-wrap items-center gap-2 pt-2">
-            <h3 className={`${H.card} mr-2`}>% Churn theo Rpv2(1)</h3>
+            <h3 className={`${H.card} mr-2`}>{auto ? '% Churn theo bảng FFM' : '% Churn theo Rpv2(1)'}</h3>
             {([['quarter', 'Theo quý'], ['month', 'Theo tháng']] as const).map(([k, label]) => (
               <button key={k} type="button" className={mode === k ? BTN.outlineOn : BTN.outline} onClick={() => setMode(k)}>{label}</button>
             ))}

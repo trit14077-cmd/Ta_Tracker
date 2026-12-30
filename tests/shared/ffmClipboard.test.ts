@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEdits, clipText, fillArea, parseClip, pasteSize, tile, undoPatch } from '../../shared/ffmClipboard.ts';
+import { applyEdits, clipHtml, clipText, fillArea, parseClip, pasteSize, tile, undoPatch } from '../../shared/ffmClipboard.ts';
 import { applyPositionPatch, recalcPatch, type FfmPatch } from '../../shared/ffmEdit.ts';
 import type { FfmPosition } from '../../shared/ffm.ts';
 
@@ -44,5 +44,18 @@ describe('copy, dán bảng FFM', () => {
     expect(back.rank).toBe('5A');
     expect(back.weeks[1]).toMatchObject({ actual_begin: 3, actual_end: 3, ob: null });
     expect(back.weeks[3]).toMatchObject({ actual_begin: 3, actual_end: 3 });
+  });
+});
+
+describe('clipHtml', () => {
+  const isText = (v: string) => clipHtml([[v]]).includes('mso-number-format');
+  it('giữ SĐT, CCCD và chữ giống công thức ở dạng chữ', () => {
+    for (const v of ['0901234567', '079123456789', '123456789012', '=1+1', '+84901234567']) expect(isText(v)).toBe(true);
+  });
+  it('ngày, tiền, số thường để Excel tự nhận', () => {
+    for (const v of ['01/05/2026', '12000000', '0', '85%', 'Kho Yên Mỹ - Hưng Yên', '']) expect(isText(v)).toBe(false);
+  });
+  it('thoát ký tự HTML, đúng số dòng và cột', () => {
+    expect(clipHtml([['a<b', 'c&d'], ['x', 'y']])).toContain('<tr><td>a&lt;b</td><td>c&amp;d</td></tr><tr><td>x</td><td>y</td></tr>');
   });
 });

@@ -14,6 +14,7 @@ import { frozenOffsets, visibleColumns, weekRange, windowRange } from '../../../
 import { readFfmView, saveFfmView, viewKey } from '../lib/ffmSheetView.ts';
 import { useFillHeight } from '../lib/useFillHeight.ts';
 import { useSheetSelection, type SheetChange } from '../lib/useSheetSelection.ts';
+import { blockBg, cell, EDGE, GROUP_LINE, HEAD, HEAD_EDGE, PERIOD, THEAD, TITLE, TONE, TOTAL } from './ffmSheetStyle.ts';
 import { EditCell, nv, numText, RowHead, StatusCell, textOf } from './FfmCells.tsx';
 import { FfmAddRow, type FfmNewRow } from './FfmAddRow.tsx';
 import { HeaderFilter } from './HeaderFilter.tsx';
@@ -45,17 +46,11 @@ const ROW_H = 30;
 const SCROLL_STEP = 120;
 const snap = (n: number) => Math.max(0, Math.floor(n / SCROLL_STEP) * SCROLL_STEP);
 
-const cell = 'px-1.5 text-xs text-slate-800 border-b border-r border-slate-200 whitespace-nowrap overflow-hidden text-ellipsis';
-const EDGE = 'border-l-[3px] border-l-brand';
-const HEAD_EDGE = 'border-l-[3px]';
-const weekBg = (w: string) => (Number(w) % 2 ? 'bg-tint/50' : 'bg-white');
-const GROUP_LINE = '[&>td]:border-t-2 [&>td]:border-t-polo';
+const weekBg = (w: string) => blockBg(Number(w) % 2 === 1);
 const pct = (v: number | null) => (v === null ? '' : `${Math.round(v * 100)}%`);
 /** Số 0 (và 0%) hiện gạch ngang cho dễ nhìn; ô trống vẫn để trống. */
 const dashZero = (text: string) => (text === '0' || text === '0%' ? '—' : text);
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
-/** Lớp màu theo mức, ép đè màu chữ mặc định của ô. */
-const TONE = { bad: '!text-bad font-bold', warn: '!text-warn font-bold', good: '!text-good font-bold', none: '!text-slate-500' };
 const netMove = (v: FfmWeekValues) => Number(v.transfer_in ?? 0) - Number(v.transfer_out ?? 0);
 
 /** Số của dòng Tổng, đúng công thức dòng 2 trên Sheet (không có AP / Request thì 0%). */
@@ -72,7 +67,7 @@ function totalText(list: FfmPosition[], w: string, key: WeekKey): string {
 
 /** Ô % của dòng Tổng nền trắng, chữ theo mức như bảng 2026; ô khác nền xanh nhạt. Chưa có AP / Request thì chữ xám. */
 function totalTone(list: FfmPosition[], w: string, key: WeekKey): string {
-  if (key !== 'ffm_ap' && key !== 'ffm_rq') return '!bg-tint !text-brand font-bold';
+  if (key !== 'ffm_ap' && key !== 'ffm_rq') return TOTAL;
   const t = totalsForWeek(list, w);
   return `!bg-white ${TONE[ffmTone(key === 'ffm_ap' ? t.ffmAp : t.ffmRq)]}`;
 }
@@ -348,7 +343,6 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
   });
   const colCount = leads.length + shownWeeks.length * cols.length;
   // Tiêu đề: phần cố định bên trái xanh đậm, phần các tuần bên phải xanh nhạt hơn một bậc, chữ sáng.
-  const head = 'px-1.5 py-1 text-left text-xs text-white border-b border-r border-slate-200';
 
   const tools = (
       <>
@@ -419,17 +413,17 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
             {leads.map((c) => <col key={c.key} style={{ width: c.w }} />)}
             {shownWeeks.map((w) => cols.map((c) => <col key={`${w}-${c.key}`} style={{ width: c.w }} />))}
           </colgroup>
-          <thead className="sticky top-0 z-20 [&_th:not([data-lead])]:!border-line-strong">
+          <thead className={THEAD}>
             <tr style={{ height: ROW_H }}>
               {leadRuns.map((r) => (
-                <th key={r.at} data-lead rowSpan={2} colSpan={r.span} style={stick(r.at)} className={`${z(r.at, 'z-30')} !bg-brand text-white text-sm font-bold px-1.5 border-b border-r ${leads[r.at + r.span] && leads[r.at + r.span].key !== 'ap' ? '!border-r-brand' : ''} !text-center whitespace-nowrap overflow-hidden`}>
+                <th key={r.at} data-lead rowSpan={2} colSpan={r.span} style={stick(r.at)} className={`${z(r.at, 'z-30')} ${TITLE} ${leads[r.at + r.span] && leads[r.at + r.span].key !== 'ap' ? '!border-r-brand' : ''}`}>
                   {leads[r.at].key === 'ap' ? dashZero(String(sumAp(rows))) : r.at === titleAt ? 'FULFILLMENT UPDATE' : ''}
                 </th>
               ))}
               {acrossWeeks((w) => {
                 const range = isoWeekRange(year, Number(w));
                 return (
-                  <th key={w} colSpan={cols.length} className={`!bg-steel-dark text-white text-xs font-medium px-1.5 !text-left whitespace-nowrap overflow-clip border-b border-r ${HEAD_EDGE}`}>
+                  <th key={w} colSpan={cols.length} className={`${PERIOD} ${HEAD_EDGE}`}>
                     <span className="sticky" style={{ left: frozenW + 6 }}>Week {weekLabel(w)} · From {range.from} To {range.to}</span>
                   </th>
                 );
@@ -439,9 +433,9 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
               {headTotals}
             </tr>
             <tr>
-              {leads.map((c, i) => <th key={c.key} data-lead style={stick(i)} className={`${head} !bg-brand font-bold ${z(i, 'z-30')}`}>{headFilter(c.key, c.key === 'ap' ? `AP${year}` : c.label, true)}</th>)}
+              {leads.map((c, i) => <th key={c.key} data-lead style={stick(i)} className={`${HEAD} !bg-brand font-bold ${z(i, 'z-30')}`}>{headFilter(c.key, c.key === 'ap' ? `AP${year}` : c.label, true)}</th>)}
               {acrossWeeks((w) => cols.map((c, i) => (
-                <th key={`${w}-${c.key}`} className={`${head} !bg-steel-dark font-medium ${i === 0 ? HEAD_EDGE : ''}`}>
+                <th key={`${w}-${c.key}`} className={`${HEAD} !bg-steel-dark font-medium ${i === 0 ? HEAD_EDGE : ''}`}>
                   {c.key === 'transfer' ? <span className="leading-tight">{`${c.label} W${weekLabel(w)}`}</span> : headFilter(`${w}|${c.key}`, `${c.label} W${weekLabel(w)}`)}
                 </th>
               )), 'th')}
@@ -457,7 +451,7 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
             ) : (
               <tr key={`t-${l.total}`} data-l={win.from + n} style={{ height: ROW_H }}>
                 {leads.map((c, i) => (
-                  <td key={c.key} style={stick(i)} title={l.total} className={`${cell} ${z(i, 'z-[1]')} !bg-tint !text-brand font-bold`}>
+                  <td key={c.key} style={stick(i)} title={l.total} className={`${cell} ${z(i, 'z-[1]')} ${TOTAL}`}>
                     {c.key === 'position' || (i === 0 && !leads.some((x) => x.key === 'position')) ? `Tổng · ${l.total}` : c.key === 'ap' ? dashZero(String(sumAp(l.list))) : ''}
                   </td>
                 ))}
