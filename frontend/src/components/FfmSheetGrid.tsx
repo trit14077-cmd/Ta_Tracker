@@ -33,7 +33,7 @@ const WEEKS: { key: WeekKey; label: string; w: number; kind: 'input' | 'calc' }[
   { key: 'request', label: 'Request', w: 76, kind: 'input' }, { key: 'actual_begin', label: 'Actual Begin', w: 70, kind: 'input' },
   { key: 'actual_end', label: 'Actual End', w: 70, kind: 'calc' }, { key: 'ffm_ap', label: 'FFM/AP', w: 76, kind: 'calc' },
   { key: 'ffm_rq', label: 'FFM/RQ', w: 76, kind: 'calc' }, { key: 'gap', label: 'GAP', w: 62, kind: 'calc' },
-  { key: 'attrition', label: 'Attrition', w: 80, kind: 'input' }, { key: 'transfer', label: 'Thuyên chuyển', w: 76, kind: 'calc' },
+  { key: 'attrition', label: 'Attrition', w: 80, kind: 'input' }, { key: 'transfer', label: 'Transferred', w: 84, kind: 'calc' },
   { key: 'status', label: 'Status', w: 104, kind: 'input' }, { key: 'needs', label: 'Needs', w: 68, kind: 'input' },
   { key: 'ob', label: 'OB', w: 56, kind: 'input' }, { key: 'incoming', label: 'Incoming', w: 82, kind: 'input' },
   { key: 'gap_needs', label: 'GAP/Needs', w: 88, kind: 'calc' }, { key: 'remark', label: 'Remark', w: 130, kind: 'input' },
@@ -207,21 +207,23 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     </>
   );
 
-  const headFilter = (key: string, label: string) => (
+  const headFilter = (key: string, label: string, center = false) => (
     <span className="flex items-center justify-between gap-0.5">
-      <span className="whitespace-normal leading-tight">{label}</span>
+      <span className={`whitespace-normal leading-tight ${center ? 'flex-1 text-center' : ''}`}>{label}</span>
       <HeaderFilter label={label} options={() => columnOptions(all, active, key)} show={key === 'pic' ? pics.show : undefined} value={filters[key]} onChange={(v) => setFilters((f) => ({ ...f, [key]: v }))} />
     </span>
   );
   const stick = (i: number): React.CSSProperties | undefined => (offsets[i] === null ? undefined : { position: 'sticky', left: offsets[i]! });
   const z = (i: number, level: string) => (offsets[i] === null ? '' : level);
-  // Các cột thông tin liền nhau gộp thành một ô ở dòng Tổng; cột cố định và cột cuộn phải tách riêng để cuộn ngang không lệch.
+  // Các cột thông tin liền nhau gộp thành một ô ở hai dòng đầu (trừ AP có số tổng riêng); cột cố định và cột cuộn phải tách riêng để cuộn ngang không lệch.
   const leadRuns: { at: number; span: number }[] = [];
   leads.forEach((_, i) => {
     const last = leadRuns[leadRuns.length - 1];
-    if (last && (offsets[i] === null) === (offsets[i - 1] === null)) last.span += 1;
+    if (last && leads[i].key !== 'ap' && (offsets[i] === null) === (offsets[i - 1] === null)) last.span += 1;
     else leadRuns.push({ at: i, span: 1 });
   });
+  // Chữ đặt giữa phần cố định để cuộn ngang vẫn thấy; không có cột cố định thì đặt ở ô đầu.
+  const titleAt = (leadRuns.find((r) => offsets[r.at] !== null) ?? leadRuns[0])?.at;
 
   const leadCell = (p: FfmPosition, c: Lead, i: number) => {
     const head = (text: string) => <RowHead text={text} name={`${p.site} · ${p.position}`} onDelete={editable ? () => onDelete(p) : undefined} />;
@@ -339,7 +341,6 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
     frozen: (c) => c < leads.length && offsets[c] !== null, frozenW, rowH: ROW_H, zoom,
     resetKey: `${orderKey}|${leads.map((c) => c.key)}|${cols.map((c) => c.key)}|${shownWeeks}`,
   });
-  const titleKey = leads.some((c) => c.key === 'position') ? 'position' : leads[0]?.key;
   const colCount = leads.length + shownWeeks.length * cols.length;
   // Tiêu đề: phần cố định bên trái xanh đậm, phần các tuần bên phải xanh nhạt, chữ sáng.
   const head = 'px-1.5 py-1 text-left text-xs text-white border-b border-r border-slate-200';
@@ -415,9 +416,9 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
           </colgroup>
           <thead className="sticky top-0 z-20">
             <tr style={{ height: ROW_H }}>
-              {leads.map((c, i) => (
-                <th key={c.key} style={stick(i)} className={`${z(i, 'z-30')} !bg-brand text-white text-sm font-bold px-1.5 text-left whitespace-nowrap overflow-hidden`}>
-                  {c.key === 'ap' ? dashZero(String(sumAp(rows))) : c.key === titleKey ? 'FULFILLMENT UPDATE' : ''}
+              {leadRuns.map((r) => (
+                <th key={r.at} colSpan={r.span} style={stick(r.at)} className={`${z(r.at, 'z-30')} !bg-brand text-white text-sm font-bold px-1.5 !text-center whitespace-nowrap overflow-hidden`}>
+                  {leads[r.at].key === 'ap' ? dashZero(String(sumAp(rows))) : r.at === titleAt ? 'FULFILLMENT UPDATE' : ''}
                 </th>
               ))}
               {acrossWeeks((w) => {
@@ -430,11 +431,11 @@ export function FfmSheetGrid({ positions: all, year, week, weeks, onWeek, editab
               }, 'th')}
             </tr>
             <tr style={{ height: ROW_H }}>
-              {leadRuns.map((r) => <th key={r.at} colSpan={r.span} style={stick(r.at)} className={`${head} ${r.at + r.span < leads.length ? '!border-r-brand' : ''} !bg-brand font-bold ${z(r.at, 'z-30')}`}>{r.at === 0 ? 'Tổng' : ''}</th>)}
+              {leadRuns.map((r) => <th key={r.at} colSpan={r.span} style={stick(r.at)} className={`${head} ${r.at + r.span < leads.length ? '!border-r-brand' : ''} !border-b-brand !bg-brand !text-center font-bold ${z(r.at, 'z-30')}`}>{r.at === titleAt ? 'Tổng' : ''}</th>)}
               {headTotals}
             </tr>
             <tr>
-              {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${head} !bg-brand font-bold ${z(i, 'z-30')}`}>{headFilter(c.key, c.key === 'ap' ? `AP${year}` : c.label)}</th>)}
+              {leads.map((c, i) => <th key={c.key} style={stick(i)} className={`${head} !bg-brand font-bold ${z(i, 'z-30')}`}>{headFilter(c.key, c.key === 'ap' ? `AP${year}` : c.label, true)}</th>)}
               {acrossWeeks((w) => cols.map((c, i) => (
                 <th key={`${w}-${c.key}`} className={`${head} !bg-steel font-medium ${i === 0 ? HEAD_EDGE : ''}`}>
                   {c.key === 'transfer' ? <span className="leading-tight">{`${c.label} W${weekLabel(w)}`}</span> : headFilter(`${w}|${c.key}`, `${c.label} W${weekLabel(w)}`)}
