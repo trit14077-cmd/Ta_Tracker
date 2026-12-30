@@ -15,10 +15,10 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { FIELD_CATALOG, byFormOrder, PART_TITLES, SECTIONS, sectionOfPart, type FieldDefinition, isFieldApplicable } from '../../../shared/fieldCatalog.ts';
-import { lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
+import { isRankLocked, lookupPositionInfo, positionGroupLabel, sortPositions } from '../../../shared/positionMap.ts';
 import { positionSearchText } from '../../../shared/positionCatalog.ts';
 import { keepLinked, linkedValues, roleOptions, siteCodeWarehouse } from '../../../shared/siteCodes.ts';
-import { autoContractDate, contractDateOnOpen, autoProbationPeriod, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
+import { autoContractDate, contractDateOnOpen, autoProbationPeriod, dropLockedAutofill, missingEmpId, obStatusForOffer, openedByR2Pass, wdVisible, valueLabel } from '../../../shared/formRules.ts';
 import { probationEnd } from '../../../shared/cnbTemplate.ts';
 import { REASON_FIELD, type ReasonRound, allowedReasons, autoReason, requiredReasonKeys } from '../../../shared/reasonRules.ts';
 import { sortWdSteps, wdStepGroup, WD_STEPS_BY_PROCESS } from '../../../shared/wdRules.ts';
@@ -660,7 +660,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
     const info = lookupPositionInfo(values.site, values.position);
     if (info?.dept) s.add('dept');
     if (info?.unit) s.add('unit');
-    if (info && info.ranks.length === 1) s.add('rank');
+    if (isRankLocked(values.site, values.position)) s.add('rank');
     return s;
   }, [values.site, values.position, dropdowns.locationToSites]);
 
@@ -707,6 +707,7 @@ export const CandidateFormView: React.FC<CandidateFormViewProps> = ({
       birth: clientValidation.sanitized.birth,
       cv_link: clientValidation.sanitized.cv_link,
     };
+    if (isEditMode && editingCandidate) Object.assign(payloadToSend, dropLockedAutofill(values, { ...editingCandidate }, lockedSet, probationEndOf(values)));
     if (!isEditMode) payloadToSend.candidate_code = '';
     if (!isEditMode && formLink) {
       payloadToSend.form_code = formLink.code;

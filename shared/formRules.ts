@@ -47,6 +47,19 @@ export function contractDateOnOpen(v: Record<string, string>, end: string): stri
   return cur.trim() || /^(Canceled|Noshow)$/.test(v.ob_status) ? cur : end;
 }
 
+/**
+ * Ứng viên rớt thì bước Thử việc bị khóa. Số web tự điền mà chưa lưu (ngày hết thử việc, số ngày thử việc) phải trả về giá trị đã lưu,
+ * không thì server tưởng TA sửa bước đã khóa và chặn lưu. Số TA tự gõ khác số tự điền thì giữ nguyên.
+ */
+export function dropLockedAutofill(values: Record<string, string>, stored: Record<string, unknown>, locked: ReadonlySet<string>, probationEnd: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const auto = { contract_signed_date: probationEnd, probation_period: defaultProbationDays(values.rank) };
+  for (const [k, v] of Object.entries(auto)) {
+    if (locked.has(k) && v && String(values[k] ?? '').trim() === v) out[k] = String(stored[k] ?? '');
+  }
+  return out;
+}
+
 /** OB Status mới khi TA chọn giá trị ở ô offer_status; null = giữ nguyên. */
 export function obStatusForOffer(offer: string, currentObStatus: unknown): string | null {
   const ob = String(currentObStatus ?? '').trim();

@@ -4,6 +4,8 @@ import {
   buildConfig, mapRpcError, maskDuplicates, parseRequest, planMove, rowToStrings, toDbValues, validateCreate, validatePatch,
   type Actor,
 } from '../../supabase/functions/records-save/logic.ts';
+import { dropLockedAutofill } from '../../shared/formRules.ts';
+import { lockedFieldKeys } from '../../shared/pipelineRules.ts';
 import { seedConfig } from '../shared/seedConfig.ts';
 
 beforeAll(() => {
@@ -104,6 +106,21 @@ describe('sửa hồ sơ', () => {
     expect(validatePatch(ta, { ...existing, ...docs }, { r1_note: 'Gọi lại sau' }, cfg).ok).toBe(true);
     const locked = validatePatch(ta, { ...existing, ...docs }, { ob_note: 'x' }, cfg);
     expect(!locked.ok && Object.keys(locked.error.fields ?? {})).toEqual(['ob_note']);
+  });
+  it('Canceled / Noshow khi form đã tự điền ngày hợp đồng: vẫn lưu được, ngày TA tự gõ thì vẫn báo khóa', () => {
+    const open = { ...existing, id_card: 'drv1|cccd.pdf', health_check: 'drv2|gksk.pdf', r1_status: 'Passed', r1_sub_status: '', r2_status: 'Passed', r2_date: '18/11/2026', ob_status: 'Pending', ob_date: '25/11/2026', probation_period: '', contract_signed_date: '' };
+    for (const ob_status of ['Canceled', 'Noshow']) {
+      const save = (contract_signed_date: string) => {
+        const form = { ...open, ob_status, ob_sub_status: 'Không liên lạc được', probation_period: '30', contract_signed_date };
+        const drop = dropLockedAutofill(form, open, new Set(lockedFieldKeys(form)), '24/12/2026');
+        return validatePatch(ta, open, { ...form, ...drop }, cfg);
+      };
+      const ok = save('24/12/2026');
+      expect(ok.ok && [ok.values.ob_status, ok.values.contract_signed_date, ok.values.health_check]).toEqual([ob_status, '', 'drv2|gksk.pdf']);
+      const typed = save('01/12/2026');
+      expect(!typed.ok && Object.keys(typed.error.fields ?? {})).toEqual(['contract_signed_date']);
+    }
+    expect(dropLockedAutofill({ ...open, contract_signed_date: '24/12/2026' }, open, new Set(), '24/12/2026')).toEqual({});
   });
   it('mở lại vòng rớt (đổi R1 Failed -> Passed) rồi mới sửa bước sau', () => {
     const v = validatePatch(ta, existing, { r1_status: 'Passed', r1_sub_status: '', r2_status: 'Pending', r2_date: '20/11/2026' }, cfg);

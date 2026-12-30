@@ -300,6 +300,17 @@ export function lookupPositionInfo(site: string, position: string): PositionLook
   return { dept: s?.dept || p?.dept || '', unit: s?.unit || '', ranks: p?.ranks || [], exact: false };
 }
 
+/**
+ * Form ứng viên có khóa ô Rank không. Kho: vị trí chỉ có một rank thì khóa.
+ * Khối Văn phòng (Head Office): luôn mở, rank trong bảng chỉ là gợi ý điền sẵn.
+ */
+export function isRankLocked(site: string, position: string): boolean {
+  const info = lookupPositionInfo(site, position);
+  if (!info || info.ranks.length !== 1) return false;
+  const unit = info.unit || positionGroupLabel(position);
+  return unit !== 'Khối Văn phòng';
+}
+
 /** Ranks from lowest (6C) to highest (2A): a larger number is a lower level; within a number C < B < A. */
 export const RANK_LOW_TO_HIGH = ['6C', '6B', '6A', '5C', '5B', '5A', '4C', '4B', '4A', '3C', '3B', '3A', '2C', '2B', '2A'];
 
